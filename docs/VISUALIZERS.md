@@ -1,0 +1,338 @@
+# Visualizers
+
+Every picture in the app is drawn from a `Trace` (see `INTERPRETER_SPEC.md` section 3). This document says what the learner sees in each visualizer and exactly which trace fields produce it.
+
+Contents: 1 Player shell · 2 Rules for all visualizers · 3 Variables panel · 4 Iteration table · 5 Two-counter grid · 6 Character grid · 7 Digit peeling · 8 Stack frames · 9 Call tree · 10 Indexed boxes · 11 Heap graph · 12 HashMap buckets · 13 Exception unwinding · 14 Stream pipeline · 15 Event loop (reserved) · 16 `VizSpec` · 17 `VizAutoSelect`
+
+---
+
+## 1. Player shell
+
+`PlayerScaffold` (`ui/player`) is the one screen layout used wherever code is shown running: Watch, every replay, hint 3, the Fix phase's first run, and the Lab.
+
+```
++--------------------------------------------+
+|  CodePane        (about 38% of the height) |
+|   3   int n = 3;                           |
+|   4 > for (int i = 1; i <= n; i++) {       |   current line: filled background
+|   5       for (int j = 1; j <= i; j++) {   |   current span: underline
++--------------------------------------------+
+|  NarrationBar    i <= n is 2 <= 3: true... |   one or two lines
+|  [note card, when a lesson note matches]   |
++--------------------------------------------+
+|  Tabs:  Variables | Grid | Output          |
+|  (the selected visualizer fills this area) |
++--------------------------------------------+
+|  |<   <    >   >|   [====o--------] 12/87  |   Transport
++--------------------------------------------+
+```
+
+```kotlin
+@Stable
+class PlayerState(val trace: Trace, initialStep: Int = 0) {
+    var stepIndex by mutableIntStateOf(initialStep)   // 0 .. trace.steps.lastIndex
+    var playing by mutableStateOf(false)
+    val step: Step get() = trace.steps[stepIndex]
+    fun forward(); fun back(); fun first(); fun last(); fun seek(index: Int)
+}
+
+@Composable
+fun PlayerScaffold(
+    state: PlayerState,
+    viz: List<VizSpec>,
+    notes: List<ResolvedNote> = emptyList(),   // (stepIndex, text)
+    hideSource: Boolean = false,
+    onReachedEnd: () -> Unit = {},
+    modifier: Modifier = Modifier,
+)
+```
+
+Behaviour:
+
+- **Transport.** First, back, forward, last, a scrubber slider, and a `current / total` counter. Holding back or forward repeats at 8 steps per second. A play/pause button advances at the `playSpeed` setting (0.5, 1 or 2 steps per second) and pauses automatically at a step that has a note and at the last step.
+- **Backward.** `back()` is `stepIndex - 1`. Nothing else is needed because every step is a complete snapshot.
+- **CodePane.** Shows `trace.source` with line numbers and syntax colors. The line `step.line` has a filled background; `step.span` is underlined. It scrolls to keep the current line visible. Lines of the fixed wrapper (outside `Assembled`'s editable range) are dimmed.
+- **NarrationBar.** `step.narration`.
+- **Notes.** When `stepIndex` equals a note's step, the note text appears as a card above the tabs until the learner moves on.
+- **Tabs.** `Variables` is always first. Then one tab per `VizSpec`, labelled by type (`Table`, `Grid`, `Output`, `Digits`, `Stack`, `Calls`, `Boxes`, `Heap`, `Buckets`, `Unwind`, `Pipeline`, `Loop`). `Output` is always present: it is the character grid when a `charGrid` spec is listed, otherwise a plain console. The first lesson-specified visualizer is selected initially.
+- **`hideSource`.** The code pane and narration are replaced by one card: "Source hidden". Everything else works.
+- **`onReachedEnd`** fires the first time the last step is shown.
+
+`VizHost(spec, trace, stepIndex)` in `ui/viz/VizHost.kt` maps a `VizSpec` to its composable with a `when` that has an `else` branch showing "This view is not available yet".
+
+---
+
+## 2. Rules for all visualizers
+
+1. **Pure.** Signature `@Composable fun XxxViz(trace: Trace, stepIndex: Int, spec: VizSpec.Xxx, modifier: Modifier)`. Output depends only on those arguments. No visualizer stores what it showed before.
+2. **Index once.** Anything that needs history (rows so far, calls so far) is computed once per trace with `remember(trace) { buildIndex(trace) }` into a structure that answers "state at step k" in O(1) or O(log n). Index builders are plain functions in the same file and are unit-tested on the JVM.
+3. **Animate between neighbours only.** Motion comes from `animate*AsState` and `AnimatedContent` keyed on `stepIndex`. Going from step k to k+1 or k-1 animates; jumps by scrubbing snap. Animations last 250 ms or less and never block stepping.
+4. **Show what changed.** The thing written by the current step (from `Event.Assign.loc`, `Event.Declare.loc`, `Event.Op.target`) is drawn in the "changed" color. Things read by it (`Step.reads`) use the "read" color.
+5. **Colors and text** come from the theme (`ARCHITECTURE.md` section 11). Values are formatted with `Value.show(step.heap)`.
+6. **Fit a phone.** Content scrolls inside the visualizer area. A visualizer never needs landscape.
+7. **Unknown data is ignored**, not crashed on: every `when` over events and heap objects has an `else`.
+
+Files in `app/.../ui/viz/`, one per visualizer, and the milestone that creates each:
+
+| Spec type | File | Tab label | Milestone |
+|---|---|---|---|
+| `iterationTable` | `IterationTableViz.kt` | Table | M4 |
+| `counterGrid` | `CounterGridViz.kt` | Grid | M4 |
+| `charGrid` | `CharGridViz.kt` | Output | M4 (input mode M8) |
+| `digitPeel` | `DigitPeelViz.kt` | Digits | M22 |
+| `stackFrames` | `StackFramesViz.kt` | Stack | M25 |
+| `callTree` | `CallTreeViz.kt` | Calls | M25 |
+| `indexedBoxes` | `IndexedBoxesViz.kt` | Boxes | M30 |
+| `heapGraph` | `HeapGraphViz.kt` | Heap | M39 |
+| `hashBuckets` | `HashBucketsViz.kt` | Buckets | M45 |
+| `exceptionUnwind` | `ExceptionUnwindViz.kt` | Unwind | M48 |
+| `streamPipeline` | `StreamPipelineViz.kt` | Pipeline | M52 |
+| `eventLoop` | `EventLoopViz.kt` | Loop | TS4 |
+
+The transport counter shows `stepIndex + 1` of `steps.size`, so a trace of 8 steps starts at `1 / 8`.
+
+---
+
+## 3. Variables panel (always available)
+
+**The learner sees** a card for the executing frame, titled with the frame name. Inside, variables are grouped by scope as nested boxes: parameters outermost, then each open block or loop scope inside the previous one. Each row is `type name = value`. A variable with no value yet shows `?`. When a block ends, its box disappears. Static fields appear in a separate "static" card. Caller frames are listed collapsed underneath (tap to expand).
+
+**Driven by:** `step.frames.last().scopes[*].variables`, `step.statics`, `Event.Declare.loc` and `Event.Assign.loc` for highlighting. Reference values show an arrow glyph and the target's `show()` text.
+
+No `VizSpec`; it is not listed in lesson JSON.
+
+---
+
+## 4. Iteration table
+
+For single loops and for the hand "dry run" table.
+
+**The learner sees** a table that grows by one row per loop iteration. The first column is the round number. The other columns are the variables named in the spec. The current round's row is highlighted and its cells update live as the body runs; the cell changed by the current step flashes. Finished rows keep the values they had at the end of that round. When the same loop runs again (an inner loop on the next outer round), a thin divider separates the runs. Rows that have not happened yet are not shown. Stepping back removes rows.
+
+**Spec:** `{ "type": "iterationTable", "loopLine": 5, "columns": ["i", "j", "count"] }`
+
+**Driven by:** `Frame.loops` entries with `loopLine == spec.loopLine`. A row is identified by `(run, iteration)`. A row covers the steps whose `LoopPos.part` is `CONDITION` (with result true) or `BODY` for that iteration; steps with part `UPDATE` belong to no row, so `i++` in a `for` header does not disturb the finished row. A cell is the named variable's value in the executing frame at the last covered step that is at or before `stepIndex`.
+
+---
+
+## 5. Two-counter grid
+
+For nested loops. This is the main tool for Stage 2 and Stage 3.
+
+**The learner sees**
+
+- Two counter chips at the top: `i = 2` and `j = 3`, each with its loop condition filled in underneath (`j <= i` then `3 <= 2`: false). The chip of the counter that just changed pulses.
+- A grid. Rows are outer rounds, columns are inner rounds, headed by the counter values. Each cell stands for one run of the inner body. Visited cells are filled and numbered in visiting order; the current cell is highlighted; cells never visited stay empty. With `j <= n` the filled area is a rectangle; with `j <= i` it is a triangle. The shape of the work is visible.
+- A caption: `inner body runs so far: 6`.
+
+**Spec:** `{ "type": "counterGrid", "outerLine": 4, "innerLine": 5 }`. Optional `outerVar` and `innerVar` name the counters; when omitted, the counter of each loop is the first variable declared or assigned in that loop's `INIT` step.
+
+**Driven by:** steps whose executing frame has `loops` containing both lines with the inner `part == BODY`: that step's `(outer.iteration, inner.iteration)` is a visited cell. Header labels are the counter variables' values at the first step of each round. Condition text and values come from the latest `Event.Condition` of each loop (`text`, `evaluated`, `result`).
+
+---
+
+## 6. Character grid
+
+For patterns, and for any multi-line output.
+
+**The learner sees** the program's output so far laid out in a monospace grid, one character per cell. Characters printed by the current step are highlighted. A cursor cell shows where the next character will go. A toggle labelled `·` switches between showing spaces as blank cells and showing them as middle dots, with each line end marked by a small return arrow. The toggle starts in the state of the `dotsDefault` setting.
+
+The same component has two more modes:
+
+- **Compare mode** (test feedback): expected and actual grids stacked, the first differing cell outlined in the error color in both.
+- **Input mode** (predict items with `input: "grid"`): an editable grid the learner types the expected output into, with the same dots toggle.
+
+**Spec:** `{ "type": "charGrid" }`
+
+**Driven by:** `trace.stdout.substring(0, step.outLen)`; the highlighted range is from the previous step's `outLen` to this one's.
+
+---
+
+## 7. Digit peeling
+
+For number problems built on `% 10` and `/ 10`.
+
+**The learner sees** the number as a row of digit boxes. When the last digit is taken (`d = n % 10`), the rightmost box lifts and travels into a slot labelled with the digit variable. When the number is shortened (`n = n / 10` or `n /= 10`), the rightmost box drops away. If a result variable is named, it is shown as a second row of digit boxes that grows (`rev = rev * 10 + d` slides the digit in on the right).
+
+**Spec:** `{ "type": "digitPeel", "numberVar": "n", "digitVar": "d", "resultVar": "rev" }`. `digitVar` and `resultVar` are optional.
+
+**Driven by:** values of the named variables in the executing frame at `stepIndex`, and `Event.Assign` / `Event.Declare` on those variables to trigger the lift, drop and slide.
+
+---
+
+## 8. Stack frames
+
+For methods.
+
+**The learner sees** the call stack as cards stacked vertically, newest on top. Each card shows the frame name, its parameters and locals (grouped by scope as in the variables panel), and the line it is waiting on. On a call, a new card slides in and the argument values travel from the call expression into the parameters. On a return, the returned value is shown on the card (`returns 9`), then the card slides out and the value lands in the caller. Waiting frames are dimmed.
+
+**Spec:** `{ "type": "stackFrames" }`
+
+**Driven by:** `step.frames` (order, `name`, `line`, `scopes`, `state`, `returnValue`), `Event.Call` (frame id, args), `Event.Return` (frame id, value).
+
+---
+
+## 9. Call tree
+
+For recursion.
+
+**The learner sees** a tree that grows as calls happen. Each node is one call, labelled `fib(3)`. The path from the root to the executing call is highlighted. A finished call shows its result (`fib(3) → 2`) and is dimmed. Nodes with the same label share a tint, so repeated work in tree recursion stands out. Tapping a node collapses or expands its subtree; finished subtrees more than two levels below the active path collapse automatically. A counter shows `calls so far: 9`.
+
+**Spec:** `{ "type": "callTree" }`. Optional `"function": "fib"` limits the tree to calls of that name.
+
+**Driven by:** `Event.Call` and `Event.Return` in steps `0..stepIndex`, linked by `frameId` and the frame's `parentId`. The index stores, per node, the step it was called and the step it returned.
+
+---
+
+## 10. Indexed boxes
+
+For arrays and strings.
+
+**The learner sees** each chosen array as a row of boxes with index numbers underneath. Pointer variables (`i`, `j`, `lo`, `hi`, `mid`) appear as labelled markers under the box whose index equals their value; a marker outside the valid range sits just past the end, in the error color. The box written by the current step flashes; boxes read by it are outlined. A swap animates the two values crossing. A `String` or `StringBuilder` is a row of character boxes. A 2D array is a grid, one row of boxes per inner array, with row and column markers.
+
+**Spec:** `{ "type": "indexedBoxes", "vars": ["a"], "pointers": ["lo", "hi", "mid"] }`
+
+**Driven by:** the variables named in `vars`, resolved in the executing frame (or, if absent there, the nearest caller frame) to `ArrayObj`, `TextObj`, `BuilderObj` or `SeqObj`; `pointers` values from the executing frame; `Event.Assign` with `Loc.Element` for writes; `Step.reads` with `Loc.Element` for reads.
+
+---
+
+## 11. Heap graph
+
+For objects and references.
+
+**The learner sees** two columns. Left: the variables of the stack frames. Right: one card per heap object, with its type and fields. An arrow runs from every reference variable and every reference field to the object it points at; `null` is a small crossed circle with no arrow. Two variables pointing at the same card make aliasing obvious. A new object's card fades in on its `New` step. A field written by the current step flashes. Objects that nothing points at any more are greyed out.
+
+Strings and wrapper objects are drawn inline as values unless `showStrings` is true (used by the string identity lesson).
+
+**Spec:** `{ "type": "heapGraph" }`, optional `"showStrings": true`.
+
+**Driven by:** `step.frames[*].scopes[*].variables`, `step.statics`, `step.heap` (`RecordObj.fields`, `ArrayObj.elements`, and with `showStrings` also `TextObj` and `BoxObj`), `Event.New`, `Event.Assign` with `Loc.Field`. Reachability is computed from frames and statics. Layout is deterministic: object cards in `HeapId` order top to bottom; arrows are curves from the variable row to the card edge. No physics.
+
+---
+
+## 12. HashMap buckets
+
+For hashing internals.
+
+**The learner sees** the table as a vertical strip of numbered buckets. Each bucket holds a chain of entry chips (`"Aa" → 1`), in chain order. An operation banner above shows the current operation in stages:
+
+1. `"BB".hashCode() = 2112`
+2. `2112 & 15 = 0` (the table size minus one, shown in binary on request) and bucket 0 lights up
+3. each chain entry compared in turn (`"Aa".equals("BB")`: false)
+4. the entry is appended (collision: the chain gets longer) or its value replaced
+
+On a resize the strip doubles in length and the entries move to their new buckets. A footer shows `size 13 / capacity 32, resize at 24`.
+
+With `hashSteps` on, each stage is its own step. With it off, the stages play as one short animation inside the single `Op` step.
+
+**Spec:** `{ "type": "hashBuckets", "variable": "m" }`
+
+**Driven by:** the `HashObj` the variable refers to (`buckets`, `size`, `setLike`); `Event.Hash` (`phase`, `key`, `hash`, `bucket`, `chainPos`) when present, otherwise `Event.Op.hash`.
+
+---
+
+## 13. Exception unwinding
+
+For exceptions.
+
+**The learner sees** the stack-frames view with additions. A frame inside a `try` shows a badge listing what it catches (`catches ArithmeticException`, `finally`). On a throw, an exception token labelled with the type appears in the top frame. On each unwind step the top frame is crossed out and removed, and the token drops to the frame below. When a frame's badge matches, the token lands in the badge and the catch line lights up. A `finally` badge flashes when its block starts. If the token falls out of `main`, a banner reads `Uncaught ArithmeticException: / by zero. The program stopped.`
+
+**Spec:** `{ "type": "exceptionUnwind" }`
+
+**Driven by:** everything from Stack frames, plus `Frame.handlers`, `Frame.state == UNWINDING`, `Event.Throw`, `Event.Unwind`, `Event.Catch`, `Event.Finally`, and `trace.outcome`.
+
+---
+
+## 14. Stream pipeline
+
+For streams.
+
+**The learner sees** a horizontal conveyor. On the left, the source elements wait in a queue. In the middle, one box per stage (`filter`, `map`, `sorted`, ...) in order. On the right, the result area. One element token is in flight at a time: it moves from the queue into the first stage; a `filter` either lets it through or drops it out of the bottom; a `map` changes its label; a `sorted` box holds tokens until the source is empty, then releases them in order; the terminal stage collects it. A short-circuit closes the gate on the source with the remaining elements still waiting. Until a terminal operation runs, nothing moves.
+
+**Spec:** `{ "type": "streamPipeline" }`
+
+**Driven by:** `PipeObj` (`source`, `stages`, `done`) on the heap and `Event.Pipe` (`pipe`, `stage`, `action`, `input`, `output`) in steps `0..stepIndex`. When a trace has several pipelines the view shows the one from the most recent `Pipe` event.
+
+---
+
+## 15. Event loop (reserved for the TypeScript track)
+
+Not built in v1. The spec type exists so lesson JSON and `VizAutoSelect` never change.
+
+**The learner will see** three areas: the call stack; a shelf of suspended async functions, each showing the `await` it is paused on; and two queues, microtasks and macrotasks, with the next task to run at the front. A banner names the loop phase. On `await` a frame moves from the stack to the shelf. When its promise settles a resume task joins the microtask queue. When the stack is empty the front task leaves the queue and its frame returns to the stack.
+
+**Spec:** `{ "type": "eventLoop" }`
+
+**Driven by:** `Step.async` (`phase`, `suspended`, `microtasks`, `macrotasks`), `Event.Async`, `PromiseObj`.
+
+---
+
+## 16. `VizSpec` (`trace/viz/VizSpec.kt`)
+
+Serialized with kotlinx-serialization, class discriminator `"type"`.
+
+```kotlin
+@Serializable
+sealed interface VizSpec {
+    @Serializable @SerialName("iterationTable")
+    data class IterationTable(val loopLine: Int, val columns: List<String>) : VizSpec
+
+    @Serializable @SerialName("counterGrid")
+    data class CounterGrid(val outerLine: Int, val innerLine: Int, val outerVar: String? = null, val innerVar: String? = null) : VizSpec
+
+    @Serializable @SerialName("charGrid")
+    data object CharGrid : VizSpec
+
+    @Serializable @SerialName("digitPeel")
+    data class DigitPeel(val numberVar: String, val digitVar: String? = null, val resultVar: String? = null) : VizSpec
+
+    @Serializable @SerialName("stackFrames")
+    data object StackFrames : VizSpec
+
+    @Serializable @SerialName("callTree")
+    data class CallTree(val function: String? = null) : VizSpec
+
+    @Serializable @SerialName("indexedBoxes")
+    data class IndexedBoxes(val vars: List<String>, val pointers: List<String> = emptyList()) : VizSpec
+
+    @Serializable @SerialName("heapGraph")
+    data class HeapGraph(val showStrings: Boolean = false) : VizSpec
+
+    @Serializable @SerialName("hashBuckets")
+    data class HashBuckets(val variable: String) : VizSpec
+
+    @Serializable @SerialName("exceptionUnwind")
+    data object ExceptionUnwind : VizSpec
+
+    @Serializable @SerialName("streamPipeline")
+    data object StreamPipeline : VizSpec
+
+    @Serializable @SerialName("eventLoop")
+    data object EventLoop : VizSpec
+}
+```
+
+All twelve are declared in M1 even though their composables arrive over many milestones. Until a composable exists, `VizHost` shows the placeholder.
+
+---
+
+## 17. `VizAutoSelect` (`trace/viz/VizAutoSelect.kt`)
+
+`fun select(trace: Trace): List<VizSpec>`. Used by the Lab and by every replay of learner-written code, where no lesson spec applies. Pure and unit-tested. Rules are applied in this order; the result is cut to the first four.
+
+| # | Condition on the trace | Adds |
+|---|---|---|
+| 1 | any step has `async != null` | `EventLoop` |
+| 2 | any `Event.Pipe` | `StreamPipeline` |
+| 3 | any `Event.Throw` | `ExceptionUnwind` |
+| 4 | any `HashObj` on any heap | `HashBuckets(variable)` for the first variable that refers to one |
+| 5 | some frame name appears twice on the stack at once | `CallTree()` |
+| 6 | largest `frames.size` is 2 or more | `StackFrames` |
+| 7 | any `RecordObj` that is not an exception or iterator | `HeapGraph()` |
+| 8 | any variable refers to an `ArrayObj`, or an `Element` location is read or written | `IndexedBoxes(vars, pointers)`: `vars` = up to two such variables; `pointers` = `int` variables of the same frame whose values were used as indexes |
+| 9 | some frame has two entries in `loops` at once | `CounterGrid(outerLine, innerLine)` for the pair with the most inner body steps |
+| 10 | some variable has a `Declare` or `Assign` whose source text contains `% 10` and the same or another step divides that variable by 10 | `DigitPeel(numberVar)` |
+| 11 | any loop, and rule 9 did not fire | `IterationTable(loopLine, columns)` for the loop with the most iterations; `columns` = up to four variables assigned inside it |
+| 12 | `stdout` has a line break before its last character | `CharGrid` |
+
+Rule 10 reads source text through `step.span` and `trace.source`.
