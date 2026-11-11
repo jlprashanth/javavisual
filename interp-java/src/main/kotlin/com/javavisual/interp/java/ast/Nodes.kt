@@ -1,0 +1,180 @@
+package com.javavisual.interp.java.ast
+
+import com.javavisual.trace.Span
+
+/** Every node knows the exact source text it came from. */
+internal sealed class Node {
+    abstract val span: Span
+}
+
+// ---- Declarations ----
+
+internal class CompilationUnit(
+    val imports: List<ImportDecl>,
+    val classes: List<ClassDecl>,
+    override val span: Span,
+) : Node()
+
+/** Imports are accepted and ignored. `name` is the dotted name without a trailing `.*`. */
+internal class ImportDecl(
+    val name: String,
+    val isStatic: Boolean,
+    val onDemand: Boolean,
+    override val span: Span,
+) : Node()
+
+internal class ClassDecl(
+    val name: String,
+    val nameSpan: Span,
+    val modifiers: Set<String>,
+    val methods: List<MethodDecl>,
+    override val span: Span,
+) : Node()
+
+internal class MethodDecl(
+    val name: String,
+    val nameSpan: Span,
+    val modifiers: Set<String>,
+    val returnType: TypeNode,
+    val params: List<Param>,
+    val body: Stmt.Block,
+    override val span: Span,
+) : Node()
+
+internal class Param(
+    val type: TypeNode,
+    val name: String,
+    val isFinal: Boolean,
+    override val span: Span,
+) : Node()
+
+/** A written type: `int`, `String`, `void`. `dims` counts `[]` pairs. */
+internal class TypeNode(
+    val name: String,
+    val dims: Int,
+    override val span: Span,
+) : Node()
+
+// ---- Statements ----
+
+internal sealed class Stmt : Node() {
+    class Block(val statements: List<Stmt>, override val span: Span) : Stmt()
+
+    class LocalVar(
+        val type: TypeNode,
+        val isFinal: Boolean,
+        val declarators: List<Declarator>,
+        override val span: Span,
+    ) : Stmt()
+
+    class ExprStmt(val expr: Expr, override val span: Span) : Stmt()
+
+    class If(
+        val condition: Expr,
+        val thenBranch: Stmt,
+        val elseBranch: Stmt?,
+        override val span: Span,
+    ) : Stmt()
+
+    class Switch(val selector: Expr, val groups: List<SwitchGroup>, override val span: Span) : Stmt()
+
+    class While(val condition: Expr, val body: Stmt, override val span: Span) : Stmt()
+
+    class DoWhile(val body: Stmt, val condition: Expr, override val span: Span) : Stmt()
+
+    /** `init` is one LocalVar or any number of ExprStmt. Any part may be empty. */
+    class For(
+        val init: List<Stmt>,
+        val condition: Expr?,
+        val update: List<Expr>,
+        val body: Stmt,
+        override val span: Span,
+    ) : Stmt()
+
+    class Break(val label: String?, override val span: Span) : Stmt()
+
+    class Continue(val label: String?, override val span: Span) : Stmt()
+
+    class Labeled(val label: String, val labelSpan: Span, val body: Stmt, override val span: Span) : Stmt()
+
+    class Empty(override val span: Span) : Stmt()
+}
+
+internal class Declarator(
+    val name: String,
+    val nameSpan: Span,
+    val init: Expr?,
+    override val span: Span,
+) : Node()
+
+/** One or more labels followed by the statements that run from there. */
+internal class SwitchGroup(
+    val labels: List<SwitchLabel>,
+    val body: List<Stmt>,
+    override val span: Span,
+) : Node()
+
+/** `value == null` is `default`. */
+internal class SwitchLabel(val value: Expr?, override val span: Span) : Node()
+
+// ---- Expressions ----
+
+internal enum class LiteralKind { INT, LONG, DOUBLE, CHAR, STRING, BOOLEAN, NULL }
+
+internal sealed class Expr : Node() {
+    /** `text` is the source form. `value` is the decoded content of a char or String literal. */
+    class Literal(
+        val kind: LiteralKind,
+        val text: String,
+        val value: String?,
+        override val span: Span,
+    ) : Expr()
+
+    class Name(val name: String, override val span: Span) : Expr()
+
+    /** Prefix `+`, `-`, `!`, `~`. */
+    class Unary(val op: String, val operand: Expr, override val span: Span) : Expr()
+
+    /** `++` or `--`, before or after the target. */
+    class IncDec(val op: String, val prefix: Boolean, val target: Expr, override val span: Span) : Expr()
+
+    class Binary(
+        val op: String,
+        val left: Expr,
+        val right: Expr,
+        val opSpan: Span,
+        override val span: Span,
+    ) : Expr()
+
+    /** `=` and every compound assignment. */
+    class Assign(
+        val op: String,
+        val target: Expr,
+        val value: Expr,
+        val opSpan: Span,
+        override val span: Span,
+    ) : Expr()
+
+    class Conditional(
+        val condition: Expr,
+        val whenTrue: Expr,
+        val whenFalse: Expr,
+        override val span: Span,
+    ) : Expr()
+
+    class Cast(val type: TypeNode, val operand: Expr, override val span: Span) : Expr()
+
+    class Paren(val inner: Expr, override val span: Span) : Expr()
+
+    /** `target.name` */
+    class Select(val target: Expr, val name: String, val nameSpan: Span, override val span: Span) : Expr()
+
+    /** `name(args)` or `target.name(args)` */
+    class Call(
+        val target: Expr?,
+        val name: String,
+        val nameSpan: Span,
+        val args: List<Expr>,
+        override val span: Span,
+    ) : Expr()
+}

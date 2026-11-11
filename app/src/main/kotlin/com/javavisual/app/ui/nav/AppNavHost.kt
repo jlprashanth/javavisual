@@ -1,6 +1,7 @@
 package com.javavisual.app.ui.nav
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.NavigationBar
@@ -20,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.javavisual.app.R
+import com.javavisual.app.ui.lab.LabScreen
 
 @Composable
 fun AppNavHost() {
@@ -50,10 +52,11 @@ fun AppNavHost() {
         NavHost(
             navController = navController,
             startDestination = LearnRoute,
-            modifier = Modifier.padding(padding),
+            // Consumed here so the Lab can add only what the keyboard still covers.
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable<LearnRoute> { Centered(stringResource(R.string.learn_empty)) }
-            composable<LabRoute> { Centered(stringResource(R.string.lab_title)) }
+            composable<LabRoute> { LabScreen() }
         }
     }
 }

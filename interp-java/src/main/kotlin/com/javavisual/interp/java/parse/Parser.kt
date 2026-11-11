@@ -1,0 +1,343 @@
+package com.javavisual.interp.java.parse
+
+import com.javavisual.interp.java.ast.ClassDecl
+import com.javavisual.interp.java.ast.CompilationUnit
+import com.javavisual.interp.java.ast.Declarator
+import com.javavisual.interp.java.ast.Expr
+import com.javavisual.interp.java.ast.ImportDecl
+import com.javavisual.interp.java.ast.MethodDecl
+import com.javavisual.interp.java.ast.Param
+import com.javavisual.interp.java.ast.Stmt
+import com.javavisual.interp.java.ast.SwitchGroup
+import com.javavisual.interp.java.ast.SwitchLabel
+import com.javavisual.interp.java.ast.TypeNode
+import com.javavisual.interp.java.check.Messages
+import com.javavisual.interp.java.lex.JavaToken
+import com.javavisual.interp.java.lex.JavaWords
+import com.javavisual.interp.java.lex.TokType
+
+internal sealed interface ParseResult {
+    class Ok(val unit: CompilationUnit) : ParseResult
+    class Failed(val error: SyntaxError) : ParseResult
+}
+
+/**
+ * Recursive descent for declarations and statements of levels J1a and J2.
+ * Stops at the first error. The feature scanner has already rejected everything outside
+ * the supported subset, so anything unexpected here is a real syntax error.
+ */
+internal class Parser(tokens: List<JavaToken>) {
+    private val ts = TokenStream(tokens)
+    private val exprs = ExprParser(ts)
+
+    fun parse(): ParseResult = try {
+        ParseResult.Ok(compilationUnit())
+    } catch (e: SyntaxError) {
+        ParseResult.Failed(e)
+    }
+
+    // ---- Declarations ----
+
+    private fun compilationUnit(): CompilationUnit {
+        val first = ts.peek()
+        val imports = ArrayList<ImportDecl>()
+        while (ts.at("import")) imports.add(importDecl())
+        val classes = ArrayList<ClassDecl>()
+        while (!ts.atEnd) {
+            if (ts.accept(";")) continue
+            classes.add(classDecl())
+        }
+        if (classes.isEmpty()) ts.fail("'class'")
+        return CompilationUnit(imports, classes, spanOf(first, ts.previous))
+    }
+
+    private fun importDecl(): ImportDecl {
+        val start = ts.next()
+        val isStatic = ts.accept("static")
+        val name = StringBuilder(ts.expectIdent().text)
+        var onDemand = false
+        while (ts.accept(".")) {
+            if (ts.accept("*")) {
+                onDemand = true
+                break
+            }
+            name.append('.').append(ts.expectIdent().text)
+        }
+        ts.expect(";")
+        return ImportDecl(name.toString(), isStatic, onDemand, spanOf(start, ts.previous))
+    }
+
+    private fun classDecl(): ClassDecl {
+        val start = ts.peek()
+        val modifiers = modifiers()
+        ts.expect("class")
+        val name = ts.expectIdent()
+        ts.expect("{")
+        val methods = ArrayList<MethodDecl>()
+        while (!ts.at("}")) {
+            if (ts.atEnd) ts.fail("'}'")
+            if (ts.accept(";")) continue
+            methods.add(methodDecl())
+        }
+        ts.next()
+        return ClassDecl(name.text, name.span, modifiers, methods, spanOf(start, ts.previous))
+    }
+
+    private fun methodDecl(): MethodDecl {
+        val start = ts.peek()
+        val modifiers = modifiers()
+        val returnType = exprs.type(allowVoid = true)
+        val name = ts.expectIdent()
+        ts.expect("(")
+        val params = ArrayList<Param>()
+        if (!ts.at(")")) {
+            do {
+                params.add(param())
+            } while (ts.accept(","))
+        }
+        ts.expect(")")
+        val body = block()
+        return MethodDecl(name.text, name.span, modifiers, returnType, params, body, spanOf(start, ts.previous))
+    }
+
+    private fun param(): Param {
+        val start = ts.peek()
+        val isFinal = ts.accept("final")
+        var type = exprs.type(allowVoid = false)
+        val name = ts.expectIdent()
+        // The old `String args[]` form.
+        var extraDims = 0
+        while (ts.at("[") && ts.peek(1).isSym("]")) {
+            ts.next()
+            ts.next()
+            extraDims++
+        }
+        if (extraDims > 0) type = TypeNode(type.name, type.dims + extraDims, type.span)
+        return Param(type, name.text, isFinal, spanOf(start, ts.previous))
+    }
+
+    /** Modifier words, and annotations, which are accepted and ignored. */
+    private fun modifiers(): Set<String> {
+        val found = LinkedHashSet<String>()
+        while (true) {
+            val token = ts.peek()
+            if (token.isSym("@")) {
+                ts.next()
+                ts.expectIdent()
+                while (ts.accept(".")) ts.expectIdent()
+                if (ts.at("(")) skipParens()
+            } else if (token.type == TokType.KEYWORD && token.text in JavaWords.MODIFIERS) {
+                found.add(ts.next().text)
+            } else {
+                return found
+            }
+        }
+    }
+
+    private fun skipParens() {
+        var depth = 0
+        do {
+            if (ts.atEnd) ts.fail("')'")
+            val token = ts.next()
+            if (token.isSym("(")) depth++ else if (token.isSym(")")) depth--
+        } while (depth > 0)
+    }
+
+    // ---- Statements ----
+
+    private fun block(): Stmt.Block {
+        val open = ts.expect("{")
+        val statements = ArrayList<Stmt>()
+        while (!ts.at("}")) {
+            if (ts.atEnd) ts.fail("'}'")
+            statements.add(statement())
+        }
+        val close = ts.next()
+        return Stmt.Block(statements, spanOf(open, close))
+    }
+
+    private fun statement(): Stmt {
+        val token = ts.peek()
+        if (token.type == TokType.OP) {
+            when (token.text) {
+                "{" -> return block()
+                ";" -> return Stmt.Empty(ts.next().span)
+            }
+        } else if (token.type == TokType.KEYWORD) {
+            when (token.text) {
+                "if" -> return ifStatement()
+                "switch" -> return switchStatement()
+                "while" -> return whileStatement()
+                "do" -> return doWhileStatement()
+                "for" -> return forStatement()
+                "break", "continue" -> return jumpStatement()
+            }
+        } else if (token.type == TokType.IDENT && ts.peek(1).isSym(":")) {
+            ts.next()
+            ts.next()
+            val body = statement()
+            return Stmt.Labeled(token.text, token.span, body, spanOf(token, body.span))
+        }
+        if (startsLocalVar()) {
+            val decl = localVar()
+            val end = ts.expect(";")
+            return Stmt.LocalVar(decl.type, decl.isFinal, decl.declarators, spanOf(decl.span, end))
+        }
+        if (!canStartExpression(token)) ts.fail("a statement")
+        val expr = statementExpression()
+        ts.expect(";")
+        return Stmt.ExprStmt(expr, spanOf(expr.span, ts.previous))
+    }
+
+    private fun canStartExpression(token: JavaToken): Boolean = when (token.type) {
+        TokType.KEYWORD -> token.text == "true" || token.text == "false" || token.text == "null"
+        TokType.OP -> token.text in EXPRESSION_START_OPS
+        TokType.EOF -> false
+        // Literals and names start one; an ERROR token reports its own message.
+        else -> true
+    }
+
+    /** A type followed by a name starts a declaration; anything else is an expression. */
+    private fun startsLocalVar(): Boolean {
+        val token = ts.peek()
+        if (token.isSym("final")) return true
+        if (token.type == TokType.KEYWORD) return token.text in JavaWords.PRIMITIVE_TYPES
+        if (token.type != TokType.IDENT) return false
+        var k = 1
+        while (ts.peek(k).isSym(".") && ts.peek(k + 1).type == TokType.IDENT) k += 2
+        while (ts.peek(k).isSym("[") && ts.peek(k + 1).isSym("]")) k += 2
+        return ts.peek(k).type == TokType.IDENT
+    }
+
+    /** Parses `int a = 1, b` without the closing `;`. */
+    private fun localVar(): Stmt.LocalVar {
+        val start = ts.peek()
+        val isFinal = ts.accept("final")
+        val type = exprs.type(allowVoid = false)
+        val declarators = ArrayList<Declarator>()
+        do {
+            val name = ts.expectIdent()
+            val init = if (ts.accept("=")) exprs.expression() else null
+            declarators.add(Declarator(name.text, name.span, init, spanOf(name, ts.previous)))
+        } while (ts.accept(","))
+        return Stmt.LocalVar(type, isFinal, declarators, spanOf(start, ts.previous))
+    }
+
+    /** Only assignments, `++`/`--` and calls may stand alone as a statement. */
+    private fun statementExpression(): Expr {
+        val first = ts.peek()
+        val expr = exprs.expression()
+        if (expr is Expr.Assign || expr is Expr.IncDec || expr is Expr.Call) return expr
+        throw SyntaxError(
+            Messages.unexpected(expr.span, TokenStream.display(first), "a statement"),
+            first.start,
+            atEof = false,
+        )
+    }
+
+    private fun condition(): Expr {
+        ts.expect("(")
+        val expr = exprs.expression()
+        ts.expect(")")
+        return expr
+    }
+
+    private fun ifStatement(): Stmt {
+        val start = ts.next()
+        val condition = condition()
+        val thenBranch = statement()
+        val elseBranch = if (ts.accept("else")) statement() else null
+        return Stmt.If(condition, thenBranch, elseBranch, spanOf(start, ts.previous))
+    }
+
+    private fun switchStatement(): Stmt {
+        val start = ts.next()
+        val selector = condition()
+        ts.expect("{")
+        val groups = ArrayList<SwitchGroup>()
+        while (!ts.at("}")) {
+            if (ts.atEnd) ts.fail("'}'")
+            if (!ts.at("case") && !ts.at("default")) ts.fail("'case'")
+            val groupStart = ts.peek()
+            val labels = ArrayList<SwitchLabel>()
+            while (ts.at("case") || ts.at("default")) {
+                val labelStart = ts.next()
+                if (labelStart.text == "default") {
+                    ts.expect(":")
+                    labels.add(SwitchLabel(null, spanOf(labelStart, ts.previous)))
+                } else {
+                    // `case 1, 2:` means the same as two labels.
+                    do {
+                        val value = exprs.conditional()
+                        labels.add(SwitchLabel(value, spanOf(labelStart, value.span)))
+                    } while (ts.accept(","))
+                    ts.expect(":")
+                }
+            }
+            val body = ArrayList<Stmt>()
+            while (!ts.at("case") && !ts.at("default") && !ts.at("}")) {
+                if (ts.atEnd) ts.fail("'}'")
+                body.add(statement())
+            }
+            groups.add(SwitchGroup(labels, body, spanOf(groupStart, ts.previous)))
+        }
+        val close = ts.next()
+        return Stmt.Switch(selector, groups, spanOf(start, close))
+    }
+
+    private fun whileStatement(): Stmt {
+        val start = ts.next()
+        val condition = condition()
+        val body = statement()
+        return Stmt.While(condition, body, spanOf(start, body.span))
+    }
+
+    private fun doWhileStatement(): Stmt {
+        val start = ts.next()
+        val body = statement()
+        ts.expect("while")
+        val condition = condition()
+        ts.expect(";")
+        return Stmt.DoWhile(body, condition, spanOf(start, ts.previous))
+    }
+
+    private fun forStatement(): Stmt {
+        val start = ts.next()
+        ts.expect("(")
+        val init = ArrayList<Stmt>()
+        if (!ts.at(";")) {
+            if (startsLocalVar()) {
+                init.add(localVar())
+            } else {
+                do {
+                    val expr = statementExpression()
+                    init.add(Stmt.ExprStmt(expr, expr.span))
+                } while (ts.accept(","))
+            }
+        }
+        ts.expect(";")
+        val condition = if (ts.at(";")) null else exprs.expression()
+        ts.expect(";")
+        val update = ArrayList<Expr>()
+        if (!ts.at(")")) {
+            do {
+                update.add(statementExpression())
+            } while (ts.accept(","))
+        }
+        ts.expect(")")
+        val body = statement()
+        return Stmt.For(init, condition, update, body, spanOf(start, body.span))
+    }
+
+    private fun jumpStatement(): Stmt {
+        val start = ts.next()
+        val label = if (ts.peek().type == TokType.IDENT) ts.next().text else null
+        ts.expect(";")
+        val span = spanOf(start, ts.previous)
+        return if (start.text == "break") Stmt.Break(label, span) else Stmt.Continue(label, span)
+    }
+
+    private companion object {
+        val EXPRESSION_START_OPS = setOf("(", "+", "-", "!", "~", "++", "--")
+    }
+}

@@ -1,0 +1,208 @@
+package com.javavisual.interp.java.parse
+
+import com.javavisual.interp.java.ast.Expr
+import com.javavisual.interp.java.ast.LiteralKind
+import com.javavisual.interp.java.ast.TypeNode
+import com.javavisual.interp.java.lex.JavaToken
+import com.javavisual.interp.java.lex.JavaWords
+import com.javavisual.interp.java.lex.TokType
+
+/** Expressions, by precedence climbing. Also parses written types, which casts need. */
+internal class ExprParser(private val ts: TokenStream) {
+
+    fun expression(): Expr = assignment()
+
+    /** An expression that is not an assignment: what a `case` label holds. */
+    fun conditional(): Expr {
+        val condition = binary(0)
+        if (!ts.accept("?")) return condition
+        val whenTrue = expression()
+        ts.expect(":")
+        val whenFalse = conditional()
+        return Expr.Conditional(condition, whenTrue, whenFalse, spanOf(condition.span, whenFalse.span))
+    }
+
+    fun type(allowVoid: Boolean): TypeNode {
+        val first = ts.peek()
+        val name = when {
+            first.type == TokType.KEYWORD && first.text in JavaWords.PRIMITIVE_TYPES -> ts.next().text
+            first.type == TokType.KEYWORD && first.text == "void" && allowVoid -> ts.next().text
+            first.type == TokType.IDENT -> {
+                val sb = StringBuilder(ts.next().text)
+                while (ts.at(".") && ts.peek(1).type == TokType.IDENT) {
+                    ts.next()
+                    sb.append('.').append(ts.next().text)
+                }
+                sb.toString()
+            }
+            else -> ts.fail("a type")
+        }
+        var dims = 0
+        while (ts.at("[") && ts.peek(1).isSym("]")) {
+            ts.next()
+            ts.next()
+            dims++
+        }
+        return TypeNode(name, dims, spanOf(first, ts.previous))
+    }
+
+    private fun assignment(): Expr {
+        val target = conditional()
+        val op = ts.peek()
+        if (op.type != TokType.OP || op.text !in ASSIGN_OPS) return target
+        ts.next()
+        val value = assignment()
+        return Expr.Assign(op.text, target, value, op.span, spanOf(target.span, value.span))
+    }
+
+    private fun binary(minPrecedence: Int): Expr {
+        var left = unary()
+        while (true) {
+            val op = ts.peek()
+            val precedence = (if (op.type == TokType.OP) PRECEDENCE[op.text] else null) ?: break
+            if (precedence < minPrecedence) break
+            ts.next()
+            val right = binary(precedence + 1)
+            left = Expr.Binary(op.text, left, right, op.span, spanOf(left.span, right.span))
+        }
+        return left
+    }
+
+    private fun unary(): Expr {
+        val token = ts.peek()
+        if (token.type == TokType.OP) {
+            when (token.text) {
+                "+", "-", "!", "~" -> {
+                    ts.next()
+                    val operand = unary()
+                    return Expr.Unary(token.text, operand, spanOf(token, operand.span))
+                }
+                "++", "--" -> {
+                    ts.next()
+                    val target = unary()
+                    return Expr.IncDec(token.text, prefix = true, target, spanOf(token, target.span))
+                }
+                "(" -> if (startsCast()) {
+                    ts.next()
+                    val type = type(allowVoid = false)
+                    ts.expect(")")
+                    val operand = unary()
+                    return Expr.Cast(type, operand, spanOf(token, operand.span))
+                }
+            }
+        }
+        return postfix()
+    }
+
+    /** At `(`: is this `(type) value` rather than a parenthesized expression? */
+    private fun startsCast(): Boolean {
+        val inside = ts.peek(1)
+        if (inside.type == TokType.KEYWORD && inside.text in JavaWords.PRIMITIVE_TYPES) return true
+        if (inside.type != TokType.IDENT || !ts.peek(2).isSym(")")) return false
+        // `(Name) x` is a cast only when what follows could not continue an expression.
+        val after = ts.peek(3)
+        return when (after.type) {
+            TokType.IDENT, TokType.INT, TokType.LONG, TokType.FLOAT, TokType.DOUBLE,
+            TokType.CHAR, TokType.STRING, TokType.TEXT_BLOCK -> true
+            TokType.KEYWORD -> after.text in CAST_FOLLOW_KEYWORDS
+            TokType.OP -> after.text == "(" || after.text == "!" || after.text == "~"
+            else -> false
+        }
+    }
+
+    private fun postfix(): Expr {
+        var expr = primary()
+        while (true) {
+            val token = ts.peek()
+            if (token.type != TokType.OP) break
+            when (token.text) {
+                "." -> {
+                    ts.next()
+                    val name = ts.expectIdent()
+                    expr = if (ts.at("(")) {
+                        val args = arguments()
+                        Expr.Call(expr, name.text, name.span, args, spanOf(expr.span, ts.previous))
+                    } else {
+                        Expr.Select(expr, name.text, name.span, spanOf(expr.span, name))
+                    }
+                }
+                "++", "--" -> {
+                    ts.next()
+                    expr = Expr.IncDec(token.text, prefix = false, expr, spanOf(expr.span, token))
+                }
+                else -> break
+            }
+        }
+        return expr
+    }
+
+    private fun primary(): Expr {
+        val token = ts.peek()
+        return when (token.type) {
+            TokType.INT -> literal(LiteralKind.INT)
+            TokType.LONG -> literal(LiteralKind.LONG)
+            TokType.DOUBLE -> literal(LiteralKind.DOUBLE)
+            TokType.CHAR -> literal(LiteralKind.CHAR)
+            TokType.STRING -> literal(LiteralKind.STRING)
+            TokType.KEYWORD -> when (token.text) {
+                "true", "false" -> literal(LiteralKind.BOOLEAN)
+                "null" -> literal(LiteralKind.NULL)
+                else -> ts.fail("a value")
+            }
+            TokType.IDENT -> {
+                ts.next()
+                if (ts.at("(")) {
+                    val args = arguments()
+                    Expr.Call(null, token.text, token.span, args, spanOf(token, ts.previous))
+                } else {
+                    Expr.Name(token.text, token.span)
+                }
+            }
+            TokType.OP -> {
+                if (token.text != "(") ts.fail("a value")
+                ts.next()
+                val inner = expression()
+                val close = ts.expect(")")
+                Expr.Paren(inner, spanOf(token, close))
+            }
+            else -> ts.fail("a value")
+        }
+    }
+
+    private fun literal(kind: LiteralKind): Expr {
+        val token: JavaToken = ts.next()
+        return Expr.Literal(kind, token.text, token.value, token.span)
+    }
+
+    private fun arguments(): List<Expr> {
+        ts.expect("(")
+        val args = ArrayList<Expr>()
+        if (!ts.at(")")) {
+            do {
+                args.add(expression())
+            } while (ts.accept(","))
+        }
+        ts.expect(")")
+        return args
+    }
+
+    private companion object {
+        val ASSIGN_OPS = setOf("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>=")
+
+        /** Binary operators, loosest first. All are left-associative. */
+        val PRECEDENCE: Map<String, Int> = listOf(
+            listOf("||"),
+            listOf("&&"),
+            listOf("|"),
+            listOf("^"),
+            listOf("&"),
+            listOf("==", "!="),
+            listOf("<", ">", "<=", ">="),
+            listOf("<<", ">>", ">>>"),
+            listOf("+", "-"),
+            listOf("*", "/", "%"),
+        ).flatMapIndexed { level, ops -> ops.map { it to level } }.toMap()
+
+        val CAST_FOLLOW_KEYWORDS = setOf("true", "false", "null", "this", "new", "super")
+    }
+}

@@ -1,0 +1,86 @@
+package com.javavisual.trace
+
+@JvmInline
+value class LanguageId(val id: String) {
+    companion object {
+        val JAVA = LanguageId("java")
+
+        /** Reserved, no runtime in v1. */
+        val TYPESCRIPT = LanguageId("typescript")
+    }
+}
+
+interface LanguageRuntime {
+    val language: LanguageId
+    val editorProfile: EditorProfile
+
+    /** Never throws. Used for syntax highlighting on every keystroke; must be fast. */
+    fun tokenize(source: String): List<Token>
+
+    /** Builds a complete program from lesson pieces. */
+    fun assemble(
+        mode: WriteMode,
+        code: List<String>,
+        given: List<String> = emptyList(),
+        driver: List<String> = emptyList(),
+    ): Assembled
+
+    /** Parse and static checks only. Empty list means the program can run. */
+    fun check(source: String): List<Diagnostic>
+
+    /** check() first; if clean, executes and returns the whole trace. Never throws. */
+    fun run(request: RunRequest): RunResult
+}
+
+data class RunRequest(
+    val source: String,
+    val limits: Limits = Limits(),
+    val options: RunOptions = RunOptions(),
+    /** FILE-mode tests: variable name -> initializer source text. */
+    val inputOverrides: Map<String, String> = emptyMap(),
+)
+
+data class Limits(
+    val maxSteps: Int = 20_000,
+    val maxCallDepth: Int = 200,
+    val maxOutputChars: Int = 20_000,
+    val maxHeapObjects: Int = 5_000,
+)
+
+data class RunOptions(
+    /** true: every hash-table operation also emits Hash steps. */
+    val hashSteps: Boolean = false,
+)
+
+sealed interface RunResult {
+    /** Nothing ran. */
+    data class Rejected(val diagnostics: List<Diagnostic>) : RunResult
+
+    /** Includes runs that crashed. */
+    data class Ran(val trace: Trace) : RunResult
+}
+
+enum class WriteMode { BODY, FUNCTIONS, TYPES, FILE }
+
+data class Assembled(
+    val source: String,
+    /** 1-based line of the first line of `code`. */
+    val editableFromLine: Int,
+    val editableLineCount: Int,
+    /** Spaces added in front of every non-empty `code` line. */
+    val indent: Int,
+)
+
+data class EditorProfile(
+    val symbolKeys: List<String>,
+    val indentUnit: String,
+    val blockOpen: Char,
+    val blockClose: Char,
+    /** What a new Lab snippet contains. */
+    val starterFile: String,
+)
+
+/** Offsets into the source; `end` is exclusive. */
+data class Token(val kind: TokenKind, val start: Int, val end: Int)
+
+enum class TokenKind { KEYWORD, TYPE, IDENTIFIER, NUMBER, STRING, CHAR, COMMENT, OPERATOR, PUNCTUATION, ERROR }

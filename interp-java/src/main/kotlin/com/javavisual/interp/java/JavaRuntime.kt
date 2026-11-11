@@ -1,0 +1,103 @@
+package com.javavisual.interp.java
+
+import com.javavisual.interp.java.check.Messages
+import com.javavisual.interp.java.feature.FeatureScanner
+import com.javavisual.interp.java.lex.JavaToken
+import com.javavisual.interp.java.lex.JavaWords
+import com.javavisual.interp.java.lex.Lexer
+import com.javavisual.interp.java.lex.TokType
+import com.javavisual.interp.java.parse.Braces
+import com.javavisual.interp.java.parse.ParseResult
+import com.javavisual.interp.java.parse.Parser
+import com.javavisual.interp.java.parse.SyntaxError
+import com.javavisual.trace.Assembled
+import com.javavisual.trace.Diagnostic
+import com.javavisual.trace.EditorProfile
+import com.javavisual.trace.LanguageId
+import com.javavisual.trace.LanguageRuntime
+import com.javavisual.trace.RunRequest
+import com.javavisual.trace.RunResult
+import com.javavisual.trace.Span
+import com.javavisual.trace.Token
+import com.javavisual.trace.TokenKind
+import com.javavisual.trace.WriteMode
+
+/** The Java interpreter. The only public class of this module; it wires the phases together. */
+class JavaRuntime : LanguageRuntime {
+    override val language: LanguageId = LanguageId.JAVA
+
+    override val editorProfile: EditorProfile = EditorProfile(
+        symbolKeys = listOf(
+            "{", "}", "(", ")", "[", "]", ";", "\"", "<", ">", "=", "+", "-", "*", "/", "%", "!", "&", "|", "'", ".", ",", ":",
+        ),
+        indentUnit = "    ",
+        blockOpen = '{',
+        blockClose = '}',
+        starterFile = "public class Main {\n    public static void main(String[] args) {\n        \n    }\n}\n",
+    )
+
+    override fun tokenize(source: String): List<Token> = try {
+        val tokens = Lexer(source).lex()
+        val out = ArrayList<Token>(tokens.size)
+        for (token in tokens) {
+            if (token.type != TokType.EOF) out.add(Token(kindOf(token), token.start, token.end))
+        }
+        out
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    override fun assemble(mode: WriteMode, code: List<String>, given: List<String>, driver: List<String>): Assembled =
+        throw UnsupportedOperationException("assemble is not built yet")
+
+    override fun check(source: String): List<Diagnostic> = guarded { analyze(source) }
+
+    override fun run(request: RunRequest): RunResult {
+        val diagnostics = check(request.source)
+        if (diagnostics.isNotEmpty()) return RunResult.Rejected(diagnostics)
+        // Nothing executes yet.
+        return RunResult.Rejected(listOf(Messages.unsupported(Span(1, 1, 1, 2), "running programs")))
+    }
+
+    /** Feature scan first, because UNSUPPORTED wins over everything; then the one syntax error, if any. */
+    private fun analyze(source: String): List<Diagnostic> {
+        val tokens = Lexer(source).lex()
+        val unsupported = FeatureScanner.scan(tokens)
+        if (unsupported.isNotEmpty()) return unsupported
+        return when (val result = Parser(tokens).parse()) {
+            is ParseResult.Ok -> emptyList()
+            is ParseResult.Failed -> listOf(syntaxDiagnostic(result.error, tokens))
+        }
+    }
+
+    /** Unbalanced braces explain a parse error better than the place where the parser gave up. */
+    private fun syntaxDiagnostic(error: SyntaxError, tokens: List<JavaToken>): Diagnostic =
+        when (val problem = Braces.check(tokens)) {
+            is Braces.Problem.Stray ->
+                if (error.offset >= problem.token.start) Messages.braceWithoutOpen(problem.token.span) else error.diagnostic
+            is Braces.Problem.Unclosed ->
+                if (error.atEof) Messages.braceNeverClosed(problem.token.span) else error.diagnostic
+            null -> error.diagnostic
+        }
+
+    /** No input may crash the app: any internal failure becomes one diagnostic. */
+    private fun guarded(block: () -> List<Diagnostic>): List<Diagnostic> = try {
+        block()
+    } catch (e: Exception) {
+        listOf(Messages.couldNotRead())
+    } catch (e: StackOverflowError) {
+        listOf(Messages.couldNotRead())
+    }
+
+    private fun kindOf(token: JavaToken): TokenKind = when (token.type) {
+        TokType.KEYWORD -> if (token.text in JavaWords.PRIMITIVE_TYPES || token.text == "void") TokenKind.TYPE else TokenKind.KEYWORD
+        // By convention a capitalized name with lower-case letters is a type; LIMIT is a constant.
+        TokType.IDENT -> if (token.text[0].isUpperCase() && token.text.any { it.isLowerCase() }) TokenKind.TYPE else TokenKind.IDENTIFIER
+        TokType.INT, TokType.LONG, TokType.FLOAT, TokType.DOUBLE -> TokenKind.NUMBER
+        TokType.STRING, TokType.TEXT_BLOCK -> TokenKind.STRING
+        TokType.CHAR -> TokenKind.CHAR
+        TokType.COMMENT -> TokenKind.COMMENT
+        TokType.OP -> if (token.text in JavaWords.PUNCTUATION) TokenKind.PUNCTUATION else TokenKind.OPERATOR
+        TokType.ERROR, TokType.EOF -> TokenKind.ERROR
+    }
+}
