@@ -1,0 +1,77 @@
+package com.javavisual.interp.java.eval
+
+import com.javavisual.interp.java.narrate.Narrator
+import com.javavisual.trace.Event
+import com.javavisual.trace.Span
+import com.javavisual.trace.Step
+
+/** Collects the steps of one run. */
+internal class TraceBuilder(private val machine: Machine) {
+    private val collected = ArrayList<Step>()
+
+    val steps: List<Step> get() = collected
+
+    /**
+     * Set when execution falls from one switch label into the next (N17). The next step,
+     * whichever it is, starts its narration with it.
+     */
+    var fellInto: String? = null
+
+    /**
+     * Records one finished action. The snapshot is the machine's current persistent state,
+     * so this costs the same however large the program's data is.
+     */
+    fun emit(event: Event, span: Span, narration: String, line: Int = span.startLine) {
+        machine.setLine(line)
+        val told = Narrator.withPrefix(fellInto?.let { Narrator.fallthrough(it) }, narration)
+        fellInto = null
+        collected.add(
+            Step(
+                index = collected.size,
+                line = line,
+                span = span,
+                event = event,
+                frames = machine.frames,
+                statics = machine.statics,
+                heap = machine.heap,
+                outLen = machine.out.length,
+                narration = told,
+            ),
+        )
+    }
+}
+
+/** Finds the text of a piece of source from its span. */
+internal class SourceText(private val source: String) {
+    private val lineStarts: IntArray
+
+    init {
+        val starts = ArrayList<Int>()
+        starts.add(0)
+        var i = 0
+        while (i < source.length) {
+            val c = source[i]
+            // The same line rule as the lexer: \n, \r\n and a lone \r each end a line.
+            if (c == '\n' || (c == '\r' && !(i + 1 < source.length && source[i + 1] == '\n'))) starts.add(i + 1)
+            i++
+        }
+        lineStarts = starts.toIntArray()
+    }
+
+    /** The text under [span], on one line: every run of blanks and line breaks becomes one space. */
+    fun text(span: Span): String {
+        val from = offset(span.startLine, span.startCol)
+        val to = offset(span.endLine, span.endCol)
+        if (from >= to) return ""
+        return source.substring(from, to).replace(BLANKS, " ").trim()
+    }
+
+    private fun offset(line: Int, col: Int): Int {
+        val start = lineStarts[(line - 1).coerceIn(0, lineStarts.lastIndex)]
+        return (start + col - 1).coerceIn(0, source.length)
+    }
+
+    private companion object {
+        val BLANKS = Regex("\\s+")
+    }
+}

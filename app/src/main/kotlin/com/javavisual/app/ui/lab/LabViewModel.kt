@@ -6,11 +6,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.javavisual.app.JavaVisualApp
+import com.javavisual.app.ui.player.PlayerState
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.LanguageId
 import com.javavisual.trace.LanguageRuntime
+import com.javavisual.trace.RunRequest
+import com.javavisual.trace.RunResult
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,11 +24,16 @@ data class LabUiState(
     /** True when [diagnostics] is the result of checking the text now in the editor. */
     val checked: Boolean = false,
     val diagnostics: List<Diagnostic> = emptyList(),
+    /** A run has been asked for and is not finished. */
+    val running: Boolean = false,
+    /** Not null: the program ran and the player is showing it. The editor and the player are two states of one screen. */
+    val player: PlayerState? = null,
 )
 
 class LabViewModel(
     private val runtime: LanguageRuntime,
-    private val checkDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Every `check` and `run` goes through this one thread. */
+    private val interpreter: CoroutineDispatcher,
 ) : ViewModel() {
     private val _state = MutableStateFlow(LabUiState())
     val state: StateFlow<LabUiState> = _state.asStateFlow()
@@ -34,7 +41,7 @@ class LabViewModel(
     /** What a new snippet contains. */
     val starterFile: String get() = runtime.editorProfile.starterFile
 
-    /** Counts edits, so a check that finishes after the text changed is dropped. */
+    /** Counts edits, so a result that arrives after the text changed is dropped. */
     private var edits = 0
 
     /** The text changed: the last result no longer describes it. */
@@ -46,16 +53,38 @@ class LabViewModel(
     fun check(source: String) {
         val startedAt = edits
         viewModelScope.launch {
-            val diagnostics = withContext(checkDispatcher) { runtime.check(source) }
+            val diagnostics = withContext(interpreter) { runtime.check(source) }
             if (edits == startedAt) _state.update { LabUiState(checked = true, diagnostics = diagnostics) }
         }
+    }
+
+    /** Runs the program. Problems are listed like after Check; a program that ran opens the player at step 0. */
+    fun run(source: String) {
+        if (_state.value.running) return
+        val startedAt = edits
+        _state.update { it.copy(running = true) }
+        viewModelScope.launch {
+            val result = withContext(interpreter) { runtime.run(RunRequest(source)) }
+            if (edits != startedAt) return@launch
+            _state.update {
+                when (result) {
+                    is RunResult.Rejected -> LabUiState(checked = true, diagnostics = result.diagnostics)
+                    is RunResult.Ran -> LabUiState(checked = true, player = PlayerState(result.trace))
+                }
+            }
+        }
+    }
+
+    /** Back to the editor. */
+    fun closePlayer() {
+        _state.update { it.copy(player = null) }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as JavaVisualApp
-                LabViewModel(app.runtimes.get(LanguageId.JAVA))
+                LabViewModel(app.runtimes.get(LanguageId.JAVA), app.interpreterDispatcher)
             }
         }
     }

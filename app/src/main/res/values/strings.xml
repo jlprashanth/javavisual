@@ -4,7 +4,22 @@
     <string name="tab_lab">Lab</string>
     <string name="learn_empty">No lessons yet</string>
     <string name="lab_check">Check</string>
+    <string name="lab_run">Run</string>
+    <string name="lab_edit">Edit code</string>
     <string name="lab_no_problems">No problems found.</string>
     <string name="diag_line">Line %1$d</string>
     <string name="diag_not_your_mistake">This is not a mistake in your code. JavaVisual cannot run this yet.</string>
+    <string name="player_tab_variables">Variables</string>
+    <string name="player_tab_output">Output</string>
+    <string name="player_counter">%1$d / %2$d</string>
+    <string name="player_first">First step</string>
+    <string name="player_back">Step back</string>
+    <string name="player_forward">Step forward</string>
+    <string name="player_last">Last step</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_static">static</string>
+    <string name="player_no_variables">No variables yet.</string>
+    <string name="player_no_output">Nothing printed yet.</string>
+    <string name="player_crashed">The program crashed.</string>
 </resources>

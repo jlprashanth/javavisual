@@ -1,5 +1,8 @@
 package com.javavisual.interp.java.ast
 
+import com.javavisual.interp.java.check.JType
+import com.javavisual.interp.java.check.VarSymbol
+import com.javavisual.interp.java.eval.RValue
 import com.javavisual.trace.Span
 
 /** Every node knows the exact source text it came from. */
@@ -39,7 +42,10 @@ internal class MethodDecl(
     val params: List<Param>,
     val body: Stmt.Block,
     override val span: Span,
-) : Node()
+) : Node() {
+    /** Set by the checker: how many local variable slots a call of this method needs. */
+    var slotCount: Int = 0
+}
 
 internal class Param(
     val type: TypeNode,
@@ -105,7 +111,10 @@ internal class Declarator(
     val nameSpan: Span,
     val init: Expr?,
     override val span: Span,
-) : Node()
+) : Node() {
+    /** Set by the checker. Null when the declaration is wrong. */
+    var symbol: VarSymbol? = null
+}
 
 /** One or more labels followed by the statements that run from there. */
 internal class SwitchGroup(
@@ -122,6 +131,12 @@ internal class SwitchLabel(val value: Expr?, override val span: Span) : Node()
 internal enum class LiteralKind { INT, LONG, DOUBLE, CHAR, STRING, BOOLEAN, NULL }
 
 internal sealed class Expr : Node() {
+    /** Set by the checker: the type of the value this expression gives. */
+    var jtype: JType = JType.ERROR
+
+    /** Set by the checker when the value is known without running the program. */
+    var constant: RValue? = null
+
     /** `text` is the source form. `value` is the decoded content of a char or String literal. */
     class Literal(
         val kind: LiteralKind,
@@ -130,7 +145,10 @@ internal sealed class Expr : Node() {
         override val span: Span,
     ) : Expr()
 
-    class Name(val name: String, override val span: Span) : Expr()
+    class Name(val name: String, override val span: Span) : Expr() {
+        /** Set by the checker: the variable this name refers to. */
+        var symbol: VarSymbol? = null
+    }
 
     /** Prefix `+`, `-`, `!`, `~`. */
     class Unary(val op: String, val operand: Expr, override val span: Span) : Expr()
@@ -176,5 +194,11 @@ internal sealed class Expr : Node() {
         val nameSpan: Span,
         val args: List<Expr>,
         override val span: Span,
-    ) : Expr()
+    ) : Expr() {
+        /** Set by the checker: which built-in this call runs. */
+        var builtin: Builtin? = null
+    }
 }
+
+/** Library calls the evaluator knows. */
+internal enum class Builtin { PRINT, PRINTLN }

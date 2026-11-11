@@ -1,7 +1,11 @@
 package com.javavisual.interp.java
 
+import com.javavisual.interp.java.ast.CompilationUnit
+import com.javavisual.interp.java.check.Checker
 import com.javavisual.interp.java.check.Messages
+import com.javavisual.interp.java.eval.Evaluator
 import com.javavisual.interp.java.feature.FeatureScanner
+import com.javavisual.interp.java.harness.Assembler
 import com.javavisual.interp.java.lex.JavaToken
 import com.javavisual.interp.java.lex.JavaWords
 import com.javavisual.interp.java.lex.Lexer
@@ -17,7 +21,6 @@ import com.javavisual.trace.LanguageId
 import com.javavisual.trace.LanguageRuntime
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
-import com.javavisual.trace.Span
 import com.javavisual.trace.Token
 import com.javavisual.trace.TokenKind
 import com.javavisual.trace.WriteMode
@@ -48,25 +51,38 @@ class JavaRuntime : LanguageRuntime {
     }
 
     override fun assemble(mode: WriteMode, code: List<String>, given: List<String>, driver: List<String>): Assembled =
-        throw UnsupportedOperationException("assemble is not built yet")
+        Assembler.assemble(mode, code, given, driver)
 
-    override fun check(source: String): List<Diagnostic> = guarded { analyze(source) }
+    override fun check(source: String): List<Diagnostic> = guarded { analyze(source).diagnostics }
 
-    override fun run(request: RunRequest): RunResult {
-        val diagnostics = check(request.source)
-        if (diagnostics.isNotEmpty()) return RunResult.Rejected(diagnostics)
-        // Nothing executes yet.
-        return RunResult.Rejected(listOf(Messages.unsupported(Span(1, 1, 1, 2), "running programs")))
+    override fun run(request: RunRequest): RunResult = try {
+        val analysis = analyze(request.source)
+        val unit = analysis.unit
+        if (unit == null || analysis.diagnostics.isNotEmpty()) {
+            RunResult.Rejected(analysis.diagnostics)
+        } else {
+            RunResult.Ran(Evaluator(unit, request.source).run())
+        }
+    } catch (e: Exception) {
+        RunResult.Rejected(listOf(Messages.couldNotRead()))
+    } catch (e: StackOverflowError) {
+        RunResult.Rejected(listOf(Messages.couldNotRead()))
     }
 
-    /** Feature scan first, because UNSUPPORTED wins over everything; then the one syntax error, if any. */
-    private fun analyze(source: String): List<Diagnostic> {
+    /** The checked tree, or the reasons the program cannot run. */
+    private class Analysis(val unit: CompilationUnit?, val diagnostics: List<Diagnostic>)
+
+    /**
+     * Feature scan first, because UNSUPPORTED wins over everything; then the one syntax error,
+     * if any; then the static checks.
+     */
+    private fun analyze(source: String): Analysis {
         val tokens = Lexer(source).lex()
         val unsupported = FeatureScanner.scan(tokens)
-        if (unsupported.isNotEmpty()) return unsupported
+        if (unsupported.isNotEmpty()) return Analysis(null, unsupported)
         return when (val result = Parser(tokens).parse()) {
-            is ParseResult.Ok -> emptyList()
-            is ParseResult.Failed -> listOf(syntaxDiagnostic(result.error, tokens))
+            is ParseResult.Ok -> Analysis(result.unit, Checker(result.unit).check())
+            is ParseResult.Failed -> Analysis(null, listOf(syntaxDiagnostic(result.error, tokens)))
         }
     }
 

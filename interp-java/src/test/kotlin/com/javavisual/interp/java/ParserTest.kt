@@ -98,13 +98,9 @@ class ParserTest {
     }
 
     @Test
-    fun runDoesNotExecuteYet() {
+    fun runExecutesACleanProgramAndRejectsABrokenOne() {
         val clean = runtime.run(RunRequest(CatalogParser.byId("TC-A01").source))
-        val diagnostic = (clean as RunResult.Rejected).diagnostics.single()
-        assertEquals(DiagnosticKind.UNSUPPORTED, diagnostic.kind)
-        assertEquals("U", diagnostic.code)
-        assertEquals("running programs", diagnostic.feature)
-        assertEquals("Not supported yet: running programs.", diagnostic.message)
+        assertTrue(clean is RunResult.Ran)
 
         val broken = runtime.run(RunRequest(CatalogParser.byId("TC-E01").source)) as RunResult.Rejected
         assertEquals("S001", broken.diagnostics.single().code)

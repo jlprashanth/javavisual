@@ -28,9 +28,9 @@ class FeatureScannerTest {
 
     @Test
     fun catalogUnsupportedCasesNameTheirFeature() {
-        // TC-U13 needs the type of a variable, so it waits for the checker.
-        val cases = CatalogParser.ofFile("UNSUPPORTED").filter { it.id != "TC-U13" }
-        assertEquals(14, cases.size)
+        // TC-U13 needs the type of a variable: the checker names that one, the scan all others.
+        val cases = CatalogParser.ofFile("UNSUPPORTED")
+        assertEquals(15, cases.size)
         for (case in cases) {
             val diagnostics = runtime.check(case.source)
             assertTrue("${case.id}: at most five", diagnostics.size in 1..FeatureScanner.MAX_DIAGNOSTICS)

@@ -4,8 +4,10 @@ import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.DiagnosticKind
 import com.javavisual.trace.Span
 
-/** The message templates of INTERPRETER_SPEC section 8.2. Only the syntax codes exist so far. */
+/** The message templates of INTERPRETER_SPEC section 8.2, for the codes that exist up to level J1a. */
 internal object Messages {
+    // ---- Syntax ----
+
     fun missingSemicolon(span: Span) =
         syntax("S001", span, "Missing ';' at the end of this statement.")
 
@@ -29,9 +31,89 @@ internal object Messages {
     fun couldNotRead() =
         syntax("S003", Span(1, 1, 1, 2), "JavaVisual could not read this program.")
 
+    /** `if (x) int y = 1;`: Java wants a block around a declaration. */
+    fun declarationNotAllowed(span: Span) =
+        syntax("S003", span, "Java did not expect a declaration here.", "Put it inside { }.")
+
+    // ---- Unsupported ----
+
     fun unsupported(span: Span, feature: String) =
         Diagnostic(DiagnosticKind.UNSUPPORTED, "U", span, "Not supported yet: $feature.", feature = feature)
 
+    // ---- Compile errors ----
+
+    fun unknownVariable(span: Span, name: String, endedOnLine: Int?, similar: String?) = compile(
+        "E001", span, "There is no variable named $name here.",
+        when {
+            endedOnLine != null -> "$name was declared in a block that ended on line $endedOnLine."
+            similar != null -> "Did you mean $similar?"
+            else -> null
+        },
+    )
+
+    fun needsCast(span: Span, from: String, to: String) =
+        compile("E002", span, "$from does not fit into $to without a cast.", "Write ($to) in front if losing data is fine.")
+
+    fun wrongType(span: Span, from: String, to: String) =
+        compile("E003", span, "$from cannot be used where $to is needed.")
+
+    fun alreadyDeclared(span: Span, name: String, line: Int) =
+        compile("E004", span, "$name is already declared on line $line.")
+
+    fun mightNotHaveValue(span: Span, name: String) =
+        compile("E005", span, "$name might not have a value yet when this line runs.")
+
+    fun neverRuns(span: Span) =
+        compile("E007", span, "This line can never run.")
+
+    fun voidHasNoValue(span: Span, name: String) =
+        compile("E008", span, "$name is void: it gives nothing back, so there is no value to use here.")
+
+    fun noSuchVersion(span: Span, name: String, argTypes: String, signatures: String) =
+        compile("E009", span, "No version of $name takes ($argTypes).", "Available: $signatures.")
+
+    fun unknownMethod(span: Span, name: String, similar: String?) =
+        compile("E010", span, "There is no method named $name.", similar?.let { "Did you mean $it?" })
+
+    fun finalCannotChange(span: Span, name: String) =
+        compile("E013", span, "$name is final. It cannot be changed.")
+
+    fun badOperands(span: Span, op: String, left: String, right: String) =
+        compile("E014", span, "$op does not work on $left and $right.")
+
+    fun badOperand(span: Span, op: String, type: String) =
+        compile("E014", span, "$op does not work on $type.")
+
+    fun needsVariable(span: Span, op: String) =
+        compile("E014", span, "$op does not work here: it needs a variable.")
+
+    fun conditionNotBoolean(span: Span, type: String, isAssignment: Boolean) = compile(
+        "E015", span, "A condition must be true or false, but this is $type.",
+        if (isAssignment) "= stores a value. Use == to compare." else null,
+    )
+
+    fun breakOutside(span: Span) =
+        compile("E016", span, "break only works inside a loop or switch.")
+
+    fun appearsTwice(span: Span, thing: String) =
+        compile("E017", span, "$thing appears twice.")
+
+    /** [kind] is `method` or `field`. */
+    fun noSuchMember(span: Span, type: String, kind: String, name: String, similar: String?) =
+        compile("E018", span, "$type has no $kind named $name.", similar?.let { "Did you mean $it?" })
+
+    fun unknownType(span: Span, name: String, similar: String?) =
+        compile("E026", span, "There is no type named $name.", similar?.let { "Did you mean $it?" })
+
+    fun tooLargeForInt(span: Span) =
+        compile("E028", span, "This number is too large for int.", "Add L to make it a long.")
+
+    fun tooLargeForLong(span: Span) =
+        compile("E028", span, "This number is too large for long.")
+
     private fun syntax(code: String, span: Span, message: String, hint: String? = null) =
         Diagnostic(DiagnosticKind.SYNTAX, code, span, message, hint = hint)
+
+    private fun compile(code: String, span: Span, message: String, hint: String? = null) =
+        Diagnostic(DiagnosticKind.COMPILE, code, span, message, hint = hint)
 }

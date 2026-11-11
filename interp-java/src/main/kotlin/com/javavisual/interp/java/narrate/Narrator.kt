@@ -1,0 +1,184 @@
+package com.javavisual.interp.java.narrate
+
+import com.javavisual.interp.java.lib.Format
+
+/**
+ * A calculation as the narration tells it: the source text, the same text with the values
+ * filled in, and the result. For example `a + b`, `3 + 4`, `7`.
+ */
+internal class Calc(val text: String, val evaluated: String, val result: String)
+
+/**
+ * The one line that explains each step (INTERPRETER_SPEC section 5). Pure text in, text out:
+ * every value arrives already in display form (`5`, `'a'`, `"hi"`).
+ */
+internal object Narrator {
+    const val MAX_LENGTH = 110
+
+    /** Values longer than this are cut short so one long string cannot push the line over the limit. */
+    private const val MAX_VALUE = 34
+
+    /** A sentence that shows one value only has room for a longer one. */
+    private const val MAX_SINGLE_VALUE = 60
+    private const val MAX_PRINTED = 70
+
+    // ---- N01, N31 ----
+
+    fun start(): String = "The program starts in main."
+
+    fun end(): String = "main is finished. The program ends."
+
+    // ---- Explaining an expression (first sentence of N03, N05, N10, N15) ----
+
+    /** `a + b is 3 + 4 = 7.` */
+    fun calc(c: Calc): String {
+        val result = clip(c.result)
+        return if (c.evaluated == c.text || c.evaluated == c.result) "${c.text} is $result." else "${c.text} is ${c.evaluated} = $result."
+    }
+
+    /** `marks >= 50 is 75 >= 50: true.` */
+    fun test(c: Calc): String {
+        return if (c.evaluated == c.text || c.evaluated == c.result) "${c.text} is ${c.result}." else "${c.text} is ${c.evaluated}: ${c.result}."
+    }
+
+    /** N15. [leftResult] is what the left side gave: false for `&&`, true for `||`. */
+    fun shortCircuit(leftText: String, op: String, leftResult: Boolean): String {
+        // `false && ...`: "false is false" would say nothing.
+        val left = if (leftText == leftResult.toString()) "The left side" else leftText
+        return "$left is $leftResult, so the right side of $op is skipped. The result is $leftResult."
+    }
+
+    // ---- N02 to N04 ----
+
+    fun declare(name: String, value: String, explain: String? = null): String =
+        fit(explain, "New variable $name holds ${clip(value, MAX_SINGLE_VALUE)}.")
+
+    fun declareUnset(name: String): String = "New variable $name has no value yet."
+
+    // ---- N05 to N09 ----
+
+    /** [old] is null when the variable had no value yet. */
+    fun assign(name: String, old: String?, new: String, explain: String? = null): String =
+        fit(explain, change(name, old, new))
+
+    /** `sum += i adds 3. sum changes from 3 to 6.` [text] is the whole statement without the semicolon. */
+    fun compound(text: String, op: String, operand: String, name: String, old: String, new: String): String {
+        val what = when (op) {
+            "+=" -> "adds ${clip(operand)}"
+            "-=" -> "subtracts ${clip(operand)}"
+            "*=" -> "multiplies by ${clip(operand)}"
+            "/=" -> "divides by ${clip(operand)}"
+            "%=" -> "keeps the remainder after dividing by ${clip(operand)}"
+            else -> null
+        }
+        return fit(what?.let { "$text $it." }, change(name, old, new))
+    }
+
+    /** `i++ adds 1. i changes from 2 to 3.` */
+    fun incDecStatement(text: String, op: String, name: String, old: String, new: String): String =
+        fit("$text ${if (op == "++") "adds" else "subtracts"} 1.", change(name, old, new))
+
+    /** `i++ gives the old value 5, then i becomes 6.` */
+    fun postfixInside(text: String, name: String, old: String, new: String): String =
+        fit(null, "$text gives the old value $old, then $name becomes $new.")
+
+    /** `++i makes i 7 first, then gives 7.` */
+    fun prefixInside(text: String, name: String, new: String): String =
+        fit(null, "$text makes $name $new first, then gives $new.")
+
+    /** An assignment in the middle of an expression: `i = 5 stores 5 in i, then gives 5.` */
+    fun assignInside(text: String, name: String, new: String): String {
+        val value = clip(new)
+        val whole = "$text stores $value in $name, then gives $value."
+        return fit(null, if (whole.length <= MAX_LENGTH) whole else "$name becomes $value, and that is the value used.")
+    }
+
+    private fun change(name: String, old: String?, new: String): String =
+        if (old == null) "$name gets its first value, ${clip(new, MAX_SINGLE_VALUE)}." else "$name changes from ${clip(old)} to ${clip(new)}."
+
+    // ---- N10 to N14 ----
+
+    /** [explain] is [test] or [shortCircuit] for the condition. */
+    fun ifCondition(explain: String, result: Boolean, hasElse: Boolean): String = fit(
+        explain,
+        when {
+            result -> "Go into the if block."
+            hasElse -> "Go to the else part."
+            else -> "Skip the if block."
+        },
+    )
+
+    /** [round] is the number of the round that starts when the check is true. */
+    fun loopCondition(explain: String, result: Boolean, round: Int): String =
+        fit(explain, if (result) "Run the loop body (round $round)." else "The loop ends.")
+
+    // ---- N16 to N18 ----
+
+    /** [target] is `case 2`, `default`, or null when nothing matches and there is no default. */
+    fun switchJump(text: String, value: String, target: String?): String = when {
+        target == null -> fit(null, "No case matches ${clip(value)}. Skip the switch.")
+        target == "default" -> fit(null, "No case matches ${clip(value)}. Jump to default.")
+        else -> fit("$text is ${clip(value)}.", "Jump to ${clip(target, MAX_SINGLE_VALUE)}.")
+    }
+
+    /** N17: put in front of the narration of the first step after falling into the next label. */
+    fun fallthrough(label: String): String = "No break, so execution falls into ${clip(label, MAX_SINGLE_VALUE)}. "
+
+    fun withPrefix(prefix: String?, narration: String): String =
+        if (prefix != null && prefix.length + narration.length <= MAX_LENGTH) prefix + narration else narration
+
+    /** [loops] is how many loops a labeled break leaves. */
+    fun breakJump(label: String?, inSwitch: Boolean, loops: Int = 1): String = when {
+        label == null -> if (inSwitch) "break leaves the switch." else "break leaves the loop."
+        loops == 2 -> "break $label leaves both loops."
+        loops > 2 -> "break $label leaves all $loops loops."
+        else -> "break $label leaves the loop."
+    }
+
+    fun continueJump(label: String?): String =
+        if (label == null) "continue skips to the next round." else "continue $label skips to the next round of the $label loop."
+
+    // ---- N19, N20 ----
+
+    /** [text] is what was printed, without the line end. */
+    fun print(text: String, newline: Boolean, explain: String? = null): String = when {
+        !newline -> fit(explain, "Print ${quoted(text)} and stay on the same line.")
+        text.isEmpty() -> "End the line."
+        else -> fit(explain, "Print ${quoted(text)} and end the line.")
+    }
+
+    // ---- N26, N27 ----
+
+    /** `10 / 0 is not allowed. Java throws ArithmeticException.` */
+    fun throwNotAllowed(evaluated: String, typeName: String): String =
+        fit("$evaluated is not allowed.", "Java throws $typeName.")
+
+    /** A throw with its own reason: `cmd is null, so switch cannot use it. Java throws NullPointerException.` */
+    fun throwBecause(reason: String, typeName: String): String = fit("$reason.", "Java throws $typeName.")
+
+    fun unwind(frameName: String): String = "$frameName has no matching catch. Its frame is thrown away."
+
+    fun uncaught(typeName: String): String = "Nobody caught $typeName. The program stops."
+
+    // ---- Keeping the line short ----
+
+    /**
+     * Joins the explanation and the effect. When that is too long the explanation goes and the
+     * effect stays. Nothing ever leaves here longer than [MAX_LENGTH] or on more than one line.
+     */
+    private fun fit(first: String?, effect: String): String {
+        val whole = if (first == null) effect else "$first $effect"
+        val chosen = if (whole.length <= MAX_LENGTH) whole else effect
+        val oneLine = if (chosen.any { it < ' ' }) chosen.map { if (it < ' ') ' ' else it }.joinToString("") else chosen
+        return if (oneLine.length <= MAX_LENGTH) oneLine else oneLine.take(MAX_LENGTH - 3) + "..."
+    }
+
+    private fun quoted(text: String): String = clip(Format.quote(text), MAX_PRINTED)
+
+    /** Shortens a long value: `"a very long te..."`. */
+    private fun clip(value: String, max: Int = MAX_VALUE): String {
+        if (value.length <= max) return value
+        val quote = value.last().takeIf { it == '"' && value.first() == '"' }
+        return value.take(max - 4) + "..." + (quote ?: "")
+    }
+}

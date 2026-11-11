@@ -52,7 +52,48 @@ Deviations from the documents:
 - MILESTONES still says "emulator" in commands and acceptance headings; the device is the Pixel 6 (CLAUDE.md).
 Trace model changes: none (the model was created in this milestone and is frozen from here)
 Known issues:
-- Acceptance checks 1 to 4 (Lab) are PENDING: no device was attached during the session.
+- Acceptance (updated 2026-11-11): checks 1 to 4 (Lab) PASSED on the Pixel 6, reported by the user. They were pending at the end of the M1 session because no device was attached.
 - A `break` inside a loop without braces that sits inside a `switch` is not named as a loop `break` (the loop itself is). Irrelevant once M3 takes the J2 names off the list.
 - Lint warnings unchanged (portrait lock, `allowBackup`, no launcher icon).
 Next: M2
+
+## M2: J1a evaluator, checker, narration, first player (2026-11-11)
+Result: done with notes
+Built:
+- `:interp-java` `check/`: `Types.kt`, `Scopes.kt` (scopes, "did you mean"), `Flow.kt` (definite assignment), `Checker.kt`, and `Messages.kt` extended to every J1a code: E001 to E005, E007 to E010, E013 to E018, E026, E028. The checker writes types, constants and resolved variables onto the tree.
+- `eval/`: `RValue.kt` (runtime values and `Arith`, Java's arithmetic, also used for constant folding), `Signals.kt`, `Machine.kt` (frames, scopes and heap in persistent collections), `TraceBuilder.kt`, `ExprEval.kt`, `Evaluator.kt`.
+- `narrate/Narrator.kt` (rows N01 to N20, N26, N27, N31), `lib/Format.kt`, `harness/Assembler.kt` (`BODY`, `FILE`).
+- `JavaRuntime`: `check` now runs feature scan, parser, checker; `run` executes and returns the trace; `assemble` works.
+- Tests: `DifferentialRunner`, `CatalogTest` (`IMPLEMENTED_LEVELS = {J1a}`, plus the 15 unsupported cases), `NarratorTest`, `MessagesTest`, `EvaluatorTest` (snapshot shape, sharing between steps, three extra programs compared with the JDK, `assemble`).
+- `:app`: `run/InterpreterDispatcher.kt` (one thread, 8 MB stack); `ui/player/*` (`PlayerState`, `PlayerScaffold`, `CodePane`, `NarrationBar`, `Transport`, `VariablesPanel`, `OutputPane`); Lab has a **Run** button that opens the player, and an "Edit code" button (and system back) that returns to the editor. `PlayerTest` on the JVM.
+Tests: `gradlew check :app:assembleDebug`: 182 passed (trace 22, interp-java 147, lesson 1, app 12), build successful. Every J1a catalog case passes: 22 run cases (recorded stdout, every check, and the JDK on this machine agrees), 15 compile-error cases, and all 15 unsupported cases. **TC-U13 passes**: the checker knows `s` is a String, finds `String.codePointAt` in `jdk-members.txt` and reports `String.codePointAt()`.
+Deviations from the documents:
+- Documents contradict: M2 asks `NarratorTest` for rows N13, N14 and N18, and M3 says those narration rows are built in M3 (loops do not run before M3). The three templates exist and are tested now as plain functions; the evaluator starts using them in M3.
+- Section 5 has no row for these, so the text is new: `break` in a switch ("break leaves the switch."); first assignment to a variable declared without a value ("x gets its first value, 5."); an assignment inside an expression ("i = 5 stores 5 in i, then gives 5."); `-=`, `*=`, `/=`, `%=` ("subtracts", "multiplies by", "divides by", "keeps the remainder after dividing by"); other compound operators tell only the effect; N15 with a literal on the left says "The left side is false, ...".
+- `print`/`println` of a calculation that is not text gets the calculation sentence first ("7 / 2 is 3. Print "3" and end the line."). N19 and N20 show only the plain form.
+- Long values are shortened with `...` in narration (34 characters where a sentence shows two values, 60 for one, 70 for printed text). Source text is never cut: if the line would pass 110, the first sentence is dropped as section 5 says.
+- Scopes (the spec does not say): `scopes[0]` is `PARAMETERS` (empty for `main`), the method body is a `BLOCK` scope inside it, every `{ }` and every switch body is a `BLOCK` scope. The variables panel draws a box only for a scope that holds a variable.
+- Strings on the heap (reading of rule 4.5): a String gets its `TextObj` the first time a variable holds it; text that is only printed never reaches the heap. Nothing is removed from the heap, so a replaced String stays.
+- An exception's message `TextObj` is allocated before the exception's `RecordObj`.
+- Step positions (the spec says "the exact expression or statement"): Start = the name `main`; End = the closing brace; Declare = the declarator (`a = 7`); Assign and Print = the expression without `;`; Condition = the condition, on the line of `if`; Switch = the selector, on the line of `switch`; Throw and Unwind = the failing sub-expression.
+- `Event.Switch.target` uses the label's source text: `case 2`, `case "halt"`, `case TWO`.
+- Valid Java that only the checker can see is reported as UNSUPPORTED with names that are not in section 8.3: `?: with two different kinds of value`, `System.out used as a value`, `PrintStream.{method}()` (the `{Type}.{method}()` pattern), and `arrays` for any use of `args`.
+- Message forms beyond the templates of 8.2: E014 for one operand ("! does not work on int.", needed by TC-E20) and "= does not work here: it needs a variable."; E028 "This number is too large for long."; E003 for a `case` value that is not constant and for a switch on a wrong type; E010 with the hint "Did you mean public static void main(String[] args)?" when `main` is missing or has another signature; S003 "Java did not expect a declaration here." for a declaration that is the whole branch of an `if` (the parser accepts it, the checker reports it).
+- E016 cannot be reached through `check` yet: the feature scan reports a `break` outside a switch as "Not supported yet: break" until M3. `MessagesTest` asks the checker directly.
+- E007 is reported only for the statement right after a `break`. Full reachability comes with J5 (TC-E14).
+- `Limits`, `RunOptions` and `inputOverrides` of `RunRequest` are not read yet: limits are M3, `inputOverrides` is M10.
+- `assemble` throws `UnsupportedOperationException` for `FUNCTIONS` and `TYPES` (M25, M39).
+- Section 11 lists files that later levels need and M2 does not: `eval/Calls.kt`, `check/Overloads.kt`, `harness/InputOverrides.kt`, the other `lib/*` files. Not created. `SourceText` (span to text) sits in `TraceBuilder.kt`.
+- `CatalogTest` runs the checks `steps`, `count`, `events`, `var`, `novar`, `static`, `out`, `depth`, `max-depth`, `outcome`, `diag`. It fails loudly on `loop`, `alias`, `bucketcount`, `chain`; no J1a case uses them.
+- Player: `PlayerScaffold(state, viz, modifier, onReachedEnd)`. `notes` and `hideSource` are not there yet (`ResolvedNote` arrives with lessons, `hideSource` is M10). Two tabs only, Variables and Output; M4 adds the visualizer tabs. `PlayerState.stepIndex` can be set only through `seek`, `forward`, `back`, `first`, `last`.
+- `CodePane` has no syntax colors and does not dim wrapper lines: `CodeColors` is M5 and no lesson exists yet. The current line uses `primaryContainer`, a changed value `tertiaryContainer`, until `CodeColors`.
+- Transport buttons are text (`|<`, `<`, Play/Pause, `>`, `>|`): ARCHITECTURE section 2 has no icon library. Play speed is fixed at 1 step per second until the setting exists (M10).
+- The crash banner ("The program crashed." and the exception with its message) is shown on the last step, where the narration says nobody caught it.
+- `InterpreterDispatcher` is held by `JavaVisualApp` until `AppContainer` (M7). The Lab's `check` and `run` both go through it. `PlayerState` is kept in `LabViewModel`'s state.
+Trace model changes: none
+Known issues:
+- Acceptance checks 1 to 5 (Lab) are PENDING. The final debug build is installed on the Pixel 6, but the phone was locked during the session, so nothing was looked at on screen.
+- `Double.toString` on the phone (ART) can differ from JDK 21 for a few values whose shortest form is debatable; section 7 item 8 accepts this.
+- Inside a longer expression, a name on a skipped right side of `&&` or `||` stays a name in the filled-in text (`(true || f) && false`).
+- From M1, unchanged: a `break` inside a brace-less loop inside a `switch` is not named as a loop `break`; lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M3
