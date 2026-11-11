@@ -39,10 +39,11 @@ The documents make the decisions. Do not redesign. If a document is wrong, incom
 ```
 .\gradlew.bat :trace:test :interp-java:test :lesson:test   # fast tests, no emulator
 .\gradlew.bat check :app:assembleDebug                     # the gate for every milestone
-.\gradlew.bat :app:installDebug                            # needs a running emulator
+.\gradlew.bat :app:installDebug                            # needs the Pixel 6 connected over USB
 .\gradlew.bat :app:installDebug -PunlockAll=true           # verification build: all lessons open
-& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices   # confirm the Pixel 6 is connected
 ```
+Test device: my Pixel 6 over USB. The emulator is not used
 
 ## Documents
 
