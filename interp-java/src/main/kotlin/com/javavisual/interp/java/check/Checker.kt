@@ -25,8 +25,9 @@ import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.Span
 
 /**
- * Static checks for level J1a: types, scopes, definite assignment. Writes what it learns onto
- * the tree (types, constants, which variable a name means) so the evaluator does not ask again.
+ * Static checks for levels J1a and J2: types, scopes, definite assignment, where `break` and
+ * `continue` may stand. Writes what it learns onto the tree (types, constants, which variable
+ * a name means) so the evaluator does not ask again.
  */
 internal class Checker(private val unit: CompilationUnit) {
     private val errors = ArrayList<Diagnostic>()
@@ -36,8 +37,25 @@ internal class Checker(private val unit: CompilationUnit) {
     private var flow = FlowState()
     private var nextSlot = 0
 
-    /** One list per switch being checked: the states at each of its `break` statements. */
-    private val breakTargets = ArrayList<ArrayList<FlowState>>()
+    /** A switch or loop being checked: what `break` and `continue` inside it can leave. */
+    private class Target(val isLoop: Boolean, val label: String? = null, val labelLine: Int = 0) {
+        /** The states at each `break` that leaves it, and at each `continue` that starts its next round. */
+        val breaks = ArrayList<FlowState>()
+        val continues = ArrayList<FlowState>()
+
+        // For a loop: what was true when it was entered. Used for `final` variables (see closeLoop).
+        var visible: Set<VarSymbol> = emptySet()
+        var maybeAtEntry: Set<VarSymbol> = emptySet()
+        var writesFrom: Int = 0
+    }
+
+    /** Innermost last. */
+    private val targets = ArrayList<Target>()
+
+    /** A first assignment to a `final` variable. Inside a loop it could run again. */
+    private class FinalWrite(val symbol: VarSymbol, val span: Span, var reported: Boolean = false)
+
+    private val finalWrites = ArrayList<FinalWrite>()
 
     /** Empty when the program can run. */
     fun check(): List<Diagnostic> {
@@ -93,7 +111,7 @@ internal class Checker(private val unit: CompilationUnit) {
     private fun statements(list: List<Stmt>) {
         var reported = false
         for ((i, s) in list.withIndex()) {
-            if (!reported && i > 0 && list[i - 1] is Stmt.Break) {
+            if (!reported && i > 0 && (list[i - 1] is Stmt.Break || list[i - 1] is Stmt.Continue)) {
                 errors.add(Messages.neverRuns(s.span))
                 reported = true
             }
@@ -108,14 +126,13 @@ internal class Checker(private val unit: CompilationUnit) {
             is Stmt.ExprStmt -> expr(s.expr)
             is Stmt.If -> ifStatement(s)
             is Stmt.Switch -> switchStatement(s)
+            is Stmt.While -> whileStatement(s, null, 0)
+            is Stmt.DoWhile -> doWhileStatement(s, null, 0)
+            is Stmt.For -> forStatement(s, null, 0)
+            is Stmt.Labeled -> labeledStatement(s)
             is Stmt.Break -> breakStatement(s)
+            is Stmt.Continue -> continueStatement(s)
             is Stmt.Empty -> {}
-            // The feature scan stops these before the checker. Named here in case one slips through.
-            is Stmt.While -> unsupported(s.span, Features.WHILE_LOOP.name)
-            is Stmt.DoWhile -> unsupported(s.span, Features.DO_WHILE_LOOP.name)
-            is Stmt.For -> unsupported(s.span, Features.FOR_LOOP.name)
-            is Stmt.Continue -> unsupported(s.span, Features.CONTINUE.name)
-            is Stmt.Labeled -> unsupported(s.labelSpan, Features.LABELS.name)
         }
     }
 
@@ -149,7 +166,7 @@ internal class Checker(private val unit: CompilationUnit) {
         flow = FlowState.join(afterThen, flow)
     }
 
-    /** The statement an `if` controls. Java allows a declaration there only inside a block. */
+    /** The statement an `if` or a loop controls. Java allows a declaration there only inside a block. */
     private fun branch(s: Stmt) {
         if (s is Stmt.LocalVar) syntax.add(Messages.declarationNotAllowed(s.span))
         statement(s)
@@ -171,7 +188,8 @@ internal class Checker(private val unit: CompilationUnit) {
             errors.add(Messages.wrongType(s.selector.span, selector.display, "int, char or String"))
         }
         val entry = flow.copy()
-        breakTargets.add(ArrayList())
+        val target = Target(isLoop = false)
+        targets.add(target)
         scopes.push()
         val seen = HashSet<Any>()
         var hasDefault = false
@@ -192,8 +210,8 @@ internal class Checker(private val unit: CompilationUnit) {
             fallIn = flow
         }
         scopes.pop(s.span.endLine)
-        var after = fallIn
-        for (state in breakTargets.removeAt(breakTargets.lastIndex)) after = FlowState.join(after, state)
+        targets.removeAt(targets.lastIndex)
+        var after = joinAll(fallIn, target.breaks)
         if (!hasDefault) after = FlowState.join(after, entry)
         flow = after
     }
@@ -225,14 +243,115 @@ internal class Checker(private val unit: CompilationUnit) {
         }
     }
 
-    private fun breakStatement(s: Stmt.Break) {
-        when {
-            s.label != null -> unsupported(s.span, Features.LABELS.name)
-            breakTargets.isEmpty() -> errors.add(Messages.breakOutside(s.span))
+    // ---- Loops, break, continue ----
+
+    private fun whileStatement(s: Stmt.While, label: String?, labelLine: Int) {
+        val target = openLoop(label, labelLine)
+        val (whenTrue, whenFalse) = condition(s.condition)
+        flow = whenTrue
+        branch(s.body)
+        closeLoop(target, joinAll(flow, target.continues))
+        flow = joinAll(whenFalse, target.breaks)
+    }
+
+    private fun doWhileStatement(s: Stmt.DoWhile, label: String?, labelLine: Int) {
+        val target = openLoop(label, labelLine)
+        branch(s.body)
+        flow = joinAll(flow, target.continues)
+        val (whenTrue, whenFalse) = condition(s.condition)
+        closeLoop(target, whenTrue)
+        flow = joinAll(whenFalse, target.breaks)
+    }
+
+    private fun forStatement(s: Stmt.For, label: String?, labelLine: Int) {
+        // The variables of the init part are in scope for the whole loop and gone after it.
+        scopes.push()
+        statements(s.init)
+        val target = openLoop(label, labelLine)
+        val test = s.condition
+        // No condition is the same as `true`: only a break ends the loop.
+        val (whenTrue, whenFalse) = if (test == null) flow.copy() to FlowState.dead() else condition(test)
+        flow = whenTrue
+        branch(s.body)
+        flow = joinAll(flow, target.continues)
+        for (update in s.update) expr(update)
+        closeLoop(target, flow)
+        flow = joinAll(whenFalse, target.breaks)
+        scopes.pop(s.span.endLine)
+    }
+
+    /** From here on `break` and `continue` have this loop to leave. */
+    private fun openLoop(label: String?, labelLine: Int): Target {
+        val target = Target(isLoop = true, label = label, labelLine = labelLine)
+        target.visible = scopes.visibleSymbols().toHashSet()
+        target.maybeAtEntry = HashSet(flow.maybe)
+        target.writesFrom = finalWrites.size
+        targets.add(target)
+        return target
+    }
+
+    /**
+     * [back] is the state in which the loop goes round again. A `final` variable from outside
+     * the loop that got its value inside it would get a second one in the next round.
+     */
+    private fun closeLoop(target: Target, back: FlowState) {
+        targets.removeAt(targets.lastIndex)
+        if (back.dead) return
+        for (i in target.writesFrom until finalWrites.size) {
+            val write = finalWrites[i]
+            val symbol = write.symbol
+            if (write.reported || symbol !in target.visible || symbol in target.maybeAtEntry || symbol !in back.maybe) continue
+            errors.add(Messages.finalCannotChange(write.span, symbol.name))
+            write.reported = true
+        }
+    }
+
+    private fun joinAll(first: FlowState, others: List<FlowState>): FlowState {
+        var joined = first
+        for (state in others) joined = FlowState.join(joined, state)
+        return joined
+    }
+
+    /** `name:` in front of a statement. Level J2 has labels on loops only. */
+    private fun labeledStatement(s: Stmt.Labeled) {
+        val line = s.labelSpan.startLine
+        targets.firstOrNull { it.label == s.label }?.let {
+            errors.add(Messages.alreadyDeclared(s.labelSpan, s.label, it.labelLine))
+        }
+        when (val body = s.body) {
+            is Stmt.While -> whileStatement(body, s.label, line)
+            is Stmt.DoWhile -> doWhileStatement(body, s.label, line)
+            is Stmt.For -> forStatement(body, s.label, line)
             else -> {
-                breakTargets.last().add(flow.copy())
+                unsupported(s.labelSpan, LABEL_NOT_ON_LOOP)
+                statement(body)
+            }
+        }
+    }
+
+    private fun breakStatement(s: Stmt.Break) {
+        val label = s.label
+        val target = if (label == null) targets.lastOrNull() else targets.lastOrNull { it.label == label }
+        when {
+            target != null -> {
+                target.breaks.add(flow.copy())
                 flow = FlowState.dead()
             }
+            label == null -> errors.add(Messages.breakOutside(s.span))
+            else -> errors.add(Messages.noSuchLabel(s.span, "break", label))
+        }
+    }
+
+    private fun continueStatement(s: Stmt.Continue) {
+        val label = s.label
+        val target = if (label == null) targets.lastOrNull { it.isLoop } else targets.lastOrNull { it.label == label }
+        when {
+            target != null -> {
+                target.continues.add(flow.copy())
+                flow = FlowState.dead()
+            }
+            label == null -> errors.add(Messages.continueOutside(s.span))
+            else -> errors.add(Messages.noSuchLabel(s.span, "continue", label))
         }
     }
 
@@ -499,8 +618,12 @@ internal class Checker(private val unit: CompilationUnit) {
         if (e.op == "=") {
             value(e.value)
             assignable(e.value, symbol.type)
-            if (symbol.isFinal && !flow.dead && symbol in flow.maybe) {
-                errors.add(Messages.finalCannotChange(e.target.span, symbol.name))
+            if (symbol.isFinal) {
+                if (!flow.dead && symbol in flow.maybe) {
+                    errors.add(Messages.finalCannotChange(e.target.span, symbol.name))
+                } else {
+                    finalWrites.add(FinalWrite(symbol, e.target.span))
+                }
             }
             flow.assign(symbol)
             return symbol.type
@@ -712,6 +835,7 @@ internal class Checker(private val unit: CompilationUnit) {
         /** Valid Java that the checker, not the feature scan, has to turn away. */
         const val MIXED_CONDITIONAL = "?: with two different kinds of value"
         const val SYSTEM_OUT_AS_VALUE = "System.out used as a value"
+        const val LABEL_NOT_ON_LOOP = "labels on statements that are not loops"
 
         private const val MAIN_SIGNATURE = "public static void main(String[] args)"
         private val PRINT_METHODS = listOf("print", "println")

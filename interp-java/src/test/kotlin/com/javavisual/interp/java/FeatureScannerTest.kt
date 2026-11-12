@@ -6,6 +6,8 @@ import com.javavisual.interp.java.feature.JdkNames
 import com.javavisual.interp.java.feature.Level
 import com.javavisual.interp.java.lex.Lexer
 import com.javavisual.trace.DiagnosticKind
+import com.javavisual.trace.RunRequest
+import com.javavisual.trace.RunResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -52,20 +54,22 @@ class FeatureScannerTest {
     }
 
     @Test
-    fun j1aProgramsUseNoUnsupportedFeature() {
-        for (case in CatalogParser.ofFile("J1a")) {
+    fun programsOfTheImplementedLevelsUseNoUnsupportedFeature() {
+        for (case in CatalogParser.ofFile("J1a") + CatalogParser.ofFile("J2")) {
             assertEquals("${case.id}", emptyList<String>(), features(case.source))
         }
     }
 
     /**
-     * Every program of a later level must be rejected today, and only for features that arrive
-     * at or before its own level. Otherwise the case could never pass once its level is built.
+     * A program of a later level is rejected today only for features that arrive at or before
+     * its own level. Otherwise the case could never pass once its level is built. One that is
+     * not rejected at all must already run and print what the catalog recorded.
      */
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
-        val later = CatalogParser.all.filter { it.level != "J1a" && it.level != "ALL" }
-        assertTrue(later.size > 100)
+        val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
+        assertTrue(later.size > 90)
+        val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
             val found = FeatureScanner.findAll(Lexer(case.source).lex()).map { it.feature }
@@ -74,8 +78,15 @@ class FeatureScannerTest {
                 assertNotNull("${case.id}: \"${feature.name}\" is never supported, but this program is valid ${case.level}", level)
                 assertTrue("${case.id}: \"${feature.name}\" arrives at $level, after ${case.level}", level!! <= caseLevel)
             }
-            if (case.kind == "run") assertTrue("${case.id}: nothing reported for a ${case.level} program", found.isNotEmpty())
+            if (case.kind == "run" && found.isEmpty()) {
+                // A case of a later level that needs nothing beyond today's levels (TC-H07) simply runs.
+                val result = runtime.run(RunRequest(case.source))
+                assertTrue("${case.id}: nothing reported for a ${case.level} program, and it does not run: $result", result is RunResult.Ran)
+                assertEquals("${case.id}", case.stdout, (result as RunResult.Ran).trace.stdout)
+                ranAlready.add(case.id)
+            }
         }
+        assertEquals(listOf("TC-H07"), ranAlready)
     }
 
     // ---- The registry against the document ----
@@ -119,9 +130,14 @@ class FeatureScannerTest {
     }
 
     @Test
-    fun everyFeatureAboveJ1aIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a), Features.implementedLevels)
-        assertEquals(Features.rules.filter { it.level != null }.map { it.name }, Features.notYet.map { it.name })
+    fun everyFeatureAboveJ2IsOnTheNotYetList() {
+        assertEquals(setOf(Level.J1a, Level.J2), Features.implementedLevels)
+        val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
+        assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
+        assertEquals(
+            Features.rules.filter { it.level != null && it.name !in loopNames }.map { it.name },
+            Features.notYet.map { it.name },
+        )
         assertTrue(Features.never.size >= 26)
         assertEquals(Features.rules.size, Features.rules.map { it.name }.toSet().size)
     }
@@ -159,48 +175,45 @@ class FeatureScannerTest {
         )
         val diagnostics = runtime.check(source)
         assertEquals(
-            listOf("var (type inference for locals)", "Scanner (keyboard input)", "for loop", "while loop", "break"),
+            listOf("var (type inference for locals)", "Scanner (keyboard input)", "byte", "short", "float"),
             diagnostics.map { it.feature },
         )
-        assertEquals(listOf(9, 10, 3, 4, 4), diagnostics.map { it.span.startLine })
+        assertEquals(listOf(9, 10, 5, 6, 7), diagnostics.map { it.span.startLine })
     }
 
     @Test
     fun eachFeatureIsReportedOnceAtItsFirstUse() {
-        val source = inMain("for (;;) { }\nfor (;;) { }\nfor (;;) { }")
+        val source = inMain("byte a = 1;\nbyte b = 2;\nbyte c = 3;")
         val diagnostics = runtime.check(source)
-        assertEquals(listOf("for loop"), diagnostics.map { it.feature })
+        assertEquals(listOf("byte"), diagnostics.map { it.feature })
         assertEquals(3, diagnostics[0].span.startLine)
         assertEquals(1, diagnostics[0].span.startCol)
-        assertEquals(4, diagnostics[0].span.endCol)
+        assertEquals(5, diagnostics[0].span.endCol)
     }
 
     @Test
     fun unsupportedWinsOverASyntaxError() {
-        val diagnostics = runtime.check(inMain("int x = 5\nwhile (x > 0) { x--; }"))
-        assertEquals(listOf("while loop"), diagnostics.map { it.feature })
+        val diagnostics = runtime.check(inMain("int x = 5\nbyte b = 1;"))
+        assertEquals(listOf("byte"), diagnostics.map { it.feature })
     }
 
     // ---- Features of a later level ----
 
+    /** Level J2 is built: its six names are off the list. The for-each loop (J6) is still on it. */
     @Test
-    fun loops() {
-        assertFeatures(setOf("while loop"), inMain("while (x) { }"))
-        assertFeatures(setOf("do-while loop"), inMain("do { x++; } while (x < 3);"))
-        assertFeatures(setOf("do-while loop"), inMain("do x++; while (x < 3);"))
-        assertFeatures(setOf("do-while loop", "while loop"), inMain("do { while (a) { } } while (x < 3);"))
-        assertFeatures(setOf("for loop"), inMain("for (int i = 0; i < 3; i++) { }"))
-        assertFeatures(setOf("for loop", "continue", "break"), inMain("for (;;) { if (a) continue; break; }"))
-        assertFeatures(setOf("for loop", "labels", "break"), inMain("outer:\nfor (;;) { break outer; }"))
+    fun loopsOfJ2AreNoLongerReported() {
+        assertFeatures(emptySet(), inMain("while (x) { }"))
+        assertFeatures(emptySet(), inMain("do { x++; } while (x < 3);"))
+        assertFeatures(emptySet(), inMain("do x++; while (x < 3);"))
+        assertFeatures(emptySet(), inMain("do { while (a) { } } while (x < 3);"))
+        assertFeatures(emptySet(), inMain("for (int i = 0; i < 3; i++) { }"))
+        assertFeatures(emptySet(), inMain("for (;;) { if (a) continue; break; }"))
+        assertFeatures(emptySet(), inMain("outer:\nfor (;;) { break outer; }"))
+        assertFeatures(emptySet(), inMain("for (int i = a ? 1 : 2; i < 3; i++) { }"))
+        assertFeatures(emptySet(), inMain("while (a) { switch (n) { case 1: break; } break; }"))
+        assertFeatures(emptySet(), inMain("switch (n) { case 1: p(); break; default: for (;;) { break; } }"))
         assertFeatures(setOf("for-each loop", "arrays"), inMain("for (int n : nums) { }\nint[] nums;"))
-        assertFeatures(setOf("for loop"), inMain("for (int i = a ? 1 : 2; i < 3; i++) { }"))
-    }
-
-    @Test
-    fun breakInsideASwitchIsNotALoopFeature() {
-        assertFeatures(emptySet(), inMain("switch (n) { case 1: p(); break; default: break; }"))
-        assertFeatures(setOf("while loop", "break"), inMain("while (a) { switch (n) { case 1: break; } break; }"))
-        assertFeatures(setOf("for loop", "break"), inMain("switch (n) { case 1: for (;;) { break; } }"))
+        assertFeatures(setOf("for-each loop"), inMain("for (int n : a ? xs : ys) { }"))
     }
 
     @Test

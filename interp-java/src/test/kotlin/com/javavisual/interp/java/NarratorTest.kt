@@ -11,9 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The exact narration lines of INTERPRETER_SPEC section 5, rows N01 to N20, N26, N27 and N31.
- * Rows about running code are checked on a real run; the loop rows (N13, N14, N18) on the
- * templates, because loops do not run before level J2.
+ * The exact narration lines of INTERPRETER_SPEC section 5, rows N01 to N20, N26, N27 and N31,
+ * checked on real runs.
  */
 class NarratorTest {
     private val runtime = JavaRuntime()
@@ -111,6 +110,22 @@ class NarratorTest {
             "i <= 4 is 5 <= 4: false. The loop ends.",
             Narrator.loopCondition(Narrator.test(Calc("i <= 4", "5 <= 4", "false")), result = false, round = 5),
         )
+        // Declare, then check and update in turn: the third check is at index 5, the fifth at 9.
+        val counted = narrations("for (int i = 1; i <= 4; i++) { }")
+        assertEquals("i <= 4 is 3 <= 4: true. Run the loop body (round 3).", counted[5])
+        assertEquals("i++ adds 1. i changes from 4 to 5.", counted[8])
+        assertEquals("i <= 4 is 5 <= 4: false. The loop ends.", counted[9])
+
+        val whileLoop = narrations("int i = 3;\nwhile (i <= 4) {\n    i++;\n}")
+        assertEquals("i <= 4 is 3 <= 4: true. Run the loop body (round 1).", whileLoop[1])
+        assertEquals("i <= 4 is 5 <= 4: false. The loop ends.", whileLoop.last())
+    }
+
+    @Test
+    fun aDoWhileCheckNamesTheRoundThatComesNext() {
+        val lines = narrations("int n = 0;\ndo {\n    n++;\n} while (n < 2);")
+        assertEquals("n < 2 is 1 < 2: true. Run the loop body (round 2).", lines[2])
+        assertEquals("n < 2 is 2 < 2: false. The loop ends.", lines[4])
     }
 
     @Test
@@ -169,6 +184,44 @@ class NarratorTest {
         assertEquals("break leaves the loop.", Narrator.breakJump(null, inSwitch = false))
         assertEquals("continue skips to the next round.", Narrator.continueJump(null))
         assertEquals("break outer leaves both loops.", Narrator.breakJump("outer", inSwitch = false, loops = 2))
+
+        val jumps = steps(
+            """
+            outer:
+            for (int i = 1; i <= 2; i++) {
+                for (int j = 1; j <= 2; j++) {
+                    if (j == 2) continue;
+                    if (i == 2) break outer;
+                }
+            }
+            while (true) {
+                break;
+            }
+            next:
+            for (int k = 0; k < 2; k++) {
+                while (true) {
+                    switch (k) {
+                        case 0:
+                            continue next;
+                        default:
+                            break;
+                    }
+                    break next;
+                }
+            }
+            """.trimIndent(),
+        ).filter { it.event is Event.Jump }.map { it.narration }
+        assertEquals(
+            listOf(
+                "continue skips to the next round.",
+                "break outer leaves both loops.",
+                "break leaves the loop.",
+                "continue next skips to the next round of the next loop.",
+                "break leaves the switch.",
+                "break next leaves both loops.",
+            ),
+            jumps,
+        )
     }
 
     @Test

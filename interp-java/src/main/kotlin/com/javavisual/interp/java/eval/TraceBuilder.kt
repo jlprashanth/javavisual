@@ -2,11 +2,13 @@ package com.javavisual.interp.java.eval
 
 import com.javavisual.interp.java.narrate.Narrator
 import com.javavisual.trace.Event
+import com.javavisual.trace.LimitKind
+import com.javavisual.trace.Limits
 import com.javavisual.trace.Span
 import com.javavisual.trace.Step
 
-/** Collects the steps of one run. */
-internal class TraceBuilder(private val machine: Machine) {
+/** Collects the steps of one run and stops the run when it reaches a limit (rule 4.8). */
+internal class TraceBuilder(private val machine: Machine, private val limits: Limits) {
     private val collected = ArrayList<Step>()
 
     val steps: List<Step> get() = collected
@@ -20,8 +22,11 @@ internal class TraceBuilder(private val machine: Machine) {
     /**
      * Records one finished action. The snapshot is the machine's current persistent state,
      * so this costs the same however large the program's data is.
+     *
+     * When this step reaches a limit the run stops here: [LimitSignal] goes up to the evaluator
+     * and the step stays the last one. [last] marks the step that ends the run anyway.
      */
-    fun emit(event: Event, span: Span, narration: String, line: Int = span.startLine) {
+    fun emit(event: Event, span: Span, narration: String, line: Int = span.startLine, last: Boolean = false) {
         machine.setLine(line)
         val told = Narrator.withPrefix(fellInto?.let { Narrator.fallthrough(it) }, narration)
         fellInto = null
@@ -38,6 +43,12 @@ internal class TraceBuilder(private val machine: Machine) {
                 narration = told,
             ),
         )
+        if (last) return
+        when {
+            collected.size >= limits.maxSteps -> throw LimitSignal(LimitKind.STEPS)
+            machine.out.length >= limits.maxOutputChars -> throw LimitSignal(LimitKind.OUTPUT)
+            machine.heap.size >= limits.maxHeapObjects -> throw LimitSignal(LimitKind.HEAP)
+        }
     }
 }
 

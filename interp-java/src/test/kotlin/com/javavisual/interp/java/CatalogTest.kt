@@ -3,6 +3,7 @@ package com.javavisual.interp.java
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.DiagnosticKind
 import com.javavisual.trace.Frame
+import com.javavisual.trace.Limits
 import com.javavisual.trace.Outcome
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
@@ -25,7 +26,10 @@ import org.junit.Test
 class CatalogTest {
     companion object {
         /** Each interpreter milestone adds its level. Cases of level ALL (unsupported features) always run. */
-        val IMPLEMENTED_LEVELS = setOf("J1a")
+        val IMPLEMENTED_LEVELS = setOf("J1a", "J2")
+
+        /** Cases whose commentary asks for limits of their own (section 9.2). */
+        val SPECIAL_LIMITS = mapOf("TC-C15" to Limits(maxSteps = 1000))
     }
 
     private val runtime = JavaRuntime()
@@ -36,6 +40,8 @@ class CatalogTest {
     fun theImplementedLevelsHaveCases() {
         assertEquals("J1a run cases (section 9.3)", 22, runCases.count { it.level == "J1a" })
         assertEquals("J1a compile-error cases", 15, cases.count { it.level == "J1a" && it.kind == "compile-error" })
+        assertEquals("J2 run cases", 22, runCases.count { it.level == "J2" })
+        assertEquals("J2 compile-error cases", 4, cases.count { it.level == "J2" && it.kind == "compile-error" })
         assertEquals("unsupported cases", 15, cases.count { it.kind == "unsupported" })
     }
 
@@ -105,7 +111,7 @@ class CatalogTest {
         if (failures.isNotEmpty()) fail(failures.joinToString("\n", prefix = "${failures.size} failed:\n"))
     }
 
-    private fun run(case: CatalogCase): Trace = when (val result = runtime.run(RunRequest(case.source))) {
+    private fun run(case: CatalogCase): Trace = when (val result = runtime.run(RunRequest(case.source, SPECIAL_LIMITS[case.id] ?: Limits()))) {
         is RunResult.Ran -> result.trace
         is RunResult.Rejected -> throw AssertionError("was rejected: ${result.diagnostics}")
     }
@@ -158,6 +164,18 @@ class CatalogTest {
             "out" -> {
                 val step = hit(trace, check)
                 assertEquals(Json.decodeFromString(String.serializer(), check.expectation), trace.stdout.substring(0, step.outLen))
+            }
+            "loop" -> {
+                val step = hit(trace, check)
+                val loops = step.frames.last().loops
+                for (pair in check.expectation.split("; ")) {
+                    val line = pair.substringBefore(':').toInt()
+                    val iteration = pair.substringAfter(':').toInt()
+                    assertTrue(
+                        "no loop of line $line in round $iteration after step ${step.index}, only $loops",
+                        loops.any { it.loopLine == line && it.iteration == iteration },
+                    )
+                }
             }
             "depth" -> assertEquals(check.expectation.toInt(), hit(trace, check).frames.size)
             "max-depth" -> assertEquals(check.expectation.toInt(), trace.steps.maxOf { it.frames.size })

@@ -26,8 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
+import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Outcome
 import com.javavisual.trace.viz.VizSpec
+import java.util.Locale
 
 /** Share of the height the code gets. */
 private const val CODE_WEIGHT = 0.38f
@@ -68,7 +70,7 @@ fun PlayerScaffold(
                 .weight(CODE_WEIGHT),
         )
         NarrationBar(step.narration)
-        if (state.atEnd) OutcomeBanner(state.trace.outcome)
+        if (state.atEnd) OutcomeBanner(state.trace.outcome, state.trace.steps.size)
 
         SecondaryTabRow(selectedTabIndex = tab) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.player_tab_variables)) })
@@ -89,11 +91,27 @@ fun PlayerScaffold(
     }
 }
 
-/** Says how a run ended when it did not end normally. Shown on the last step. */
+/**
+ * Says how a run ended when it did not end normally: it crashed, or it was stopped at a limit.
+ * Shown on the last step. [stepCount] is the number of steps the trace holds.
+ */
 @Composable
-private fun OutcomeBanner(outcome: Outcome) {
-    val detail = when (outcome) {
-        is Outcome.Uncaught -> outcome.typeName + (outcome.message?.let { ": $it" } ?: "")
+private fun OutcomeBanner(outcome: Outcome, stepCount: Int) {
+    val title: String
+    val detail: String?
+    when (outcome) {
+        is Outcome.Uncaught -> {
+            title = stringResource(R.string.player_crashed)
+            detail = outcome.typeName + (outcome.message?.let { ": $it" } ?: "")
+        }
+        is Outcome.LimitHit -> {
+            title = when (outcome.limit) {
+                LimitKind.STEPS -> stringResource(R.string.player_limit_steps, countText(stepCount))
+                LimitKind.OUTPUT -> stringResource(R.string.player_limit_output)
+                LimitKind.HEAP -> stringResource(R.string.player_limit_heap)
+            }
+            detail = null
+        }
         else -> return
     }
     Surface(
@@ -102,8 +120,11 @@ private fun OutcomeBanner(outcome: Outcome) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-            Text(stringResource(R.string.player_crashed), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-            Text(detail, style = MaterialTheme.typography.bodyMedium)
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
+
+/** A count as the banner writes it: `20,000`. */
+internal fun countText(count: Int): String = String.format(Locale.US, "%,d", count)

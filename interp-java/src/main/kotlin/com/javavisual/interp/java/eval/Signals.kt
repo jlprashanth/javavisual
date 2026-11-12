@@ -1,6 +1,7 @@
 package com.javavisual.interp.java.eval
 
 import com.javavisual.trace.HeapId
+import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Span
 
 /** Control flow that leaves several levels of the evaluator at once. Carries no stack trace. */
@@ -8,8 +9,14 @@ internal abstract class Signal : RuntimeException() {
     override fun fillInStackTrace(): Throwable = this
 }
 
-/** A `break` on its way to the switch (or, later, the loop) it leaves. */
+/** A `break` on its way to the switch or loop it leaves. Its `Jump` step has already been emitted. */
 internal class BreakSignal(val label: String?) : Signal()
+
+/** A `continue` on its way to the loop whose next round it starts. */
+internal class ContinueSignal(val label: String?) : Signal()
+
+/** A limit of the run was reached (rule 4.8). The step that reached it is the last one of the trace. */
+internal class LimitSignal(val kind: LimitKind) : Signal()
 
 /** A Java exception on its way up. Its `Throw` step has already been emitted. */
 internal class JavaThrow(

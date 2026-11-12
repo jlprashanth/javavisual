@@ -47,6 +47,8 @@ internal class Scopes {
     fun endedOn(name: String): Int? = ended[name]
 
     fun visibleNames(): List<String> = stack.flatMap { it.keys }
+
+    fun visibleSymbols(): List<VarSymbol> = stack.flatMap { it.values }
 }
 
 /** Finds the name a learner most likely meant. */

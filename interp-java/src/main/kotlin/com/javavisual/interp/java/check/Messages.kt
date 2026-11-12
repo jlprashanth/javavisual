@@ -4,7 +4,7 @@ import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.DiagnosticKind
 import com.javavisual.trace.Span
 
-/** The message templates of INTERPRETER_SPEC section 8.2, for the codes that exist up to level J1a. */
+/** The message templates of INTERPRETER_SPEC section 8.2, for the codes that exist up to level J2. */
 internal object Messages {
     // ---- Syntax ----
 
@@ -94,6 +94,13 @@ internal object Messages {
 
     fun breakOutside(span: Span) =
         compile("E016", span, "break only works inside a loop or switch.")
+
+    fun continueOutside(span: Span) =
+        compile("E016", span, "continue only works inside a loop.")
+
+    /** `break outer;` with no loop labeled `outer` around it. [keyword] is `break` or `continue`. */
+    fun noSuchLabel(span: Span, keyword: String, label: String) =
+        compile("E016", span, "$keyword $label only works inside a loop labeled $label.")
 
     fun appearsTwice(span: Span, thing: String) =
         compile("E017", span, "$thing appears twice.")

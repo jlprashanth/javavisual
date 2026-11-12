@@ -1,16 +1,12 @@
 package com.javavisual.interp.java
 
-import com.javavisual.interp.java.check.Checker
-import com.javavisual.interp.java.lex.Lexer
-import com.javavisual.interp.java.parse.ParseResult
-import com.javavisual.interp.java.parse.Parser
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.DiagnosticKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The message text of every compile error level J1a can give: one example per code (section 8.2). */
+/** The message text of every compile error levels J1a and J2 can give: one example per code (section 8.2). */
 class MessagesTest {
     private val runtime = JavaRuntime()
 
@@ -83,6 +79,21 @@ class MessagesTest {
         assertError("int x = 1;\nif (x > 0) {\n    int x = 2;\n}", "E004", 5, "x is already declared on line 3.")
         assertError("int args = 1;", "E004", 3, "args is already declared on line 2.")
         assertRuns("{\n    int x = 1;\n}\n{\n    int x = 2;\n}")
+        // A loop counter is in scope in the body, and free again after the loop.
+        assertError("for (int k = 0; k < 2; k++) {\n    int k = 3;\n}", "E004", 4, "k is already declared on line 3.")
+        assertRuns("for (int k = 0; k < 2; k++) {\n}\nfor (int k = 5; k < 7; k++) {\n}\nint k = 9;")
+        assertError(
+            "outer:\nfor (int i = 0; i < 2; i++) {\n    outer:\n    for (int j = 0; j < 2; j++) {\n    }\n}", "E004", 5,
+            "outer is already declared on line 3.",
+        )
+    }
+
+    @Test
+    fun e001LoopCounterIsGoneAfterTheLoop() {
+        assertError(
+            "for (int i = 0; i < 3; i++) {\n}\nSystem.out.println(i);", "E001", 5,
+            "There is no variable named i here.", "i was declared in a block that ended on line 4.",
+        )
     }
 
     @Test
@@ -95,6 +106,17 @@ class MessagesTest {
             "int n = 1;\nint y;\nswitch (n) {\n    case 1:\n        y = 1;\n        break;\n}\nSystem.out.println(y);", "E005", 10,
             "y might not have a value yet when this line runs.",
         )
+    }
+
+    @Test
+    fun e005ALoopBodyMightNeverRun() {
+        val message = "y might not have a value yet when this line runs."
+        assertError("int n = 3;\nint y;\nwhile (n > 0) {\n    y = n;\n    n--;\n}\nSystem.out.println(y);", "E005", 9, message)
+        assertError("int y;\nfor (int i = 0; i < 3; i++) {\n    y = i;\n}\nSystem.out.println(y);", "E005", 7, message)
+        // The update runs after the body, but not after a `continue` that came before the assignment.
+        assertError("int y;\nfor (int i = 0; i < 3; i += y) {\n    if (i == 1) continue;\n    y = 1;\n}", "E005", 4, message)
+        // Leaving with `break` skips the rest of the body.
+        assertError("int n = 3;\nint y;\nwhile (true) {\n    if (n > 2) break;\n    y = 1;\n    break;\n}\nSystem.out.println(y);", "E005", 10, message)
     }
 
     /** Programs real Java accepts must not be turned away as the learner's mistake. */
@@ -113,11 +135,30 @@ class MessagesTest {
     }
 
     @Test
+    fun definiteAssignmentFollowsJavaThroughLoops() {
+        // A do-while body always runs once.
+        assertRuns("int n = 0;\nint y;\ndo {\n    y = n;\n    n++;\n} while (n < 3);\nSystem.out.println(y);")
+        // `while (true)` and `for (;;)` end only at a break, so what is set before every break is set after.
+        assertRuns("int y;\nwhile (true) {\n    y = 1;\n    break;\n}\nSystem.out.println(y);")
+        assertRuns("int y;\nfor (;;) {\n    y = 1;\n    if (y > 0) break;\n}\nSystem.out.println(y);")
+        // The condition itself can give the value.
+        assertRuns("int n = 3;\nint y;\nwhile ((y = n) > 0) {\n    n--;\n}\nSystem.out.println(y);")
+        // Set in the body, used in the update.
+        assertRuns("int y;\nfor (int i = 0; i < 3; i += y) {\n    y = 1;\n}")
+        assertRuns("int y;\nfor (int i = 0; i < 3; i++) {\n    y = i;\n    System.out.println(y);\n}")
+        // A final variable declared in the body is a new one in every round.
+        assertRuns("for (int i = 0; i < 3; i++) {\n    final int sq;\n    sq = i * i;\n    System.out.println(sq);\n}")
+        assertRuns("final int x;\nwhile (true) {\n    x = 1;\n    break;\n}\nSystem.out.println(x);")
+    }
+
+    @Test
     fun e007NeverRuns() {
         assertError(
             "int n = 1;\nswitch (n) {\n    case 1:\n        break;\n        System.out.println(n);\n}", "E007", 7,
             "This line can never run.",
         )
+        assertError("while (true) {\n    break;\n    System.out.println(1);\n}", "E007", 5, "This line can never run.")
+        assertError("for (int i = 0; i < 3; i++) {\n    continue;\n    System.out.println(i);\n}", "E007", 5, "This line can never run.")
     }
 
     @Test
@@ -151,6 +192,9 @@ class MessagesTest {
         assertError("final int LIMIT = 10;\nLIMIT = 11;", "E013", 4, "LIMIT is final. It cannot be changed.")
         assertError("final int LIMIT = 10;\nLIMIT++;", "E013", 4, "LIMIT is final. It cannot be changed.")
         assertError("final int x;\nx = 1;\nx = 2;", "E013", 5, "x is final. It cannot be changed.")
+        // In a loop the same line would give it a second value in the next round.
+        assertError("final int x;\nfor (int i = 0; i < 3; i++) {\n    x = i;\n}", "E013", 5, "x is final. It cannot be changed.")
+        assertError("final int x;\nint n = 0;\ndo {\n    while (n < 2) {\n        x = n;\n        n++;\n    }\n} while (n < 5);", "E013", 7, "x is final. It cannot be changed.")
     }
 
     @Test
@@ -173,16 +217,26 @@ class MessagesTest {
             "A condition must be true or false, but this is int.", "= stores a value. Use == to compare.",
         )
         assertError("int x = 5;\nint y = x ? 1 : 2;", "E015", 4, "A condition must be true or false, but this is int.")
+        assertError("int x = 5;\nwhile (x) {\n    x--;\n}", "E015", 4, "A condition must be true or false, but this is int.")
+        assertError("int x = 5;\ndo {\n    x--;\n} while (x);", "E015", 6, "A condition must be true or false, but this is int.")
+        assertError(
+            "for (int i = 0; i = 3; i++) {\n}", "E015", 3,
+            "A condition must be true or false, but this is int.", "= stores a value. Use == to compare.",
+        )
     }
 
-    /** The feature scan names a stray `break` first while loops are not built, so the checker is asked directly. */
     @Test
-    fun e016BreakOutside() {
-        val parsed = Parser(Lexer(wrap("break;")).lex()).parse() as ParseResult.Ok
-        val d = Checker(parsed.unit).check().single()
-        assertEquals("E016", d.code)
-        assertEquals(3, d.span.startLine)
-        assertEquals("break only works inside a loop or switch.", d.message)
+    fun e016BreakAndContinueOutside() {
+        assertError("break;", "E016", 3, "break only works inside a loop or switch.")
+        assertError("continue;", "E016", 3, "continue only works inside a loop.")
+        // A switch is something to break out of, but nothing to continue.
+        assertError("int n = 1;\nswitch (n) {\n    case 1:\n        continue;\n}", "E016", 6, "continue only works inside a loop.")
+        assertError("while (true) {\n    break outer;\n}", "E016", 4, "break outer only works inside a loop labeled outer.")
+        assertError(
+            "inner:\nfor (int i = 0; i < 3; i++) {\n}\nfor (int j = 0; j < 3; j++) {\n    continue inner;\n}", "E016", 7,
+            "continue inner only works inside a loop labeled inner.",
+        )
+        assertRuns("int n = 1;\nouter:\nwhile (n < 5) {\n    switch (n) {\n        case 1:\n            n++;\n            continue outer;\n        default:\n            break outer;\n    }\n}")
     }
 
     @Test
@@ -223,6 +277,8 @@ class MessagesTest {
         assertUnsupported("System.out.flush();", "PrintStream.flush()")
         assertUnsupported("System.out.println(args);", "arrays")
         assertUnsupported("boolean b = true;\nSystem.out.println(b ? 1 : \"one\");", "?: with two different kinds of value")
+        // Java allows a label on any statement. Level J2 has labels on loops.
+        assertUnsupported("int n = 1;\nblock:\n{\n    if (n > 0) break block;\n    n++;\n}", "labels on statements that are not loops")
     }
 
     @Test
@@ -239,6 +295,9 @@ class MessagesTest {
         assertEquals(5, d.span.startLine)
         assertEquals("Java did not expect a declaration here.", d.message)
         assertEquals("Put it inside { }.", d.hint)
+        val inLoop = one("int n = 1;\nwhile (n < 3)\n    int x = n++;")
+        assertEquals("S003", inLoop.code)
+        assertEquals(5, inLoop.span.startLine)
     }
 
     @Test

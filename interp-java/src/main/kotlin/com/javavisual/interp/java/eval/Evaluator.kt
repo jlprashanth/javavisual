@@ -14,6 +14,9 @@ import com.javavisual.trace.Event
 import com.javavisual.trace.FrameState
 import com.javavisual.trace.JumpKind
 import com.javavisual.trace.LanguageId
+import com.javavisual.trace.Limits
+import com.javavisual.trace.LoopPart
+import com.javavisual.trace.LoopPos
 import com.javavisual.trace.Outcome
 import com.javavisual.trace.ScopeKind
 import com.javavisual.trace.Span
@@ -23,14 +26,24 @@ import com.javavisual.trace.Trace
  * Runs a checked program and records every step (INTERPRETER_SPEC section 4).
  * One step per executed statement, emitted after its effect.
  */
-internal class Evaluator(private val unit: CompilationUnit, private val source: String) {
+internal class Evaluator(
+    private val unit: CompilationUnit,
+    private val source: String,
+    private val limits: Limits = Limits(),
+) {
     private val machine = Machine()
-    private val trace = TraceBuilder(machine)
+    private val trace = TraceBuilder(machine, limits)
     private val text = SourceText(source)
     private val exprs = ExprEval(machine, trace, text)
 
-    /** How many switch statements the running code is inside. */
-    private var switchDepth = 0
+    /** A statement the running code is inside that `break` can leave: a switch or a loop. */
+    private class Target(val isLoop: Boolean, val label: String?)
+
+    /** Innermost last. */
+    private val targets = ArrayList<Target>()
+
+    /** For each loop line: how many times that loop statement has been entered (`LoopPos.run`). */
+    private val runs = HashMap<Int, Int>()
 
     fun run(): Trace {
         val main = unit.classes.first().methods.first { it.name == "main" }
@@ -52,13 +65,16 @@ internal class Evaluator(private val unit: CompilationUnit, private val source: 
         return try {
             statements(main.body.statements)
             val brace = main.body.span.let { Span(it.endLine, maxOf(it.endCol - 1, 1), it.endLine, it.endCol) }
-            trace.emit(Event.End, brace, Narrator.end())
+            trace.emit(Event.End, brace, Narrator.end(), last = true)
             Outcome.Normal
         } catch (thrown: JavaThrow) {
             // Nothing catches at this level: the only frame is abandoned and the trace ends here.
             machine.setState(FrameState.UNWINDING)
-            trace.emit(Event.Unwind(machine.frameId, "main"), thrown.span, Narrator.uncaught(thrown.typeName))
+            trace.emit(Event.Unwind(machine.frameId, "main"), thrown.span, Narrator.uncaught(thrown.typeName), last = true)
             Outcome.Uncaught(thrown.typeName, thrown.detail, thrown.error)
+        } catch (limit: LimitSignal) {
+            // The step that reached the limit is the last one. Everything stays as it was there.
+            Outcome.LimitHit(limit.kind)
         }
     }
 
@@ -80,16 +96,39 @@ internal class Evaluator(private val unit: CompilationUnit, private val source: 
                 machine.popScope()
             }
             is Stmt.LocalVar -> localVar(s)
-            is Stmt.ExprStmt -> expressionStatement(s)
+            is Stmt.ExprStmt -> expressionStatement(s.expr)
             is Stmt.If -> ifStatement(s)
             is Stmt.Switch -> switchStatement(s)
+            is Stmt.While -> whileLoop(s, null)
+            is Stmt.DoWhile -> doWhileLoop(s, null)
+            is Stmt.For -> forLoop(s, null)
+            is Stmt.Labeled -> when (val body = s.body) {
+                is Stmt.While -> whileLoop(body, s.label)
+                is Stmt.DoWhile -> doWhileLoop(body, s.label)
+                is Stmt.For -> forLoop(body, s.label)
+                else -> error("The checker lets a label through only on a loop")
+            }
             is Stmt.Break -> {
-                emit(Event.Jump(JumpKind.BREAK, s.label), s.span, Narrator.breakJump(s.label, inSwitch = switchDepth > 0))
+                emit(Event.Jump(JumpKind.BREAK, s.label), s.span, breakNarration(s.label))
                 throw BreakSignal(s.label)
             }
+            is Stmt.Continue -> {
+                emit(Event.Jump(JumpKind.CONTINUE, s.label), s.span, Narrator.continueJump(s.label))
+                throw ContinueSignal(s.label)
+            }
             is Stmt.Empty -> {}
-            else -> error("The checker lets no ${s::class.simpleName} statement through yet")
         }
+    }
+
+    /** N18. A labeled break says how many loops it leaves. */
+    private fun breakNarration(label: String?): String {
+        if (label == null) return Narrator.breakJump(null, inSwitch = !targets.last().isLoop)
+        var loops = 0
+        for (i in targets.indices.reversed()) {
+            if (targets[i].isLoop) loops++
+            if (targets[i].label == label) break
+        }
+        return Narrator.breakJump(label, inSwitch = false, loops = loops)
     }
 
     private fun localVar(s: Stmt.LocalVar) {
@@ -107,8 +146,9 @@ internal class Evaluator(private val unit: CompilationUnit, private val source: 
         }
     }
 
-    private fun expressionStatement(s: Stmt.ExprStmt) {
-        when (val e = s.expr) {
+    /** An expression used as a statement. Also one part of the update of a `for`. */
+    private fun expressionStatement(expr: Expr) {
+        when (val e = expr) {
             is Expr.Assign -> {
                 val w = exprs.topAssign(e)
                 val name = w.symbol.name
@@ -145,7 +185,9 @@ internal class Evaluator(private val unit: CompilationUnit, private val source: 
             // Joining text is not explained; a calculation is: `7 / 2 is 3.`
             if (arg.jtype != JType.STRING) explain = exprs.explainValue(arg, value)
         }
-        val written = if (newline) printed + "\n" else printed
+        // The output never grows past its limit: the print that reaches it is cut there, and the run stops.
+        val room = (limits.maxOutputChars - machine.out.length).coerceAtLeast(0)
+        val written = (if (newline) printed + "\n" else printed).take(room)
         machine.out.append(written)
         emit(Event.Print(written), e.span, Narrator.print(printed, newline, explain))
     }
@@ -185,19 +227,138 @@ internal class Evaluator(private val unit: CompilationUnit, private val source: 
 
         val depth = machine.scopeDepth
         machine.pushScope(ScopeKind.BLOCK)
-        switchDepth++
+        targets.add(Target(isLoop = false, label = null))
         try {
             for (i in target.first until s.groups.size) {
                 if (i > target.first) trace.fellInto = labelText(s.groups[i].labels.first())
                 statements(s.groups[i].body)
             }
         } catch (jump: BreakSignal) {
+            // A labeled break is on its way to a loop around this switch.
             if (jump.label != null) throw jump
         } finally {
-            switchDepth--
+            targets.removeAt(targets.lastIndex)
+            trace.fellInto = null
         }
-        trace.fellInto = null
         machine.popScopesTo(depth)
+    }
+
+    // ---- Loops ----
+
+    private fun whileLoop(s: Stmt.While, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val scopes = machine.scopeDepth
+        val loops = machine.loopDepth
+        machine.pushLoop(LoopPos(line, run, 1, LoopPart.CONDITION))
+        targets.add(Target(isLoop = true, label = label))
+        try {
+            var round = 1
+            while (true) {
+                machine.setLoop(LoopPos(line, run, round, LoopPart.CONDITION))
+                if (!loopCondition(Construct.WHILE, s.condition, round)) break
+                machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
+                if (!loopBody(s.body, label, scopes, loops + 1)) break
+                round++
+            }
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loops)
+        machine.popScopesTo(scopes)
+    }
+
+    private fun doWhileLoop(s: Stmt.DoWhile, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val scopes = machine.scopeDepth
+        val loops = machine.loopDepth
+        machine.pushLoop(LoopPos(line, run, 1, LoopPart.BODY))
+        targets.add(Target(isLoop = true, label = label))
+        try {
+            var round = 1
+            while (true) {
+                machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
+                if (!loopBody(s.body, label, scopes, loops + 1)) break
+                // The check comes after the body: it carries the round that just finished.
+                machine.setLoop(LoopPos(line, run, round, LoopPart.CONDITION))
+                if (!loopCondition(Construct.DO_WHILE, s.condition, round + 1)) break
+                round++
+            }
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loops)
+        machine.popScopesTo(scopes)
+    }
+
+    private fun forLoop(s: Stmt.For, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val outerScopes = machine.scopeDepth
+        val loops = machine.loopDepth
+        // The variables of the init part live in a scope of their own, around every round.
+        machine.pushScope(ScopeKind.LOOP)
+        machine.pushLoop(LoopPos(line, run, 0, LoopPart.INIT))
+        statements(s.init)
+        val scopes = machine.scopeDepth
+        targets.add(Target(isLoop = true, label = label))
+        try {
+            var round = 1
+            while (true) {
+                machine.setLoop(LoopPos(line, run, round, LoopPart.CONDITION))
+                // No condition means no check and no step: the loop goes on until a break.
+                val condition = s.condition
+                if (condition != null && !loopCondition(Construct.FOR, condition, round)) break
+                machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
+                if (!loopBody(s.body, label, scopes, loops + 1)) break
+                machine.setLoop(LoopPos(line, run, round, LoopPart.UPDATE))
+                for (update in s.update) expressionStatement(update)
+                round++
+            }
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loops)
+        machine.popScopesTo(outerScopes)
+    }
+
+    /** Counts one more entry of the loop statement on [line]. */
+    private fun enterLoop(line: Int): Int {
+        val run = (runs[line] ?: 0) + 1
+        runs[line] = run
+        return run
+    }
+
+    /** One check of a loop condition. [round] is the round that starts when it is true. */
+    private fun loopCondition(construct: Construct, condition: Expr, round: Int): Boolean {
+        val value = exprs.top(condition)
+        val result = (value as RValue.BoolV).v
+        val calc = exprs.calc(condition, value)
+        emit(
+            Event.Condition(construct, calc.text, calc.evaluated, result),
+            condition.span,
+            Narrator.loopCondition(exprs.explainTest(condition, value), result, round),
+        )
+        return result
+    }
+
+    /**
+     * One round of a loop body. False when a `break` left the loop. A `continue` ends the round:
+     * whatever the body had open is closed, down to [scopes] scopes and [loops] loops.
+     */
+    private fun loopBody(body: Stmt, label: String?, scopes: Int, loops: Int): Boolean {
+        try {
+            statement(body)
+        } catch (jump: BreakSignal) {
+            if (jump.label != null && jump.label != label) throw jump
+            return false
+        } catch (jump: ContinueSignal) {
+            if (jump.label != null && jump.label != label) throw jump
+            machine.popLoopsTo(loops)
+            machine.popScopesTo(scopes)
+        }
+        return true
     }
 
     /** The group to jump to and the label that matched: the equal `case`, else `default`, else nothing. */

@@ -61,7 +61,7 @@ class JavaRuntime : LanguageRuntime {
         if (unit == null || analysis.diagnostics.isNotEmpty()) {
             RunResult.Rejected(analysis.diagnostics)
         } else {
-            RunResult.Ran(Evaluator(unit, request.source).run())
+            RunResult.Ran(Evaluator(unit, request.source, request.limits).run())
         }
     } catch (e: Exception) {
         RunResult.Rejected(listOf(Messages.couldNotRead()))

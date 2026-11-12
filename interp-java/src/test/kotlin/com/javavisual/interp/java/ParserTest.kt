@@ -82,18 +82,11 @@ class ParserTest {
     }
 
     @Test
-    fun j1aRunProgramsHaveNoProblemsAndJ2ProgramsAreNotYetSupported() {
-        for (case in CatalogParser.ofFile("J1a").filter { it.kind == "run" }) {
+    fun j1aAndJ2RunProgramsHaveNoProblems() {
+        val cases = (CatalogParser.ofFile("J1a") + CatalogParser.ofFile("J2")).filter { it.kind == "run" }
+        assertEquals(44, cases.size)
+        for (case in cases) {
             assertEquals("${case.id}", emptyList<Diagnostic>(), runtime.check(case.source))
-        }
-        val loopNames = setOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
-        for (case in CatalogParser.ofFile("J2").filter { it.kind == "run" }) {
-            val diagnostics = runtime.check(case.source)
-            assertTrue("${case.id}", diagnostics.isNotEmpty())
-            for (d in diagnostics) {
-                assertEquals("${case.id}", DiagnosticKind.UNSUPPORTED, d.kind)
-                assertTrue("${case.id}: ${d.feature}", d.feature in loopNames)
-            }
         }
     }
 

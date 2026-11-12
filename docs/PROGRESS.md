@@ -92,8 +92,43 @@ Deviations from the documents:
 - `InterpreterDispatcher` is held by `JavaVisualApp` until `AppContainer` (M7). The Lab's `check` and `run` both go through it. `PlayerState` is kept in `LabViewModel`'s state.
 Trace model changes: none
 Known issues:
-- Acceptance checks 1 to 5 (Lab) are PENDING. The final debug build is installed on the Pixel 6, but the phone was locked during the session, so nothing was looked at on screen.
+- Acceptance (updated 2026-11-13): checks 1 to 5 (Lab) PASSED on the Pixel 6, reported by the user. They were pending at the end of the M2 session because the phone was locked.
 - `Double.toString` on the phone (ART) can differ from JDK 21 for a few values whose shortest form is debatable; section 7 item 8 accepts this.
 - Inside a longer expression, a name on a skipped right side of `&&` or `||` stays a name in the filled-in text (`(true || f) && false`).
 - From M1, unchanged: a `break` inside a brace-less loop inside a `switch` is not named as a loop `break`; lint warnings (portrait lock, `allowBackup`, no launcher icon).
 Next: M3
+
+## M3: J2 loops (2026-11-13)
+Result: done with notes
+Built:
+- `feature/Features.kt`: `implementedLevels = {J1a, J2}`. The six J2 names (`while loop`, `do-while loop`, `for loop`, `break`, `continue`, `labels`) are off the not-yet list.
+- `check/Checker.kt`: `while`, `do-while`, `for`, `break`, `continue`, labels. Definite assignment through loops as Java defines it (a body might never run; a `do-while` body runs once; `while (true)` and `for (;;)` end only at a `break`; the update of a `for` runs after the body and after every `continue`). E016 for `break` and `continue` in the wrong place. E007 also after `continue`. E013 for a `final` variable from outside a loop that gets its value inside it and would get a second one in the next round.
+- `check/Messages.kt`: `continueOutside`, `noSuchLabel`. `check/Scopes.kt`: `visibleSymbols`.
+- `eval/Evaluator.kt`: the three loops, `continue`, labeled `break` and `continue`, through switches and nested blocks. `eval/Machine.kt`: `Frame.loops` (`pushLoop`, `setLoop`, `popLoopsTo`). `eval/Signals.kt`: `ContinueSignal`, `LimitSignal`.
+- `eval/TraceBuilder.kt` enforces `Limits` (steps, output, heap); `JavaRuntime.run` passes `RunRequest.limits`. `Outcome.LimitHit` is returned.
+- Narration rows N13, N14 and N18 are now told by the evaluator (the templates are from M2).
+- Tests: `CatalogTest` (`IMPLEMENTED_LEVELS = {J1a, J2}`, the `loop` check, `Limits(maxSteps = 1000)` for TC-C15), `EvaluatorTest` (loop positions, loop scopes, jumps, the three limits, two more programs compared with the JDK), `NarratorTest` (N13, N14, N18 on real runs), `MessagesTest` (E016, loops in E004, E005, E007, E013, E015), `FeatureScannerTest` and `ParserTest` changed for J2.
+- `:app`: the player's banner also shows a limit: "Stopped after 20,000 steps. This loop does not end." `PlayerTest`: nested loop forward and backward, the inner counter's box, the limit.
+Tests: `gradlew check :app:assembleDebug`: 199 passed (trace 22, interp-java 161, lesson 1, app 15), build successful. Every J2 catalog case passes: 22 run cases (recorded stdout, every check, and the JDK on this machine agrees for the 21 differential ones) and 4 compile-error cases. No catalog check had to be changed.
+Deviations from the documents:
+- Rule 4.8, reading: the run stops right after the step that reaches the limit, so the trace holds exactly `maxSteps` steps. The step that ends the run anyway (`End`, or the last `Unwind`) never counts as hitting it: a program that ends on its last allowed step is `Normal`.
+- Rule 4.8 says `OUTPUT` and `HEAP` "work the same way" and no more. Built as: the print that reaches `maxOutputChars` is cut there, so `stdout` is never longer than the limit; the heap is counted when a step is recorded, so the last step can show a few objects more than `maxHeapObjects`. `maxCallDepth` is not read yet (J5).
+- A `for` without a condition makes no `Condition` step (rule 4.2: one per check, and there is no check).
+- Step positions: a loop's `Condition` step is on the line where the condition starts (TC-C04 needs this for `do-while`). Init and update steps are on their own lines, like ordinary statements.
+- Scopes (the spec does not say): a `for` has one `LOOP` scope for its init variables, open for the whole loop, also when it declares nothing. `while` and `do-while` have none. A body in braces is a `BLOCK` scope that is new in every round.
+- `LoopPos.run` is counted per line of the loop keyword, as section 3.2 says. A label's line is not used.
+- Section 8.2 has no code for these, so the text is new: `break outer;` with no loop of that name around it is E016 "break outer only works inside a loop labeled outer." (same for `continue`); a label used twice, one inside the other, is E004 "outer is already declared on line 3."
+- Valid Java outside J2, named by the checker with a name that is not in section 8.3: `labels on statements that are not loops` (a label on a block or an `if`, or two labels on one loop).
+- Narration not in section 5: "continue outer skips to the next round of the outer loop."; a labeled break out of one loop says "break outer leaves the loop.", out of three "break outer leaves all 3 loops."
+- Player: the steps banner shows the real number of steps of the trace ("20,000" with the default limit). Texts for the other two limits are new: "Stopped: the program printed too much." and "Stopped: the program made too many objects."
+- TC-H07 (level J7) needs nothing beyond J1a and J2, so it already runs. `FeatureScannerTest` checks that it gives the recorded output instead of expecting it to be rejected.
+- `CatalogTest` still fails loudly on `alias`, `bucketcount`, `chain`; no J1a or J2 case uses them.
+Trace model changes: none
+Known issues:
+- Acceptance checks 1 to 4 (Lab) are PENDING. The debug build of this milestone is installed on the Pixel 6.
+- One String has no length limit. A loop that doubles a String (`s += s;`) about 27 times can use up the phone's memory before any limit stops the run, and that would close the app.
+- E007 is reported only right after `break` or `continue`. Code after a loop that can never end (`while (true)` without `break`) is not reported, and a body that can never run (`while (false)`) is accepted. Full reachability comes with J5.
+- `while (true)` is narrated as "true is true. Run the loop body (round 1)." It follows the template; it reads oddly.
+- Solved from M1 and M2: the note about a `break` in a brace-less loop inside a `switch`, and "E016 cannot be reached through `check`".
+- Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M4

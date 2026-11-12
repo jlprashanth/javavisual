@@ -7,6 +7,7 @@ import com.javavisual.trace.FrameState
 import com.javavisual.trace.HeapId
 import com.javavisual.trace.HeapObject
 import com.javavisual.trace.Loc
+import com.javavisual.trace.LoopPos
 import com.javavisual.trace.RecordObj
 import com.javavisual.trace.Scope
 import com.javavisual.trace.ScopeKind
@@ -90,7 +91,7 @@ internal class Machine {
         }
     }
 
-    /** Closes scopes until [depth] are left. Used when `break` leaves nested blocks at once. */
+    /** Closes scopes until [depth] are left. Used when `break` or `continue` leaves nested blocks at once. */
     fun popScopesTo(depth: Int) {
         while (scopeDepth > depth) popScope()
     }
@@ -101,6 +102,30 @@ internal class Machine {
 
     fun setState(state: FrameState) {
         replaceTop(top.copy(state = state))
+    }
+
+    // ---- Loop positions ----
+
+    /** How many loops the executing frame is inside. */
+    val loopDepth: Int get() = top.loops.size
+
+    /** Entering a loop: it becomes the innermost one. */
+    fun pushLoop(pos: LoopPos) {
+        replaceTop(top.copy(loops = top.loops.toPersistentList().add(pos)))
+    }
+
+    /** The innermost loop moves on: another part, another round. */
+    fun setLoop(pos: LoopPos) {
+        val loops = top.loops.toPersistentList()
+        replaceTop(top.copy(loops = loops.set(loops.lastIndex, pos)))
+    }
+
+    /** Leaves loops until [depth] are left. A labeled `break` leaves several at once. */
+    fun popLoopsTo(depth: Int) {
+        var loops = top.loops.toPersistentList()
+        if (loops.size <= depth) return
+        while (loops.size > depth) loops = loops.removeAt(loops.lastIndex)
+        replaceTop(top.copy(loops = loops))
     }
 
     private fun replaceTop(frame: Frame) {

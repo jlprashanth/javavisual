@@ -4,6 +4,8 @@ import com.javavisual.app.lang.buildRegistry
 import com.javavisual.trace.Event
 import com.javavisual.trace.HeapId
 import com.javavisual.trace.LanguageId
+import com.javavisual.trace.LimitKind
+import com.javavisual.trace.Outcome
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.Span
@@ -32,7 +34,12 @@ class PlayerTest {
         }
     """.trimIndent() + "\n"
 
-    private val trace: Trace = (buildRegistry().get(LanguageId.JAVA).run(RunRequest(source)) as RunResult.Ran).trace
+    private fun run(program: String): Trace = (buildRegistry().get(LanguageId.JAVA).run(RunRequest(program)) as RunResult.Ran).trace
+
+    private val trace: Trace = run(source)
+
+    private fun inMain(body: String): String =
+        "public class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
 
     // ---- PlayerState ----
 
@@ -91,7 +98,58 @@ class PlayerTest {
         val variables = shownScopes(step.frames.last()).joinToString(" | ") { scope ->
             scope.variables.joinToString { it.name + "=" + valueText(it.value, step.heap) }
         }
-        return "${state.stepIndex}: line ${step.line}; $variables; out=${trace.stdout.substring(0, step.outLen)}; ${step.narration}"
+        return "${state.stepIndex}: line ${step.line}; $variables; out=${state.trace.stdout.substring(0, step.outLen)}; ${step.narration}"
+    }
+
+    // ---- Loops ----
+
+    private val triangle = inMain(
+        "int n = 3;\nfor (int i = 1; i <= n; i++) {\n    for (int j = 1; j <= i; j++) {\n        System.out.print(\"*\");\n    }\n    System.out.println();\n}",
+    )
+
+    @Test
+    fun steppingBackThroughANestedLoopShowsExactlyWhatWasThereBefore() {
+        val state = PlayerState(run(triangle))
+        val forward = ArrayList<String>()
+        repeat(state.trace.steps.size) {
+            forward.add(snapshot(state))
+            state.forward()
+        }
+        val backward = ArrayList<String>()
+        repeat(state.trace.steps.size) {
+            backward.add(snapshot(state))
+            state.back()
+        }
+        assertEquals(forward, backward.reversed())
+        assertEquals("*\n**\n***\n", state.trace.stdout)
+    }
+
+    @Test
+    fun theInnerCounterSitsInABoxInsideTheOuterOneAndGoesWhenItsLoopEnds() {
+        val nested = run(triangle)
+        val print = nested.steps.first { it.event is Event.Print }
+        assertEquals(
+            listOf(listOf("n"), listOf("i"), listOf("j")),
+            shownScopes(print.frames.last()).map { scope -> scope.variables.map { it.name } },
+        )
+        // `System.out.println();` runs after the inner loop: its box is gone.
+        val afterInner = nested.steps.first { it.line == 8 }
+        assertEquals(Event.Print("\n"), afterInner.event)
+        assertEquals(listOf(listOf("n"), listOf("i")), shownScopes(afterInner.frames.last()).map { scope -> scope.variables.map { it.name } })
+    }
+
+    @Test
+    fun aLoopThatNeverEndsGivesATraceThatStopsAtTheLimit() {
+        val endless = run(inMain("int i = 0;\nwhile (i < 3) {\n}"))
+        assertEquals(Outcome.LimitHit(LimitKind.STEPS), endless.outcome)
+        assertEquals(20_000, endless.steps.size)
+        assertEquals("20,000", countText(endless.steps.size))
+        assertEquals("1,000", countText(1000))
+        assertEquals("8", countText(8))
+        val state = PlayerState(endless)
+        state.last()
+        assertTrue(state.atEnd)
+        assertEquals(19_999, state.stepIndex)
     }
 
     @Test
