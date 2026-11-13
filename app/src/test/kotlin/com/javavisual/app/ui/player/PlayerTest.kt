@@ -12,6 +12,7 @@ import com.javavisual.trace.Span
 import com.javavisual.trace.TextObj
 import com.javavisual.trace.Trace
 import com.javavisual.trace.Value
+import com.javavisual.trace.viz.VizSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -160,6 +161,32 @@ class PlayerTest {
         assertTrue(state.playing)
         state.forward()
         assertFalse(state.playing)
+    }
+
+    // ---- Tabs ----
+
+    @Test
+    fun variablesIsFirstThenOneTabPerVisualizerAndOutputIsAlwaysThere() {
+        // Nothing picked: Variables and the plain console.
+        assertEquals(listOf(PlayerTab.Variables, PlayerTab.Console), playerTabs(emptyList()))
+        // The character grid is the Output tab, so the console is not added.
+        val grid = VizSpec.CounterGrid(4, 5)
+        assertEquals(
+            listOf(PlayerTab.Variables, PlayerTab.Viz(grid), PlayerTab.Viz(VizSpec.CharGrid)),
+            playerTabs(listOf(grid, VizSpec.CharGrid)),
+        )
+        val table = VizSpec.IterationTable(5, listOf("i"))
+        assertEquals(listOf(PlayerTab.Variables, PlayerTab.Viz(table), PlayerTab.Console), playerTabs(listOf(table)))
+    }
+
+    @Test
+    fun thePlayerOpensOnTheFirstVisualizerThatIsBuilt() {
+        assertEquals(0, initialTab(playerTabs(emptyList())))
+        assertEquals(1, initialTab(playerTabs(listOf(VizSpec.CounterGrid(4, 5), VizSpec.CharGrid))))
+        assertEquals(1, initialTab(playerTabs(listOf(VizSpec.CharGrid))))
+        // A view that is still a placeholder is not opened first.
+        assertEquals(0, initialTab(playerTabs(listOf(VizSpec.ExceptionUnwind))))
+        assertEquals(2, initialTab(playerTabs(listOf(VizSpec.DigitPeel("n"), VizSpec.IterationTable(5, listOf("n"))))))
     }
 
     // ---- Variables panel ----

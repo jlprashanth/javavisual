@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -26,6 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
+import com.javavisual.app.ui.viz.VizHost
+import com.javavisual.app.ui.viz.hasView
+import com.javavisual.app.ui.viz.tabLabel
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Outcome
 import com.javavisual.trace.viz.VizSpec
@@ -34,11 +38,40 @@ import java.util.Locale
 /** Share of the height the code gets. */
 private const val CODE_WEIGHT = 0.38f
 
+/** More tabs than this do not fit side by side; the row scrolls instead. */
+private const val MAX_FIXED_TABS = 4
+
+/** One tab of the player. */
+internal sealed interface PlayerTab {
+    data object Variables : PlayerTab
+
+    data class Viz(val spec: VizSpec) : PlayerTab
+
+    /** The plain console, shown as Output when no character grid is listed. */
+    data object Console : PlayerTab
+}
+
+/**
+ * Variables first, then one tab per spec in the order given. Output is always there: it is the
+ * character grid when one is listed, otherwise the plain console at the end.
+ */
+internal fun playerTabs(viz: List<VizSpec>): List<PlayerTab> {
+    val tabs = ArrayList<PlayerTab>()
+    tabs.add(PlayerTab.Variables)
+    for (spec in viz) tabs.add(PlayerTab.Viz(spec))
+    if (viz.none { it is VizSpec.CharGrid }) tabs.add(PlayerTab.Console)
+    return tabs
+}
+
+/** The tab shown first: the first visualizer that is built, or Variables when there is none. */
+internal fun initialTab(tabs: List<PlayerTab>): Int =
+    tabs.indexOfFirst { it is PlayerTab.Viz && hasView(it.spec) }.coerceAtLeast(0)
+
 /**
  * The one screen layout used wherever code is shown running (VISUALIZERS section 1):
  * code on top, the narration line, the views, and the transport at the bottom.
  *
- * [viz] lists the lesson's visualizers. None exists yet, so the tabs are Variables and Output.
+ * [viz] lists the visualizers to offer: a lesson's own, or the ones picked for the trace.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +91,9 @@ fun PlayerScaffold(
             reachedEnd()
         }
     }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = remember(viz) { playerTabs(viz) }
+    var selected by rememberSaveable(state) { mutableIntStateOf(initialTab(tabs)) }
+    val tab = selected.coerceIn(0, tabs.lastIndex)
 
     Column(modifier.fillMaxSize()) {
         CodePane(
@@ -72,18 +107,30 @@ fun PlayerScaffold(
         NarrationBar(step.narration)
         if (state.atEnd) OutcomeBanner(state.trace.outcome, state.trace.steps.size)
 
-        SecondaryTabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.player_tab_variables)) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.player_tab_output)) })
+        val tabRow: @Composable () -> Unit = {
+            for ((i, entry) in tabs.withIndex()) {
+                val label = when (entry) {
+                    PlayerTab.Variables -> R.string.player_tab_variables
+                    is PlayerTab.Viz -> tabLabel(entry.spec)
+                    PlayerTab.Console -> R.string.player_tab_output
+                }
+                Tab(selected = tab == i, onClick = { selected = i }, text = { Text(stringResource(label), maxLines = 1) })
+            }
+        }
+        if (tabs.size > MAX_FIXED_TABS) {
+            SecondaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp, tabs = tabRow)
+        } else {
+            SecondaryTabRow(selectedTabIndex = tab, tabs = tabRow)
         }
         Box(
             Modifier
                 .fillMaxWidth()
                 .weight(1f - CODE_WEIGHT),
         ) {
-            when (tab) {
-                0 -> VariablesPanel(state.trace, state.stepIndex, Modifier.fillMaxSize())
-                else -> OutputPane(state.trace, state.stepIndex, Modifier.fillMaxSize())
+            when (val entry = tabs[tab]) {
+                PlayerTab.Variables -> VariablesPanel(state.trace, state.stepIndex, Modifier.fillMaxSize())
+                is PlayerTab.Viz -> VizHost(entry.spec, state.trace, state.stepIndex, Modifier.fillMaxSize())
+                PlayerTab.Console -> OutputPane(state.trace, state.stepIndex, Modifier.fillMaxSize())
             }
         }
         HorizontalDivider()

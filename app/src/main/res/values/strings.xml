@@ -26,4 +26,25 @@
     <string name="player_limit_output">Stopped: the program printed too much.</string>
     <string name="player_limit_heap">Stopped: the program made too many objects.</string>
     <string name="player_limit_text">Stopped: a text grew too long.</string>
+    <string name="viz_not_available">This view is not available yet</string>
+    <string name="viz_tab_table">Table</string>
+    <string name="viz_tab_grid">Grid</string>
+    <string name="viz_tab_digits">Digits</string>
+    <string name="viz_tab_stack">Stack</string>
+    <string name="viz_tab_calls">Calls</string>
+    <string name="viz_tab_boxes">Boxes</string>
+    <string name="viz_tab_heap">Heap</string>
+    <string name="viz_tab_buckets">Buckets</string>
+    <string name="viz_tab_unwind">Unwind</string>
+    <string name="viz_tab_pipeline">Pipeline</string>
+    <string name="viz_tab_loop">Loop</string>
+    <string name="viz_table_round">round</string>
+    <string name="viz_table_empty">No rounds yet.</string>
+    <string name="viz_grid_body_runs">inner body runs so far: %1$d</string>
+    <string name="viz_grid_loop_on_line">loop on line %1$d</string>
+    <string name="viz_grid_counter">%1$s = %2$s</string>
+    <string name="viz_grid_check">%1$s: %2$s</string>
+    <string name="viz_chars_expected">Expected output</string>
+    <string name="viz_chars_actual">Actual output</string>
+    <string name="viz_chars_dots">Show spaces as dots</string>
 </resources>

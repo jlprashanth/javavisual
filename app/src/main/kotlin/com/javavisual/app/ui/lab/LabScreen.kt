@@ -37,6 +37,7 @@ import com.javavisual.app.ui.lesson.feedback.DiagnosticsList
 import com.javavisual.app.ui.player.PlayerScaffold
 import com.javavisual.app.ui.player.PlayerState
 import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.trace.viz.VizSpec
 
 /**
  * The free sandbox. Two states of one screen: the editor (for now a plain text field) with
@@ -51,7 +52,7 @@ fun LabScreen(viewModel: LabViewModel = viewModel(factory = LabViewModel.Factory
     val player = state.player
     if (player != null) {
         BackHandler { viewModel.closePlayer() }
-        LabPlayer(player, onEdit = viewModel::closePlayer)
+        LabPlayer(player, state.viz, onEdit = viewModel::closePlayer)
     } else {
         LabEditor(
             source = source,
@@ -69,12 +70,12 @@ fun LabScreen(viewModel: LabViewModel = viewModel(factory = LabViewModel.Factory
 }
 
 @Composable
-private fun LabPlayer(player: PlayerState, onEdit: () -> Unit) {
+private fun LabPlayer(player: PlayerState, viz: List<VizSpec>, onEdit: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TextButton(onClick = onEdit, modifier = Modifier.padding(horizontal = 4.dp)) {
             Text(stringResource(R.string.lab_edit))
         }
-        PlayerScaffold(player, viz = emptyList(), modifier = Modifier.weight(1f))
+        PlayerScaffold(player, viz = viz, modifier = Modifier.weight(1f))
     }
 }
 

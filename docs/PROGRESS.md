@@ -155,3 +155,38 @@ Known issues:
 - `Event.Condition.evaluated` holds the values in full, so a long loop whose condition compares two texts near the limit keeps a long line for every check. No program of the course does this.
 - Not checked on the Pixel 6 yet: a `s += s;` loop in the Lab shows the banner; `while (true)` shows the new sentence.
 Next: M4
+
+## M4: First visualizers (2026-11-13)
+Result: done with notes
+Built:
+- `:trace` `viz/VizAutoSelect.kt`: `VizAutoSelect.select(trace)`, all twelve rules in one pass over the steps, cut to four. `VizAutoSelectTest` (14 tests on hand-made traces, one or more per rule).
+- `:app` `ui/viz/VizHost.kt`: `VizHost(spec, trace, stepIndex, modifier)` with the placeholder "This view is not available yet"; `tabLabel` (the twelve tab names) and `hasView`. Also what the visualizers share: `PanCanvas` and `PanState` (a drawn grid the learner drags in both directions; only the cells in view are drawn), `GlyphCache`, `rememberStepPulse` (the 250 ms flash, only between neighbouring steps), `valueOf`, `writtenName`, `lastAtOrBefore`.
+- `ui/viz/IterationTableViz.kt`: `buildIterationTable` and the table. One row per `(run, round)`, the current row highlighted, the cell the step wrote in the "changed" color, a divider between runs, rows removed when stepping back.
+- `ui/viz/CounterGridViz.kt`: `buildCounterGrid`, `CounterGridIndex.stateAt`, two counter chips with the condition as written and filled in, the grid with cells numbered in visiting order, the caption `inner body runs so far: N`.
+- `ui/viz/CharGridViz.kt`: `buildCharGrid`, `charGridAt`, `firstDifference`; `CharGridViz` (display mode: one character per cell, what the step printed highlighted, a cursor cell, the `·` switch for dots and line-end marks) and `CharGridCompare` (compare mode: expected above actual, the first cell that differs outlined in the error color in both).
+- `ui/player/PlayerScaffold.kt`: tabs from `viz` (`playerTabs`, `initialTab`): Variables, one tab per spec, Output. The row scrolls when there are more than four tabs.
+- Lab: `LabViewModel` picks the visualizers with `VizAutoSelect.select` on the interpreter thread (`LabUiState.viz`) and `LabScreen` passes them to the player.
+- Tests in `:app`: `IterationTableVizTest`, `CounterGridVizTest`, `CharGridVizTest` (index builders on real runs, and `PanState`), `AutoSelectOnRealRunsTest` (what the Lab offers for real programs), `PlayerTest` (tabs), `ArchitectureTest` (files in `ui/viz` import only `:trace`, the theme and `R`).
+Tests: `gradlew check :app:assembleDebug`: 245 passed (trace 36, interp-java 164, lesson 1, app 44), build successful.
+Deviations from the documents:
+- Which tab is open first. VISUALIZERS section 1 says "the first lesson-specified visualizer"; the Lab has no lesson. Built as one rule for both: the first spec in `viz` that has a built view, otherwise Variables. So a triangle opens on Grid, a single loop on Table, a crash on Variables (Unwind is still a placeholder).
+- Tab order (the document does not say where Output sits when a `charGrid` is listed): specs keep the order given, and the plain console is added at the end only when no `charGrid` is listed.
+- Placeholder tabs show in the Lab now, as section 16 says: **Unwind** for a program that throws (until M48) and **Digits** for `% 10` with `/ 10` (until M22).
+- Counter grid, where section 5 is silent: the grid grows with the run (rows = outer rounds started, columns = the furthest inner round so far), so nothing of the future is shown. It shows one run of the outer loop; when the outer loop starts again the grid starts again. A column head is the inner counter's value at the latest start of that inner round, so with `j = i` the heads change from row to row. A cell is "current" only while the inner body runs. A loop without an init part has no counter: heads are round numbers and the chip says `loop on line N`, unless the spec names `outerVar` / `innerVar`.
+- Iteration table, where section 4 is silent: a row is highlighted only while the current step is one of its steps (not during `i++` of a `for` or the last check). An assignment inside a loop condition is not a row step of its own; the check after it is.
+- `VizAutoSelect`, readings of section 17: rule 4 adds nothing when no variable holds the table. Rule 7 takes a `RecordObj` as an exception when a `Throw` or `Catch` names it or its type ends in `Exception` / `Error` or is `Throwable`, and as an iterator when its type ends in `Iterator`. Rule 8 `pointers` = `int` variables of the executing frame whose value equals the index of an element that step read or wrote. Rule 9 counts every nested pair of the executing frame, and a tie goes to the pair met first. Rule 10 = some `Declare`/`Assign` source text contains `name % 10` and an `Assign` is `name /= 10` or `name = name / 10`. Rule 11 "most iterations" = rounds over all runs of the loop; "assigned" includes declared with a value; variables are listed in the order first assigned. Rules 4 and 7 look at a heap only when it has grown since the last look.
+- Animation (rule 3): only the flash of the changed cell, the current grid cell and the counter chip. No `AnimatedContent`; nothing slides.
+- Colors: "changed" is `tertiaryContainer`, as in the variables panel, until `CodeColors` (M5). The "read" color is not used yet: no step has `reads` before J6.
+- `CharGridViz` takes `dotsDefault: Boolean = false` after `modifier`; the setting arrives in M10. Line-end marks show only with dots on. A tab character is one cell.
+- The two grids are drawn on a canvas with their own drag scrolling instead of scroll containers, because a 20,000-character line or a 6,000-cell row is larger than a scroll container may be. No library was added.
+- `PlayerScaffold` still has no `notes` and `hideSource` (lessons, M10). `hasView` and `tabLabel` are public functions of `VizHost.kt` that the documents do not name.
+- Solved from M1: `viz/VizAutoSelect.kt` now exists, as INTERPRETER_SPEC section 2 lists it.
+Trace model changes: none (`VizAutoSelect.kt` is a new file with no model type in it)
+Known issues:
+- Acceptance checks 1 to 4 (Lab) are PENDING for the user. During this session the debug build was installed on the Pixel 6 and driven over adb, light theme only, with programs typed in by `adb shell input`: a triangle with `n = 4` showed the Grid tab filling 1 to 10 with both chips, the Output grid with the `·` switch, highlight and cursor; a `while` loop showed the Table growing and shrinking. Not seen by anyone yet: TC-C19's leading spaces as dots, the dark theme, and compare mode (nothing uses it before M9).
+- Solved from the M3 follow-up: both were seen on the Pixel 6 in this session. `s += s;` in `while (true)` stops at step 30 with "Stopped: a text grew too long." and the app stays responsive; the check reads "The condition is always true. Run the loop body (round 1)."
+- Text typed in over adb went through the phone's keyboard, which turned `i` into `I` and `args` into `ARGS`. Not checked whether typing by hand does the same in the Lab's temporary text field; M5 replaces that field.
+- Rule 8 as written will also name a variable that only happens to equal an index (a `count` that is 0 when `a[0]` is read). Nothing can reach it before J6; look at it again in M30.
+- A grid larger than the area scrolls by dragging and has no scroll bar. On the Pixel 6 four grid rows fit without scrolling.
+- Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M5

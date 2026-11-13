@@ -12,6 +12,8 @@ import com.javavisual.trace.LanguageId
 import com.javavisual.trace.LanguageRuntime
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
+import com.javavisual.trace.viz.VizAutoSelect
+import com.javavisual.trace.viz.VizSpec
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,8 @@ data class LabUiState(
     val running: Boolean = false,
     /** Not null: the program ran and the player is showing it. The editor and the player are two states of one screen. */
     val player: PlayerState? = null,
+    /** The visualizers picked for the trace the player shows. */
+    val viz: List<VizSpec> = emptyList(),
 )
 
 class LabViewModel(
@@ -64,12 +68,16 @@ class LabViewModel(
         val startedAt = edits
         _state.update { it.copy(running = true) }
         viewModelScope.launch {
-            val result = withContext(interpreter) { runtime.run(RunRequest(source)) }
+            val (result, viz) = withContext(interpreter) {
+                val result = runtime.run(RunRequest(source))
+                // No lesson says which views fit a snippet, so they are picked from the trace.
+                result to if (result is RunResult.Ran) VizAutoSelect.select(result.trace) else emptyList()
+            }
             if (edits != startedAt) return@launch
             _state.update {
                 when (result) {
                     is RunResult.Rejected -> LabUiState(checked = true, diagnostics = result.diagnostics)
-                    is RunResult.Ran -> LabUiState(checked = true, player = PlayerState(result.trace))
+                    is RunResult.Ran -> LabUiState(checked = true, player = PlayerState(result.trace), viz = viz)
                 }
             }
         }
@@ -77,7 +85,7 @@ class LabViewModel(
 
     /** Back to the editor. */
     fun closePlayer() {
-        _state.update { it.copy(player = null) }
+        _state.update { it.copy(player = null, viz = emptyList()) }
     }
 
     companion object {
