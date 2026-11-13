@@ -78,6 +78,7 @@ data class Limits(
     val maxCallDepth: Int = 200,
     val maxOutputChars: Int = 20_000,
     val maxHeapObjects: Int = 5_000,
+    val maxTextChars: Int = 10_000,   // the longest text one String may hold (rule 4.8)
 )
 
 data class RunOptions(
@@ -161,7 +162,7 @@ sealed interface Outcome {
     data class Uncaught(val typeName: String, val message: String?, val error: HeapId) : Outcome
     data class LimitHit(val limit: LimitKind) : Outcome
 }
-enum class LimitKind { STEPS, OUTPUT, HEAP }
+enum class LimitKind { STEPS, OUTPUT, HEAP, TEXT }
 
 data class Step(
     val index: Int,
@@ -453,7 +454,7 @@ An expression lambda (`n -> n % 2 == 0`) is a call like any other: `Call(lambda)
 
 TC-X00 is the smallest example: `Start`, two `Declare`, `Print`, `Throw(ArithmeticException)`, `Unwind(main)`: 6 steps.
 
-**4.8 Limits.** When the number of steps reaches `maxSteps` the run stops, the trace holds exactly `maxSteps` steps and `outcome = LimitHit(STEPS)`. `OUTPUT` and `HEAP` work the same way. A call that would create frame number `maxCallDepth + 1` throws `StackOverflowError` instead (an ordinary `Throw`, catchable).
+**4.8 Limits.** When the number of steps reaches `maxSteps` the run stops, the trace holds exactly `maxSteps` steps and `outcome = LimitHit(STEPS)`. `OUTPUT` and `HEAP` work the same way. `TEXT`: one String holds at most `maxTextChars` characters. When `+` or `+=` on text would give a longer result, the result is cut at `maxTextChars`, the next step recorded (the one that shows the cut text) is the last step of the run, and `outcome = LimitHit(TEXT)`. A result of exactly `maxTextChars` characters does not stop the run. Without this limit a loop that doubles a String (`s += s;`) would use up the device's memory long before `maxSteps`. When one step reaches more than one limit, the outcome names the first of `STEPS`, `OUTPUT`, `HEAP`, `TEXT`. A call that would create frame number `maxCallDepth + 1` throws `StackOverflowError` instead (an ordinary `Throw`, catchable).
 
 **4.9 Hash steps (only with `RunOptions.hashSteps = true`).** Before the `Op` step of `put`, `get`, `containsKey`, `remove`, `add`, `contains` on a `HashObj`, emit: `Hash(HASH)` (the key's hash code, after spreading), `Hash(INDEX)` (bucket = hash & (n - 1)), one `Hash(COMPARE)` per chain entry examined, then `Hash(PLACE)` or `Hash(REPLACE)` for writes, and `Hash(RESIZE)` when the table grows. All on the statement's line.
 
@@ -630,6 +631,7 @@ Documented differences from real Java (lessons must not depend on these, and the
 - An object without `hashCode()` gets a deterministic identity hash (its `HeapId.n * 31`). Without `toString()` it prints `TypeName@` plus that hash in hex.
 - `NullPointerException` and `ClassCastException` messages are our own: `Cannot call speak() because d is null.`
 - The call depth limit is 200 frames, far below a real JVM.
+- One String holds at most 10,000 characters (`Limits.maxTextChars`). A longer text is cut there and the run stops with `LimitHit(TEXT)`; real Java would go on until `OutOfMemoryError`.
 
 ---
 

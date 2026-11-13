@@ -143,7 +143,7 @@ Built:
 - Tests: `EvaluatorTest` (cut at the limit, `+` and `+=`, a text of exactly the limit, the default limit on a doubling loop), `NarratorTest` (the new sentence), `ModelTest` (the default).
 Tests: `gradlew check :app:assembleDebug`: 202 passed (trace 22, interp-java 164, lesson 1, app 15), build successful.
 Deviations from the documents:
-- INTERPRETER_SPEC sections 2, 3.1 and 4.8 do not know this limit. The documents were not edited; they should take over `maxTextChars` and `TEXT` when they are next revised.
+- INTERPRETER_SPEC sections 2, 3.1 and 4.8 do not know this limit. The documents were not edited; they should take over `maxTextChars` and `TEXT` when they are next revised. (Updated 2026-11-13: done at the user's request. Sections 2, 3.1, 4.8 and the list of differences in section 7 now describe `maxTextChars` and `TEXT` as built.)
 - The last step of such a run shows the text cut at the limit, a value real Java would not have. Real Java would go on until `OutOfMemoryError`.
 - The user's example sentence was "The condition is always true, so the loop runs again." Built with the second sentence of N13 instead, because it keeps the round number and "again" is wrong for round 1.
 - The narration sentence is not in section 5.
