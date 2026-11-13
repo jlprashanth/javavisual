@@ -36,6 +36,8 @@ internal class ExprEval(
     private val machine: Machine,
     private val trace: TraceBuilder,
     private val source: SourceText,
+    /** The longest text one String may hold (`Limits.maxTextChars`). */
+    private val maxTextChars: Int,
 ) {
     /** The value each part of the current expression gave, so the narration can fill values in. */
     private val seen = IdentityHashMap<Expr, RValue>()
@@ -114,7 +116,7 @@ internal class ExprEval(
         val left = eval(e.left)
         val right = eval(e.right)
         if (e.jtype == JType.STRING && e.op == "+") {
-            val text = Format.text(left) + Format.text(right)
+            val text = join(left, right)
             // A constant expression is one shared object, like a literal.
             return if (e.constant != null) machine.intern(text) else RValue.StrV(text, interned = false)
         }
@@ -123,6 +125,19 @@ internal class ExprEval(
         } catch (zero: DivideByZero) {
             throwDivideByZero(e.span, render(e))
         }
+    }
+
+    /**
+     * `+` on text. A String never grows past the limit: a longer result is cut there, like output
+     * at its limit, and the run stops at the step that shows it. Without this a loop that doubles
+     * a String (`s += s;`) would use up the device's memory long before the step limit.
+     */
+    private fun join(left: RValue, right: RValue): String {
+        val a = Format.text(left)
+        val b = Format.text(right)
+        if (a.length.toLong() + b.length <= maxTextChars) return a + b
+        trace.textCut = true
+        return if (a.length >= maxTextChars) a.take(maxTextChars) else a + b.take(maxTextChars - a.length)
     }
 
     private fun incDec(e: Expr.IncDec): Written {
@@ -146,7 +161,7 @@ internal class ExprEval(
         val right = eval(e.value)
         val op = e.op.dropLast(1)
         val new = if (symbol.type == JType.STRING) {
-            RValue.StrV(Format.text(left) + Format.text(right), interned = false)
+            RValue.StrV(join(left, right), interned = false)
         } else {
             try {
                 // Compound assignment casts the result back to the variable's type.
@@ -186,7 +201,12 @@ internal class ExprEval(
         shortCircuit(e) ?: if (isCalculation(e)) Narrator.calc(calc(e, result)) else null
 
     /** The first sentence for a condition. */
-    fun explainTest(e: Expr, result: RValue): String = shortCircuit(e) ?: Narrator.test(calc(e, result))
+    fun explainTest(e: Expr, result: RValue): String {
+        shortCircuit(e)?.let { return it }
+        // `while (true)`: "true is true" would say nothing.
+        if (strip(e) is Expr.Literal && result is RValue.BoolV) return Narrator.constantTest(result.v)
+        return Narrator.test(calc(e, result))
+    }
 
     private fun shortCircuit(e: Expr): String? {
         val core = strip(e)

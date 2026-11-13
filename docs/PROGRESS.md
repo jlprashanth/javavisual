@@ -125,10 +125,33 @@ Deviations from the documents:
 - `CatalogTest` still fails loudly on `alias`, `bucketcount`, `chain`; no J1a or J2 case uses them.
 Trace model changes: none
 Known issues:
-- Acceptance checks 1 to 4 (Lab) are PENDING. The debug build of this milestone is installed on the Pixel 6.
+- Acceptance (updated 2026-11-13): checks 1 to 4 (Lab) PASSED on the Pixel 6, reported by the user. They were pending at the end of the M3 session.
 - One String has no length limit. A loop that doubles a String (`s += s;`) about 27 times can use up the phone's memory before any limit stops the run, and that would close the app.
 - E007 is reported only right after `break` or `continue`. Code after a loop that can never end (`while (true)` without `break`) is not reported, and a body that can never run (`while (false)`) is accepted. Full reachability comes with J5.
 - `while (true)` is narrated as "true is true. Run the loop body (round 1)." It follows the template; it reads oddly.
 - Solved from M1 and M2: the note about a `break` in a brace-less loop inside a `switch`, and "E016 cannot be reached through `check`".
 - Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M4
+
+## M3 follow-up: text length limit, `while (true)` narration (2026-11-13)
+Result: done
+Asked for by the user after M3's acceptance; not a milestone of `MILESTONES.md`.
+Built:
+- A String cannot grow past `Limits.maxTextChars` (default 10,000). `eval/ExprEval.kt` `join`: `+` and `+=` on text cut a longer result at the limit; `eval/TraceBuilder.kt` then stops the run at the step that shows it, with `Outcome.LimitHit(LimitKind.TEXT)`. This is how `OUTPUT` already works (the print that reaches the limit is cut and is the last step). `s += s;` in a loop now stops at about the 14th round.
+- Player banner for it: "Stopped: a text grew too long."
+- A condition that is just `true` or `false` is told as "The condition is always true." / "The condition is always false." instead of "true is true.": `while (true)` reads "The condition is always true. Run the loop body (round 1)." The same holds for `do-while` and `if`, and through brackets. `narrate/Narrator.kt` `constantTest`, used by `ExprEval.explainTest`.
+- Tests: `EvaluatorTest` (cut at the limit, `+` and `+=`, a text of exactly the limit, the default limit on a doubling loop), `NarratorTest` (the new sentence), `ModelTest` (the default).
+Tests: `gradlew check :app:assembleDebug`: 202 passed (trace 22, interp-java 164, lesson 1, app 15), build successful.
+Deviations from the documents:
+- INTERPRETER_SPEC sections 2, 3.1 and 4.8 do not know this limit. The documents were not edited; they should take over `maxTextChars` and `TEXT` when they are next revised.
+- The last step of such a run shows the text cut at the limit, a value real Java would not have. Real Java would go on until `OutOfMemoryError`.
+- The user's example sentence was "The condition is always true, so the loop runs again." Built with the second sentence of N13 instead, because it keeps the round number and "again" is wrong for round 1.
+- The narration sentence is not in section 5.
+Trace model changes (additive):
+- `Limits.maxTextChars: Int = 10_000` (new last field with a default).
+- `LimitKind.TEXT` (new enum constant). The only `when` over `LimitKind` is the player's banner.
+Known issues:
+- Solved from M3: "One String has no length limit" and "`while (true)` reads oddly".
+- `Event.Condition.evaluated` holds the values in full, so a long loop whose condition compares two texts near the limit keeps a long line for every check. No program of the course does this.
+- Not checked on the Pixel 6 yet: a `s += s;` loop in the Lab shows the banner; `while (true)` shows the new sentence.
 Next: M4

@@ -109,6 +109,7 @@ private fun OutcomeBanner(outcome: Outcome, stepCount: Int) {
                 LimitKind.STEPS -> stringResource(R.string.player_limit_steps, countText(stepCount))
                 LimitKind.OUTPUT -> stringResource(R.string.player_limit_output)
                 LimitKind.HEAP -> stringResource(R.string.player_limit_heap)
+                LimitKind.TEXT -> stringResource(R.string.player_limit_text)
             }
             detail = null
         }

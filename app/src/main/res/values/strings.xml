@@ -25,4 +25,5 @@
     <string name="player_limit_steps">Stopped after %1$s steps. This loop does not end.</string>
     <string name="player_limit_output">Stopped: the program printed too much.</string>
     <string name="player_limit_heap">Stopped: the program made too many objects.</string>
+    <string name="player_limit_text">Stopped: a text grew too long.</string>
 </resources>

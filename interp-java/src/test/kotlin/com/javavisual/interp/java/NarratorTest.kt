@@ -122,6 +122,20 @@ class NarratorTest {
     }
 
     @Test
+    fun aConditionThatIsJustTrueOrFalseIsToldAsAlways() {
+        val endless = narrations("int n = 0;\nwhile (true) {\n    n++;\n    if (n == 2) break;\n}")
+        assertEquals("The condition is always true. Run the loop body (round 1).", endless[1])
+        assertEquals("The condition is always true. Run the loop body (round 2).", endless[4])
+        // Brackets change nothing.
+        assertEquals("The condition is always true. Run the loop body (round 2).", narrations("int n = 0;\ndo {\n    n++;\n    if (n == 2) break;\n} while ((true));")[3])
+        assertEquals("The condition is always false. The loop ends.", last("do { } while (false);"))
+        assertEquals("The condition is always true. Go into the if block.", last("if (true) { }"))
+        assertEquals("The condition is always false. Go to the else part.", last("if (false) { } else { }"))
+        // A calculation is still shown as one.
+        assertEquals("!false is true. Go into the if block.", last("if (!false) { }"))
+    }
+
+    @Test
     fun aDoWhileCheckNamesTheRoundThatComesNext() {
         val lines = narrations("int n = 0;\ndo {\n    n++;\n} while (n < 2);")
         assertEquals("n < 2 is 1 < 2: true. Run the loop body (round 2).", lines[2])

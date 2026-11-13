@@ -391,6 +391,36 @@ class EvaluatorTest {
         assertEquals("Assign(s \"xxx\"->\"xxxx\" +=)", briefs(trace).last())
     }
 
+    @Test
+    fun aTextThatGrowsTooLongStopsTheRun() {
+        // 2, 4, 8 characters fit; 16 would not, so the text is cut at 10 and that step is the last.
+        val doubling = run("String s = \"ab\";\nwhile (true) {\n    s += s;\n}", Limits(maxTextChars = 10))
+        assertEquals(Outcome.LimitHit(LimitKind.TEXT), doubling.outcome)
+        assertEquals("Assign(s \"abababab\"->\"ababababab\" +=)", briefs(doubling).last())
+        assertEquals(5, doubling.steps.last().line)
+        assertEquals(FrameState.RUNNING, doubling.steps.last().frames.single().state)
+
+        // The same with `+` instead of `+=`, and inside a longer expression.
+        val joined = run("String s = \"abc\";\nString t = s + s + \"!\";\nint after = 1;", Limits(maxTextChars = 5))
+        assertEquals(Outcome.LimitHit(LimitKind.TEXT), joined.outcome)
+        assertEquals(listOf("Start", "Declare(s=\"abc\")", "Declare(t=\"abcab\")"), briefs(joined))
+
+        // A text of exactly the limit is allowed.
+        val exact = run("String s = \"ab\";\ns += s;\nSystem.out.println(s);", Limits(maxTextChars = 4))
+        assertEquals(Outcome.Normal, exact.outcome)
+        assertEquals("abab\n", exact.stdout)
+    }
+
+    @Test
+    fun doublingATextStopsLongBeforeItCouldFillTheMemory() {
+        // Without the limit this would ask for a String of 2^40 characters.
+        val trace = run("String s = \"x\";\nfor (int i = 0; i < 40; i++) {\n    s += s;\n}")
+        assertEquals(Outcome.LimitHit(LimitKind.TEXT), trace.outcome)
+        assertTrue(trace.steps.size < 60)
+        val longest = trace.steps.last().heap.values.filterIsInstance<TextObj>().maxOf { it.text.length }
+        assertEquals(10_000, longest)
+    }
+
     // ---- Real Java as the judge, for rules the catalog has no case for ----
 
     @Test

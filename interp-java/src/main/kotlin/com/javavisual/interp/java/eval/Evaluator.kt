@@ -34,7 +34,7 @@ internal class Evaluator(
     private val machine = Machine()
     private val trace = TraceBuilder(machine, limits)
     private val text = SourceText(source)
-    private val exprs = ExprEval(machine, trace, text)
+    private val exprs = ExprEval(machine, trace, text, limits.maxTextChars)
 
     /** A statement the running code is inside that `break` can leave: a switch or a loop. */
     private class Target(val isLoop: Boolean, val label: String?)

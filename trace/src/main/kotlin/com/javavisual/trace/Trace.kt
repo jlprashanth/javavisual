@@ -23,7 +23,8 @@ sealed interface Outcome {
     data class LimitHit(val limit: LimitKind) : Outcome
 }
 
-enum class LimitKind { STEPS, OUTPUT, HEAP }
+/** TEXT was added after M3 (additive): one String grew past `Limits.maxTextChars`. */
+enum class LimitKind { STEPS, OUTPUT, HEAP, TEXT }
 
 /** One finished action. The snapshot shows the state immediately after it. */
 data class Step(

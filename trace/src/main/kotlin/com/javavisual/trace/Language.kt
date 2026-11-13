@@ -45,6 +45,8 @@ data class Limits(
     val maxCallDepth: Int = 200,
     val maxOutputChars: Int = 20_000,
     val maxHeapObjects: Int = 5_000,
+    /** The longest text one String may hold. Added after M3 (additive). */
+    val maxTextChars: Int = 10_000,
 )
 
 data class RunOptions(

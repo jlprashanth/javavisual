@@ -41,6 +41,9 @@ internal object Narrator {
         return if (c.evaluated == c.text || c.evaluated == c.result) "${c.text} is ${c.result}." else "${c.text} is ${c.evaluated}: ${c.result}."
     }
 
+    /** A condition that is just `true` or `false`, as in `while (true)`. */
+    fun constantTest(result: Boolean): String = "The condition is always $result."
+
     /** N15. [leftResult] is what the left side gave: false for `&&`, true for `||`. */
     fun shortCircuit(leftText: String, op: String, leftResult: Boolean): String {
         // `false && ...`: "false is false" would say nothing.

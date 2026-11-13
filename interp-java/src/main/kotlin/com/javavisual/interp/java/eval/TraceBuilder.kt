@@ -20,6 +20,12 @@ internal class TraceBuilder(private val machine: Machine, private val limits: Li
     var fellInto: String? = null
 
     /**
+     * Set when joining text would have made a String longer than `maxTextChars`. The text was
+     * cut at the limit, and the step that shows it is the last one of the run.
+     */
+    var textCut = false
+
+    /**
      * Records one finished action. The snapshot is the machine's current persistent state,
      * so this costs the same however large the program's data is.
      *
@@ -48,6 +54,7 @@ internal class TraceBuilder(private val machine: Machine, private val limits: Li
             collected.size >= limits.maxSteps -> throw LimitSignal(LimitKind.STEPS)
             machine.out.length >= limits.maxOutputChars -> throw LimitSignal(LimitKind.OUTPUT)
             machine.heap.size >= limits.maxHeapObjects -> throw LimitSignal(LimitKind.HEAP)
+            textCut -> throw LimitSignal(LimitKind.TEXT)
         }
     }
 }

@@ -37,6 +37,7 @@ class ModelTest {
         assertEquals(200, limits.maxCallDepth)
         assertEquals(20_000, limits.maxOutputChars)
         assertEquals(5_000, limits.maxHeapObjects)
+        assertEquals(10_000, limits.maxTextChars)
     }
 
     @Test
