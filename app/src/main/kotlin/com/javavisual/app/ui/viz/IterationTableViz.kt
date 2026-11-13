@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
 import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Event
 import com.javavisual.trace.LoopPart
 import com.javavisual.trace.Trace
@@ -219,13 +220,13 @@ private fun ValueCell(text: String, color: Color, modifier: Modifier) {
 @Composable
 private fun ChangedCell(text: String, pulse: State<Float>, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    val rest = colors.tertiaryContainer
-    val flash = colors.tertiary
+    val rest = LocalCodeColors.current.changedValue
+    val flash = LocalCodeColors.current.changedFlash
     Text(
         text,
         style = CodeTextStyle,
         fontWeight = FontWeight.Bold,
-        color = colors.onTertiaryContainer,
+        color = LocalCodeColors.current.onChangedValue,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier

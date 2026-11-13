@@ -183,10 +183,47 @@ Deviations from the documents:
 - Solved from M1: `viz/VizAutoSelect.kt` now exists, as INTERPRETER_SPEC section 2 lists it.
 Trace model changes: none (`VizAutoSelect.kt` is a new file with no model type in it)
 Known issues:
-- Acceptance checks 1 to 4 (Lab) are PENDING for the user. During this session the debug build was installed on the Pixel 6 and driven over adb, light theme only, with programs typed in by `adb shell input`: a triangle with `n = 4` showed the Grid tab filling 1 to 10 with both chips, the Output grid with the `·` switch, highlight and cursor; a `while` loop showed the Table growing and shrinking. Not seen by anyone yet: TC-C19's leading spaces as dots, the dark theme, and compare mode (nothing uses it before M9).
+- Acceptance (updated 2026-11-13): checks 1 to 4 (Lab) PASSED on the Pixel 6, reported by the user. They were pending at the end of the M4 session. During that session the debug build was installed on the Pixel 6 and driven over adb, light theme only, with programs typed in by `adb shell input`: a triangle with `n = 4` showed the Grid tab filling 1 to 10 with both chips, the Output grid with the `·` switch, highlight and cursor; a `while` loop showed the Table growing and shrinking. Not seen by anyone yet: TC-C19's leading spaces as dots, the dark theme, and compare mode (nothing uses it before M9).
 - Solved from the M3 follow-up: both were seen on the Pixel 6 in this session. `s += s;` in `while (true)` stops at step 30 with "Stopped: a text grew too long." and the app stays responsive; the check reads "The condition is always true. Run the loop body (round 1)."
-- Text typed in over adb went through the phone's keyboard, which turned `i` into `I` and `args` into `ARGS`. Not checked whether typing by hand does the same in the Lab's temporary text field; M5 replaces that field.
+- Text typed in over adb went through the phone's keyboard, which turned `i` into `I` and `args` into `ARGS`. Not checked whether typing by hand does the same in the Lab's temporary text field; M5 replaces that field. (Updated 2026-11-13: the user saw the same when typing by hand. Solved in M5.)
 - Rule 8 as written will also name a variable that only happens to equal an index (a `count` that is 0 when `a[0]` is read). Nothing can reach it before J6; look at it again in M30.
 - A grid larger than the area scrolls by dragging and has no scroll bar. On the Pixel 6 four grid rows fit without scrolling.
 - Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, lint warnings (portrait lock, `allowBackup`, no launcher icon).
 Next: M5
+
+## M5: Code editor (2026-11-13)
+Result: done with notes
+Built:
+- `ui/theme/CodeColors.kt`: one color per `TokenKind` and the marks (current line, current span, changed value, read value, error underline, unsupported banner), a light and a dark set, handed down by `JavaVisualTheme` as `LocalCodeColors`.
+- `ui/editor/Indent.kt`: the indentation rules as plain functions. Enter keeps the line's indentation and adds one `indentUnit` after `blockOpen`; `blockClose` on a blank line first takes one `indentUnit` away; Tab is one `indentUnit`.
+- `ui/editor/EditorState.kt`: text, cursor and undo history. Everything goes through it: the keyboard (`onValueChange`), the symbol keys (`insert`, `tab`, `moveCursor`), `moveTo`, `undo`, `redo`. Up to 100 snapshots, one per burst of edits; a pause of more than 500 ms ends a burst.
+- `ui/editor/Highlight.kt`: the `VisualTransformation` that colors tokens, offsets unchanged.
+- `ui/editor/SymbolRow.kt`: `Tab`, the profile's symbol keys, cursor left and right, Undo, Redo, in one row that scrolls sideways.
+- `ui/editor/CodeEditor.kt`: the signature of ARCHITECTURE section 12. Line-number gutter, dimmed header and footer, the field without soft wrap inside a sideways scroll, a wavy underline per diagnostic, the `DiagnosticsList` under the code (a tap moves the cursor there), the symbol row at the bottom.
+- Lab: the temporary text field is gone. `LabScreen` shows Check and Run on top and `CodeEditor` under them; a new snippet starts with the cursor inside `main`. `LabViewModel` gives the screen `editorProfile` and `tokenize`.
+- `DiagnosticsList` takes an optional `onSelect`.
+- The marks of the player and the visualizers (current line, current span, changed value and its flash, the unsupported box) now come from `CodeColors`. The values are the ones used before, so nothing looks different.
+- Tests on the JVM: `IndentTest` (12), `EditorStateTest` (20), `HighlightTest` (8).
+Tests: `gradlew check :app:assembleDebug`: 285 passed (trace 36, interp-java 164, lesson 1, app 84), build successful.
+Deviations from the documents:
+- Keyboard, asked for by the user: the field uses `KeyboardType.Password`, the fallback section 12 names, with `capitalization = None` and `autoCorrectEnabled = false`. The first choice of section 12 (`KeyboardType.Ascii`) is what the Lab's old field had, and on the Pixel 6 it turned `i` into `I` and `args` into `ARGS`, by hand and over adb. The text stays readable because the field has `Highlight`, not a password transformation. Section 12 should name `Password` as the rule, not as the fallback.
+- Where things sit (section 12 gives no layout for the Lab): `DiagnosticsList` and `SymbolRow` are parts of `CodeEditor`, so the symbol row is the last thing above the keyboard. The Lab's Check and Run moved above the editor. The symbol row is always shown, also with the keyboard closed.
+- Enter looks only at the text before the cursor, and blanks after `blockOpen` do not hide it (`{  ` still opens a block). `blockClose` counts a line as blank after the selection is removed; with fewer blanks than one unit it takes them all; a line indented with a tab loses the tab. A Tab character from a keyboard becomes `indentUnit`. The rules hold for the keyboard and for the symbol keys alike.
+- A tap on a message puts the cursor at the diagnostic's line and column, not only on the line.
+- The wavy underline is drawn by the editor (Compose has no wavy text decoration). A span without width, like a missing `;`, gets a mark one character wide.
+- Undo, where section 12 is silent: a snapshot holds text and cursor; undo and redo end the burst; a new edit empties redo; moving the cursor is not an edit. The history is not kept when the app is restarted; text and cursor are (`EditorState.saver`).
+- `EditorState(text, profile, cursor, now)`: it takes the `EditorProfile`, because the symbol keys must follow the indentation rules. The state is kept in the screen (`rememberSaveable`) and the screen passes the text to `LabViewModel.check` and `run`, as before; section 6.1 says the ViewModel reads the editor text.
+- Not built, because they belong to later milestones: drafts (Lab snippets M7, lesson drafts M9), the editor font size setting (M10; fixed at 14 sp with a line height of 20 sp).
+- `CodePane` still has no syntax colors and does not dim wrapper lines. VISUALIZERS section 1 asks for both, M5 does not list them, and the documented `PlayerScaffold` has no way to get tokens (no `tokenize`, no language). A document should say which milestone does this and how the tokens reach the player.
+- `CodeColors` has more than section 11 lists: the text colors that go with a background (`onChangedValue`, `onReadValue`, `onUnsupportedBanner`) and `changedFlash`. Code without a token color is drawn in `identifier`. "Current row" in the table and "visited cell" in the grid still use `primaryContainer` of the color scheme.
+- Header and footer are dimmed and not colored. The Lab passes none, so they were not seen on a device; first used in M9.
+- `HighlightTest` is an extra test file. No library was added.
+Trace model changes: none
+Known issues:
+- Acceptance checks 1 to 6 (Lab) are PENDING for the user. In this session the debug build was installed on the Pixel 6 and driven over adb, dark theme only. Seen: `i args i i. i the teh` typed with `adb shell input text` and `i`, `args` typed by taps on the phone's own keys stay exactly as typed; the keyboard shows no suggestions (reported input type `0x20081`); the symbol row sits directly above the keyboard and ends with the cursor keys, Undo, Redo; Enter after `{` indents and `}` moves left, from the keyboard and from the symbol row; Check on a missing `;` underlines the place and a tap on the message moves the cursor there; a long line scrolls sideways and the numbers stay; Undo and Redo step through edits; Run opens the player. Not seen by anyone yet: the light theme, selecting, copying and pasting by hand.
+- The password keyboard of the Pixel 6 has a row of digits, and no glide typing or voice input. Other keyboard apps were not tried.
+- After a line has been scrolled far to the right, Undo can leave the code a few characters to the right although the cursor is in view. Dragging brings it back.
+- The mark for a missing `;` is one character wide and easy to overlook; the message under the code names the line.
+- `tokenize` runs on every keystroke on the main thread, as section 13 says. Its time was not measured.
+- Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M6

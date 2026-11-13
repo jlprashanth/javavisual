@@ -6,48 +6,49 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.javavisual.app.R
-import com.javavisual.app.ui.lesson.feedback.DiagnosticsList
+import com.javavisual.app.ui.editor.CodeEditor
+import com.javavisual.app.ui.editor.EditorState
 import com.javavisual.app.ui.player.PlayerScaffold
 import com.javavisual.app.ui.player.PlayerState
-import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.trace.EditorProfile
+import com.javavisual.trace.Token
 import com.javavisual.trace.viz.VizSpec
 
 /**
- * The free sandbox. Two states of one screen: the editor (for now a plain text field) with
- * Check and Run, and the player showing the program that ran.
+ * The free sandbox. Two states of one screen: the editor with Check and Run, and the player
+ * showing the program that ran.
  */
 @Composable
 fun LabScreen(viewModel: LabViewModel = viewModel(factory = LabViewModel.Factory)) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val profile = viewModel.editorProfile
     // The text lives next to the field: a text field fed from a flow drops characters while typing.
-    var source by rememberSaveable { mutableStateOf(viewModel.starterFile) }
+    val editor = rememberSaveable(saver = EditorState.saver(profile)) {
+        EditorState(profile.starterFile, profile, cursor = startCursor(profile.starterFile))
+    }
+    val tokenize = remember(viewModel) { viewModel::tokenize }
+    LaunchedEffect(editor.text) { viewModel.onEdited(editor.text) }
 
     val player = state.player
     if (player != null) {
@@ -55,18 +56,25 @@ fun LabScreen(viewModel: LabViewModel = viewModel(factory = LabViewModel.Factory
         LabPlayer(player, state.viz, onEdit = viewModel::closePlayer)
     } else {
         LabEditor(
-            source = source,
+            editor = editor,
+            profile = profile,
+            tokenize = tokenize,
             state = state,
-            onSourceChange = {
-                if (it != source) {
-                    source = it
-                    viewModel.onEdited()
-                }
-            },
-            onCheck = { viewModel.check(source) },
-            onRun = { viewModel.run(source) },
+            onCheck = { viewModel.check(editor.text) },
+            onRun = { viewModel.run(editor.text) },
         )
     }
+}
+
+/** Where typing starts in a new snippet: at the end of its first blank line, the body of `main`. */
+internal fun startCursor(starter: String): Int {
+    var lineStart = 0
+    while (lineStart < starter.length) {
+        val lineEnd = starter.indexOf('\n', lineStart).let { if (it < 0) starter.length else it }
+        if (lineEnd > lineStart && starter.substring(lineStart, lineEnd).isBlank()) return lineEnd
+        lineStart = lineEnd + 1
+    }
+    return starter.length
 }
 
 @Composable
@@ -79,11 +87,16 @@ private fun LabPlayer(player: PlayerState, viz: List<VizSpec>, onEdit: () -> Uni
     }
 }
 
+/**
+ * Check and Run on top, where the keyboard never covers them; then the editor, whose symbol
+ * row ends directly above the keyboard.
+ */
 @Composable
 private fun LabEditor(
-    source: String,
+    editor: EditorState,
+    profile: EditorProfile,
+    tokenize: (String) -> List<Token>,
     state: LabUiState,
-    onSourceChange: (String) -> Unit,
     onCheck: () -> Unit,
     onRun: () -> Unit,
 ) {
@@ -91,26 +104,12 @@ private fun LabEditor(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .imePadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .imePadding(),
     ) {
-        OutlinedTextField(
-            value = source,
-            onValueChange = onSourceChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            textStyle = CodeTextStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Ascii,
-            ),
-        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -131,15 +130,20 @@ private fun LabEditor(
                 Text(stringResource(R.string.lab_no_problems), style = MaterialTheme.typography.bodyLarge)
             }
         }
-        if (state.diagnostics.isNotEmpty()) {
-            DiagnosticsList(
-                diagnostics = state.diagnostics,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .heightIn(max = 220.dp)
-                    .verticalScroll(rememberScrollState()),
-            )
-        }
+        HorizontalDivider()
+        // The whole file is the learner's: no fixed lines around it, numbers from 1, no shift.
+        CodeEditor(
+            state = editor,
+            profile = profile,
+            tokenize = tokenize,
+            diagnostics = state.diagnostics,
+            header = "",
+            footer = "",
+            firstLineNumber = 1,
+            indent = 0,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+        )
     }
 }

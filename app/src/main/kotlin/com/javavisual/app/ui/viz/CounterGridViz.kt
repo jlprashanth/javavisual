@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
 import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Event
 import com.javavisual.trace.LoopPart
 import com.javavisual.trace.LoopPos
@@ -281,9 +282,9 @@ fun CounterGridViz(trace: Trace, stepIndex: Int, spec: VizSpec.CounterGrid, modi
         val labels = remember(measurer) { GlyphCache(measurer, labelStyle) }
         val filled = colors.primaryContainer
         val onFilled = colors.onPrimaryContainer
-        val now = colors.tertiaryContainer
-        val onNow = colors.onTertiaryContainer
-        val nowFlash = colors.tertiary
+        val now = LocalCodeColors.current.changedValue
+        val onNow = LocalCodeColors.current.onChangedValue
+        val nowFlash = LocalCodeColors.current.changedFlash
         val line = colors.outlineVariant
         val headerInk = colors.onSurfaceVariant
         val focus = state.current?.let { Rect(it.col * cell, it.row * cell, (it.col + 1) * cell, (it.row + 1) * cell) }
@@ -342,9 +343,9 @@ private fun DrawScope.centered(text: TextLayoutResult, color: Color, left: Float
 @Composable
 private fun Chip(chip: LoopChip, loopLine: Int, pulse: State<Float>, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    val rest = if (chip.justChanged) colors.tertiaryContainer else colors.surfaceVariant
-    val flash = colors.tertiary
-    val ink = if (chip.justChanged) colors.onTertiaryContainer else colors.onSurfaceVariant
+    val rest = if (chip.justChanged) LocalCodeColors.current.changedValue else colors.surfaceVariant
+    val flash = LocalCodeColors.current.changedFlash
+    val ink = if (chip.justChanged) LocalCodeColors.current.onChangedValue else colors.onSurfaceVariant
     val radius = with(LocalDensity.current) { 8.dp.toPx() }
     Column(
         modifier

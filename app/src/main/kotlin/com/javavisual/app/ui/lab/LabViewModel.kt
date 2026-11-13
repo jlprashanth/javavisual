@@ -8,10 +8,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.javavisual.app.JavaVisualApp
 import com.javavisual.app.ui.player.PlayerState
 import com.javavisual.trace.Diagnostic
+import com.javavisual.trace.EditorProfile
 import com.javavisual.trace.LanguageId
 import com.javavisual.trace.LanguageRuntime
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
+import com.javavisual.trace.Token
 import com.javavisual.trace.viz.VizAutoSelect
 import com.javavisual.trace.viz.VizSpec
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,14 +44,25 @@ class LabViewModel(
     private val _state = MutableStateFlow(LabUiState())
     val state: StateFlow<LabUiState> = _state.asStateFlow()
 
-    /** What a new snippet contains. */
-    val starterFile: String get() = runtime.editorProfile.starterFile
+    /** Symbol keys, indentation and the text of a new snippet. */
+    val editorProfile: EditorProfile get() = runtime.editorProfile
+
+    /** Colors for the editor. Fast enough for every keystroke. */
+    fun tokenize(source: String): List<Token> = runtime.tokenize(source)
 
     /** Counts edits, so a result that arrives after the text changed is dropped. */
     private var edits = 0
 
-    /** The text changed: the last result no longer describes it. */
-    fun onEdited() {
+    /** The text the last result was about. */
+    private var lastText = runtime.editorProfile.starterFile
+
+    /**
+     * The editor shows [text]. When that is a different text, the last result no longer
+     * describes it. Showing the same text again (coming back to the Lab tab) changes nothing.
+     */
+    fun onEdited(text: String) {
+        if (text == lastText) return
+        lastText = text
         edits++
         _state.update { LabUiState() }
     }

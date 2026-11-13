@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
 import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Event
 import com.javavisual.trace.Step
 import com.javavisual.trace.Trace
@@ -45,8 +46,8 @@ fun OutputPane(trace: Trace, stepIndex: Int, modifier: Modifier = Modifier) {
             Text(stringResource(R.string.player_no_output), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             val fresh = SpanStyle(
-                background = MaterialTheme.colorScheme.tertiaryContainer,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                background = LocalCodeColors.current.changedValue,
+                color = LocalCodeColors.current.onChangedValue,
                 fontWeight = FontWeight.Bold,
             )
             val from = soFar.length - printedBy(step)

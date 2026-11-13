@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
 import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Event
 import com.javavisual.trace.Frame
 import com.javavisual.trace.HeapId
@@ -130,9 +131,9 @@ private fun VariableRow(variable: Variable, heap: Map<HeapId, HeapObject>, chang
             valueText(variable.value, heap),
             style = CodeTextStyle,
             fontWeight = if (changed) FontWeight.Bold else FontWeight.Normal,
-            color = if (changed) colors.onTertiaryContainer else colors.onSurfaceVariant,
+            color = if (changed) LocalCodeColors.current.onChangedValue else colors.onSurfaceVariant,
             modifier = Modifier
-                .background(if (changed) colors.tertiaryContainer else colors.surfaceVariant, MaterialTheme.shapes.extraSmall)
+                .background(if (changed) LocalCodeColors.current.changedValue else colors.surfaceVariant, MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = 4.dp),
         )
     }

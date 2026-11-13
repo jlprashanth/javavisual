@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.javavisual.app.R
 import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Trace
 import com.javavisual.trace.viz.VizSpec
 
@@ -213,8 +214,8 @@ private fun CharGrid(
     val ink = colors.onSurface
     val faint = colors.onSurfaceVariant
     val border = colors.outlineVariant
-    val fresh = colors.tertiaryContainer
-    val onFresh = colors.onTertiaryContainer
+    val fresh = LocalCodeColors.current.changedValue
+    val onFresh = LocalCodeColors.current.onChangedValue
     val cursorColor = colors.primary
     val markColor = colors.error
 

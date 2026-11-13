@@ -7,6 +7,13 @@
     <string name="lab_run">Run</string>
     <string name="lab_edit">Edit code</string>
     <string name="lab_no_problems">No problems found.</string>
+    <string name="editor_key_tab">Tab</string>
+    <string name="editor_key_left">←</string>
+    <string name="editor_key_right">→</string>
+    <string name="editor_cursor_left">Cursor left</string>
+    <string name="editor_cursor_right">Cursor right</string>
+    <string name="editor_undo">Undo</string>
+    <string name="editor_redo">Redo</string>
     <string name="diag_line">Line %1$d</string>
     <string name="diag_not_your_mistake">This is not a mistake in your code. JavaVisual cannot run this yet.</string>
     <string name="player_tab_variables">Variables</string>

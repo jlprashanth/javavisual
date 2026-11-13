@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Span
 
 private val PANE_PADDING = 6.dp
@@ -44,7 +45,7 @@ fun CodePane(source: String, line: Int, span: Span, modifier: Modifier = Modifie
     val text = remember(source) { source.trimEnd('\n', '\r') }
     val lineStarts = remember(text) { lineStarts(text) }
     val numbers = remember(lineStarts.size) { (1..lineStarts.size).joinToString("\n") }
-    val underline = SpanStyle(textDecoration = TextDecoration.Underline, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+    val underline = SpanStyle(textDecoration = TextDecoration.Underline, fontWeight = FontWeight.Bold, color = LocalCodeColors.current.currentSpan)
     val code = remember(text, span, underline) {
         val (from, to) = offsets(text, lineStarts, span)
         AnnotatedString.Builder(text).apply { if (from < to) addStyle(underline, from, to) }.toAnnotatedString()
@@ -54,7 +55,7 @@ fun CodePane(source: String, line: Int, span: Span, modifier: Modifier = Modifie
     var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
     var viewport by remember { mutableIntStateOf(0) }
     val paddingPx = with(LocalDensity.current) { PANE_PADDING.toPx() }
-    val lineColor = MaterialTheme.colorScheme.primaryContainer
+    val lineColor = LocalCodeColors.current.currentLine
 
     LaunchedEffect(line, layout, viewport) {
         val measured = layout ?: return@LaunchedEffect
