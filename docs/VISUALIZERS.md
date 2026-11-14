@@ -29,12 +29,20 @@ Contents: 1 Player shell · 2 Rules for all visualizers · 3 Variables panel · 
 
 ```kotlin
 @Stable
-class PlayerState(val trace: Trace, initialStep: Int = 0) {
+class PlayerState(
+    val trace: Trace,
+    initialStep: Int = 0,
+    val tokens: List<Token> = emptyList(),     // of trace.source, for syntax colors; empty = no colors
+    val editableLines: IntRange? = null,       // 1-based lines that are not wrapper; null = nothing is dimmed
+) {
     var stepIndex by mutableIntStateOf(initialStep)   // 0 .. trace.steps.lastIndex
     var playing by mutableStateOf(false)
     val step: Step get() = trace.steps[stepIndex]
     fun forward(); fun back(); fun first(); fun last(); fun seek(index: Int)
 }
+
+// ui/player/PlayerState.kt. From M7 the only place in the app that makes a PlayerState.
+fun playerState(trace: Trace, registry: RuntimeRegistry, assembled: Assembled? = null, initialStep: Int = 0): PlayerState
 
 @Composable
 fun PlayerScaffold(
@@ -52,6 +60,15 @@ Behaviour:
 - **Transport.** First, back, forward, last, a scrubber slider, and a `current / total` counter. Holding back or forward repeats at 8 steps per second. A play/pause button advances at the `playSpeed` setting (0.5, 1 or 2 steps per second) and pauses automatically at a step that has a note and at the last step.
 - **Backward.** `back()` is `stepIndex - 1`. Nothing else is needed because every step is a complete snapshot.
 - **CodePane.** Shows `trace.source` with line numbers and syntax colors. The line `step.line` has a filled background; `step.span` is underlined. It scrolls to keep the current line visible. Lines of the fixed wrapper (outside `Assembled`'s editable range) are dimmed.
+- **How the colors and the dimming reach `CodePane` (built in M7).** They travel inside `PlayerState`, so `PlayerScaffold`'s signature does not change and the player needs no runtime and no language. `playerState(...)` fills them in: `tokens = registry.get(trace.language).tokenize(trace.source)`, and `editableLines = editableFromLine until editableFromLine + editableLineCount` of `assembled`, or `null` without one. `PlayerScaffold` hands both to `CodePane(source, line, span, tokens, editableLines, modifier)`. A token is drawn in `CodeColors.of(kind)`. A line outside `editableLines` is drawn dimmed and without token colors, exactly like the header and footer of `CodeEditor`; the current-line background and the span underline still show on it, because `Start` and `End` sit on wrapper lines. Until M7 the pane has one text color and dims nothing.
+
+  | Player opened for | `assembled` passed to `playerState` | Milestone |
+  |---|---|---|
+  | Lab | none: the whole file is the learner's | M7 |
+  | Watch segment | `Programs.assemble(language, segment.program)` | M7 |
+  | Replay of a predict, trace or warm-up item | `Programs.assemble(language, item.program)` | M8, M10 |
+  | Fix and Write: the first run of the buggy code, a run or replay of the learner's code | `runtime.assemble(mode, code, test.given, test.driver)` for the test shown | M9 |
+  | Hint 3 | none: the source is hidden | M10 |
 - **NarrationBar.** `step.narration`.
 - **Notes.** When `stepIndex` equals a note's step, the note text appears as a card above the tabs until the learner moves on.
 - **Tabs.** `Variables` is always first. Then one tab per `VizSpec`, labelled by type (`Table`, `Grid`, `Output`, `Digits`, `Stack`, `Calls`, `Boxes`, `Heap`, `Buckets`, `Unwind`, `Pipeline`, `Loop`). `Output` is always present: it is the character grid when a `charGrid` spec is listed, otherwise a plain console. The first lesson-specified visualizer is selected initially.

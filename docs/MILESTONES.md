@@ -191,6 +191,8 @@ adb shell am start -n com.javavisual.app/.MainActivity
 
 **Create.** `data/db/*` (full schema of `ARCHITECTURE.md` section 8), `data/repo/ProgressRepository.kt`, `LabRepository.kt`, `SettingsRepository.kt`, `di/AppContainer.kt`; `BuildConfig.UNLOCK_ALL` from `-PunlockAll`; `ui/learn/*`; `ui/lesson/LessonScreen.kt`, `LessonViewModel.kt`, `PhaseStepper.kt`, `phase/WatchPhase.kt`; Lab snippets saved and listed (`SnippetList.kt`). ViewModel tests for lock states.
 
+Also in M7, because Watch is the first screen that shows wrapper lines: **syntax colors and dimmed wrapper lines in `CodePane`**, as decided in `VISUALIZERS.md` section 1. `PlayerState` gets `tokens` and `editableLines` (both with defaults); the factory `playerState(trace, registry, assembled, initialStep)` in `ui/player/PlayerState.kt` fills them in; `CodePane` takes both; the Lab and Watch build their `PlayerState` with the factory. `PlayerScaffold`'s signature does not change. `PlayerTest`: the tokens are those of the trace's source; `editableLines` of a `body` program are its `code` lines; without `assembled` nothing is dimmed.
+
 **Read.** `ARCHITECTURE.md` sections 5.4, 7 to 10; `VISUALIZERS.md` section 1.
 
 **Acceptance (emulator).**
@@ -200,12 +202,13 @@ adb shell am start -n com.javavisual.app/.MainActivity
 4. Close the app completely and reopen: Day 24 is "in progress" and Watch is still complete.
 5. Install with `-PunlockAll=true`: Day 27 opens. Install again without it: locked again, progress kept.
 6. Lab: write a snippet, close the app, reopen: the snippet is still there.
+7. Day 24, Watch: the code has the editor's colors in both themes. The two lines above the lesson's code and the two closing braces below it are dimmed. Lab, Run: the code is colored and no line is dimmed.
 
 ## M8: Predict and Trace
 
-**Create.** `phase/PredictPhase.kt` (choice, text and grid input; `CharGridViz` input mode), `phase/TracePhase.kt`, `feedback/FeedbackSheet.kt`, `feedback/ReplayOverlay.kt`; attempts and item progress saved.
+**Create.** `phase/PredictPhase.kt` (choice, text and grid input; `CharGridViz` input mode), `phase/TracePhase.kt`, `feedback/FeedbackSheet.kt`, `feedback/ReplayOverlay.kt`; attempts and item progress saved. A replay's `PlayerState` is built with `playerState(...)` and the item's assembled program, so replays have colors and dimmed wrapper lines too.
 
-**Read.** `ARCHITECTURE.md` sections 6.3, 6.4; `LESSON_FORMAT.md` sections 6, 7; `VISUALIZERS.md` section 6.
+**Read.** `ARCHITECTURE.md` sections 6.3, 6.4; `LESSON_FORMAT.md` sections 6, 7; `VISUALIZERS.md` sections 1 (the table under CodePane) and 6.
 
 **Acceptance (emulator, `-PunlockAll=true`, Day 27).**
 1. Predict 1: choose `1 / 12 / 123`. A sheet explains "That would be print(j)..." and offers a replay. The replay opens on the step that prints the second `2`; back and forward work; closing returns to the question.
@@ -216,9 +219,9 @@ adb shell am start -n com.javavisual.app/.MainActivity
 
 ## M9: Fix and Write · HIGH
 
-**Create.** `phase/FixPhase.kt`, `phase/WritePhase.kt` (`body` mode), `phase/DonePhase.kt` (plain "Lesson passed" and a next-lesson button), `feedback/TestResultsList.kt`, `feedback/DiagnosticsList.kt` used in lessons; drafts; the failed-run counter; marking a lesson `PASSED` and unlocking the next. ViewModel tests for gating.
+**Create.** `phase/FixPhase.kt`, `phase/WritePhase.kt` (`body` mode), `phase/DonePhase.kt` (plain "Lesson passed" and a next-lesson button), `feedback/TestResultsList.kt`, `feedback/DiagnosticsList.kt` used in lessons; drafts; the failed-run counter; marking a lesson `PASSED` and unlocking the next. ViewModel tests for gating. Every player of learner code (the first run of the buggy code, a test's run, a replay) is built with `playerState(...)` and `runtime.assemble(mode, code, test.given, test.driver)` for the test shown, so the wrapper and the `given` lines are dimmed as in the editor.
 
-**Read.** `ARCHITECTURE.md` sections 6.5, 7, 12; `LESSON_FORMAT.md` sections 8, 9.
+**Read.** `ARCHITECTURE.md` sections 6.5, 7, 12; `LESSON_FORMAT.md` sections 8, 9; `VISUALIZERS.md` section 1 (the table under CodePane).
 
 **Acceptance (emulator, Day 27 unless stated).**
 1. Fix: **Run** shows expected and actual output stacked, first difference outlined, and the buggy run can be stepped. Change `j = i; j <= n` to `j = 1; j <= i`, run tests: all pass and the one-line explanation of the bug appears.
