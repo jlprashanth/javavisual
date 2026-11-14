@@ -289,10 +289,28 @@ Deviations from the documents:
 - No lesson state is shown as words; the icons have content descriptions ("Locked", "Not started", "In progress", "Passed").
 Trace model changes: none
 Known issues:
-- Acceptance is PENDING for the user (list in the session report). Seen in this session on the Pixel 6, light theme, normal build: Day 24 open and Day 27 locked, a tap on Day 27 does nothing; the stepper with only Watch enabled; Watch with the editor's colors, lines 1, 2 and the two closing braces dimmed; a note card at its step; Next enabled only at a segment's end; the takeaways; after a restart Day 24 shows the half circle. Not seen by anyone: the dark theme, `-PunlockAll=true` on the phone, a snippet typed by hand and reopened, the Lab player's colors.
+- Acceptance (updated 2026-11-14): checks 1 to 7 PASSED on the Pixel 6, reported by the user. They were pending at the end of the M7 session. Seen in that session on the Pixel 6, light theme, normal build: Day 24 open and Day 27 locked, a tap on Day 27 does nothing; the stepper with only Watch enabled; Watch with the editor's colors, lines 1, 2 and the two closing braces dimmed; a note card at its step; Next enabled only at a segment's end; the takeaways; after a restart Day 24 shows the half circle. Not seen by anyone: the dark theme, `-PunlockAll=true` on the phone, a snippet typed by hand and reopened, the Lab player's colors.
 - The lesson's title, the stepper and the segment header take about a fifth of the screen, so the player is shorter than in the Lab: an 11-line program needs scrolling in the code pane, and the fourth grid row is cut until the grid is dragged.
 - If an older build had already made `javavisual.db` with another schema, the app would stop at start. No build before M7 opened the database, so this cannot happen on the Pixel 6.
 - `SettingsRepository` is not read by any screen yet (M10): theme, play speed and the other settings still have their fixed values.
-- M7 is not committed.
+- M7 is not committed. (Updated 2026-11-14: committed as `b40e664`.)
 - Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M8
+
+## M7 follow-up: the Grid tab reads as a map of runs (2026-11-14)
+Result: done
+Asked for by the user after M7's acceptance; not a milestone of `MILESTONES.md`. The user, as a learner, compared the numbers in the grid's cells with the Output tab and thought the program had printed "1" instead of "11".
+Built:
+- `ui/viz/CounterGridViz.kt`: a visited cell shows `#1`, `#2` and so on (`runLabel`). Row and column headers name the counter: `i = 1`, `j = 1` (built in `CounterGridIndex.label`). A new line above the grid: "Each box is one run of the inner body (row = i, column = j)", with the program's own counter names.
+- Strings `viz_grid_map`, `viz_grid_outer_round`, `viz_grid_inner_round`.
+- `CounterGridVizTest` expects the new headers and the `#` mark.
+Tests: `gradlew check :app:assembleDebug`: 454 passed (trace 36, interp-java 164, lesson 127, app 127), build successful.
+Deviations from the documents:
+- VISUALIZERS section 5 says the grid is "headed by the counter values", cells are "numbered in visiting order", and names one caption. The document was not edited; it should take over the `#`, the `name = value` headers and the second caption when it is next revised.
+- Headers are drawn at 12 sp (they were 14 sp) so that `i = 1` fits a 40 dp box and the grid keeps its size. A box grows wider only when a header or a number does not fit: a long counter name, a value of two or more digits with a longer name, or more than 999 runs. The header column grows the same way.
+- A loop without a counter (no init part, none named in the spec) keeps the round number as its header, and the caption says "row = outer round" / "column = inner round".
+- The new caption is one more line above the grid, so the grid area is about 20 dp shorter.
+Trace model changes: none
+Known issues:
+- Not seen on the Pixel 6 in this session.
 Next: M8

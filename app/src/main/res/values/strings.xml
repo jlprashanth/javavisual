@@ -87,6 +87,9 @@
     <string name="viz_table_round">round</string>
     <string name="viz_table_empty">No rounds yet.</string>
     <string name="viz_grid_body_runs">inner body runs so far: %1$d</string>
+    <string name="viz_grid_map">Each box is one run of the inner body (row = %1$s, column = %2$s)</string>
+    <string name="viz_grid_outer_round">outer round</string>
+    <string name="viz_grid_inner_round">inner round</string>
     <string name="viz_grid_loop_on_line">loop on line %1$d</string>
     <string name="viz_grid_counter">%1$s = %2$s</string>
     <string name="viz_grid_check">%1$s: %2$s</string>

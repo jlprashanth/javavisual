@@ -50,8 +50,10 @@ class CounterGridVizTest {
             end.visited,
         )
         assertEquals(6, end.bodyRuns)
-        assertEquals(listOf("1", "2", "3"), end.rowLabels)
-        assertEquals(listOf("1", "2", "3"), end.colLabels)
+        // Headers name the counter, and a cell's number is marked, so neither reads as output.
+        assertEquals(listOf("i = 1", "i = 2", "i = 3"), end.rowLabels)
+        assertEquals(listOf("j = 1", "j = 2", "j = 3"), end.colLabels)
+        assertEquals("#6", runLabel(end.visited.getValue(GridCell(3, 3))))
         assertNull(end.current)
     }
 
@@ -133,10 +135,10 @@ class CounterGridVizTest {
         val grid = buildCounterGrid(shifted, VizSpec.CounterGrid(4, 5))
         // Row 1 runs j = 1 and j = 2: two inner rounds.
         val firstRowDone = shifted.steps.indexOfFirst { it.outLen == 2 }
-        assertEquals(listOf("1", "2"), grid.stateAt(shifted, firstRowDone).colLabels)
+        assertEquals(listOf("j = 1", "j = 2"), grid.stateAt(shifted, firstRowDone).colLabels)
         // Row 2 starts at j = 2: that is inner round 1 now, so column 1 is headed 2.
         val end = grid.stateAt(shifted, shifted.steps.lastIndex)
-        assertEquals(listOf("2", "2"), end.colLabels)
+        assertEquals(listOf("j = 2", "j = 2"), end.colLabels)
         assertEquals(mapOf(GridCell(1, 1) to 1, GridCell(1, 2) to 2, GridCell(2, 1) to 3), end.visited)
     }
 
@@ -158,8 +160,8 @@ class CounterGridVizTest {
         // With the counters named, the heads are their values.
         val named = buildCounterGrid(whiles, VizSpec.CounterGrid(4, 6, outerVar = "a", innerVar = "b"))
         val namedEnd = named.stateAt(whiles, whiles.steps.lastIndex)
-        assertEquals(listOf("10", "20"), namedEnd.rowLabels)
-        assertEquals(listOf("5", "6"), namedEnd.colLabels)
+        assertEquals(listOf("a = 10", "a = 20"), namedEnd.rowLabels)
+        assertEquals(listOf("b = 5", "b = 6"), namedEnd.colLabels)
     }
 
     @Test

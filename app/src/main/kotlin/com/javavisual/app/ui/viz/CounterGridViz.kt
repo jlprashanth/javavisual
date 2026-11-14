@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.javavisual.app.R
 import com.javavisual.app.ui.theme.CodeTextStyle
 import com.javavisual.app.ui.theme.LocalCodeColors
@@ -138,10 +139,14 @@ internal class CounterGridIndex(
         return CounterGridState(rows, cols, rowLabels, colLabels, visited, currentCell(step), visits, outerChip, innerChip)
     }
 
-    /** A header: the counter's value at the first step of the round, or the round number without a counter. */
+    /**
+     * A header: the counter with its value at the first step of the round (`i = 2`), so it cannot
+     * be read as something the program printed. Without a counter it is the round number.
+     */
     private fun label(trace: Trace, stepIndex: Int, counter: String?, round: Int): String {
         val step = trace.steps[stepIndex]
-        return counter?.let { valueOf(step, it)?.show(step.heap) } ?: round.toString()
+        val value = counter?.let { valueOf(step, it)?.show(step.heap) } ?: return round.toString()
+        return "$counter = $value"
     }
 
     private fun chip(trace: Trace, step: Step, stepIndex: Int, counter: String?, checks: IntArray, written: String?): LoopChip {
@@ -251,6 +256,11 @@ internal fun buildCounterGrid(trace: Trace, spec: VizSpec.CounterGrid): CounterG
 // ---- View ----
 
 private val CELL = 40.dp
+private val HEADER_FONT = 12.sp
+private val CELL_PADDING = 4.dp
+
+/** What a visited cell shows: its place in visiting order, marked so it is not read as output. */
+internal fun runLabel(number: Int): String = "#$number"
 
 /**
  * Two counters and the grid of inner-body runs they produce (VISUALIZERS section 5): rows are
@@ -274,12 +284,32 @@ fun CounterGridViz(trace: Trace, stepIndex: Int, spec: VizSpec.CounterGrid, modi
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
         )
+        Text(
+            stringResource(
+                R.string.viz_grid_map,
+                index.outerVar ?: stringResource(R.string.viz_grid_outer_round),
+                index.innerVar ?: stringResource(R.string.viz_grid_inner_round),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
 
         val cell = with(LocalDensity.current) { CELL.toPx() }
+        val padding = with(LocalDensity.current) { CELL_PADDING.toPx() }
         val measurer = rememberTextMeasurer()
-        val labelStyle = CodeTextStyle.copy(fontWeight = FontWeight.Bold)
+        val labelStyle = remember { CodeTextStyle.copy(fontWeight = FontWeight.Bold, fontSize = HEADER_FONT) }
         val glyphs = remember(measurer) { GlyphCache(measurer, CodeTextStyle) }
         val labels = remember(measurer) { GlyphCache(measurer, labelStyle) }
+        // The font has one width for every character, so the longest text is the widest.
+        val glyphWidth = remember(measurer) { measurer.measure("0", CodeTextStyle).size.width.toFloat() }
+        val labelWidth = remember(measurer) { measurer.measure("0", labelStyle).size.width.toFloat() }
+        // A box is CELL wide, and wider only when a header or a number would not fit in it.
+        val headWidth = maxOf(cell, (state.rowLabels.maxOfOrNull { it.length } ?: 0) * labelWidth + padding)
+        val colWidth = maxOf(
+            cell,
+            (state.colLabels.maxOfOrNull { it.length } ?: 0) * labelWidth + padding,
+            runLabel(state.bodyRuns).length * glyphWidth + padding,
+        )
         val filled = colors.primaryContainer
         val onFilled = colors.onPrimaryContainer
         val now = LocalCodeColors.current.changedValue
@@ -287,11 +317,14 @@ fun CounterGridViz(trace: Trace, stepIndex: Int, spec: VizSpec.CounterGrid, modi
         val nowFlash = LocalCodeColors.current.changedFlash
         val line = colors.outlineVariant
         val headerInk = colors.onSurfaceVariant
-        val focus = state.current?.let { Rect(it.col * cell, it.row * cell, (it.col + 1) * cell, (it.row + 1) * cell) }
+        val focus = state.current?.let {
+            val left = headWidth + (it.col - 1) * colWidth
+            Rect(left, it.row * cell, left + colWidth, (it.row + 1) * cell)
+        }
 
         // Row 0 and column 0 of the drawing hold the headers.
         PanCanvas(
-            contentWidth = (state.cols + 1) * cell,
+            contentWidth = headWidth + state.cols * colWidth,
             contentHeight = (state.rows + 1) * cell,
             focus = focus,
             focusKey = stepIndex,
@@ -299,29 +332,30 @@ fun CounterGridViz(trace: Trace, stepIndex: Int, spec: VizSpec.CounterGrid, modi
         ) { visible ->
             val firstRow = (visible.top / cell).toInt().coerceAtLeast(0)
             val lastRow = (visible.bottom / cell).toInt().coerceAtMost(state.rows)
-            val firstCol = (visible.left / cell).toInt().coerceAtLeast(0)
-            val lastCol = (visible.right / cell).toInt().coerceAtMost(state.cols)
+            val firstCol = if (visible.left < headWidth) 0 else ((visible.left - headWidth) / colWidth).toInt() + 1
+            val lastCol = if (visible.right < headWidth) 0 else (((visible.right - headWidth) / colWidth).toInt() + 1).coerceAtMost(state.cols)
             for (r in firstRow..lastRow) {
                 for (c in firstCol..lastCol) {
-                    val left = c * cell
+                    val left = if (c == 0) 0f else headWidth + (c - 1) * colWidth
+                    val width = if (c == 0) headWidth else colWidth
                     val top = r * cell
                     when {
                         r == 0 && c == 0 -> {}
-                        r == 0 -> centered(labels[state.colLabels[c - 1]], headerInk, left, top, cell)
-                        c == 0 -> centered(labels[state.rowLabels[r - 1]], headerInk, left, top, cell)
+                        r == 0 -> centered(labels[state.colLabels[c - 1]], headerInk, left, top, width, cell)
+                        c == 0 -> centered(labels[state.rowLabels[r - 1]], headerInk, left, top, width, cell)
                         else -> {
                             val here = GridCell(r, c)
                             val number = state.visited[here]
                             val isNow = here == state.current
                             val inset = cell * CELL_GAP
-                            val box = Size(cell - 2 * inset, cell - 2 * inset)
+                            val box = Size(width - 2 * inset, cell - 2 * inset)
                             val corner = CornerRadius(cell * CELL_CORNER)
                             if (number == null) {
                                 drawRoundRect(line, Offset(left + inset, top + inset), box, corner, style = Stroke(width = 1.dp.toPx()))
                             } else {
                                 val fill = if (isNow) lerp(now, nowFlash, pulse.value * FLASH_STRENGTH) else filled
                                 drawRoundRect(fill, Offset(left + inset, top + inset), box, corner)
-                                centered(glyphs[number.toString()], if (isNow) onNow else onFilled, left, top, cell)
+                                centered(glyphs[runLabel(number)], if (isNow) onNow else onFilled, left, top, width, cell)
                             }
                         }
                     }
@@ -335,8 +369,8 @@ private const val CELL_GAP = 0.06f
 private const val CELL_CORNER = 0.12f
 private const val FLASH_STRENGTH = 0.35f
 
-private fun DrawScope.centered(text: TextLayoutResult, color: Color, left: Float, top: Float, cell: Float) {
-    drawText(text, color, Offset(left + (cell - text.size.width) / 2f, top + (cell - text.size.height) / 2f))
+private fun DrawScope.centered(text: TextLayoutResult, color: Color, left: Float, top: Float, width: Float, height: Float) {
+    drawText(text, color, Offset(left + (width - text.size.width) / 2f, top + (height - text.size.height) / 2f))
 }
 
 /** `i = 2`, and under it the loop's condition as written and with the values filled in. */
