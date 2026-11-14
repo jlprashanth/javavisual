@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "language": "java",
+  "title": "Java",
+  "stages": [
+    { "id": "s02", "number": 2, "title": "Loops", "lessons": ["java-s02-l12", "java-s02-l15"] }
+  ]
+}

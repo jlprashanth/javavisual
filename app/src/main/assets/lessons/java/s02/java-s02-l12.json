@@ -1,0 +1,325 @@
+{
+  "schema": 1,
+  "id": "java-s02-l12",
+  "language": "java",
+  "stage": 2,
+  "day": 24,
+  "title": "A loop inside a loop",
+  "goal": "Run an inner loop from start to finish for every round of an outer loop.",
+  "minutes": 25,
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "3 outer rounds, 2 inner steps in each",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 2; j++) {",
+          "        System.out.println(i + \"\" + j);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 4, "event": "Condition", "hit": 3 }, "text": "j is 3. 3 <= 2 is false, so the inner loop ends. i is still 1." },
+        { "at": { "line": 4, "event": "Declare", "hit": 2 }, "text": "i is 2 now. The inner loop starts again, and j is back at 1." },
+        { "at": { "line": 3, "event": "Condition", "hit": "last" }, "text": "3 outer rounds, each with 2 inner steps: 6 pairs." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Counting the inner steps: 3 by 4",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 4; j++) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "iterationTable", "loopLine": 5, "columns": ["i", "j", "count"] }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 4 }, "text": "One outer round is done. It took 4 inner steps." },
+        { "at": { "line": 9, "hit": 1 }, "text": "3 outer rounds x 4 inner rounds = 12 inner steps." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The limits swapped: 4 by 3",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 4; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "iterationTable", "loopLine": 5, "columns": ["i", "j", "count"] }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 3 }, "text": "Now one outer round has only 3 inner steps. The inner limit sets the length of a row." },
+        { "at": { "line": 9, "hit": 1 }, "text": "4 x 3 is 12 again. The same count, but 4 short rows instead of 3 long ones." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "For every round of the outer loop, the inner loop runs from start to finish.",
+    "The inner counter starts again each time the outer counter moves on.",
+    "Inner steps in total = outer rounds x inner rounds."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "In which order does this print its pairs?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(i + \"\" + j + \" \");",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "11 21 12 22 13 23",
+          "why": "That moves i first. The inner counter j moves first. i waits until j has finished.",
+          "replay": { "line": 4, "event": "Assign", "hit": 1 }
+        },
+        {
+          "answer": "11 12 13",
+          "why": "The inner loop does not run just once. It starts again when i becomes 2.",
+          "replay": { "line": 4, "event": "Declare", "hit": 2 }
+        },
+        {
+          "answer": "11 22",
+          "why": "i and j do not move together. For each i, j goes through 1, 2 and 3.",
+          "replay": { "line": 5, "hit": 2 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What is count when the program ends?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 5; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "count" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "8 is 5 + 3. The inner loop runs 3 times in each of the 5 outer rounds: 5 x 3.",
+          "replay": { "line": 5, "event": "Declare", "hit": 2 }
+        },
+        {
+          "answer": "5",
+          "why": "5 is the number of outer rounds. Each of them runs count++ 3 times.",
+          "replay": { "line": 6, "hit": 2 }
+        },
+        {
+          "answer": "3",
+          "why": "3 is one outer round. The outer loop does that round 5 times.",
+          "replay": { "line": 5, "event": "Declare", "hit": 2 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "iterationTable", "loopLine": 5, "columns": ["i", "j", "count"] }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "Which limit is the number of rows? What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(j);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "12\n12\n12",
+          "why": "That is 3 rows of 2. The outer limit 2 is the number of rows. The inner limit 3 is the length of a row.",
+          "replay": { "line": 3, "event": "Condition", "hit": 3 }
+        },
+        {
+          "answer": "111\n222",
+          "why": "That would be print(i). This prints j, and j goes 1, 2, 3 in every row.",
+          "replay": { "line": 5, "hit": 2 }
+        },
+        {
+          "answer": "123123",
+          "why": "println() runs each time the inner loop has finished, so every outer round ends its own line.",
+          "replay": { "line": 7, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write i and j right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 2; j++) {",
+          "        System.out.println(i + \"\" + j);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": { "line": 5 },
+      "columns": [ { "var": "i" }, { "var": "j" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "i": "i stays the same while the inner loop runs.",
+        "j": "j starts again at 1 each time i moves on."
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print a square of stars: n rows with n stars in each. Only the first row gets its stars.",
+    "mode": "body",
+    "code": [
+      "int j = 1;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (; j <= n; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int n = 3;"] },
+      { "id": "f2", "given": ["int n = 4;"] },
+      { "id": "f3", "given": ["int n = 1;"], "edge": "one row" }
+    ],
+    "bugWhy": "j was made once, before the outer loop, so after row 1 it was already past n. Made in the inner loop's header, j starts at 1 in every row.",
+    "viz": [
+      { "type": "counterGrid", "outerLine": 5, "innerLine": 6 },
+      { "type": "charGrid" }
+    ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print a rectangle of stars: rows lines, each with cols stars.",
+      "Put nothing between the stars. End every line with a line break."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int rows = 3;", "int cols = 4;"], "example": true },
+      { "id": "t2", "given": ["int rows = 1;", "int cols = 1;"], "edge": "single star" },
+      { "id": "t3", "given": ["int rows = 1;", "int cols = 5;"], "edge": "one row" },
+      { "id": "t4", "given": ["int rows = 3;", "int cols = 1;"], "edge": "one column" },
+      { "id": "t5", "given": ["int rows = 0;", "int cols = 4;"], "edge": "no rows" }
+    ],
+    "solution": [
+      "for (int i = 1; i <= rows; i++) {",
+      "    for (int j = 1; j <= cols; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "outer-uses-cols",
+        "line": 1, "find": "i <= rows", "replace": "i <= cols",
+        "why": "You printed cols lines. The outer loop counts the lines, so its limit is rows."
+      },
+      {
+        "id": "inner-uses-rows",
+        "line": 2, "find": "j <= cols", "replace": "j <= rows",
+        "why": "Each line has rows stars. The inner loop builds one line, so its limit is cols."
+      },
+      {
+        "id": "inner-stops-early",
+        "line": 2, "find": "j <= cols", "replace": "j < cols",
+        "why": "Each line is one star short. j must be allowed to reach cols."
+      },
+      {
+        "id": "println-per-star",
+        "line": 3, "find": "print(\"*\")", "replace": "println(\"*\")",
+        "why": "Every star is on a line of its own. Use print for a star, and end the line once after the inner loop."
+      }
+    ],
+    "hints": [
+      "Outer loop: one round for each line. Inner loop: print the stars of that line. Then end the line.",
+      "for each line from 1 to rows:\n    for each column from 1 to cols:\n        print one star\n    end the line"
+    ],
+    "viz": [
+      { "type": "counterGrid", "outerLine": 5, "innerLine": 6 },
+      { "type": "charGrid" }
+    ]
+  }
+}

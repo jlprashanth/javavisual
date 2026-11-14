@@ -1,0 +1,327 @@
+{
+  "schema": 1,
+  "id": "java-s02-l15",
+  "language": "java",
+  "stage": 2,
+  "day": 27,
+  "title": "The inner limit can be the outer counter",
+  "goal": "Write j <= i so that row i does exactly i inner steps.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s02-l12", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A square: the inner limit is fixed",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 5, "event": "Condition", "hit": 4 }, "text": "j is 4. 4 <= 3 is false, so the inner loop ends. Row 1 is done." },
+        { "at": { "line": 5, "event": "Declare", "hit": 2 }, "text": "New row. j starts again at 1." },
+        { "at": { "line": 8, "hit": 3 }, "text": "Every row had 3 stars, because the inner limit n never changed." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the limit n becomes i",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 5, "event": "Condition", "hit": 2 }, "text": "i is 1, so 2 <= 1 is false. Row 1 gets one star." },
+        { "at": { "line": 5, "event": "Condition", "hit": 5 }, "text": "i is 2 now. The same inner loop ran twice this time." },
+        { "at": { "line": 8, "hit": 3 }, "text": "Row i got i stars. The outer counter set the inner limit." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Counting the inner steps",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 4; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "iterationTable", "loopLine": 5, "columns": ["i", "j", "count"] }
+      ],
+      "notes": [
+        { "at": { "line": 9, "hit": 1 }, "text": "1 + 2 + 3 + 4 = 10 inner steps, not 4 x 4 = 16." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "The outer loop picks the row. The inner loop does that row's work.",
+    "j <= n: every row is the same length. j <= i: row i has length i.",
+    "j restarts at 1 every time i moves on."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(i);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1\n12\n123",
+          "why": "That would be print(j). This prints i, and i stays the same for a whole row.",
+          "replay": { "line": 5, "hit": 3 }
+        },
+        {
+          "answer": "111\n222\n333",
+          "why": "That needs j <= 3. Here the limit is i, so row 1 stops after one step.",
+          "replay": { "line": 4, "event": "Condition", "hit": 2 }
+        },
+        {
+          "answer": "123\n123\n123",
+          "why": "The inner loop prints i, not j, and it runs only i times.",
+          "replay": { "line": 5, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "How many stars does this print in total?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "count", "line": 6 },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "16",
+          "why": "16 is 4 x 4, a full square. Row i has only i stars: 1 + 2 + 3 + 4.",
+          "replay": { "line": 5, "event": "Condition", "hit": 2 }
+        },
+        {
+          "answer": "4",
+          "why": "4 is the number of rows. Each row prints more than one star, except the first.",
+          "replay": { "line": 6, "hit": 2 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "Look closely at the inner condition. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 4; i++) {",
+          "    for (int j = 1; j < i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "*\n**\n***\n****",
+          "why": "With j < i, row 1 checks 1 < 1. That is false, so row 1 has no stars.",
+          "replay": { "line": 4, "event": "Condition", "hit": 1 }
+        },
+        {
+          "answer": "*\n**\n***",
+          "why": "Row 1 is not skipped. It prints no stars but still ends its line, so the output starts with an empty line.",
+          "replay": { "line": 7, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "rows": { "line": 6 },
+      "columns": [ { "var": "i" }, { "var": "j" }, { "var": "count" } ],
+      "given": [ [0, 0], [0, 1], [0, 2] ],
+      "columnWhy": {
+        "i": "i changes only after the inner loop has finished.",
+        "j": "j goes back to 1 each time i changes.",
+        "count": "count goes up once per inner step, not once per row."
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "iterationTable", "loopLine": 5, "columns": ["i", "j", "count"] }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print a triangle: 1 star, then 2, up to n. It prints something else.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = i; j <= n; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int n = 4;"] },
+      { "id": "f2", "given": ["int n = 3;"] },
+      { "id": "f3", "given": ["int n = 1;"], "edge": "one row" }
+    ],
+    "bugWhy": "j started at i and ran up to n, so the rows got shorter. Start j at 1 and stop it at i.",
+    "viz": [
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+      { "type": "charGrid" }
+    ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print a number triangle with n rows.",
+      "Row i shows the numbers 1 to i, with one space between them."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int n = 3;"], "example": true },
+      { "id": "t2", "given": ["int n = 5;"] },
+      { "id": "t3", "given": ["int n = 1;"], "edge": "one row" },
+      { "id": "t4", "given": ["int n = 0;"], "edge": "zero rows prints nothing" },
+      { "id": "t5", "given": ["int n = 10;"], "edge": "two-digit numbers" }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(j + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "inner-limit-n",
+        "line": 2, "find": "j <= i", "replace": "j <= n",
+        "why": "Every row shows all n numbers. The inner limit must be i, the row number."
+      },
+      {
+        "id": "prints-i",
+        "line": 3, "find": "print(j +", "replace": "print(i +",
+        "why": "You printed the row number. j is the counter that goes 1, 2, 3 across a row."
+      },
+      {
+        "id": "inner-stops-early",
+        "line": 2, "find": "j <= i", "replace": "j < i",
+        "why": "Each row is one number short and row 1 is empty. j must be allowed to reach i."
+      },
+      {
+        "id": "no-line-break",
+        "line": 5, "find": "System.out.println();", "replace": "",
+        "why": "All the rows ran together on one line. Call println once after each inner loop."
+      },
+      {
+        "id": "outer-stops-early",
+        "line": 1, "find": "i <= n", "replace": "i < n",
+        "why": "The last row is missing. i must be allowed to reach n."
+      }
+    ],
+    "hints": [
+      "Outer loop: which row am I on? Inner loop: print that row's numbers.",
+      "for each row i from 1 to n:\n    for each j from 1 to i:\n        print j and a space\n    end the line"
+    ],
+    "viz": [
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+      { "type": "charGrid" }
+    ]
+  }
+}

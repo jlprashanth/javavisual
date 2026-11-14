@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "language": "java",
+  "rules": [
+    { "id": "crash-arithmetic", "text": "A whole number was divided by zero. Look at the value of the divisor at this step." },
+    { "id": "crash-index", "text": "Index {index} does not exist. The last valid index is {last}." },
+    { "id": "crash-null", "text": "{name} is null here, so there is no object to use." },
+    { "id": "crash-stack", "text": "{function} kept calling itself and never reached a case that stops." },
+    { "id": "crash-other", "text": "The program stopped with {exception}. Step back to see what led to it." },
+    { "id": "infinite-loop", "text": "{condition} never becomes false. Nothing in the loop changes it." },
+    { "id": "nothing-printed", "text": "Your code printed nothing. Check that a print statement is reached." },
+    { "id": "output-stops-early", "text": "The start is right, but your output stops too soon. A loop ends early or a print is missing." },
+    { "id": "output-too-long", "text": "Everything expected is there, but your code prints more after it. A loop runs too long." },
+    { "id": "extra-line-breaks", "text": "The characters are right, but there are too many line breaks. Look at where println runs." },
+    { "id": "missing-line-breaks", "text": "The characters are right, but line breaks are missing. Look at where println should run." },
+    { "id": "spacing-only", "text": "Only the spaces differ. Compare the spaces in your output with the expected output." },
+    { "id": "case-only", "text": "Only capital and small letters differ. Check the spelling of your text." },
+    { "id": "integer-division", "text": "A fraction was cut off. Dividing two whole numbers gives a whole number." },
+    { "id": "prints-instead-of-returns", "text": "{call} needs a value back. Your method prints instead of returning." },
+    { "id": "no-such-function", "text": "{call} was not found. Check the name of your method." },
+    { "id": "wrong-parameters", "text": "{call} does not fit the parameters of your method. Check how many there are and their types." },
+    { "id": "not-static", "text": "{call} is called from main, which is static. Your method must be static too." },
+    { "id": "wrong-return-type", "text": "{call} gives back a different kind of value than the test needs. Check the return type." },
+    { "id": "input-variable-missing", "text": "main must declare a variable named {name} and give it a starting value." }
+  ]
+}

@@ -227,3 +227,34 @@ Known issues:
 - `tokenize` runs on every keystroke on the main thread, as section 13 says. Its time was not measured.
 - Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
 Next: M6
+
+## M6: Lesson engine and the example lesson (2026-11-14)
+Result: done with notes
+Built:
+- `:lesson` `model/Course.kt`, `Lesson.kt`, `Phase.kt`; `load/LessonJson.kt` (strict: unknown key, missing key or wrong value is a `LessonFormatException`).
+- `engine/Programs.kt` (assemble, run, cache of 64 runs; limits: 200 steps for lesson programs, 2,000 for reference runs, the default 20,000 for learner code, buggy code and mutants), `StepFinder.kt`, `Derive.kt`, `Normalize.kt`, `Divergence.kt`, `Misconceptions.kt` (mutants, the 20 generic rules, `GenericFeedback`), `Feedback.kt`, `Grader.kt`.
+- `validate/LessonValidator.kt`: every rule V01 to V40 except V13, which `LessonAssetsTest` runs against the real JDK on the programs the validator hands on.
+- Assets: `feedback/generic_java.json` (20 rules), `lessons/java/course.json`, `java-s02-l15.json` (a test proves it equals LESSON_FORMAT section 13 character for character), `java-s02-l12.json` (Day 24, new, no `warmup`).
+- `:app`: `data/repo/LessonRepository.kt`, `ui/learn/LearnScreen.kt` and `LearnViewModel.kt`: the Learn tab lists `Day 24 · A loop inside a loop` and `Day 27 · The inner limit can be the outer counter`, not tappable.
+- Tests: one per engine file plus `LessonJsonTest`, `ProgramsTest`, `LessonValidatorTest` (each rule broken once on the real file), `LessonAssetsTest`, `Day24LessonTest`, and `LessonRepositoryTest` in `:app`. The M0 placeholder of `:lesson` is removed.
+Tests: `gradlew check :app:assembleDebug`: 415 passed (trace 36, interp-java 164, lesson 127, app 88), build successful. The "Done when" list holds in `GraderTest`: each of the five mutants returns its `why`; the solution passes all five tests; removing `j++` yields `infinite-loop`; `Scanner` code gives a rejected report with an `UNSUPPORTED` diagnostic; a wrong `j` in row 3 reports "Row 3, column j is not right." and replays that row's step.
+Deviations from the documents:
+- `Grader.runTests` and `explain` have one more parameter than ARCHITECTURE 5.3 shows: `strictWhitespace: Boolean = false`. The documented signatures cannot carry a phase's `strictWhitespace`.
+- The driver-line rules (`prints-instead-of-returns` and the four after it) and `input-variable-missing` are detected by `Misconceptions.rejected(diagnostics, assembled, test)` and tested, but `explain` cannot call it: its documented arguments do not include the learner's code, so it cannot tell which lines are driver lines. To be wired in M10 (`H001`) and M25 (functions mode); the signature of `explain` or `TestReport` must grow for it.
+- Output-shape rules: `integer-division` is tried before `output-stops-early`, not in the order of LESSON_FORMAT section 10. `3` for `3.5` is also a start of the expected output and would be told "stops too soon".
+- `extra-line-breaks` and `missing-line-breaks` also compare the raw outputs, so `println(j + " ")` for `print(j + " ")` is recognised.
+- CURRICULUM Day 24 names two mutants the format cannot express, because a mutant is one find/replace on one line: "rows and columns swapped" (two lines) and "`println` inside the inner loop" (a line moved). Day 24 has four one-line mutants instead: `outer-uses-cols`, `inner-uses-rows`, `inner-stops-early` (`j < cols`), `println-per-star` (`println("*")`). A learner who swaps both limits gets the generic `extra-line-breaks`. CURRICULUM or the mutant format should be changed.
+- Day 24: the fix program is a square with one input `n`, not a rows-by-cols rectangle, so the from-scratch rectangle is a program the learner has not seen (quality bar 7).
+- Engine sentences are in Kotlin (`Feedback.kt`, `Headlines`): they describe a position or an event of one run ("Row 3, column j is not right.", "Line 1, position 3: expected the line to end, but your code printed "2".", "The program crashed on line 4.", "The program did not stop."). Every explanation of a misconception comes from JSON.
+- `misconceptionId` of a foreseen wrong predict answer is `<item>.wrong<n>`, for example `p1.wrong1`. Feedback for predict has no `diff`, so the answer is never shown.
+- The endless loop is the open loop with the most rounds at the last step (the innermost of equals). Any limit hit inside a loop is told as `infinite-loop`.
+- `crash-index` with length 0 and `crash-null` without a name in the message fall back to `crash-other`.
+- V13 skips programs run with `inputs` (the JDK cannot be given them) until M10. `fix.viz` is checked on the buggy code with the first test, `write.viz` on the solution with the example test.
+- `DifferentialRunner` stays a test source of `:interp-java`; `lesson/build.gradle.kts` copies that one file into the lesson tests' sources with a `Sync` task. No library was added.
+- `LessonJson.parseGenericFeedback`, `Programs.assemble(language, mode, code, test)` and `Programs.run(language, program, detail)` are additions. `LessonRepository` has an internal constructor taking a file reader, for JVM tests. `ui/learn/*` was started now with a plain list; M7 builds the real screen.
+Trace model changes: none
+Known issues:
+- Acceptance is PENDING for the user. Check 1 (Learn shows the two lessons on the Pixel 6) was not looked at on the phone in this session; `LessonRepositoryTest` proves the rows. Check 2 (the V30 failure at the terminal) was not run by hand either: my attempt to edit the file from the shell did not change it. `LessonValidatorTest.v30AWrongAnswerMustBeWrong` makes the same change in memory and gets exactly one `V30` problem on `p1`.
+- M6 is not committed.
+- Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M7

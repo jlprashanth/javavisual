@@ -3,6 +3,7 @@
     <string name="tab_learn">Learn</string>
     <string name="tab_lab">Lab</string>
     <string name="learn_empty">No lessons yet</string>
+    <string name="learn_lesson">Day %1$d · %2$s</string>
     <string name="lab_check">Check</string>
     <string name="lab_run">Run</string>
     <string name="lab_edit">Edit code</string>

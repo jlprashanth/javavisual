@@ -1,0 +1,223 @@
+package com.javavisual.lesson.engine
+
+import com.javavisual.lesson.model.Mutant
+import com.javavisual.lesson.model.TestCase
+import com.javavisual.trace.Assembled
+import com.javavisual.trace.Diagnostic
+import com.javavisual.trace.Event
+import com.javavisual.trace.LoopPart
+import com.javavisual.trace.LoopPos
+import com.javavisual.trace.Outcome
+import com.javavisual.trace.Trace
+import kotlinx.serialization.Serializable
+
+/** `feedback/generic_<language>.json`: the wording for mistakes that are not specific to one lesson. */
+@Serializable
+data class GenericFeedback(val schema: Int, val language: String, val rules: List<GenericRule>) {
+    /** The text of the rule [found] names, with its placeholders filled in. Null when the file has no such rule. */
+    fun text(found: Misconception): String? {
+        var text = rules.firstOrNull { it.id == found.id }?.text ?: return null
+        for ((name, value) in found.values) text = text.replace("{$name}", value)
+        return text
+    }
+}
+
+@Serializable
+data class GenericRule(val id: String, val text: String)
+
+/** A generic mistake that was recognised: the rule's id and the values for its placeholders. */
+data class Misconception(val id: String, val values: Map<String, String> = emptyMap())
+
+/** A loop that was still going round when a run was stopped. */
+data class EndlessLoop(val frameId: Int, val loop: LoopPos)
+
+/**
+ * Recognises mistakes: a lesson's mutants, and the generic rules of LESSON_FORMAT section 10.
+ * Only the detection is here. The wording is in the lesson file and in `generic_<language>.json`.
+ */
+object Misconceptions {
+    /** One generic rule: its id and the placeholders its text may use. */
+    class RuleSpec(val id: String, val placeholders: Set<String>)
+
+    /** Every rule of section 10, in the order of the table there. */
+    val RULES: List<RuleSpec> = listOf(
+        RuleSpec("crash-arithmetic", emptySet()),
+        RuleSpec("crash-index", setOf("index", "last")),
+        RuleSpec("crash-null", setOf("name")),
+        RuleSpec("crash-stack", setOf("function")),
+        RuleSpec("crash-other", setOf("exception")),
+        RuleSpec("infinite-loop", setOf("condition")),
+        RuleSpec("nothing-printed", emptySet()),
+        RuleSpec("output-stops-early", emptySet()),
+        RuleSpec("output-too-long", emptySet()),
+        RuleSpec("extra-line-breaks", emptySet()),
+        RuleSpec("missing-line-breaks", emptySet()),
+        RuleSpec("spacing-only", emptySet()),
+        RuleSpec("case-only", emptySet()),
+        RuleSpec("integer-division", emptySet()),
+        RuleSpec("prints-instead-of-returns", setOf("call")),
+        RuleSpec("no-such-function", setOf("call")),
+        RuleSpec("wrong-parameters", setOf("call")),
+        RuleSpec("not-static", setOf("call")),
+        RuleSpec("wrong-return-type", setOf("call")),
+        RuleSpec("input-variable-missing", setOf("name")),
+    )
+
+    // ---- Mutants ----
+
+    /**
+     * The reference solution with [mutant]'s one mistake in it. Null when the mutant does not
+     * fit: no such line, or `find` does not occur exactly once on it (rule V34).
+     */
+    fun mutate(reference: List<String>, mutant: Mutant): List<String>? {
+        val line = reference.getOrNull(mutant.line - 1) ?: return null
+        if (mutant.find.isEmpty()) return null
+        val at = line.indexOf(mutant.find)
+        if (at < 0 || line.indexOf(mutant.find, at + 1) >= 0) return null
+        val changed = line.substring(0, at) + mutant.replace + line.substring(at + mutant.find.length)
+        return reference.toMutableList().also { it[mutant.line - 1] = changed }
+    }
+
+    // ---- Crashes ----
+
+    private val INDEX_MESSAGE = Regex("""Index (-?\d+) out of bounds for length (\d+)""")
+    private val NULL_MESSAGE = Regex("""because "([^"<>]+)" is null""")
+
+    /** The rule for the exception that ended the run. Null when the run did not crash. */
+    fun crash(trace: Trace): Misconception? {
+        val outcome = trace.outcome as? Outcome.Uncaught ?: return null
+        val type = outcome.typeName
+        val message = outcome.message.orEmpty()
+        val specific = when {
+            type == "ArithmeticException" -> Misconception("crash-arithmetic")
+            type.endsWith("IndexOutOfBoundsException") -> INDEX_MESSAGE.find(message)?.let {
+                val length = it.groupValues[2].toIntOrNull() ?: return@let null
+                // An empty array has no last index to name.
+                if (length == 0) null else Misconception("crash-index", mapOf("index" to it.groupValues[1], "last" to (length - 1).toString()))
+            }
+            type == "NullPointerException" -> NULL_MESSAGE.find(message)?.let { Misconception("crash-null", mapOf("name" to it.groupValues[1])) }
+            type == "StackOverflowError" -> trace.steps.lastOrNull { it.event is Event.Throw }?.frames?.lastOrNull()?.let {
+                Misconception("crash-stack", mapOf("function" to it.name))
+            }
+            else -> null
+        }
+        return specific ?: Misconception("crash-other", mapOf("exception" to type))
+    }
+
+    // ---- Loops that never end ----
+
+    /**
+     * The loop that was going round when the run was stopped at a limit: of the loops still
+     * open at the last step, the one with the most rounds (the innermost of those, if several
+     * have as many). Null when the run was not stopped, or was stopped outside every loop.
+     */
+    fun endlessLoop(trace: Trace): EndlessLoop? {
+        if (trace.outcome !is Outcome.LimitHit) return null
+        var found: EndlessLoop? = null
+        for (frame in trace.steps.last().frames) {
+            for (loop in frame.loops) {
+                if (found == null || loop.iteration >= found.loop.iteration) found = EndlessLoop(frame.id, loop)
+            }
+        }
+        return found
+    }
+
+    /** The `infinite-loop` rule for [endless], filled with the loop's condition as it is written. */
+    fun infiniteLoop(trace: Trace, endless: EndlessLoop): Misconception =
+        Misconception("infinite-loop", mapOf("condition" to conditionText(trace, endless)))
+
+    /** The first step of the third round of [endless]: far enough in to see that nothing changes. */
+    fun thirdRound(trace: Trace, endless: EndlessLoop): Int {
+        val at = trace.steps.indexOfFirst { step ->
+            step.frames.any { frame -> frame.id == endless.frameId && frame.loops.any { it.sameRun(endless.loop) && it.iteration >= 3 } }
+        }
+        return if (at >= 0) at else trace.steps.lastIndex
+    }
+
+    private fun LoopPos.sameRun(other: LoopPos) = loopLine == other.loopLine && run == other.run
+
+    private fun conditionText(trace: Trace, endless: EndlessLoop): String {
+        for (step in trace.steps.asReversed()) {
+            val event = step.event as? Event.Condition ?: continue
+            val frame = step.frames.lastOrNull() ?: continue
+            val innermost = frame.loops.lastOrNull() ?: continue
+            if (frame.id == endless.frameId && innermost.sameRun(endless.loop) && innermost.part == LoopPart.CONDITION) return event.text
+        }
+        // A loop without a condition, like for (;;): its first line stands for it.
+        val line = trace.source.split('\n').getOrNull(endless.loop.loopLine - 1).orEmpty()
+        return line.trim().removeSuffix("{").trim()
+    }
+
+    // ---- The shape of a wrong output ----
+
+    private val FRACTION = Regex("""(\d+)\.\d+""")
+
+    /**
+     * The first output-shape rule that fits two outputs that are not equal. Both are compared
+     * as [Normalize] leaves them.
+     *
+     * The order is that of section 10 with one exception: `integer-division` is tried before
+     * `output-stops-early`. An output that ends in a cut-off fraction (`3` where `3.5` was
+     * expected) is also a start of the expected output, and "stops too soon" would point the
+     * learner at a loop instead of at the division.
+     */
+    fun outputShape(expected: String, actual: String): Misconception? {
+        val want = Normalize.output(expected)
+        val got = Normalize.output(actual)
+        if (want == got) return null
+        // The same characters with the line breaks in other places. The raw outputs are looked
+        // at too: println(j + " ") for print(j + " ") leaves blanks at the ends of its lines,
+        // and Normalize takes those away.
+        val sameWithoutBreaks = want.replace("\n", "") == got.replace("\n", "") || expected.replace("\n", "") == actual.replace("\n", "")
+        val breaksWanted = want.count { it == '\n' }
+        val breaksGot = got.count { it == '\n' }
+        // 7 / 2 printed as 3, or as 3.0 when the whole-number result went into a double.
+        val fractionsCut = FRACTION.containsMatchIn(want) && (FRACTION.replace(want, "$1") == got || FRACTION.replace(want, "$1.0") == got)
+        val id = when {
+            actual.isEmpty() && want.isNotEmpty() -> "nothing-printed"
+            fractionsCut -> "integer-division"
+            got.isNotEmpty() && want.startsWith(got) -> "output-stops-early"
+            got.startsWith(want) -> "output-too-long"
+            sameWithoutBreaks && breaksGot > breaksWanted -> "extra-line-breaks"
+            sameWithoutBreaks && breaksGot < breaksWanted -> "missing-line-breaks"
+            want.replace(" ", "") == got.replace(" ", "") -> "spacing-only"
+            want.equals(got, ignoreCase = true) -> "case-only"
+            else -> null
+        }
+        return id?.let { Misconception(it) }
+    }
+
+    // ---- Programs that were rejected ----
+
+    private val DRIVER_RULES = mapOf(
+        "E008" to "prints-instead-of-returns",
+        "E010" to "no-such-function",
+        "E026" to "no-such-function",
+        "E009" to "wrong-parameters",
+        "E011" to "not-static",
+        "E002" to "wrong-return-type",
+        "E003" to "wrong-return-type",
+    )
+
+    /**
+     * The rule for a program the runtime rejected because the learner's code does not fit
+     * the test around it: an error on a line of the test's `driver` (a line outside the
+     * learner's own lines), or `H001` for an input variable that `main` does not declare.
+     * Null when the diagnostics are about the learner's own lines.
+     */
+    fun rejected(diagnostics: List<Diagnostic>, assembled: Assembled, test: TestCase): Misconception? {
+        val own = assembled.editableFromLine until assembled.editableFromLine + assembled.editableLineCount
+        for (diagnostic in diagnostics) {
+            if (diagnostic.code == "H001") {
+                val name = test.inputs.keys.firstOrNull { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(diagnostic.message) } ?: continue
+                return Misconception("input-variable-missing", mapOf("name" to name))
+            }
+            val rule = DRIVER_RULES[diagnostic.code] ?: continue
+            val line = diagnostic.span.startLine
+            if (line in own) continue
+            val call = test.show ?: assembled.source.split('\n').getOrNull(line - 1).orEmpty().trim()
+            return Misconception(rule, mapOf("call" to call))
+        }
+        return null
+    }
+}
