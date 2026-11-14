@@ -5,7 +5,9 @@ import com.javavisual.app.assetLessons
 import com.javavisual.app.data.db.LessonProgressEntity
 import com.javavisual.app.lang.buildRegistry
 import com.javavisual.app.testScope
+import com.javavisual.lesson.engine.Grader
 import com.javavisual.lesson.engine.Programs
+import com.javavisual.lesson.model.InputKind
 import com.javavisual.lesson.model.Phase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -16,16 +18,278 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Gating inside a lesson, and the Watch phase, on the real Day 24 and Day 27. */
+/** Gating inside a lesson, and the Watch, Predict and Trace phases, on the real Day 24 and Day 27. */
 class LessonViewModelTest {
     private val day24 = "java-s02-l12"
     private val day27 = "java-s02-l15"
     private val store = ProgressStore()
     private val registry = buildRegistry()
+    private val programs = Programs(registry)
+    private val lessons = assetLessons()
 
     private fun open(lessonId: String = day24, unlockAll: Boolean = false) = LessonViewModel(
-        lessonId, assetLessons(), store.repository(unlockAll), Programs(registry), registry, Dispatchers.Unconfined, testScope(),
+        lessonId, lessons, store.repository(unlockAll), programs, registry, Dispatchers.Unconfined,
+        { language -> Grader(programs, lessons.genericFeedback(language)) }, testScope(), store.clock,
     )
+
+    /** A lesson opened in a verification build, on the phase asked for. */
+    private fun openOn(phase: Phase, lessonId: String = day27) = open(lessonId, unlockAll = true).also { it.selectPhase(phase) }
+
+    private fun LessonViewModel.predict() = state.value.predict!!
+
+    private fun LessonViewModel.table() = state.value.trace!!
+
+    /** The table of Day 27 filled in: `i`, `j` and `count` each time `count++` has run. */
+    private val rightTable = listOf(
+        listOf("1", "1", "1"), listOf("2", "1", "2"), listOf("2", "2", "3"),
+        listOf("3", "1", "4"), listOf("3", "2", "5"), listOf("3", "3", "6"),
+    )
+
+    // ---- Predict ----
+
+    /** Acceptance 1. */
+    @Test
+    fun aForeseenWrongChoiceIsExplainedAndReplayedAtItsStep() {
+        val lesson = openOn(Phase.PREDICT)
+        val predict = lesson.predict()
+        assertEquals(0 to 3, predict.page to predict.count)
+        assertEquals("p1", predict.itemId)
+        assertEquals("What does this print?", predict.prompt)
+        assertEquals(InputKind.CHOICE, predict.input)
+        assertEquals(setOf("1\n12\n123", "111\n222\n333", "123\n123\n123", "1\n22\n333"), predict.options.toSet())
+        // The code is the assembled program: the item's six lines are lines 3 to 8.
+        assertEquals(3..8, predict.code!!.editableLines)
+        assertTrue(predict.code!!.tokens.isNotEmpty())
+
+        lesson.submitPredict("1\n12\n123")
+        val feedback = lesson.state.value.feedback!!
+        assertEquals("That is not what this program prints.", feedback.headline)
+        assertEquals("That would be print(j). This prints i, and i stays the same for a whole row.", feedback.why)
+        assertTrue(feedback.canReplay)
+        assertNull(lesson.state.value.replay)
+
+        lesson.openReplay()
+        assertNull(lesson.state.value.feedback)
+        val replay = lesson.state.value.replay!!
+        // The step that prints the second 2: the output so far is 1, a line break, 2, 2.
+        val step = replay.player.step
+        assertEquals(5, step.line)
+        assertEquals("1\n22", replay.player.trace.stdout.substring(0, step.outLen))
+        assertEquals(feedback.why, replay.why)
+        assertEquals(2, replay.viz.size)
+        // Colors and a dimmed wrapper, as in Watch.
+        assertEquals(3..8, replay.player.editableLines)
+        assertTrue(replay.player.tokens.isNotEmpty())
+        // Back and forward work.
+        val at = replay.player.stepIndex
+        replay.player.back()
+        assertEquals(at - 1, replay.player.stepIndex)
+        replay.player.forward()
+        replay.player.forward()
+        assertEquals(at + 1, replay.player.stepIndex)
+
+        lesson.closeReplay()
+        assertNull(lesson.state.value.replay)
+        assertEquals("p1", lesson.predict().itemId)
+        assertFalse(lesson.predict().solved)
+
+        val attempt = store.attempts.rows.value.single()
+        assertEquals(listOf("PREDICT", "p1", "1\n12\n123", false, "p1.wrong1"), listOf(attempt.phase, attempt.itemId, attempt.answer, attempt.correct, attempt.misconceptionId))
+        assertEquals(at, attempt.replayStep)
+        val item = store.items.rows.value.single()
+        assertEquals(1 to false, item.attempts to item.done)
+    }
+
+    /** Acceptance 2. */
+    @Test
+    fun theRightAnswerMarksTheItemDoneAndBringsTheNextOne() {
+        val lesson = openOn(Phase.PREDICT)
+        lesson.submitPredict("1\n22\n333")
+        assertNull(lesson.state.value.feedback)
+        assertEquals(1, lesson.predict().page)
+        assertEquals("p2", lesson.predict().itemId)
+        assertEquals(InputKind.TEXT, lesson.predict().input)
+        assertTrue(lesson.predict().solved)
+        assertTrue(store.items.rows.value.single { it.itemId == "p1" }.done)
+        assertTrue(store.attempts.rows.value.single().correct)
+
+        // An answer the lesson did not foresee still gets a replay, without a reason.
+        lesson.submitPredict("7")
+        val feedback = lesson.state.value.feedback!!
+        assertEquals("That is not how many times it runs.", feedback.headline)
+        assertNull(feedback.why)
+        assertTrue(feedback.canReplay)
+        assertFalse(lesson.predict().solved)
+        lesson.dismissFeedback()
+        assertNull(lesson.state.value.feedback)
+
+        lesson.submitPredict(" 10 ")
+        assertEquals("p3", lesson.predict().itemId)
+        assertEquals(InputKind.GRID, lesson.predict().input)
+    }
+
+    /** Acceptance 3. */
+    @Test
+    fun aGridAnswerWithoutTheEmptyFirstLineIsToldAboutRowOne() {
+        val lesson = openOn(Phase.PREDICT)
+        lesson.nextPage()
+        lesson.nextPage()
+        assertEquals("p3", lesson.predict().itemId)
+        lesson.submitPredict("*\n**\n***")
+        val why = lesson.state.value.feedback!!.why!!
+        assertTrue(why, why.startsWith("Row 1 is not skipped."))
+        lesson.dismissFeedback()
+        // The grid's text as typed: an empty line first. Blanks at the end do not count.
+        lesson.submitPredict("\n*\n**\n***\n")
+        assertNull(lesson.state.value.feedback)
+        assertTrue(store.items.rows.value.single { it.itemId == "p3" }.done)
+    }
+
+    @Test
+    fun questionsOpenInOrderAndTheLastRightAnswerCompletesPredict() = runBlocking {
+        val progress = store.repository()
+        progress.start(day24, Phase.WATCH)
+        progress.markPassed(day24)
+        progress.start(day27, Phase.WATCH)
+        progress.setPhase(day27, Phase.PREDICT)
+        val lesson = open(day27)
+        assertEquals(Phase.PREDICT, lesson.state.value.shown)
+        assertFalse(lesson.predict().canGoNext)
+        lesson.nextPage()
+        assertEquals("the next question is closed", 0, lesson.predict().page)
+
+        lesson.submitPredict("1\n22\n333")
+        lesson.previousPage()
+        assertEquals("p1", lesson.predict().itemId)
+        assertTrue(lesson.predict().canGoNext)
+        assertFalse(lesson.predict().solved)
+        lesson.nextPage()
+        lesson.submitPredict("10")
+        assertEquals("PREDICT", row(day27).currentPhase)
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT), lesson.enabled())
+
+        lesson.submitPredict("\n*\n**\n***")
+        assertEquals("TRACE", row(day27).currentPhase)
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT), lesson.complete())
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE), lesson.enabled())
+        // The learner is on the closing page, not moved into Trace.
+        assertEquals(Phase.PREDICT, lesson.state.value.shown)
+        assertTrue(lesson.predict().onClosing)
+        assertTrue(lesson.predict().complete)
+        assertTrue(lesson.predict().nextPhaseOpen)
+
+        // Opened again: Trace is where the lesson is; Predict can be reopened and answered again.
+        val again = open(day27)
+        assertEquals(Phase.TRACE, again.state.value.shown)
+        again.selectPhase(Phase.PREDICT)
+        assertEquals(0, again.predict().page)
+        again.submitPredict("111\n222\n333")
+        assertNotNull(again.state.value.feedback)
+        assertTrue(store.items.rows.value.single { it.itemId == "p1" }.done)
+        assertEquals("TRACE", row(day27).currentPhase)
+    }
+
+    @Test
+    fun aLessonOpensOnTheFirstQuestionNotDone() = runBlocking {
+        val first = openOn(Phase.PREDICT)
+        first.submitPredict("1\n22\n333")
+        val again = openOn(Phase.PREDICT)
+        assertEquals("p2", again.predict().itemId)
+        assertFalse(again.predict().solved)
+    }
+
+    // ---- Trace ----
+
+    /** Acceptance 4. */
+    @Test
+    fun aWrongCellIsNamedWithItsColumnReminderAndReplayedAtItsRow() {
+        val lesson = openOn(Phase.TRACE)
+        val table = lesson.table()
+        assertEquals("t1", table.itemId)
+        assertEquals(listOf("i", "j", "count"), table.columns)
+        assertEquals(6, table.cells.size)
+        // Row 1 is already filled; every other cell is the learner's.
+        assertEquals(listOf<String?>("1", "1", "1"), table.cells[0])
+        assertTrue(table.cells.drop(1).all { row -> row.all { it == null } })
+        assertEquals(3..9, table.code!!.editableLines)
+
+        val wrongJ = rightTable.mapIndexed { r, row -> if (r == 2) listOf(row[0], "3", row[2]) else row }
+        lesson.submitTrace(wrongJ)
+        val feedback = lesson.state.value.feedback!!
+        assertEquals("Row 3, column j is not right.", feedback.headline)
+        assertEquals("j goes back to 1 each time i changes.", feedback.why)
+        // No correct value is printed.
+        assertFalse(feedback.headline.contains("2"))
+        assertFalse(feedback.why!!.contains("2"))
+
+        lesson.openReplay()
+        val replay = lesson.state.value.replay!!
+        // Row 3 is the third time line 6 runs: count becomes 3.
+        assertEquals(6, replay.player.step.line)
+        assertEquals("count++ adds 1. count changes from 2 to 3.", replay.player.step.narration)
+        assertEquals(3..9, replay.player.editableLines)
+        lesson.closeReplay()
+
+        val attempt = store.attempts.rows.value.single()
+        assertEquals(listOf("TRACE", "t1", false), listOf(attempt.phase, attempt.itemId, attempt.correct))
+        assertEquals("1,1,1\n2,1,2\n2,3,3\n3,1,4\n3,2,5\n3,3,6", attempt.answer)
+        assertFalse(store.items.rows.value.single().done)
+    }
+
+    /** Acceptance 5. */
+    @Test
+    fun allCellsRightCompletesTraceAndOpensFix() = runBlocking {
+        val progress = store.repository()
+        progress.start(day24, Phase.WATCH)
+        progress.markPassed(day24)
+        progress.start(day27, Phase.WATCH)
+        progress.setPhase(day27, Phase.TRACE)
+        val lesson = open(day27)
+        assertEquals(Phase.TRACE, lesson.state.value.shown)
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE), lesson.enabled())
+
+        // An empty table: the first cell the learner has to fill is the first wrong one.
+        lesson.submitTrace(emptyList())
+        assertEquals("Row 2, column i is not right.", lesson.state.value.feedback!!.headline)
+        lesson.dismissFeedback()
+
+        // What is typed over a given cell does not count, and blanks around a value do not either.
+        lesson.submitTrace(rightTable.mapIndexed { r, row -> if (r == 0) listOf("9", "9", "9") else row.map { " $it " } })
+        assertNull(lesson.state.value.feedback)
+        assertTrue(store.items.rows.value.single().done)
+        assertEquals("FIX", row(day27).currentPhase)
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE), lesson.complete())
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE, Phase.FIX), lesson.enabled())
+        assertEquals(Phase.TRACE, lesson.state.value.shown)
+        assertTrue(lesson.table().onClosing)
+        assertTrue(lesson.table().nextPhaseOpen)
+
+        lesson.selectPhase(Phase.FIX)
+        assertEquals(Phase.FIX, lesson.state.value.shown)
+        assertNull(lesson.state.value.trace)
+    }
+
+    @Test
+    fun inAVerificationBuildItemsCompleteTheirPhaseButDoNotMoveTheLessonOn() {
+        val lesson = openOn(Phase.TRACE)
+        lesson.submitTrace(rightTable)
+        assertTrue(lesson.table().onClosing)
+        // Trace shows as complete because its table is done; the phase stored is still Watch.
+        assertEquals(listOf(Phase.TRACE), lesson.complete())
+        assertEquals("WATCH", row(day27).currentPhase)
+    }
+
+    @Test
+    fun leavingAPhaseClosesItsFeedbackAndReplay() {
+        val lesson = openOn(Phase.PREDICT)
+        lesson.submitPredict("111\n222\n333")
+        lesson.openReplay()
+        assertNotNull(lesson.state.value.replay)
+        lesson.selectPhase(Phase.WATCH)
+        assertNull(lesson.state.value.replay)
+        assertNull(lesson.state.value.feedback)
+        assertNull(lesson.state.value.predict)
+    }
 
     private fun LessonViewModel.enabled() = state.value.phases.filter { it.enabled }.map { it.phase }
 

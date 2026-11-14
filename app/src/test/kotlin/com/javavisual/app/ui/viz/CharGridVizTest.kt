@@ -21,6 +21,21 @@ class CharGridVizTest {
         assertEquals(listOf(2, 3, 6), (0..2).map { index.lineEnd(it) })
     }
 
+    /** Input mode: where typing goes after a tap on a cell. */
+    @Test
+    fun aTapMovesTheCursorToThatCellOrToTheEndOfItsLine() {
+        val index = buildCharGrid("ab\n\ncd")
+        assertEquals(0, index.offsetAt(0, 0))
+        assertEquals(1, index.offsetAt(0, 1))
+        // Past the end of a line: its end. Below the last line: the last line.
+        assertEquals(2, index.offsetAt(0, 9))
+        assertEquals(3, index.offsetAt(1, 4))
+        assertEquals(5, index.offsetAt(2, 1))
+        assertEquals(6, index.offsetAt(7, 7))
+        assertEquals(0, index.offsetAt(-1, -1))
+        assertEquals(0, buildCharGrid("").offsetAt(3, 3))
+    }
+
     @Test
     fun theGridIsAsLargeAsTheOutputSoFarNeeds() {
         val index = buildCharGrid("ab\n\ncd")

@@ -1,10 +1,16 @@
 package com.javavisual.app.ui.viz
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -23,12 +32,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +51,7 @@ import com.javavisual.app.ui.theme.CodeTextStyle
 import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Trace
 import com.javavisual.trace.viz.VizSpec
+import kotlin.math.floor
 
 // ---- Index ----
 
@@ -171,6 +186,77 @@ fun CharGridCompare(expected: String, actual: String, modifier: Modifier = Modif
     }
 }
 
+/**
+ * Input mode: a grid the learner types the expected output into. Typing goes in at the outlined
+ * cell; a tap on the grid moves that cell and opens the keyboard. The dots switch is the same
+ * as in the other modes.
+ */
+@Composable
+fun CharGridInput(
+    text: String,
+    onTextChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    dotsDefault: Boolean = false,
+    /** Shown at the end of the line above the grid, so that a button costs the grid no height. */
+    action: @Composable () -> Unit = {},
+) {
+    var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    if (value.text != text) value = TextFieldValue(text, TextRange(text.length))
+    val index = remember(text) { buildCharGrid(text) }
+    var dots by rememberSaveable { mutableStateOf(dotsDefault) }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val cursorAt = value.selection.start.coerceIn(0, text.length)
+
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.viz_chars_type_here),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            DotsSwitch(dots, onChange = { dots = it })
+            action()
+        }
+        Box(Modifier.fillMaxWidth().weight(1f).border(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            // The keyboard needs a text field to type into. It is not seen; the grid shows its text.
+            BasicTextField(
+                value = value,
+                onValueChange = { changed ->
+                    value = changed
+                    if (changed.text != text) onTextChange(changed.text)
+                },
+                keyboardOptions = GridKeyboardOptions,
+                modifier = Modifier.size(1.dp).alpha(0f).focusRequester(focus),
+            )
+            CharGrid(
+                index, text.length, text.length, cursor = true, dots = dots, mark = null, focusKey = cursorAt,
+                modifier = Modifier.fillMaxSize(),
+                cursorAt = cursorAt,
+                onTap = { cell ->
+                    value = value.copy(selection = TextRange(index.offsetAt(cell.row, cell.col)))
+                    focus.requestFocus()
+                    keyboard?.show()
+                },
+            )
+        }
+    }
+}
+
+/** No suggestions and no capital letters by itself: what is typed is what goes into the grid. */
+private val GridKeyboardOptions = KeyboardOptions(
+    capitalization = KeyboardCapitalization.None,
+    autoCorrectEnabled = false,
+    keyboardType = KeyboardType.Password,
+)
+
+/** The place in the text that a tap on the cell ([row], [col]) means: on that line, at most at its end. */
+internal fun CharGridIndex.offsetAt(row: Int, col: Int): Int {
+    val line = row.coerceIn(0, rowsAt(text.length) - 1)
+    return (lineStart(line) + col.coerceAtLeast(0)).coerceAtMost(lineEnd(line))
+}
+
 @Composable
 private fun GridTitle(text: String, modifier: Modifier) {
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
@@ -202,6 +288,9 @@ private fun CharGrid(
     mark: Int?,
     focusKey: Any?,
     modifier: Modifier,
+    /** Where the cursor cell is. Input mode moves it; everywhere else it follows the text. */
+    cursorAt: Int = shown,
+    onTap: ((CharCell) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val cellW = with(density) { CELL_WIDTH.toPx() }
@@ -221,7 +310,7 @@ private fun CharGrid(
 
     val rows = index.rowsAt(shown)
     val cols = index.colsAt(shown)
-    val cursorCell = index.cellOf(shown)
+    val cursorCell = index.cellOf(cursorAt)
     val markCell = mark?.takeIf { it <= shown }?.let { index.cellOf(it) }
     val focusCell = markCell ?: cursorCell
     val focus = Rect(
@@ -237,6 +326,9 @@ private fun CharGrid(
         focus = focus,
         focusKey = focusKey,
         modifier = modifier,
+        onTap = onTap?.let { tap ->
+            { at -> tap(CharCell(floor((at.y - pad) / cellH).toInt(), floor((at.x - pad) / cellW).toInt())) }
+        },
     ) { visible ->
         val thin = 1.dp.toPx()
         val thick = 2.dp.toPx()

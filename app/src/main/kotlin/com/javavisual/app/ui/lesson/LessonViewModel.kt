@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.javavisual.app.JavaVisualApp
+import com.javavisual.app.data.db.AttemptEntity
+import com.javavisual.app.data.db.ItemProgressEntity
 import com.javavisual.app.data.db.LessonProgressEntity
 import com.javavisual.app.data.repo.LessonRepository
 import com.javavisual.app.data.repo.LessonState
@@ -14,14 +16,25 @@ import com.javavisual.app.ui.player.PlayerState
 import com.javavisual.app.ui.player.ResolvedNote
 import com.javavisual.app.ui.player.playerState
 import com.javavisual.app.ui.screenScope
+import com.javavisual.lesson.engine.Feedback
+import com.javavisual.lesson.engine.Grader
 import com.javavisual.lesson.engine.Programs
+import com.javavisual.lesson.engine.TraceKey
 import com.javavisual.lesson.engine.find
+import com.javavisual.lesson.engine.predictOptions
+import com.javavisual.lesson.engine.traceTable
+import com.javavisual.lesson.model.InputKind
 import com.javavisual.lesson.model.Lesson
 import com.javavisual.lesson.model.Phase
+import com.javavisual.lesson.model.PredictItem
+import com.javavisual.lesson.model.Program
+import com.javavisual.lesson.model.TraceItem
 import com.javavisual.lesson.model.WatchSegment
 import com.javavisual.trace.LanguageId
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.RuntimeRegistry
+import com.javavisual.trace.Token
+import com.javavisual.trace.Trace
 import com.javavisual.trace.viz.VizSpec
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +80,62 @@ data class WatchUi(
     val onTakeaways: Boolean get() = page == segmentCount
 }
 
+/** A program shown standing still, above a question. */
+data class CodeView(
+    val source: String,
+    val tokens: List<Token>,
+    /** 1-based lines that are not wrapper. */
+    val editableLines: IntRange,
+)
+
+/** The Predict phase: its questions one after the other, then a closing page. */
+data class PredictUi(
+    /** 0 until [count] - 1 is a question; [count] is the closing page. */
+    val page: Int,
+    val count: Int,
+    val itemId: String,
+    val prompt: String,
+    /** Null while the question is being made ready, and on the closing page. */
+    val code: CodeView?,
+    val input: InputKind,
+    /** For a choice: what the learner picks from. */
+    val options: List<String>,
+    val canGoNext: Boolean,
+    /** Every question has been answered correctly. */
+    val complete: Boolean,
+    /** The question before this page was just answered correctly. */
+    val solved: Boolean,
+    /** The phase after this one may be opened. */
+    val nextPhaseOpen: Boolean,
+) {
+    val onClosing: Boolean get() = page == count
+}
+
+/** The Trace phase: its tables one after the other, then a closing page. */
+data class TraceUi(
+    val page: Int,
+    val count: Int,
+    val itemId: String,
+    val prompt: String,
+    val code: CodeView?,
+    /** The column heads. */
+    val columns: List<String>,
+    /** `cells[row][column]`: the text of a cell that is given, null for one the learner fills. */
+    val cells: List<List<String?>>,
+    val canGoNext: Boolean,
+    val complete: Boolean,
+    val solved: Boolean,
+    val nextPhaseOpen: Boolean,
+) {
+    val onClosing: Boolean get() = page == count
+}
+
+/** What the learner is told after a wrong answer. The run behind it stays in the ViewModel. */
+data class FeedbackUi(val headline: String, val why: String?, val canReplay: Boolean)
+
+/** The run that shows where the thinking went wrong, open on that step. */
+data class ReplayUi(val player: PlayerState, val viz: List<VizSpec>, val headline: String, val why: String?)
+
 data class LessonUiState(
     /** False until the lesson and its progress have been read. */
     val loaded: Boolean = false,
@@ -79,11 +148,19 @@ data class LessonUiState(
     val shown: Phase = Phase.WATCH,
     /** Not null while [shown] is Watch. */
     val watch: WatchUi? = null,
+    /** Not null while [shown] is Predict. */
+    val predict: PredictUi? = null,
+    /** Not null while [shown] is Trace. */
+    val trace: TraceUi? = null,
+    /** Not null right after a wrong answer, until the learner closes it. */
+    val feedback: FeedbackUi? = null,
+    /** Not null while a replay is open. It covers the phase. */
+    val replay: ReplayUi? = null,
 )
 
 /**
  * One lesson: which phases are open (ARCHITECTURE section 7), the phase on screen, and the
- * Watch phase. The other phases arrive with later milestones.
+ * Watch, Predict and Trace phases. Fix and Write arrive with later milestones.
  */
 class LessonViewModel(
     private val lessonId: String,
@@ -93,7 +170,10 @@ class LessonViewModel(
     private val registry: RuntimeRegistry,
     /** Every run goes through this one thread. */
     private val interpreter: CoroutineDispatcher,
+    /** Gives the grader of a language. The first call reads the generic feedback file. */
+    private val grader: suspend (LanguageId) -> Grader,
     scope: CoroutineScope = screenScope(),
+    private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel(scope) {
     private val _state = MutableStateFlow(LessonUiState())
     val state: StateFlow<LessonUiState> = _state.asStateFlow()
@@ -107,6 +187,31 @@ class LessonViewModel(
     private var run: SegmentRun? = null
     private var running: Job? = null
 
+    /** The predict and trace items answered correctly, as [itemKey]s. */
+    private var done: Set<String> = emptySet()
+
+    /** The question or table of the page shown, once its program has run. */
+    private var item: ItemView? = null
+    private var feedback: Feedback? = null
+    private var replay: ReplayUi? = null
+    private var solved = false
+    private var grading = false
+
+    private sealed interface ItemView {
+        val program: Program
+        val code: CodeView
+    }
+
+    private class PredictView(val item: PredictItem, override val code: CodeView, val options: List<String>) : ItemView {
+        override val program: Program get() = item.program
+    }
+
+    private class TraceView(val item: TraceItem, override val code: CodeView, val key: TraceKey) : ItemView {
+        override val program: Program get() = item.program
+
+        fun given(row: Int, column: Int): Boolean = item.given.any { it.size == 2 && it[0] == row && it[1] == column }
+    }
+
     init {
         viewModelScope.launch {
             val loaded = lessons.lesson(lessonId)
@@ -117,13 +222,22 @@ class LessonViewModel(
             }
             lesson = loaded
             progress.start(lessonId, FIRST_PHASE)
+            // Read before the first page is chosen: Predict and Trace open on the first item not done.
+            done = doneKeys(progress.items(lessonId).first())
+            launch {
+                progress.items(lessonId).collect { stored ->
+                    // What was just answered may not be stored yet; nothing is ever un-done.
+                    done = done + doneKeys(stored)
+                    publish()
+                }
+            }
             var first = true
             progress.progress(lessonId).collect { stored ->
                 row = stored
                 if (first && stored != null) {
                     first = false
                     shown = current().coerceIn(STEPPER.first(), STEPPER.last())
-                    if (shown == Phase.WATCH) openWatch()
+                    openPhase()
                 }
                 publish()
             }
@@ -135,7 +249,8 @@ class LessonViewModel(
         if (!_state.value.loaded || _state.value.locked) return
         if (phase !in STEPPER || !enabled(phase) || phase == shown) return
         shown = phase
-        if (phase == Phase.WATCH) openWatch() else closeRun()
+        solved = false
+        openPhase()
         publish()
     }
 
@@ -154,7 +269,143 @@ class LessonViewModel(
         }
     }
 
-    // ---- Watch ----
+    // ---- Predict and Trace ----
+
+    /** The learner's answer to the question on screen: the option picked, the line typed, or the grid's text. */
+    fun submitPredict(answer: String) {
+        val view = item as? PredictView ?: return
+        if (shown != Phase.PREDICT || grading) return
+        grade(Phase.PREDICT, view.item.id, answer) { it.gradePredict(lesson, view.item, answer) }
+    }
+
+    /**
+     * The table on screen as the learner filled it, `typed[row][column]`. What is typed for a
+     * given cell does not count: the given value is used.
+     */
+    fun submitTrace(typed: List<List<String>>) {
+        val view = item as? TraceView ?: return
+        if (shown != Phase.TRACE || grading) return
+        val cells = view.key.cells.mapIndexed { r, row ->
+            row.mapIndexed { c, value -> if (view.given(r, c)) value else typed.getOrNull(r)?.getOrNull(c).orEmpty() }
+        }
+        val answer = cells.joinToString("\n") { it.joinToString(",") }
+        grade(Phase.TRACE, view.item.id, answer) { it.gradeTrace(lesson, view.item, cells) }
+    }
+
+    /** Closes the sheet with the explanation. The question stays as the learner left it. */
+    fun dismissFeedback() {
+        feedback = null
+        publish()
+    }
+
+    /** Opens the run behind the explanation on the step it names. */
+    fun openReplay() {
+        val told = feedback ?: return
+        val shownRun = told.replay ?: return
+        val view = item ?: return
+        val assembled = programs.assemble(language(), view.program)
+        replay = ReplayUi(playerState(shownRun.trace, registry, assembled, shownRun.stepIndex), shownRun.viz, told.headline, told.why)
+        feedback = null
+        publish()
+    }
+
+    /** Back to the question, to try again. */
+    fun closeReplay() {
+        if (replay == null) return
+        replay?.player?.playing = false
+        replay = null
+        publish()
+    }
+
+    private fun grade(phase: Phase, itemId: String, answer: String, check: (Grader) -> Feedback?) {
+        grading = true
+        solved = false
+        viewModelScope.launch {
+            try {
+                val judge = grader(language())
+                val result = withContext(interpreter) { check(judge) }
+                progress.recordAttempt(
+                    AttemptEntity(
+                        lessonId = lessonId,
+                        phase = phase.name,
+                        itemId = itemId,
+                        at = now(),
+                        answer = answer,
+                        correct = result == null,
+                        misconceptionId = result?.misconceptionId,
+                        replayStep = result?.replay?.stepIndex,
+                    ),
+                )
+                if (result == null) onSolved(phase, itemId) else feedback = result
+            } finally {
+                grading = false
+            }
+            publish()
+        }
+    }
+
+    /** A right answer: the item is done and the next one that is not appears, or the closing page. */
+    private suspend fun onSolved(phase: Phase, itemId: String) {
+        progress.markItemDone(lessonId, phase, itemId)
+        done = done + itemKey(phase.name, itemId)
+        val ids = itemIds(phase)
+        val all = ids.all { itemKey(phase.name, it) in done }
+        // The phase is complete; the next one opens. The learner is taken to the closing page, not further.
+        if (all && current() == phase) progress.setPhase(lessonId, phase.next())
+        feedback = null
+        if (shown != phase) return
+        solved = true
+        page = if (all) ids.size else ids.indexOfFirst { itemKey(phase.name, it) !in done }
+        loadPage()
+    }
+
+    private fun itemIds(phase: Phase): List<String> = when (phase) {
+        Phase.PREDICT -> lesson.predict.map { it.id }
+        Phase.TRACE -> lesson.trace.map { it.id }
+        else -> emptyList()
+    }
+
+    private fun itemsComplete(phase: Phase): Boolean =
+        itemIds(phase).let { ids -> ids.isNotEmpty() && ids.all { itemKey(phase.name, it) in done } }
+
+    private fun predictView(asked: PredictItem): PredictView {
+        val trace = traceOf(asked.program, asked.id)
+        val options = if (asked.input == InputKind.CHOICE) predictOptions(lesson.id, asked, trace) else emptyList()
+        return PredictView(asked, codeView(asked.program), options)
+    }
+
+    private fun traceView(asked: TraceItem): TraceView =
+        TraceView(asked, codeView(asked.program), traceTable(asked, traceOf(asked.program, asked.id)))
+
+    private fun codeView(program: Program): CodeView {
+        val assembled = programs.assemble(language(), program)
+        return CodeView(
+            source = assembled.source,
+            tokens = registry.get(language()).tokenize(assembled.source),
+            editableLines = assembled.editableFromLine until assembled.editableFromLine + assembled.editableLineCount,
+        )
+    }
+
+    private fun traceOf(program: Program, itemId: String): Trace = when (val result = programs.run(language(), program)) {
+        is RunResult.Ran -> result.trace
+        // LessonAssetsTest runs every program of every lesson, so this is a broken build.
+        is RunResult.Rejected -> error("$lessonId $itemId: the lesson's program does not run: ${result.diagnostics}")
+    }
+
+    private fun language() = LanguageId(lesson.language)
+
+    // ---- Pages: watch segments, questions, tables ----
+
+    private fun openPhase() {
+        replay?.player?.playing = false
+        replay = null
+        feedback = null
+        when (shown) {
+            Phase.WATCH -> openWatch()
+            Phase.PREDICT, Phase.TRACE -> openItems()
+            else -> closeRun()
+        }
+    }
 
     /** Opens Watch on the first segment not yet watched, or on the first one when all are. */
     private fun openWatch() {
@@ -163,27 +414,64 @@ class LessonViewModel(
         loadPage()
     }
 
+    /** Opens Predict or Trace on the first item not done, or on the first one when all are. */
+    private fun openItems() {
+        page = itemIds(shown).indexOfFirst { itemKey(shown.name, it) !in done }.coerceAtLeast(0)
+        loadPage()
+    }
+
+    private fun pageCount(): Int = if (shown == Phase.WATCH) lesson.watch.size else itemIds(shown).size
+
     private fun showPage(target: Int) {
-        if (shown != Phase.WATCH || target !in 0..lesson.watch.size || !pageOpen(target)) return
+        if (shown !in PAGED || target !in 0..pageCount() || !pageOpen(target)) return
         page = target
+        solved = false
+        feedback = null
         loadPage()
         publish()
     }
 
-    /** A segment opens when every segment before it has been watched; the takeaways when all have. */
+    /**
+     * A segment opens when every segment before it has been watched, and the takeaways when
+     * all have. In the same way a question or a table opens when every one before it is done.
+     */
     private fun pageOpen(target: Int): Boolean {
         if (progress.unlockAll) return true
-        val watched = watched()
-        return lesson.watch.take(target).all { it.id in watched }
+        if (shown == Phase.WATCH) {
+            val watched = watched()
+            return lesson.watch.take(target).all { it.id in watched }
+        }
+        return itemIds(shown).take(target).all { itemKey(shown.name, it) in done }
     }
 
     private fun loadPage() {
         closeRun()
-        val segment = lesson.watch.getOrNull(page) ?: return
-        running = viewModelScope.launch {
-            val made = withContext(interpreter) { runSegment(segment) }
-            run = made
-            publish()
+        when (shown) {
+            Phase.WATCH -> {
+                val segment = lesson.watch.getOrNull(page) ?: return
+                running = viewModelScope.launch {
+                    val made = withContext(interpreter) { runSegment(segment) }
+                    run = made
+                    publish()
+                }
+            }
+            Phase.PREDICT -> {
+                val asked = lesson.predict.getOrNull(page) ?: return
+                running = viewModelScope.launch {
+                    val made = withContext(interpreter) { predictView(asked) }
+                    item = made
+                    publish()
+                }
+            }
+            Phase.TRACE -> {
+                val asked = lesson.trace.getOrNull(page) ?: return
+                running = viewModelScope.launch {
+                    val made = withContext(interpreter) { traceView(asked) }
+                    item = made
+                    publish()
+                }
+            }
+            else -> {}
         }
     }
 
@@ -192,12 +480,12 @@ class LessonViewModel(
         running = null
         run?.player?.playing = false
         run = null
+        item = null
     }
 
     private fun runSegment(segment: WatchSegment): SegmentRun {
-        val language = LanguageId(lesson.language)
-        val assembled = programs.assemble(language, segment.program)
-        val trace = when (val result = programs.run(language, segment.program, segment.detail)) {
+        val assembled = programs.assemble(language(), segment.program)
+        val trace = when (val result = programs.run(language(), segment.program, segment.detail)) {
             is RunResult.Ran -> result.trace
             // LessonAssetsTest runs every program of every lesson, so this is a broken build.
             is RunResult.Rejected -> error("$lessonId ${segment.id}: the lesson's program does not run: ${result.diagnostics}")
@@ -224,7 +512,8 @@ class LessonViewModel(
             loaded = true,
             day = lesson.day,
             title = lesson.title,
-            phases = STEPPER.map { PhaseTab(it, enabled(it), phaseComplete(it, current(), passed())) },
+            // Predict and Trace are also complete when every item is done, whatever phase is stored.
+            phases = STEPPER.map { PhaseTab(it, enabled(it), phaseComplete(it, current(), passed()) || itemsComplete(it)) },
             shown = shown,
             watch = if (shown != Phase.WATCH) null else WatchUi(
                 page = page,
@@ -235,6 +524,46 @@ class LessonViewModel(
                 complete = complete,
                 takeaways = lesson.takeaways,
             ),
+            predict = if (shown == Phase.PREDICT) predictUi() else null,
+            trace = if (shown == Phase.TRACE) traceUi() else null,
+            feedback = feedback?.let { FeedbackUi(it.headline, it.why, it.replay != null) },
+            replay = replay,
+        )
+    }
+
+    private fun predictUi(): PredictUi {
+        val asked = lesson.predict.getOrNull(page)
+        val view = (item as? PredictView)?.takeIf { it.item === asked }
+        return PredictUi(
+            page = page,
+            count = lesson.predict.size,
+            itemId = asked?.id.orEmpty(),
+            prompt = asked?.prompt.orEmpty(),
+            code = view?.code,
+            input = asked?.input ?: InputKind.CHOICE,
+            options = view?.options.orEmpty(),
+            canGoNext = page < lesson.predict.size && pageOpen(page + 1),
+            complete = itemsComplete(Phase.PREDICT),
+            solved = solved,
+            nextPhaseOpen = enabled(Phase.TRACE),
+        )
+    }
+
+    private fun traceUi(): TraceUi {
+        val asked = lesson.trace.getOrNull(page)
+        val view = (item as? TraceView)?.takeIf { it.item === asked }
+        return TraceUi(
+            page = page,
+            count = lesson.trace.size,
+            itemId = asked?.id.orEmpty(),
+            prompt = asked?.prompt.orEmpty(),
+            code = view?.code,
+            columns = asked?.columns?.map { it.label }.orEmpty(),
+            cells = view?.let { v -> v.key.cells.mapIndexed { r, row -> row.mapIndexed { c, value -> value.takeIf { v.given(r, c) } } } }.orEmpty(),
+            canGoNext = page < lesson.trace.size && pageOpen(page + 1),
+            complete = itemsComplete(Phase.TRACE),
+            solved = solved,
+            nextPhaseOpen = enabled(Phase.FIX),
         )
     }
 
@@ -242,8 +571,18 @@ class LessonViewModel(
         /** The phases the stepper shows, in order. */
         val STEPPER = listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE, Phase.FIX, Phase.WRITE)
 
+        /** The phases that are a row of pages with Back and Next. */
+        private val PAGED = setOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE)
+
         /** Where a lesson starts. The warm-up is built in M10; until then every lesson starts at Watch. */
         val FIRST_PHASE = Phase.WATCH
+
+        private fun itemKey(phase: String, itemId: String) = "$phase/$itemId"
+
+        private fun doneKeys(items: List<ItemProgressEntity>): Set<String> =
+            items.filter { it.done }.map { itemKey(it.phase, it.itemId) }.toSet()
+
+        private fun Phase.next(): Phase = Phase.entries[ordinal + 1]
 
         /**
          * Inside a lesson the current phase must be completed to reach the next; earlier
@@ -258,7 +597,10 @@ class LessonViewModel(
         fun factory(lessonId: String) = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as JavaVisualApp).container
-                LessonViewModel(lessonId, container.lessons, container.progress, container.programs, container.registry, container.interpreterDispatcher)
+                LessonViewModel(
+                    lessonId, container.lessons, container.progress, container.programs, container.registry,
+                    container.interpreterDispatcher, container::grader,
+                )
             }
         }
     }

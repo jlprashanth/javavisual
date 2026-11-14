@@ -45,6 +45,18 @@ fun predictAnswer(item: PredictItem, trace: Trace): String {
     }
 }
 
+/**
+ * What a `choice` item offers: its wrong answers and the derived answer, in an order that is
+ * always the same for the same item of the same lesson. An output is shown without the blanks
+ * at its end, so the right answer does not stand out by its last line break.
+ */
+fun predictOptions(lessonId: String, item: PredictItem, trace: Trace): List<String> {
+    val output = item.ask.kind == AskKind.OUTPUT
+    fun shown(text: String) = if (output) Normalize.output(text) else text.trim()
+    val options = (item.wrong.map { shown(it.answer) } + shown(predictAnswer(item, trace))).distinct()
+    return options.shuffled(kotlin.random.Random("$lessonId/${item.id}".hashCode()))
+}
+
 /** The step a `variable` question is about: its `at`, or the last step of the run. */
 internal fun askedStep(item: PredictItem, trace: Trace): Int {
     val at = item.ask.at ?: return trace.steps.lastIndex

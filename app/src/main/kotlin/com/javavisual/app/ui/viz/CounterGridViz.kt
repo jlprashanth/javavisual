@@ -256,7 +256,7 @@ internal fun buildCounterGrid(trace: Trace, spec: VizSpec.CounterGrid): CounterG
 // ---- View ----
 
 private val CELL = 40.dp
-private val HEADER_FONT = 12.sp
+private val HEADER_FONT = 11.sp
 private val CELL_PADDING = 4.dp
 
 /** What a visited cell shows: its place in visiting order, marked so it is not read as output. */

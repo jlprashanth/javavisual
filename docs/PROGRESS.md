@@ -314,3 +314,40 @@ Trace model changes: none
 Known issues:
 - Not seen on the Pixel 6 in this session.
 Next: M8
+
+## M8: Predict and Trace (2026-11-14)
+Result: done with notes
+Built:
+- `ui/lesson/phase/PredictPhase.kt`: one question per page with its program (colored, wrapper dimmed, no line marked). Three inputs: a choice (options two side by side), one typed line, and the character grid. Back and Next between questions, then a closing page with "Go on to Trace".
+- `ui/viz/CharGridViz.kt`: `CharGridInput`, the input mode of the character grid. Typing goes in at the outlined cell, Enter starts a new row, a tap moves the cell, the dots switch is the same as in the other modes. `PanCanvas` got an optional `onTap`.
+- `ui/lesson/phase/TracePhase.kt`: the dry-run table. Given cells are filled and grey, the others are typed into. A closing page with "Go on to Fix".
+- `ui/lesson/feedback/FeedbackSheet.kt`: a bottom sheet with the headline, the `why` when there is one, **Show replay** and **Try again**.
+- `ui/lesson/feedback/ReplayOverlay.kt`: the replay covers the whole lesson screen, with the `why` (or the headline) on top and **Close**. Its `PlayerState` is built with `playerState(...)` and the item's assembled program, so it has colors and a dimmed wrapper.
+- `LessonViewModel`: `submitPredict`, `submitTrace`, `openReplay`, `closeReplay`, `dismissFeedback`; pages for questions and tables with the same Back and Next as Watch. Every answer is stored as an attempt (answer, right or wrong, `misconceptionId`, replay step); a right answer marks the item done and brings the next item not done. When the last item is done the stored phase moves on (`PREDICT` to `TRACE`, `TRACE` to `FIX`).
+- `:lesson` `engine/Derive.kt`: `predictOptions(lessonId, item, trace)`, the options of a choice in their fixed order.
+- `ProgressRepository.items(lessonId)`: the item progress of a lesson, as a flow.
+- Tests: `LessonViewModelTest` (11 new, one or more per acceptance check, on the real Day 27), `DeriveTest` (options), `CharGridVizTest` (where a tap puts the cursor).
+Tests: `gradlew check :app:assembleDebug`: 465 passed (trace 36, interp-java 164, lesson 128, app 137), build successful.
+Deviations from the documents:
+- LESSON_FORMAT section 6 says the options are "in an order fixed by the item id". Built as fixed by the lesson id and the item id together. With the item id alone, every `p1` with four options would have its right answer in the same place in every lesson.
+- The options of an output question are shown without the blanks at their end; otherwise the right answer would be the only one ending in a line break.
+- Where the documents are silent: questions and tables open in order (one opens when every one before it is done); the stepper never moves the learner, so after the last right answer the learner is on a closing page with a button to the next phase; the page after a right answer says "Correct." and nothing more; a phase opens on its first item not done; an item that is done can be answered again and stays done.
+- Predict and Trace also count as complete in the stepper when all their items are done, whatever phase is stored. Without this a verification build would never show them complete, because there the stored phase does not move unless the phases are done in order.
+- `LessonViewModel` takes two more parameters: `grader: suspend (LanguageId) -> Grader` and a clock for the time of an attempt.
+- The answers stay in the screen (`rememberSaveable`), not in the ViewModel, for the reason given in M1 (a text field fed from a flow drops characters). The ViewModel gets them on **Check**. A trace attempt is stored as rows of comma-separated cells.
+- What is typed over a given cell cannot happen on screen; `submitTrace` uses the given value there in any case.
+- The wrong cell is not marked in the table; the headline names it. `Feedback` carries no cell position.
+- On the grid question **Check** sits beside the dots switch and the code gets 40% of the height, because with the keyboard open there is room for little else.
+- `Replay.hideSource` is not read yet (M10; no predict or trace replay sets it).
+- The header font of the two-counter grid is now 11 sp (the follow-up above says 12 sp): at 12 sp `j = 1` and `j = 2` touched on the Pixel 6.
+- No library was added.
+Trace model changes: none
+Known issues:
+- Acceptance is PENDING for the user (list in the session report). Seen in this session on the Pixel 6, dark theme, `-PunlockAll=true`, driven over adb: Day 27 Watch with the new grid (`#1` to `#9`, `i = 1`, `j = 1`, the caption); Predict 1 with four options; `1 / 12 / 123` gives the sheet with "That would be print(j)..." and the replay opens on step 17 of 37, the print of the second `2`; Predict 3 with the grid, typed into with Enter between rows, and the triangle without the empty first line gives the explanation about row 1; the Trace table with row 1 filled. Not seen by anyone: the light theme, a right answer on the phone, the dots switch in input mode, a tap that moves the cursor, a wrong cell in the table, the closing pages.
+- The phone now has the verification build, and Day 27 has a row with `w1` watched and two wrong attempts (`p1`, `p3`) from this session.
+- With the keyboard open the screen is short: the grid question shows about five lines of code and four grid rows, the table about two rows at a time. Everything scrolls.
+- The table does not scroll by itself to the cell being typed in beyond what the system does for a focused field.
+- A choice whose options are long single lines wraps inside its half-width box.
+- M8 is not committed.
+- Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M9

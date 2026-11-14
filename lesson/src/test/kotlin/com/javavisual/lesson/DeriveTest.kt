@@ -1,6 +1,7 @@
 package com.javavisual.lesson
 
 import com.javavisual.lesson.engine.predictAnswer
+import com.javavisual.lesson.engine.predictOptions
 import com.javavisual.lesson.engine.traceTable
 import com.javavisual.lesson.model.Ask
 import com.javavisual.lesson.model.AskKind
@@ -27,6 +28,20 @@ class DeriveTest {
         assertEquals("1\n22\n333\n", answer(example.predict[0]))
         // An empty line, then *, **, ***.
         assertEquals("\n*\n**\n***\n", answer(example.predict[2]))
+    }
+
+    @Test
+    fun aChoiceOffersTheWrongAnswersAndTheRightOneInAnOrderThatNeverChanges() {
+        val item = example.predict[0]
+        val trace = TestLessons.trace(item.program)
+        val options = predictOptions(example.id, item, trace)
+        // The right answer is shown without its last line break, like the others.
+        assertEquals(setOf("1\n12\n123", "111\n222\n333", "123\n123\n123", "1\n22\n333"), options.toSet())
+        assertEquals(4, options.size)
+        assertEquals(options, predictOptions(example.id, item, trace))
+        // The same item id in another lesson does not have to give the same order.
+        val orders = (1..20).map { predictOptions("lesson-$it", item, trace).indexOf("1\n22\n333") }.toSet()
+        assertEquals(true, orders.size > 1)
     }
 
     @Test

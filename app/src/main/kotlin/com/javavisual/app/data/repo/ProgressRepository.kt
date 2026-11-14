@@ -74,6 +74,9 @@ class ProgressRepository internal constructor(
         items.put(item.copy(attempts = item.attempts + 1))
     }
 
+    /** The predict and trace items of a lesson that have been tried: how often, and whether they are done. */
+    fun items(lessonId: String): Flow<List<ItemProgressEntity>> = items.ofLesson(lessonId)
+
     suspend fun markItemDone(lessonId: String, phase: Phase, itemId: String) {
         val item = items.get(lessonId, phase.name, itemId) ?: ItemProgressEntity(lessonId, phase.name, itemId, done = false, attempts = 0)
         items.put(item.copy(done = true))

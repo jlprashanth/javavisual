@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
@@ -20,11 +21,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onSizeChanged
@@ -220,9 +224,12 @@ internal fun PanCanvas(
     focus: Rect?,
     focusKey: Any?,
     modifier: Modifier = Modifier,
+    /** A tap, in content coordinates. Null: taps are not listened for. */
+    onTap: ((Offset) -> Unit)? = null,
     onDraw: DrawScope.(visible: Rect) -> Unit,
 ) {
     val pan = remember { PanState() }
+    val tapped by rememberUpdatedState(onTap)
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     LaunchedEffect(contentWidth, contentHeight, viewport, focusKey) {
         pan.fit(contentWidth, contentHeight, viewport.width.toFloat(), viewport.height.toFloat())
@@ -234,6 +241,10 @@ internal fun PanCanvas(
         modifier
             .onSizeChanged { viewport = it }
             .clipToBounds()
+            .then(
+                if (onTap == null) Modifier
+                else Modifier.pointerInput(pan) { detectTapGestures { at -> tapped?.invoke(Offset(at.x + pan.x, at.y + pan.y)) } },
+            )
             .scrollable(horizontal, Orientation.Horizontal)
             .scrollable(vertical, Orientation.Vertical),
     ) {

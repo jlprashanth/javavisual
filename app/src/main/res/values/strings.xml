@@ -32,6 +32,18 @@
     <string name="watch_takeaways">Takeaways</string>
     <string name="watch_complete">Watch is complete.</string>
     <string name="watch_go_on">Go on to Predict</string>
+    <string name="lesson_check">Check</string>
+    <string name="lesson_correct">Correct.</string>
+    <string name="lesson_phase_done">%1$s is complete.</string>
+    <string name="lesson_go_on">Go on to %1$s</string>
+    <string name="predict_question">Question %1$d of %2$d</string>
+    <string name="predict_your_answer">Your answer</string>
+    <string name="trace_table">Table %1$d of %2$d</string>
+    <string name="trace_row_head">row</string>
+    <string name="trace_cell">Row %1$d, column %2$s</string>
+    <string name="feedback_replay">Show replay</string>
+    <string name="feedback_try_again">Try again</string>
+    <string name="replay_close">Close</string>
     <string name="lab_check">Check</string>
     <string name="lab_run">Run</string>
     <string name="lab_edit">Edit code</string>
@@ -95,5 +107,6 @@
     <string name="viz_grid_check">%1$s: %2$s</string>
     <string name="viz_chars_expected">Expected output</string>
     <string name="viz_chars_actual">Actual output</string>
+    <string name="viz_chars_type_here">Tap the grid and type.</string>
     <string name="viz_chars_dots">Show spaces as dots</string>
 </resources>
