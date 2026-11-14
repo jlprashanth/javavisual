@@ -30,25 +30,44 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import com.javavisual.app.ui.theme.CodeColors
 import com.javavisual.app.ui.theme.CodeTextStyle
 import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Span
+import com.javavisual.trace.Token
 
 private val PANE_PADDING = 6.dp
 
 /**
- * The program with line numbers. The current line has a filled background, the exact part
- * the step is about is underlined, and the pane scrolls to keep the current line in view.
+ * The program with line numbers and the editor's colors. The current line has a filled
+ * background, the exact part the step is about is underlined, and the pane scrolls to keep
+ * the current line in view.
+ *
+ * [tokens] are those of [source]; without them the code has one color. Lines outside
+ * [editableLines] are the fixed wrapper: they are dimmed and not colored, like the header and
+ * the footer of the editor. Null means the whole file is the learner's.
  */
 @Composable
-fun CodePane(source: String, line: Int, span: Span, modifier: Modifier = Modifier) {
+fun CodePane(
+    source: String,
+    line: Int,
+    span: Span,
+    tokens: List<Token>,
+    editableLines: IntRange?,
+    modifier: Modifier = Modifier,
+) {
     val text = remember(source) { source.trimEnd('\n', '\r') }
     val lineStarts = remember(text) { lineStarts(text) }
     val numbers = remember(lineStarts.size) { (1..lineStarts.size).joinToString("\n") }
-    val underline = SpanStyle(textDecoration = TextDecoration.Underline, fontWeight = FontWeight.Bold, color = LocalCodeColors.current.currentSpan)
-    val code = remember(text, span, underline) {
+    val colors = LocalCodeColors.current
+    val dimmed = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+    val underline = SpanStyle(textDecoration = TextDecoration.Underline, fontWeight = FontWeight.Bold, color = colors.currentSpan)
+    // Colors and dimming do not change from step to step; only the underline does.
+    val colored = remember(text, tokens, editableLines, colors, dimmed) { codeText(text, lineStarts, tokens, editableLines, colors, dimmed) }
+    val code = remember(colored, span, underline) {
         val (from, to) = offsets(text, lineStarts, span)
-        AnnotatedString.Builder(text).apply { if (from < to) addStyle(underline, from, to) }.toAnnotatedString()
+        AnnotatedString.Builder(colored).apply { if (from < to) addStyle(underline, from, to) }.toAnnotatedString()
     }
 
     val vertical = rememberScrollState()
@@ -98,7 +117,7 @@ fun CodePane(source: String, line: Int, span: Span, modifier: Modifier = Modifie
             Text(
                 code,
                 style = CodeTextStyle,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = colors.identifier,
                 softWrap = false,
                 onTextLayout = { layout = it },
                 modifier = Modifier
@@ -108,6 +127,42 @@ fun CodePane(source: String, line: Int, span: Span, modifier: Modifier = Modifie
             )
         }
     }
+}
+
+/**
+ * [text] with a color per token on the lines of [editableLines] and the [dimmed] color on
+ * every other line. A token that crosses the edge of the editable lines is colored only
+ * inside them.
+ */
+internal fun codeText(
+    text: String,
+    lineStarts: IntArray,
+    tokens: List<Token>,
+    editableLines: IntRange?,
+    colors: CodeColors,
+    dimmed: Color,
+): AnnotatedString {
+    val builder = AnnotatedString.Builder(text)
+    val (from, to) = editableOffsets(text, lineStarts, editableLines)
+    if (from > 0) builder.addStyle(SpanStyle(color = dimmed), 0, from)
+    if (to < text.length) builder.addStyle(SpanStyle(color = dimmed), to, text.length)
+    for (token in tokens) {
+        val color = colors.of(token.kind)
+        if (color == colors.identifier) continue
+        val start = token.start.coerceIn(from, to)
+        val end = token.end.coerceIn(start, to)
+        if (start < end) builder.addStyle(SpanStyle(color = color), start, end)
+    }
+    return builder.toAnnotatedString()
+}
+
+/** The character range of the lines [editableLines] (1-based); the whole text when it is null. */
+internal fun editableOffsets(text: String, lineStarts: IntArray, editableLines: IntRange?): Pair<Int, Int> {
+    if (editableLines == null) return 0 to text.length
+    if (editableLines.isEmpty() || editableLines.first > lineStarts.size) return 0 to 0
+    val from = lineStarts[(editableLines.first - 1).coerceAtLeast(0)]
+    val to = if (editableLines.last >= lineStarts.size) text.length else lineStarts[editableLines.last]
+    return from to to
 }
 
 /** Offset of the first character of each line. */

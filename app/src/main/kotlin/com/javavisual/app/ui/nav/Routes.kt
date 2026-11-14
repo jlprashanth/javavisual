@@ -7,3 +7,7 @@ object LearnRoute
 
 @Serializable
 object LabRoute
+
+/** No bottom bar. The phases are states of the screen, not routes. */
+@Serializable
+data class LessonRoute(val lessonId: String)

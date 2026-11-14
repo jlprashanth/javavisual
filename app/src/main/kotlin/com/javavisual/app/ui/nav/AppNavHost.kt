@@ -17,9 +17,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.javavisual.app.R
 import com.javavisual.app.ui.lab.LabScreen
 import com.javavisual.app.ui.learn.LearnScreen
+import com.javavisual.app.ui.lesson.LessonScreen
 
 @Composable
 fun AppNavHost() {
@@ -29,7 +31,8 @@ fun AppNavHost() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            // A lesson has the whole screen.
+            if (destination?.hasRoute<LessonRoute>() != true) NavigationBar {
                 NavigationBarItem(
                     selected = destination?.hasRoute<LearnRoute>() == true,
                     onClick = { navController.navigateTab(LearnRoute) },
@@ -53,7 +56,12 @@ fun AppNavHost() {
             // Consumed here so the Lab can add only what the keyboard still covers.
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
-            composable<LearnRoute> { LearnScreen() }
+            composable<LearnRoute> {
+                LearnScreen(onOpenLesson = { id -> navController.navigate(LessonRoute(id)) { launchSingleTop = true } })
+            }
+            composable<LessonRoute> { entry ->
+                LessonScreen(entry.toRoute<LessonRoute>().lessonId, onBack = { navController.popBackStack<LearnRoute>(inclusive = false) })
+            }
             composable<LabRoute> { LabScreen() }
         }
     }

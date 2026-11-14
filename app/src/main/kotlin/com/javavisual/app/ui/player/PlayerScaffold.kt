@@ -67,11 +67,16 @@ internal fun playerTabs(viz: List<VizSpec>): List<PlayerTab> {
 internal fun initialTab(tabs: List<PlayerTab>): Int =
     tabs.indexOfFirst { it is PlayerTab.Viz && hasView(it.spec) }.coerceAtLeast(0)
 
+/** A lesson's note, with the step it belongs to already found in the trace. */
+data class ResolvedNote(val stepIndex: Int, val text: String)
+
 /**
  * The one screen layout used wherever code is shown running (VISUALIZERS section 1):
  * code on top, the narration line, the views, and the transport at the bottom.
  *
  * [viz] lists the visualizers to offer: a lesson's own, or the ones picked for the trace.
+ * A note of [notes] is shown as a card while its step is the current one, and automatic
+ * playing pauses there.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +84,7 @@ fun PlayerScaffold(
     state: PlayerState,
     viz: List<VizSpec>,
     modifier: Modifier = Modifier,
+    notes: List<ResolvedNote> = emptyList(),
     onReachedEnd: () -> Unit = {},
 ) {
     val step = state.step
@@ -91,6 +97,11 @@ fun PlayerScaffold(
             reachedEnd()
         }
     }
+    val note = remember(notes, state.stepIndex) { noteAt(notes, state.stepIndex) }
+    LaunchedEffect(state, state.stepIndex) {
+        // Arriving at a note stops the playing. Play pressed on the note itself goes on.
+        if (note != null) state.playing = false
+    }
     val tabs = remember(viz) { playerTabs(viz) }
     var selected by rememberSaveable(state) { mutableIntStateOf(initialTab(tabs)) }
     val tab = selected.coerceIn(0, tabs.lastIndex)
@@ -100,12 +111,15 @@ fun PlayerScaffold(
             source = state.trace.source,
             line = step.line,
             span = step.span,
+            tokens = state.tokens,
+            editableLines = state.editableLines,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(CODE_WEIGHT),
         )
         NarrationBar(step.narration)
         if (state.atEnd) OutcomeBanner(state.trace.outcome, state.trace.steps.size)
+        if (note != null) NoteCard(note)
 
         val tabRow: @Composable () -> Unit = {
             for ((i, entry) in tabs.withIndex()) {
@@ -135,6 +149,25 @@ fun PlayerScaffold(
         }
         HorizontalDivider()
         Transport(state, Modifier.padding(bottom = 4.dp))
+    }
+}
+
+/** The texts of the notes that belong to step [stepIndex], one per line. Null when there is none. */
+internal fun noteAt(notes: List<ResolvedNote>, stepIndex: Int): String? =
+    notes.filter { it.stepIndex == stepIndex }.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.text }
+
+/** What the lesson says about the current step. */
+@Composable
+private fun NoteCard(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
     }
 }
 

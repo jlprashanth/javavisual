@@ -258,3 +258,41 @@ Known issues:
 - M6 is not committed. (Updated 2026-11-14: committed as `5fcd1a3`.)
 - Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
 Next: M7
+
+## M7: Storage, Learn screen, lesson shell, Watch (2026-11-14)
+Result: done with notes
+Built:
+- `data/db/Entities.kt` (the seven tables of ARCHITECTURE section 8), `Daos.kt` (seven DAOs), `AppDatabase.kt` (`javavisual.db`, version 1; `app/schemas/.../1.json` now holds the full schema).
+- `data/repo/ProgressRepository.kt` (every function of section 9, `LessonState`, and the lock rule as the plain function `lessonStates`), `LabRepository.kt`, `SettingsRepository.kt` (the five keys with their defaults).
+- `di/AppContainer.kt`: registry, `Programs`, database, the four repositories, `InterpreterDispatcher`, `grader(language)`. `JavaVisualApp` holds only the container.
+- `BuildConfig.UNLOCK_ALL`: `false` by default, set from `-PunlockAll=true` in the debug build type only.
+- `ui/learn/*`: a "Continue" card, one card per stage that opens to its lessons, a drawn state icon per lesson (lock, open circle, half circle, check). A locked lesson is not clickable.
+- `ui/nav`: `LessonRoute(lessonId)`, without the bottom bar.
+- `ui/lesson/LessonScreen.kt`, `LessonViewModel.kt`, `PhaseStepper.kt`, `phase/WatchPhase.kt`: the stepper (Watch, Predict, Trace, Fix, Write), Watch with its segments one after the other, notes at their steps, then the takeaways. A segment is stored as watched when its last step is shown; when all are, `currentPhase` becomes `PREDICT`.
+- Player: `PlayerState.tokens` and `editableLines`, the factory `playerState(trace, registry, assembled, initialStep)`, `CodePane(source, line, span, tokens, editableLines, modifier)` with token colors and dimmed wrapper lines, `ResolvedNote` and `PlayerScaffold(notes = ...)` with the note card; playing pauses on arriving at a note. The Lab and Watch make their players with the factory.
+- Lab: the text is saved 500 ms after the last keystroke and when the app goes to the background; the snippet changed last opens at the start; `SnippetList.kt` (open, New, Delete with a question first), reached by a **Snippets** button beside Check and Run.
+- Tests in `:app`: `ProgressRepositoryTest` (lock states, stored progress, snippets, settings), `LearnViewModelTest`, `LessonViewModelTest`, `LabViewModelTest`, `PlayerTest` (factory, colors, dimming, notes), with in-memory DAOs in `Fakes.kt`.
+Tests: `gradlew check :app:assembleDebug`: 454 passed (trace 36, interp-java 164, lesson 127, app 127), build successful.
+Deviations from the documents:
+- The warm-up is M10, so until then every lesson starts at `WATCH`, also Day 27, which has a `warmup` (ARCHITECTURE 7.1 starts such a lesson at `WARMUP`).
+- Predict, Trace, Fix and Write show one line, "Predict is not built yet. It comes with a later version of the app." After Watch, Predict is open in the stepper and shows that line.
+- Takeaways do not appear by themselves. At the end of the last segment the **Next** button reads **Takeaways**; the last step stays on screen until the learner presses it. Watch is marked complete at once, as 7.3 says.
+- Where the documents are silent on Watch: a segment opens when every segment before it has been watched; Back and Next move between segments; a lesson reopens on its first unwatched segment; the takeaways page has a "Go on to Predict" button. The stepper never moves the learner by itself.
+- `PlayerScaffold(state, viz, modifier, notes, onReachedEnd)`: `notes` was added (VISUALIZERS section 1 lists it; Watch needs it). `hideSource` is still M10. Two notes on one step are shown in one card.
+- A locked lesson is refused twice: Learn does not navigate, and `LessonViewModel` closes the screen and stores nothing.
+- A lesson that has a row but whose previous lesson is not passed is `LOCKED` in a normal build (acceptance 5). The row is kept.
+- `ProgressRepository`, `LabRepository` and `SettingsRepository` have an internal constructor that takes DAOs, beside the documented one that takes the database, so they run on the JVM without Room. `ProgressRepository.unlockAll` is readable; `recordAttempt` also counts the attempt in `item_progress`; `markPassed` sets `currentPhase` to `DONE`.
+- ViewModels take their coroutine scope as a parameter (default: the main thread), because JVM tests have no main thread and no test library for coroutines is in ARCHITECTURE section 2. No library was added.
+- Lab snippets, where the documents say only "saved and listed": a snippet is named `Snippet <id>`; the list shows the name and the first line that an empty program does not have; an empty program is not stored until something is written in it; deleting the open snippet leaves an empty program in the editor. There is no rename.
+- `AppContainer` has no `Grader` field: the grader needs the generic feedback file, so it is `suspend fun grader(language)`. It also has `appScope`, in which snippet saves run so that one that has started finishes after the screen is gone.
+- The Learn screen has no top bar yet: Settings is M10 and there is one course.
+- No lesson state is shown as words; the icons have content descriptions ("Locked", "Not started", "In progress", "Passed").
+Trace model changes: none
+Known issues:
+- Acceptance is PENDING for the user (list in the session report). Seen in this session on the Pixel 6, light theme, normal build: Day 24 open and Day 27 locked, a tap on Day 27 does nothing; the stepper with only Watch enabled; Watch with the editor's colors, lines 1, 2 and the two closing braces dimmed; a note card at its step; Next enabled only at a segment's end; the takeaways; after a restart Day 24 shows the half circle. Not seen by anyone: the dark theme, `-PunlockAll=true` on the phone, a snippet typed by hand and reopened, the Lab player's colors.
+- The lesson's title, the stepper and the segment header take about a fifth of the screen, so the player is shorter than in the Lab: an 11-line program needs scrolling in the code pane, and the fourth grid row is cut until the grid is dragged.
+- If an older build had already made `javavisual.db` with another schema, the app would stop at start. No build before M7 opened the database, so this cannot happen on the Pixel 6.
+- `SettingsRepository` is not read by any screen yet (M10): theme, play speed and the other settings still have their fixed values.
+- M7 is not committed.
+- Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M8

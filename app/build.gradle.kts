@@ -17,9 +17,16 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
+        // Never true in a release build.
+        buildConfigField("boolean", "UNLOCK_ALL", "false")
     }
 
     buildTypes {
+        debug {
+            // -PunlockAll=true makes a verification build: every lesson and every phase is open.
+            val unlockAll = providers.gradleProperty("unlockAll").orNull == "true"
+            buildConfigField("boolean", "UNLOCK_ALL", unlockAll.toString())
+        }
         release {
             isMinifyEnabled = false
         }
@@ -30,6 +37,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

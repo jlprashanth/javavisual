@@ -1,6 +1,8 @@
 package com.javavisual.app.ui.player
 
+import androidx.compose.ui.graphics.Color
 import com.javavisual.app.lang.buildRegistry
+import com.javavisual.app.ui.theme.LightCodeColors
 import com.javavisual.trace.Event
 import com.javavisual.trace.HeapId
 import com.javavisual.trace.LanguageId
@@ -10,8 +12,10 @@ import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.Span
 import com.javavisual.trace.TextObj
+import com.javavisual.trace.Token
 import com.javavisual.trace.Trace
 import com.javavisual.trace.Value
+import com.javavisual.trace.WriteMode
 import com.javavisual.trace.viz.VizSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -257,5 +261,100 @@ class PlayerTest {
         val declare = trace.steps[1]
         val (a, b) = offsets(text, starts, declare.span)
         assertEquals("i = 5", text.substring(a, b))
+    }
+
+    // ---- Colors and dimmed wrapper lines (playerState, CodePane) ----
+
+    private val registry = buildRegistry()
+    private val runtime = registry.get(LanguageId.JAVA)
+
+    @Test
+    fun thePlayerOfTheLabHasTheTokensOfItsSourceAndDimsNothing() {
+        val state = playerState(trace, registry)
+        assertEquals(runtime.tokenize(trace.source), state.tokens)
+        assertTrue(state.tokens.isNotEmpty())
+        assertNull(state.editableLines)
+        assertEquals(0, state.stepIndex)
+        assertEquals(5, playerState(trace, registry, initialStep = 5).stepIndex)
+        // Made by hand, a state has no colors and dims nothing.
+        assertEquals(emptyList<Token>(), PlayerState(trace).tokens)
+        assertNull(PlayerState(trace).editableLines)
+    }
+
+    @Test
+    fun theEditableLinesOfABodyProgramAreItsCodeLines() {
+        val code = listOf("int n = 2;", "for (int i = 1; i <= n; i++) {", "    System.out.println(i);", "}")
+        val assembled = runtime.assemble(WriteMode.BODY, code)
+        val ran = run(assembled.source)
+        val state = playerState(ran, registry, assembled)
+        assertEquals(3..6, state.editableLines)
+        assertEquals(runtime.tokenize(ran.source), state.tokens)
+        val lines = ran.source.trimEnd().split('\n')
+        assertEquals(code.map { it.trim() }, state.editableLines!!.map { lines[it - 1].trim() })
+        // Above the code: the class line and the main line. Below it: the two closing braces.
+        assertEquals(listOf(1, 2, 7, 8), (1..lines.size).filter { it !in state.editableLines!! })
+        // The lines a test adds in front of the code are not the learner's either.
+        val given = runtime.assemble(WriteMode.BODY, code.drop(1), given = listOf("int n = 2;"))
+        assertEquals(4..6, playerState(run(given.source), registry, given).editableLines)
+    }
+
+    @Test
+    fun aWholeFileHasNoWrapperLines() {
+        val assembled = runtime.assemble(WriteMode.FILE, source.trimEnd().split('\n'))
+        val state = playerState(run(assembled.source), registry, assembled)
+        assertEquals(1..11, state.editableLines)
+    }
+
+    private val colors = LightCodeColors
+    private val dim = Color(0x11223344)
+
+    /** The color of each character of [text] after [codeText]; null where it has the plain code color. */
+    private fun colorsOf(text: String, tokens: List<Token>, editable: IntRange?): List<Color?> {
+        val styled = codeText(text, lineStarts(text), tokens, editable, colors, dim)
+        return text.indices.map { i -> styled.spanStyles.lastOrNull { i >= it.start && i < it.end }?.item?.color }
+    }
+
+    @Test
+    fun codeIsColoredByTokenAndWrapperLinesAreDimmedWithoutColors() {
+        val text = "class A {\nint x = 5;\n}"
+        val tokens = runtime.tokenize(text)
+        val all = colorsOf(text, tokens, null)
+        assertEquals(colors.keyword, all[0])
+        assertEquals("a name has the plain code color", null, all[6])
+        assertEquals(colors.number, all[text.indexOf('5')])
+        assertFalse(dim in all)
+
+        val body = colorsOf(text, tokens, 2..2)
+        val second = text.indexOf("int")
+        assertTrue("line 1 is dimmed", body.subList(0, second).all { it == dim })
+        assertEquals(colors.number, body[text.indexOf('5')])
+        assertEquals("the name on the code line is not dimmed", null, body[text.indexOf('x')])
+        assertEquals(dim, body[text.lastIndex])
+        // The first code line starts where its own color starts, not where the line break before it is.
+        assertTrue(body[second] != dim)
+    }
+
+    @Test
+    fun theEditableRangeStaysInsideTheText() {
+        val text = "a\nbb\nccc"
+        val starts = lineStarts(text)
+        assertEquals(0 to text.length, editableOffsets(text, starts, null))
+        assertEquals(2 to 5, editableOffsets(text, starts, 2..2))
+        assertEquals(2 to text.length, editableOffsets(text, starts, 2..3))
+        assertEquals(2 to text.length, editableOffsets(text, starts, 2..9))
+        assertEquals("no such line: everything is wrapper", 0 to 0, editableOffsets(text, starts, 7..9))
+        assertEquals(0 to 0, editableOffsets(text, starts, IntRange.EMPTY))
+    }
+
+    // ---- Notes ----
+
+    @Test
+    fun aNoteShowsOnItsStepOnly() {
+        val notes = listOf(ResolvedNote(2, "two"), ResolvedNote(5, "five"), ResolvedNote(5, "also five"))
+        assertNull(noteAt(notes, 0))
+        assertEquals("two", noteAt(notes, 2))
+        assertNull(noteAt(notes, 3))
+        assertEquals("five\nalso five", noteAt(notes, 5))
+        assertNull(noteAt(emptyList(), 2))
     }
 }

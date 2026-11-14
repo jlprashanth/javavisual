@@ -2,6 +2,7 @@ package com.javavisual.app.ui.lab
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.javavisual.app.R
@@ -36,32 +39,53 @@ import com.javavisual.trace.Token
 import com.javavisual.trace.viz.VizSpec
 
 /**
- * The free sandbox. Two states of one screen: the editor with Check and Run, and the player
- * showing the program that ran.
+ * The free sandbox. States of one screen: the editor with Check and Run, the player showing
+ * the program that ran, and the list of saved snippets.
  */
 @Composable
 fun LabScreen(viewModel: LabViewModel = viewModel(factory = LabViewModel.Factory)) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Nothing to type into before the snippet to open has been read.
+    if (!state.loaded) return
     val profile = viewModel.editorProfile
     // The text lives next to the field: a text field fed from a flow drops characters while typing.
-    val editor = rememberSaveable(saver = EditorState.saver(profile)) {
-        EditorState(profile.starterFile, profile, cursor = startCursor(profile.starterFile))
+    // Another snippet in the editor is another editor: its own text, cursor and undo history.
+    val editor = rememberSaveable(state.open.serial, saver = EditorState.saver(profile)) {
+        EditorState(state.open.text, profile, cursor = startCursor(state.open.text))
     }
     val tokenize = remember(viewModel) { viewModel::tokenize }
     LaunchedEffect(editor.text) { viewModel.onEdited(editor.text) }
+    // Leaving the app within the half second after a keystroke must not lose it.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveNow() }
 
     val player = state.player
-    if (player != null) {
-        BackHandler { viewModel.closePlayer() }
-        LabPlayer(player, state.viz, onEdit = viewModel::closePlayer)
-    } else {
-        LabEditor(
+    when {
+        player != null -> {
+            BackHandler { viewModel.closePlayer() }
+            LabPlayer(player, state.viz, onEdit = viewModel::closePlayer)
+        }
+        state.listing -> {
+            BackHandler { viewModel.hideSnippets() }
+            SnippetList(
+                snippets = state.snippets,
+                onOpen = viewModel::openSnippet,
+                onNew = viewModel::newSnippet,
+                onDelete = viewModel::deleteSnippet,
+                onClose = viewModel::hideSnippets,
+            )
+        }
+        else -> LabEditor(
             editor = editor,
             profile = profile,
             tokenize = tokenize,
             state = state,
             onCheck = { viewModel.check(editor.text) },
             onRun = { viewModel.run(editor.text) },
+            onSnippets = {
+                keyboard?.hide()
+                viewModel.showSnippets()
+            },
         )
     }
 }
@@ -99,6 +123,7 @@ private fun LabEditor(
     state: LabUiState,
     onCheck: () -> Unit,
     onRun: () -> Unit,
+    onSnippets: () -> Unit,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     Column(
@@ -127,7 +152,12 @@ private fun LabEditor(
                 Text(stringResource(R.string.lab_run))
             }
             if (state.checked && state.diagnostics.isEmpty()) {
-                Text(stringResource(R.string.lab_no_problems), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.lab_no_problems), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            } else {
+                Box(Modifier.weight(1f))
+            }
+            TextButton(onClick = onSnippets) {
+                Text(stringResource(R.string.lab_snippets))
             }
         }
         HorizontalDivider()
