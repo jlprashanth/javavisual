@@ -31,7 +31,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
@@ -135,14 +138,29 @@ fun CodeEditor(
     var viewportWidth by remember { mutableIntStateOf(0) }
     var viewportHeight by remember { mutableIntStateOf(0) }
 
+    val sideways = rememberScrollState()
+    val indentPx = indent * charWidth
+    // The text the sideways scroll was last settled for.
+    val settled = remember { arrayOf(text) }
+
     // The cursor stays in sight: after typing, after a cursor key, after a tap on a message,
     // and when the keyboard opens and takes half of the room.
     val selection = state.value.selection
     LaunchedEffect(selection, layout, viewportWidth, viewportHeight, focused) {
         val measured = layout ?: return@LaunchedEffect
-        if (!focused) return@LaunchedEffect
-        val cursor = measured.getCursorRect(selection.end.coerceIn(0, measured.layoutInput.text.length))
-        cursorInView.bringIntoView(Rect(cursor.left - 2 * charWidth, cursor.top, cursor.right + 4 * charWidth, cursor.bottom))
+        // Still the layout of the text before this change: the new one starts this again.
+        if (measured.layoutInput.text.text != text) return@LaunchedEffect
+        val cursor = measured.getCursorRect(selection.end.coerceIn(0, text.length))
+        val place = Rect(cursor.left - 2 * charWidth, cursor.top, cursor.right + 4 * charWidth, cursor.bottom)
+        // After an edit, an undo or a redo the code goes back to the start of the lines when
+        // the cursor can be seen from there. Without this, removing a long line left the
+        // view where the shorter text ends, a few characters to the right, with the cursor
+        // in sight and so with nothing to bring it back.
+        if (settled[0] != text) {
+            settled[0] = text
+            if (startsInView(indentPx + place.right, viewportWidth)) sideways.scrollTo(0)
+        }
+        if (focused) cursorInView.bringIntoView(place)
     }
 
     fun edit(move: () -> Unit) {
@@ -179,7 +197,7 @@ fun CodeEditor(
                     Modifier
                         .weight(1f)
                         .onSizeChanged { viewportWidth = it.width }
-                        .horizontalScroll(rememberScrollState()),
+                        .horizontalScroll(sideways),
                 ) {
                     if (headerText.isNotEmpty()) Text(headerText, style = EditorTextStyle, color = dimmed, softWrap = false)
                     BasicTextField(
@@ -189,7 +207,7 @@ fun CodeEditor(
                             // Without a limit on its width the text never wraps; this keeps a short
                             // text as wide as the screen, so a tap to the right of a line still lands.
                             .widthIn(min = with(density) { viewportWidth.toDp() })
-                            .padding(start = with(density) { (indent * charWidth).toDp() }, end = END_ROOM)
+                            .padding(start = with(density) { indentPx.toDp() }, end = END_ROOM)
                             .focusRequester(focus)
                             .onFocusChanged { focused = it.isFocused }
                             .bringIntoViewRequester(cursorInView)
@@ -228,6 +246,12 @@ fun CodeEditor(
 private fun lineCount(text: String): Int = if (text.isEmpty()) 0 else text.count { it == '\n' } + 1
 
 /**
+ * True when a place that ends [right] pixels from the start of the lines can be seen in a
+ * view [viewportWidth] pixels wide that is not scrolled sideways.
+ */
+internal fun startsInView(right: Float, viewportWidth: Int): Boolean = viewportWidth > 0 && right <= viewportWidth
+
+/**
  * Where a span of the assembled program lies in the editor's own [text]: the offsets of its
  * start and end. Lines are counted from [firstLineNumber] and columns are moved left by
  * [indent]. Null when the span starts outside the editable lines.
@@ -249,11 +273,18 @@ internal fun fieldRange(span: Span, text: String, firstLineNumber: Int, indent: 
     return from to maxOf(from, at(span.endLine - firstLineNumber + 1, span.endCol))
 }
 
+/** How many characters wide the mark for a place with no width is. */
+private const val GAP_MARK_CHARS = 2
+private const val GAP_BOX_ALPHA = 0.4f
+
 /**
- * A wavy line under the characters [from] to [to]. A place with no width (a missing `;` at
- * the end of a line) still gets a mark one character wide.
+ * A wavy line under the characters [from] to [to].
+ *
+ * A place with no width (a missing `;` at the end of a line) has no character to underline.
+ * It gets a filled box as high as the line and [GAP_MARK_CHARS] characters wide, where the
+ * missing piece belongs, with a thicker wavy line under it. [charWidth] is one character.
  */
-private fun DrawScope.wavyUnderline(layout: TextLayoutResult, from: Int, to: Int, minWidth: Float, color: Color) {
+private fun DrawScope.wavyUnderline(layout: TextLayoutResult, from: Int, to: Int, charWidth: Float, color: Color) {
     val length = layout.layoutInput.text.length
     val start = from.coerceIn(0, length)
     val end = to.coerceIn(start, length)
@@ -267,9 +298,19 @@ private fun DrawScope.wavyUnderline(layout: TextLayoutResult, from: Int, to: Int
         val lineTo = minOf(end, layout.getLineEnd(line, visibleEnd = true))
         // A span that ends at the start of a line marks nothing on that line.
         if (line > firstLine && lineTo <= lineFrom) continue
+        val gap = lineTo <= lineFrom
         val left = layout.getHorizontalPosition(lineFrom, usePrimaryDirection = true)
-        val right = maxOf(if (lineTo > lineFrom) layout.getHorizontalPosition(lineTo, usePrimaryDirection = true) else left, left + minWidth)
+        val right = if (gap) left + GAP_MARK_CHARS * charWidth else maxOf(layout.getHorizontalPosition(lineTo, usePrimaryDirection = true), left + charWidth)
         val base = layout.getLineBottom(line) - height
+        if (gap) {
+            val top = layout.getLineTop(line)
+            drawRoundRect(
+                color.copy(alpha = GAP_BOX_ALPHA),
+                topLeft = Offset(left, top),
+                size = Size(right - left, layout.getLineBottom(line) - top),
+                cornerRadius = CornerRadius(2.dp.toPx()),
+            )
+        }
 
         val path = Path()
         path.moveTo(left, base)
@@ -280,6 +321,6 @@ private fun DrawScope.wavyUnderline(layout: TextLayoutResult, from: Int, to: Int
             path.lineTo(x, if (up) base else base + height)
             up = !up
         }
-        drawPath(path, color, style = Stroke(width = 1.5.dp.toPx()))
+        drawPath(path, color, style = Stroke(width = (if (gap) 2.5 else 1.5).dp.toPx()))
     }
 }
