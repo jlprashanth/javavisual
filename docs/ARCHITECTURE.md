@@ -166,10 +166,25 @@ data class TestResult(val testId: String, val passed: Boolean, val expected: Str
 class Grader(private val programs: Programs, private val generic: GenericFeedback) {
     fun gradePredict(lesson: Lesson, item: PredictItem, answer: String): Feedback?      // null = correct
     fun gradeTrace(lesson: Lesson, item: TraceItem, cells: List<List<String>>): Feedback?
-    fun runTests(lesson: Lesson, mode: WriteMode, code: List<String>, tests: List<TestCase>, reference: List<String>): TestReport
-    fun explain(lesson: Lesson, report: TestReport, mutants: List<Mutant>, reference: List<String>, tests: List<TestCase>): Feedback
+    fun runTests(lesson: Lesson, mode: WriteMode, code: List<String>, tests: List<TestCase>, reference: List<String>, strictWhitespace: Boolean = false): TestReport
+    fun explain(lesson: Lesson, report: TestReport, mutants: List<Mutant>, reference: List<String>, tests: List<TestCase>, strictWhitespace: Boolean = false): Feedback
 }
 ```
+
+`strictWhitespace` is the phase's own field (`fix.strictWhitespace` or `write.strictWhitespace`). The caller passes the same value to both functions.
+
+From M10 a rejected report also says where it was rejected, so that `explain` can tell a driver line from the learner's own lines:
+
+```kotlin
+data class TestReport(
+    val rejected: List<Diagnostic>,
+    val results: List<TestResult>,
+    val rejectedIn: Assembled? = null,     // the assembled program the runtime rejected
+    val rejectedTest: TestCase? = null,    // the test it was assembled with
+)
+```
+
+`runTests` fills both when it returns a rejected report. `explain` then calls `Misconceptions.rejected(report.rejected, rejectedIn, rejectedTest)`: when it names a rule (`input-variable-missing` or one of the five driver-line rules), the feedback is `headline` = the diagnostic's message, `why` = the rule's text, `misconceptionId` = the rule's id, no replay. Otherwise the feedback is the first diagnostic's message, as before.
 
 ### 5.4 `:app`: `com.javavisual.app`
 
@@ -220,7 +235,7 @@ Rows and expected cells come from `Derive.traceTable`. `Grader.gradeTrace` finds
 
 ### 6.5 Fix and Write
 
-`Grader.runTests`: for each test, assemble learner code and reference code, run both, compare with `Normalize`. Expected output is always the reference program's output. If the learner's program is `Rejected`, the report carries the diagnostics and nothing else.
+`Grader.runTests`: for each test, assemble learner code and reference code, run both, compare with `Normalize`. Expected output is always the reference program's output. If the learner's program is `Rejected`, the report carries the diagnostics and no results (from M10 also `rejectedIn` and `rejectedTest`, section 5.3).
 
 `Grader.explain` builds the feedback for the first failing test, in this order:
 

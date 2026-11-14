@@ -219,7 +219,11 @@ Also in M7, because Watch is the first screen that shows wrapper lines: **syntax
 
 ## M9: Fix and Write · HIGH
 
-**Create.** `phase/FixPhase.kt`, `phase/WritePhase.kt` (`body` mode), `phase/DonePhase.kt` (plain "Lesson passed" and a next-lesson button), `feedback/TestResultsList.kt`, `feedback/DiagnosticsList.kt` used in lessons; drafts; the failed-run counter; marking a lesson `PASSED` and unlocking the next. ViewModel tests for gating. Every player of learner code (the first run of the buggy code, a test's run, a replay) is built with `playerState(...)` and `runtime.assemble(mode, code, test.given, test.driver)` for the test shown, so the wrapper and the `given` lines are dimmed as in the editor.
+**Create.** `phase/FixPhase.kt`, `phase/WritePhase.kt` (`body` mode), `phase/DonePhase.kt` (plain "Lesson passed" and a next-lesson button), `feedback/TestResultsList.kt`, `feedback/DiagnosticsList.kt` used in lessons; drafts; the failed-run counter; marking a lesson `PASSED` and unlocking the next. ViewModel tests for gating.
+
+Also in M9, because Write is where a mutant's `why` first reaches the learner: **two-line mutants** (`LESSON_FORMAT.md` section 9.3). `Mutant.also` in `model/Lesson.kt` (optional, an edit with `line`, `find`, `replace`); `Misconceptions.mutate` applies both edits to the unchanged solution; rule V34 as now written; tests in `MisconceptionsTest`, `LessonValidatorTest` and `LessonJsonTest`. Then add `limits-swapped` and `println-in-inner-loop` to `java-s02-l12.json` (`CURRICULUM.md` Day 24) with a `GraderTest` case for each. The example lesson does not change.
+
+Every player of learner code (the first run of the buggy code, a test's run, a replay) is built with `playerState(...)` and `runtime.assemble(mode, code, test.given, test.driver)` for the test shown, so the wrapper and the `given` lines are dimmed as in the editor.
 
 **Read.** `ARCHITECTURE.md` sections 6.5, 7, 12; `LESSON_FORMAT.md` sections 8, 9; `VISUALIZERS.md` section 1 (the table under CodePane).
 
@@ -236,9 +240,9 @@ Also in M7, because Watch is the first screen that shows wrapper lines: **syntax
 
 ## M10: Hints, warm-up, file mode, settings
 
-**Create.** `engine/Hints.kt` with `HintsTest`; `feedback/HintSheet.kt`; `PlayerScaffold` `hideSource`; `phase/WarmupPhase.kt` with the review replay; `harness/InputOverrides.kt` and `H001` in `:interp-java`; `WritePhase` and `FixPhase` support for `file` mode; `DonePhase` shows the reference solution beside the learner's code; `ui/settings/*`.
+**Create.** `engine/Hints.kt` with `HintsTest`; `feedback/HintSheet.kt`; the rejected-program rules wired into `Grader.explain` (`TestReport.rejectedIn` and `rejectedTest`, `ARCHITECTURE.md` section 5.3), with a `GraderTest` case for `input-variable-missing`; `PlayerScaffold` `hideSource`; `phase/WarmupPhase.kt` with the review replay; `harness/InputOverrides.kt` and `H001` in `:interp-java`; `WritePhase` and `FixPhase` support for `file` mode; `DonePhase` shows the reference solution beside the learner's code; `ui/settings/*`.
 
-**Read.** `ARCHITECTURE.md` sections 6.6, 6.7, 8 (setting keys); `INTERPRETER_SPEC.md` section 10.1; `LESSON_FORMAT.md` sections 4, 9.
+**Read.** `ARCHITECTURE.md` sections 5.3, 6.6, 6.7, 8 (setting keys); `INTERPRETER_SPEC.md` section 10.1; `LESSON_FORMAT.md` sections 4, 9.
 
 **Done when.** Unit tests cover `inputOverrides` (value replaced; missing variable gives `H001`). File mode is checked on the emulator in M13, when the first file-mode lesson exists.
 
@@ -359,7 +363,7 @@ Content rules apply. No new interpreter features. Extra acceptance for each: in 
 
 ## M25: Stack frames, call tree, and functions mode
 
-**Create.** `ui/viz/StackFramesViz.kt`, `CallTreeViz.kt` with index tests; `Assembler` `FUNCTIONS` mode; `WritePhase` and `FixPhase` for `functions` mode (driver shown read-only below the editable area); the driver-line feedback rules of `LESSON_FORMAT.md` section 10 with tests; one development lesson to exercise it, kept out of `course.json`.
+**Create.** `ui/viz/StackFramesViz.kt`, `CallTreeViz.kt` with index tests; `Assembler` `FUNCTIONS` mode; `WritePhase` and `FixPhase` for `functions` mode (driver shown read-only below the editable area); `GraderTest` cases for the five driver-line feedback rules of `LESSON_FORMAT.md` section 10 on that lesson (detection is from M6 and the wiring into `explain` from M10; M25 is the first time a driver line exists, so it proves them end to end and changes the engine only if a test fails); one development lesson to exercise it, kept out of `course.json`.
 
 **Read.** `VISUALIZERS.md` sections 8, 9; `INTERPRETER_SPEC.md` section 10.1; `LESSON_FORMAT.md` sections 9.1, 10.
 

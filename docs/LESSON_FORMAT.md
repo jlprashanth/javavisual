@@ -330,13 +330,26 @@ There is no expected-output field. The expected output of a test is whatever the
 
 A mutant is the reference solution with one realistic mistake. If the learner's outputs on all tests equal a mutant's outputs, the learner sees that mutant's `why`.
 
+One mistake changes one line, or two. Two lines are for a mistake that is one thought and needs two edits: two limits swapped, a statement moved to another place. This is the same size as a planted bug (section 8: at most 2 lines).
+
 | Field | Meaning |
 |---|---|
 | `id` | short kebab-case name of the mistake |
 | `line` | 1-based index into `solution` |
 | `find` | text that occurs exactly once on that line |
 | `replace` | its replacement (may be empty) |
+| `also` | optional. The second edit of a two-line mutant: an object with `line`, `find` and `replace`, with the same meaning as above. Its `line` is a different line of `solution` |
 | `why` | the misconception, at most 160 characters. Describes what the output shows and what must change, without giving the corrected code |
+
+```json
+{ "id": "limits-swapped", "line": 1, "find": "i <= rows", "replace": "i <= cols",
+  "also": { "line": 2, "find": "j <= cols", "replace": "j <= rows" },
+  "why": "Rows and columns are swapped. The outer loop counts the rows." }
+```
+
+Both edits are made on the unchanged `solution`. A statement is moved by emptying its line (`find` = the whole statement, `replace` = `""`) and adding it to the other line (`find` = text on that line, `replace` = that text with the statement after or before it).
+
+`also` is built in M9. Until then the loader rejects it as an unknown key.
 
 Each mutant must compile, must fail at least one test, and must produce a set of outputs different from every other mutant. Write mutants for the mistakes this lesson's concept invites: the wrong bound, the wrong counter, the missing line break, the off-by-one.
 
@@ -417,7 +430,7 @@ Answers
 - **V31** For `ask.kind = count` the derived answer is at least 1.
 - **V32** `fix`: a line diff between `code` and `fixed` has 1 or 2 changed, added or removed lines; `code` fails at least one test (a wrong output, a crash or the step limit all count); `fixed` ends normally on every test.
 - **V33** `write`: exactly one `example` test; at least two `edge` tests; the reference outputs of the tests are not all identical.
-- **V34** Each mutant's `find` occurs exactly once on its line; the mutant fails at least one test; no two mutants have identical outputs on all tests.
+- **V34** Each mutant's `find` occurs exactly once on its line; the same holds for `also`, and `also.line` is not `line`; the mutant fails at least one test; no two mutants have identical outputs on all tests.
 - **V35** `functions` and `types` modes: no `prompt` line contains the header text of a method in `solution` (the text before its `{`).
 - **V36** `file` mode: every key of every test's `inputs` is declared with an initializer directly in `main` of `solution`.
 

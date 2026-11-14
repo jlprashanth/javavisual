@@ -400,7 +400,7 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
   - `1, 5` → `*****` [edge: one row]
   - `3, 1` → `*` / `*` / `*` [edge: one column]
   - `0, 4` → nothing [edge: no rows]
-- **Mutants.** Rows and columns swapped. `j < cols`. `println` inside the inner loop.
+- **Mutants.** Six. One line each: the outer limit is `cols` (`outer-uses-cols`); the inner limit is `rows` (`inner-uses-rows`); `j < cols` (`inner-stops-early`); `println("*")` for `print("*")` (`println-per-star`). Two lines each (`also`, `LESSON_FORMAT.md` section 9.3; added to the lesson file in M9): both limits swapped (`limits-swapped`); the `println()` moved into the inner loop (`println-in-inner-loop`).
 - **Warm-up.** Day 15.
 
 ### Day 25 · `java-s02-l13` · Where the line break goes
