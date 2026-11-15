@@ -139,12 +139,19 @@ For nested loops. This is the main tool for Stage 2 and Stage 3.
 **The learner sees**
 
 - Two counter chips at the top: `i = 2` and `j = 3`, each with its loop condition filled in underneath (`j <= i` then `3 <= 2`: false). The chip of the counter that just changed pulses.
-- A grid. Rows are outer rounds, columns are inner rounds, headed by the counter values. Each cell stands for one run of the inner body. Visited cells are filled and numbered in visiting order; the current cell is highlighted; cells never visited stay empty. With `j <= n` the filled area is a rectangle; with `j <= i` it is a triangle. The shape of the work is visible.
-- A caption: `inner body runs so far: 6`.
+- Two captions above the grid. The first counts: `inner body runs so far: 6`. The second says what a box is, with the program's own counter names: `Each box is one run of the inner body (row = i, column = j)`.
+- A grid. Rows are outer rounds, columns are inner rounds. Each cell stands for one run of the inner body. With `j <= n` the filled area is a rectangle; with `j <= i` it is a triangle. The shape of the work is visible.
+  - **Headers** name the counter and give its value: `i = 1`, `i = 2` down the side, `j = 1`, `j = 2` along the top. A bare `1` is never shown as a header for a loop that has a counter.
+  - **Visited cells** are filled and show their place in visiting order with a `#` in front: `#1`, `#2`, `#3`. The current cell is highlighted; cells never visited stay empty.
+  - A box is 40 dp wide and grows wider only when a header or a `#` number does not fit.
+
+The `#`, the `name = value` headers and the second caption exist for one reason: nothing in the grid may look like something the program printed. A learner compared plain numbers in the cells with the Output tab and read them as output.
+
+A loop without a counter (no init part, and none named in the spec) keeps the round number as its header, and the second caption says `row = outer round` or `column = inner round` for it.
 
 **Spec:** `{ "type": "counterGrid", "outerLine": 4, "innerLine": 5 }`. Optional `outerVar` and `innerVar` name the counters; when omitted, the counter of each loop is the first variable declared or assigned in that loop's `INIT` step.
 
-**Driven by:** steps whose executing frame has `loops` containing both lines with the inner `part == BODY`: that step's `(outer.iteration, inner.iteration)` is a visited cell. Header labels are the counter variables' values at the first step of each round. Condition text and values come from the latest `Event.Condition` of each loop (`text`, `evaluated`, `result`).
+**Driven by:** steps whose executing frame has `loops` containing both lines with the inner `part == BODY`: that step's `(outer.iteration, inner.iteration)` is a visited cell. A visited cell's `#` number is its position among the visited cells in step order. A header label is the counter's name, ` = `, and the counter's value at the first step of that round; the caption takes the same two names. Condition text and values come from the latest `Event.Condition` of each loop (`text`, `evaluated`, `result`).
 
 ---
 

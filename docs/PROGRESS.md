@@ -306,7 +306,7 @@ Built:
 - `CounterGridVizTest` expects the new headers and the `#` mark.
 Tests: `gradlew check :app:assembleDebug`: 454 passed (trace 36, interp-java 164, lesson 127, app 127), build successful.
 Deviations from the documents:
-- VISUALIZERS section 5 says the grid is "headed by the counter values", cells are "numbered in visiting order", and names one caption. The document was not edited; it should take over the `#`, the `name = value` headers and the second caption when it is next revised.
+- VISUALIZERS section 5 says the grid is "headed by the counter values", cells are "numbered in visiting order", and names one caption. The document was not edited; it should take over the `#`, the `name = value` headers and the second caption when it is next revised. (Updated 2026-11-15: done at the user's request. Section 5 now describes the `#1` cells, the `i = 1` headers, both captions and the loop without a counter, as built.)
 - Headers are drawn at 12 sp (they were 14 sp) so that `i = 1` fits a 40 dp box and the grid keeps its size. A box grows wider only when a header or a number does not fit: a long counter name, a value of two or more digits with a longer name, or more than 999 runs. The header column grows the same way.
 - A loop without a counter (no init part, none named in the spec) keeps the round number as its header, and the caption says "row = outer round" / "column = inner round".
 - The new caption is one more line above the grid, so the grid area is about 20 dp shorter.
