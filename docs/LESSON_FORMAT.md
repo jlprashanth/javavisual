@@ -349,8 +349,6 @@ One mistake changes one line, or two. Two lines are for a mistake that is one th
 
 Both edits are made on the unchanged `solution`. A statement is moved by emptying its line (`find` = the whole statement, `replace` = `""`) and adding it to the other line (`find` = text on that line, `replace` = that text with the statement after or before it).
 
-`also` is built in M9. Until then the loader rejects it as an unknown key.
-
 Each mutant must compile, must fail at least one test, and must produce a set of outputs different from every other mutant. Write mutants for the mistakes this lesson's concept invites: the wrong bound, the wrong counter, the missing line break, the off-by-one.
 
 ---
