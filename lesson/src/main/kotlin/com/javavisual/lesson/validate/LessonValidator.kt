@@ -311,8 +311,9 @@ class LessonValidator(private val programs: Programs) {
                 return null
             }
             val trace = accepted(item, result) ?: return null
-            // The JDK cannot be given other inputs, and it would never come back from an endless loop.
-            if (test.inputs.isEmpty() && trace.outcome !is Outcome.LimitHit) checked.add(CheckedProgram("$file $item", trace.source, trace))
+            // The trace holds the program with the test's inputs in place, so the JDK gets the same one.
+            // It would never come back from an endless loop.
+            if (trace.outcome !is Outcome.LimitHit) checked.add(CheckedProgram("$file $item", trace.source, trace))
             return trace
         }
 

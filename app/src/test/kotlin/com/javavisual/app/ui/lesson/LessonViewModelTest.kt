@@ -7,12 +7,14 @@ import com.javavisual.app.data.repo.LessonState
 import com.javavisual.app.lang.buildRegistry
 import com.javavisual.app.testScope
 import com.javavisual.lesson.engine.Grader
+import com.javavisual.lesson.engine.predictAnswer
 import com.javavisual.lesson.engine.Programs
 import com.javavisual.lesson.model.InputKind
 import com.javavisual.lesson.model.Phase
 import com.javavisual.trace.DiagnosticKind
 import com.javavisual.trace.Event
 import com.javavisual.trace.LanguageId
+import com.javavisual.trace.RunResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -23,7 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Gating inside a lesson, and every phase from Watch to Done, on the real Day 24 and Day 27. */
+/** Gating inside a lesson, and every phase from the warm-up to Done, on the real Day 24 and Day 27. */
 class LessonViewModelTest {
     private val day24 = "java-s02-l12"
     private val day27 = "java-s02-l15"
@@ -279,9 +281,9 @@ class LessonViewModelTest {
         val lesson = openOn(Phase.TRACE)
         lesson.submitTrace(rightTable)
         assertTrue(lesson.table().onClosing)
-        // Trace shows as complete because its table is done; the phase stored is still Watch.
+        // Trace shows as complete because its table is done; the phase stored is still the first one.
         assertEquals(listOf(Phase.TRACE), lesson.complete())
-        assertEquals("WATCH", row(day27).currentPhase)
+        assertEquals("WARMUP", row(day27).currentPhase)
     }
 
     @Test
@@ -448,7 +450,7 @@ class LessonViewModelTest {
         lesson.closeResult()
         lesson.runCode(repaired)
         assertEquals(listOf(Phase.FIX), lesson.complete())
-        assertEquals("WATCH", row(day27).currentPhase)
+        assertEquals("WARMUP", row(day27).currentPhase)
     }
 
     @Test
@@ -659,7 +661,7 @@ class LessonViewModelTest {
         // The Done page, with the way to the next lesson.
         assertEquals(Phase.DONE, lesson.state.value.shown)
         assertNull(lesson.state.value.code)
-        assertEquals(DoneUi(NextLesson(day27, 27, "The inner limit can be the outer counter")), lesson.state.value.done)
+        assertEquals(NextLesson(day27, 27, "The inner limit can be the outer counter"), lesson.state.value.done!!.next)
         assertEquals(LessonViewModel.STEPPER, lesson.complete())
         assertEquals(LessonViewModel.STEPPER, lesson.enabled())
         assertEquals(LessonState.AVAILABLE, store.repository().lessonStates(course).first()[day27])
@@ -680,7 +682,7 @@ class LessonViewModelTest {
         val lesson = openAt(Phase.WRITE)
         lesson.runCode(solution)
         assertEquals(LessonProgressEntity.PASSED, row(day27).state)
-        assertEquals(DoneUi(null), lesson.state.value.done)
+        assertNull(lesson.state.value.done!!.next)
     }
 
     @Test
@@ -932,9 +934,10 @@ class LessonViewModelTest {
         val lesson = open(day27)
         assertFalse(lesson.state.value.locked)
         assertEquals(27, lesson.state.value.day)
-        // The warm-up is built in M10; until then the lesson starts at Watch.
-        assertEquals(Phase.WATCH, lesson.state.value.shown)
-        assertEquals(listOf(Phase.WATCH), lesson.enabled())
+        // Day 27 has a warm-up: it comes first, and no phase of the stepper is open before it is answered.
+        assertEquals(Phase.WARMUP, lesson.state.value.shown)
+        assertEquals("WARMUP", row(day27).currentPhase)
+        assertEquals(emptyList<Phase>(), lesson.enabled())
         // In the passed lesson every phase is open.
         assertEquals(LessonViewModel.STEPPER, open(day24).enabled())
         assertEquals(LessonViewModel.STEPPER, open(day24).complete())
@@ -946,13 +949,334 @@ class LessonViewModelTest {
         assertFalse(lesson.state.value.locked)
         assertEquals(LessonViewModel.STEPPER, lesson.enabled())
         assertEquals(emptyList<Phase>(), lesson.complete())
+        lesson.selectPhase(Phase.WATCH)
         assertTrue(lesson.watch().canGoNext)
         lesson.nextPage()
         assertEquals(1, lesson.watch().page)
         lesson.selectPhase(Phase.WRITE)
         assertEquals(Phase.WRITE, lesson.state.value.shown)
-        // Looking is not doing: nothing was watched, and the phase stored is still Watch.
+        // Looking is not doing: nothing was watched, and the phase stored is still the first one.
         assertEquals("", row(day27).watchedSegments)
+        assertEquals("WARMUP", row(day27).currentPhase)
+    }
+
+    // ---- M10: hints ----
+
+    /** The Write phase of Day 27 after [failed] failed runs, in a normal build. */
+    private fun writeAfter(failed: Int): LessonViewModel {
+        val lesson = openAt(Phase.WRITE)
+        repeat(failed) {
+            lesson.runCode("int x = n;")
+            lesson.closeResult()
+        }
+        return lesson
+    }
+
+    private fun LessonViewModel.hint() = code().hint!!
+
+    /** Acceptance 1. */
+    @Test
+    fun theHintButtonCountsDownAndFailedRunsOpenTheHintsOneByOne() {
+        val hints = lessonFile(day27).write.hints
+        val lesson = writeAfter(0)
+        assertEquals(HintUi(emptyList(), canWatch = false, runsToNext = 3), lesson.hint())
+        assertFalse(lesson.hint().open)
+
+        lesson.runCode("int x = n;")
+        lesson.closeResult()
+        assertEquals(2, lesson.hint().runsToNext)
+        lesson.runCode("int x = n;")
+        lesson.closeResult()
+        assertEquals(1, lesson.hint().runsToNext)
+        assertFalse(lesson.hint().open)
+
+        lesson.runCode("int x = n;")
+        lesson.closeResult()
+        assertEquals(HintUi(hints.take(1), canWatch = false, runsToNext = 2), lesson.hint())
+        assertTrue(lesson.hint().open)
+    }
+
+    @Test
+    fun fiveFailedRunsOpenHintTwoAndSevenOpenTheCorrectRun() {
+        val hints = lessonFile(day27).write.hints
+        assertEquals(HintUi(hints.take(1), canWatch = false, runsToNext = 1), writeAfter(4).hint())
+        // The same lesson, counted on: the number is stored, so it is still there when the lesson is opened again.
+        val five = open(day27)
+        five.runCode("int x = n;")
+        five.closeResult()
+        assertEquals(HintUi(hints, canWatch = false, runsToNext = 2), five.hint())
+        five.runCode("int x = n;")
+        five.closeResult()
+        five.runCode("int x = n;")
+        five.closeResult()
+        assertEquals(7, row(day27).failedWriteRuns)
+        assertEquals(HintUi(hints, canWatch = true, runsToNext = null), five.hint())
+    }
+
+    @Test
+    fun aRejectedProgramOpensNoHint() {
+        val lesson = writeAfter(2)
+        repeat(5) { lesson.runCode("int x = n") }
+        assertEquals(2, row(day27).failedWriteRuns)
+        assertEquals(1, lesson.hint().runsToNext)
+    }
+
+    @Test
+    fun onlyWriteHasHints() {
+        assertNull(openOn(Phase.FIX).code().hint)
+    }
+
+    /** Acceptance 1, the last part. */
+    @Test
+    fun hintThreePlaysTheSolutionOnTheFailingTestWithItsSourceHidden() {
+        val lesson = writeAfter(6)
+        // Not open yet: nothing happens.
+        lesson.openHintRun()
+        assertNull(lesson.state.value.replay)
+
+        // Wrong only for n = 10: the edge test "two-digit numbers" is the one that fails.
+        lesson.runCode("if (n != 10) {\n$solution\n}")
+        lesson.closeResult()
+        assertTrue(lesson.hint().canWatch)
+        lesson.openHintRun()
+        val replay = lesson.state.value.replay!!
+        assertTrue(replay.hideSource)
+        assertEquals("n = 10", replay.correctRunOf)
+        assertEquals(0, replay.player.stepIndex)
+        assertEquals(lessonFile(day27).write.viz, replay.viz)
+        // A correct run of that test: ten rows.
+        assertEquals(10, replay.player.trace.stdout.lines().count { it.isNotEmpty() })
+        assertTrue("int n = 10;" in replay.player.trace.source)
+        // It steps both ways like any replay.
+        replay.player.forward()
+        replay.player.forward()
+        replay.player.back()
+        assertEquals(1, replay.player.stepIndex)
+
+        lesson.closeReplay()
+        assertNull(lesson.state.value.replay)
+        assertEquals(Phase.WRITE, lesson.state.value.shown)
+        // Watching is not passing.
+        assertEquals(LessonProgressEntity.IN_PROGRESS, row(day27).state)
+    }
+
+    @Test
+    fun withoutAFailedRunInThisVisitHintThreeRunsOnTheExampleTest() {
+        writeAfter(7)
+        val again = open(day27)
+        again.openHintRun()
+        assertEquals("n = 3", again.state.value.replay!!.correctRunOf)
+    }
+
+    // ---- M10: the solution is shown on the Done page and nowhere before ----
+
+    /** Acceptance 2. */
+    @Test
+    fun theSolutionIsInNoStateBeforeTheLessonIsPassed() {
+        // The solution as it is written, and as it stands inside a program.
+        val inside = lessonFile(day27).write.solution.joinToString("\n") { "        $it" }
+        fun shows(lesson: LessonViewModel) = lessonStateText(lesson).let { solution in it || inside in it }
+        val lesson = writeAfter(7)
+        assertFalse(shows(lesson))
+        lesson.runCode(solution.replace("j <= i", "j <= n"))
+        assertFalse(shows(lesson))
+        lesson.closeResult()
+        // Hint 3 runs the solution; its text is in the run, which the player hides, and in no other state.
+        lesson.openHintRun()
+        assertTrue(lesson.state.value.replay!!.hideSource)
+        assertFalse(shows(lesson))
+        lesson.closeReplay()
+        for (phase in LessonViewModel.STEPPER) {
+            lesson.selectPhase(phase)
+            assertFalse(phase.name, shows(lesson))
+        }
+        assertNull(lesson.state.value.done)
+    }
+
+    /** Acceptance 2, after passing. */
+    @Test
+    fun theDonePageShowsTheLearnersCodeAndTheSolution() {
+        val lesson = openAt(Phase.WRITE)
+        // Another correct program than the lesson's: a while loop outside.
+        val mine = "int i = 1;\nwhile (i <= n) {\n    for (int j = 1; j <= i; j++) {\n        System.out.print(j + \" \");\n    }\n    System.out.println();\n    i++;\n}"
+        lesson.runCode(mine)
+        assertEquals(LessonProgressEntity.PASSED, row(day27).state)
+        val done = lesson.state.value.done!!
+        val reference = lessonFile(day27).write.solution
+
+        val yours = done.yours!!
+        assertTrue("while (i <= n) {" in yours.source)
+        // Inside the program of the example test, as the editor showed it: the code starts on line 4.
+        assertTrue("int n = 3;" in yours.source)
+        assertEquals(4..11, yours.editableLines)
+        assertTrue(yours.tokens.isNotEmpty())
+
+        val theirs = done.solution!!
+        for (line in reference) assertTrue(line, line.trim() in theirs.source)
+        assertEquals(4 until 4 + reference.size, theirs.editableLines)
+
+        // What is in the editor afterwards does not change what passed.
+        lesson.selectPhase(Phase.WRITE)
+        lesson.onCodeEdited("int broken = n;")
+        lesson.saveDrafts()
+        val again = open(day27).state.value.done!!
+        assertEquals(yours.source, again.yours!!.source)
+        assertEquals(theirs.source, again.solution!!.source)
+    }
+
+    // ---- M10: a program that does not fit the tests ----
+
+    @Test
+    fun aRejectionWithNoRuleBehindItHasNoReason() {
+        val lesson = openOn(Phase.WRITE)
+        lesson.runCode("int x = n")
+        assertEquals("S001", lesson.code().diagnostics.single().code)
+        assertNull(lesson.code().rejectedWhy)
+    }
+
+    // ---- M10: the warm-up ----
+
+    private fun LessonViewModel.warmup() = state.value.warmup!!
+
+    /** Day 27 in a normal build, opened for the first time. */
+    private fun openFresh(): LessonViewModel {
+        runBlocking {
+            val progress = store.repository()
+            progress.start(day24, Phase.WATCH)
+            progress.markPassed(day24)
+        }
+        return open(day27)
+    }
+
+    /** The question Day 27 warms up with, and its right answer, from a run of its program. */
+    private val warmupRef = lessonFile(day27).warmup!!
+    private val warmupItem = lessonFile(warmupRef.lesson).predict.single { it.id == warmupRef.item }
+    private val warmupAnswer: String = (programs.run(LanguageId.JAVA, warmupItem.program) as RunResult.Ran).trace.let { predictAnswer(warmupItem, it) }
+
+    /** Acceptance 3: the question. */
+    @Test
+    fun aLessonWithAWarmupStartsWithAQuestionFromTheEarlierLesson() {
+        val lesson = openFresh()
+        assertEquals(Phase.WARMUP, lesson.state.value.shown)
+        assertNull(lesson.state.value.watch)
+        val warmup = lesson.warmup()
+        assertEquals(24, warmup.sourceDay)
+        assertEquals(warmupItem.id, warmup.itemId)
+        assertEquals(warmupItem.prompt, warmup.prompt)
+        assertEquals(warmupItem.input, warmup.input)
+        assertNotNull(warmup.code)
+        assertFalse(warmup.answered)
+        assertFalse(warmup.reviewing)
+        // The stepper shows the five phases; none of them is open yet.
+        assertEquals(LessonViewModel.STEPPER, lesson.state.value.phases.map { it.phase })
+        assertEquals(emptyList<Phase>(), lesson.enabled())
+        lesson.selectPhase(Phase.WATCH)
+        assertEquals(Phase.WARMUP, lesson.state.value.shown)
+    }
+
+    @Test
+    fun aLessonWithoutAWarmupStartsAtWatch() {
+        val lesson = open(day24)
+        assertEquals(Phase.WATCH, lesson.state.value.shown)
+        assertNull(lesson.state.value.warmup)
+        assertEquals("WATCH", row(day24).currentPhase)
+    }
+
+    /** Acceptance 3: answered correctly. */
+    @Test
+    fun aRightWarmupAnswerGoesStraightToWatch() {
+        val lesson = openFresh()
+        lesson.submitWarmup(warmupAnswer)
+        assertEquals(Phase.WATCH, lesson.state.value.shown)
+        assertNull(lesson.state.value.warmup)
+        assertNull(lesson.state.value.feedback)
+        assertNotNull(lesson.watch().run)
+        assertEquals(listOf(Phase.WATCH), lesson.enabled())
         assertEquals("WATCH", row(day27).currentPhase)
+        val stored = store.warmups.rows.getValue(day27)
+        assertEquals(listOf(warmupRef.lesson, warmupRef.item, true), listOf(stored.sourceLessonId, stored.itemId, stored.correct))
+        val attempt = store.attempts.rows.value.single()
+        assertEquals(listOf("WARMUP", warmupRef.item, true), listOf(attempt.phase, attempt.itemId, attempt.correct))
+        // It is not asked again.
+        assertEquals(Phase.WATCH, open(day27).state.value.shown)
+    }
+
+    /** Acceptance 3: answered wrongly. */
+    @Test
+    fun aWrongWarmupAnswerIsExplainedThenTheEarlierSegmentPlaysThenWatchBegins() {
+        val lesson = openFresh()
+        val wrong = warmupItem.wrong.first()
+        lesson.submitWarmup(wrong.answer)
+        // The explanation and the replay, as in Predict, but with no second try.
+        val feedback = lesson.state.value.feedback!!
+        assertEquals(wrong.why, feedback.why)
+        assertTrue(feedback.canReplay)
+        assertFalse(feedback.retry)
+        assertTrue(lesson.warmup().answered)
+        assertFalse(lesson.warmup().reviewing)
+        assertFalse(store.warmups.rows.getValue(day27).correct)
+        lesson.submitWarmup(warmupAnswer)
+        assertFalse("one answer only", store.warmups.rows.getValue(day27).correct)
+        assertEquals(1, store.attempts.rows.value.size)
+
+        lesson.openReplay()
+        val replay = lesson.state.value.replay!!
+        assertEquals(wrong.why, replay.why)
+        assertFalse(replay.hideSource)
+        assertTrue(replay.player.tokens.isNotEmpty())
+        assertFalse(lesson.warmup().reviewing)
+
+        // Closing the replay brings the segment of Day 24 that the question's `review` names.
+        lesson.closeReplay()
+        val review = lesson.warmup()
+        assertTrue(review.reviewing)
+        val segment = lessonFile(warmupRef.lesson).watch.single { it.id == warmupItem.review }
+        assertEquals(segment.title, review.reviewTitle)
+        assertEquals(segment.id, review.review!!.segmentId)
+        assertEquals(segment.viz, review.review!!.viz)
+        assertFalse(review.reviewEnded)
+        // Not before the segment has been stepped to its end.
+        lesson.finishWarmup()
+        assertEquals(Phase.WARMUP, lesson.state.value.shown)
+        assertEquals("WARMUP", row(day27).currentPhase)
+
+        review.review!!.player.last()
+        lesson.onWarmupReviewEnd()
+        assertTrue(lesson.warmup().reviewEnded)
+        lesson.finishWarmup()
+        assertEquals(Phase.WATCH, lesson.state.value.shown)
+        assertEquals("WATCH", row(day27).currentPhase)
+        assertEquals(listOf(Phase.WATCH), lesson.enabled())
+        // Day 27's own first segment, and nothing of Day 24 was stored as watched here.
+        assertEquals(lessonFile(day27).watch.first().id, lesson.watch().run!!.segmentId)
+        assertEquals("", row(day27).watchedSegments)
+    }
+
+    @Test
+    fun closingTheExplanationWithoutTheReplayAlsoBringsTheReview() {
+        val lesson = openFresh()
+        lesson.submitWarmup(warmupItem.wrong.first().answer)
+        lesson.dismissFeedback()
+        assertNull(lesson.state.value.feedback)
+        assertTrue(lesson.warmup().reviewing)
+        assertNotNull(lesson.warmup().review)
+    }
+
+    @Test
+    fun aWarmupAnsweredWronglyIsNotAskedAgainWhenTheLessonIsReopened() {
+        val first = openFresh()
+        first.submitWarmup(warmupItem.wrong.first().answer)
+        // The learner leaves with the explanation still open.
+        val again = open(day27)
+        assertEquals(Phase.WARMUP, again.state.value.shown)
+        assertTrue(again.warmup().answered)
+        assertTrue(again.warmup().reviewing)
+        assertNull(again.warmup().code)
+        again.submitWarmup(warmupAnswer)
+        assertFalse(store.warmups.rows.getValue(day27).correct)
+        again.warmup().review!!.player.last()
+        again.onWarmupReviewEnd()
+        again.finishWarmup()
+        assertEquals(Phase.WATCH, again.state.value.shown)
     }
 }

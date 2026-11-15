@@ -47,13 +47,16 @@ import com.javavisual.trace.Value
 import com.javavisual.trace.viz.VizSpec
 import kotlin.math.abs
 
-/** Maps a spec to its visualizer (VISUALIZERS section 1). One that is not built yet shows a placeholder. */
+/**
+ * Maps a spec to its visualizer (VISUALIZERS section 1). One that is not built yet shows a
+ * placeholder. [dotsDefault] is the setting the character grid's dots switch starts from.
+ */
 @Composable
-fun VizHost(spec: VizSpec, trace: Trace, stepIndex: Int, modifier: Modifier = Modifier) {
+fun VizHost(spec: VizSpec, trace: Trace, stepIndex: Int, modifier: Modifier = Modifier, dotsDefault: Boolean = false) {
     when (spec) {
         is VizSpec.IterationTable -> IterationTableViz(trace, stepIndex, spec, modifier)
         is VizSpec.CounterGrid -> CounterGridViz(trace, stepIndex, spec, modifier)
-        is VizSpec.CharGrid -> CharGridViz(trace, stepIndex, spec, modifier)
+        is VizSpec.CharGrid -> CharGridViz(trace, stepIndex, spec, modifier, dotsDefault)
         else -> Box(modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text(
                 stringResource(R.string.viz_not_available),

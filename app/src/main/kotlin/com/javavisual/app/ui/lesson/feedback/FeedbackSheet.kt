@@ -39,7 +39,7 @@ fun FeedbackSheet(feedback: FeedbackUi, onReplay: () -> Unit, onDismiss: () -> U
                     }
                 }
                 OutlinedButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.feedback_try_again))
+                    Text(stringResource(if (feedback.retry) R.string.feedback_try_again else R.string.feedback_go_on))
                 }
             }
         }

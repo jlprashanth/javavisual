@@ -14,6 +14,7 @@ import com.javavisual.app.data.db.WarmupResultEntity
 import com.javavisual.lesson.model.Course
 import com.javavisual.lesson.model.Phase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** What the Learn screen shows for a lesson. `LOCKED` is computed, never stored. */
@@ -96,6 +97,13 @@ class ProgressRepository internal constructor(
     }
 
     suspend fun saveWarmup(result: WarmupResultEntity) = warmups.put(result)
+
+    /** How the warm-up of a lesson was answered. Null: it has not been asked yet. */
+    suspend fun warmup(lessonId: String): WarmupResultEntity? = warmups.get(lessonId)
+
+    /** The newest answer of [itemId] that was right: for `write`, the code that passed the lesson. */
+    suspend fun lastCorrectAnswer(lessonId: String, itemId: String): String? =
+        attempts.ofLesson(lessonId).first().lastOrNull { it.itemId == itemId && it.correct }?.answer
 
     fun draft(lessonId: String, phase: Phase): Flow<String?> = drafts.watch(lessonId, phase.name)
 

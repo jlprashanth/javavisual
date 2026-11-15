@@ -3,6 +3,7 @@ package com.javavisual.app.ui.lesson.phase
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,7 @@ import com.javavisual.app.ui.editor.EditorKeyboardOptions
 import com.javavisual.app.ui.lesson.CodeView
 import com.javavisual.app.ui.lesson.PredictUi
 import com.javavisual.app.ui.player.CodePane
+import com.javavisual.app.ui.settings.LocalAppSettings
 import com.javavisual.app.ui.theme.CodeTextStyle
 import com.javavisual.app.ui.viz.CharGridInput
 import com.javavisual.lesson.model.InputKind
@@ -80,47 +82,68 @@ fun PredictPhase(
             )
             return@Column
         }
-        // What the learner has entered belongs to the question: a new question starts empty.
-        key(predict.itemId) {
-            var answer by rememberSaveable { mutableStateOf("") }
-            val focus = LocalFocusManager.current
-            val grid = predict.input == InputKind.GRID
-            val canCheck = predict.code != null && answer.isNotBlank()
-            val check = {
-                focus.clearFocus()
-                onSubmit(answer)
-            }
-            if (predict.solved) SolvedLine()
-            Text(predict.prompt, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-            StaticCode(predict.code, Modifier.fillMaxWidth().weight(if (grid) GRID_CODE_WEIGHT else CODE_WEIGHT))
-            HorizontalDivider()
-            when (predict.input) {
-                InputKind.CHOICE -> Choices(predict.options, answer, onPick = { answer = it }, modifier = Modifier.fillMaxWidth().weight(1f - CODE_WEIGHT))
-                InputKind.TEXT -> OutlinedTextField(
-                    value = answer,
-                    onValueChange = { answer = it.replace("\n", "") },
-                    singleLine = true,
-                    textStyle = CodeTextStyle,
-                    keyboardOptions = EditorKeyboardOptions,
-                    label = { Text(stringResource(R.string.predict_your_answer)) },
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                )
-                // With the keyboard open there is little height: Check sits beside the dots switch.
-                InputKind.GRID -> CharGridInput(
-                    answer,
-                    onTextChange = { answer = it },
-                    modifier = Modifier.fillMaxWidth().weight(1f - GRID_CODE_WEIGHT).padding(vertical = 4.dp),
-                    action = {
-                        Button(onClick = check, enabled = canCheck) {
-                            Text(stringResource(R.string.lesson_check))
-                        }
-                    },
-                )
-            }
-            if (!grid) {
-                Button(onClick = check, enabled = canCheck, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text(stringResource(R.string.lesson_check))
-                }
+        PredictQuestion(predict.itemId, predict.prompt, predict.code, predict.input, predict.options, predict.solved, enabled = true, onSubmit = onSubmit)
+    }
+}
+
+/**
+ * One question: the prompt, the program, and the way to answer it (a choice, one typed line,
+ * or the character grid) with Check. Shared with the warm-up, which asks a predict question
+ * of an earlier lesson. With [enabled] false nothing can be checked.
+ */
+@Composable
+internal fun ColumnScope.PredictQuestion(
+    itemId: String,
+    prompt: String,
+    code: CodeView?,
+    input: InputKind,
+    options: List<String>,
+    solved: Boolean,
+    enabled: Boolean,
+    onSubmit: (answer: String) -> Unit,
+) {
+    val dotsDefault = LocalAppSettings.current.dotsDefault
+    // What the learner has entered belongs to the question: a new question starts empty.
+    key(itemId) {
+        var answer by rememberSaveable { mutableStateOf("") }
+        val focus = LocalFocusManager.current
+        val grid = input == InputKind.GRID
+        val canCheck = enabled && code != null && answer.isNotBlank()
+        val check = {
+            focus.clearFocus()
+            onSubmit(answer)
+        }
+        if (solved) SolvedLine()
+        Text(prompt, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+        StaticCode(code, Modifier.fillMaxWidth().weight(if (grid) GRID_CODE_WEIGHT else CODE_WEIGHT))
+        HorizontalDivider()
+        when (input) {
+            InputKind.CHOICE -> Choices(options, answer, onPick = { answer = it }, modifier = Modifier.fillMaxWidth().weight(1f - CODE_WEIGHT))
+            InputKind.TEXT -> OutlinedTextField(
+                value = answer,
+                onValueChange = { answer = it.replace("\n", "") },
+                singleLine = true,
+                textStyle = CodeTextStyle,
+                keyboardOptions = EditorKeyboardOptions,
+                label = { Text(stringResource(R.string.predict_your_answer)) },
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+            )
+            // With the keyboard open there is little height: Check sits beside the dots switch.
+            InputKind.GRID -> CharGridInput(
+                answer,
+                onTextChange = { answer = it },
+                modifier = Modifier.fillMaxWidth().weight(1f - GRID_CODE_WEIGHT).padding(vertical = 4.dp),
+                dotsDefault = dotsDefault,
+                action = {
+                    Button(onClick = check, enabled = canCheck) {
+                        Text(stringResource(R.string.lesson_check))
+                    }
+                },
+            )
+        }
+        if (!grid) {
+            Button(onClick = check, enabled = canCheck, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.lesson_check))
             }
         }
     }

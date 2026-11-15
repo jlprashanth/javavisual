@@ -2,6 +2,8 @@ package com.javavisual.lesson.engine
 
 import com.javavisual.lesson.model.Ask
 import com.javavisual.lesson.model.AskKind
+import com.javavisual.lesson.model.TestCase
+import com.javavisual.trace.Assembled
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.Trace
 import com.javavisual.trace.viz.VizSpec
@@ -30,6 +32,10 @@ data class TestReport(
     /** Not empty: the program could not run, and there are no results. */
     val rejected: List<Diagnostic>,
     val results: List<TestResult>,
+    /** A rejected report: the assembled program the runtime rejected. */
+    val rejectedIn: Assembled? = null,
+    /** A rejected report: the test it was assembled with. */
+    val rejectedTest: TestCase? = null,
 ) {
     val passed: Boolean get() = rejected.isEmpty() && results.all { it.passed }
 }

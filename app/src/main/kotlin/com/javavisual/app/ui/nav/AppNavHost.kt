@@ -22,6 +22,7 @@ import com.javavisual.app.R
 import com.javavisual.app.ui.lab.LabScreen
 import com.javavisual.app.ui.learn.LearnScreen
 import com.javavisual.app.ui.lesson.LessonScreen
+import com.javavisual.app.ui.settings.SettingsScreen
 
 @Composable
 fun AppNavHost() {
@@ -31,8 +32,8 @@ fun AppNavHost() {
 
     Scaffold(
         bottomBar = {
-            // A lesson has the whole screen.
-            if (destination?.hasRoute<LessonRoute>() != true) NavigationBar {
+            // A lesson has the whole screen, and so has Settings.
+            if (destination?.hasRoute<LessonRoute>() != true && destination?.hasRoute<SettingsRoute>() != true) NavigationBar {
                 NavigationBarItem(
                     selected = destination?.hasRoute<LearnRoute>() == true,
                     onClick = { navController.navigateTab(LearnRoute) },
@@ -57,7 +58,10 @@ fun AppNavHost() {
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable<LearnRoute> {
-                LearnScreen(onOpenLesson = { id -> navController.navigate(LessonRoute(id)) { launchSingleTop = true } })
+                LearnScreen(
+                    onOpenLesson = { id -> navController.navigate(LessonRoute(id)) { launchSingleTop = true } },
+                    onOpenSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
+                )
             }
             composable<LessonRoute> { entry ->
                 LessonScreen(
@@ -73,6 +77,7 @@ fun AppNavHost() {
                 )
             }
             composable<LabRoute> { LabScreen() }
+            composable<SettingsRoute> { SettingsScreen(onBack = { navController.popBackStack<LearnRoute>(inclusive = false) }) }
         }
     }
 }

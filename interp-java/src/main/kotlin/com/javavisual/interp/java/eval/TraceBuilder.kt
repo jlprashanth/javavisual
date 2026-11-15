@@ -84,7 +84,8 @@ internal class SourceText(private val source: String) {
         return source.substring(from, to).replace(BLANKS, " ").trim()
     }
 
-    private fun offset(line: Int, col: Int): Int {
+    /** Where [line] and [col] (both from 1) lie in the source. */
+    fun offset(line: Int, col: Int): Int {
         val start = lineStarts[(line - 1).coerceIn(0, lineStarts.lastIndex)]
         return (start + col - 1).coerceIn(0, source.length)
     }

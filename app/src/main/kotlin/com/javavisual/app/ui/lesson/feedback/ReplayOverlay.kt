@@ -24,7 +24,8 @@ import com.javavisual.app.ui.player.PlayerScaffold
 
 /**
  * The run behind an explanation, open on the step where the thinking went wrong. It covers
- * the question; the learner steps both ways, closes it and tries again.
+ * the question; the learner steps both ways, closes it and tries again. Hint 3 is shown the
+ * same way: a correct run with its source hidden.
  */
 @Composable
 fun ReplayOverlay(replay: ReplayUi, onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -33,7 +34,7 @@ fun ReplayOverlay(replay: ReplayUi, onClose: () -> Unit, modifier: Modifier = Mo
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp)) {
                 Text(
-                    replay.why ?: replay.headline,
+                    replay.correctRunOf?.let { stringResource(R.string.hint_watch_title, it) } ?: replay.why ?: replay.headline,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -45,7 +46,7 @@ fun ReplayOverlay(replay: ReplayUi, onClose: () -> Unit, modifier: Modifier = Mo
             }
             HorizontalDivider()
             key(replay.player) {
-                PlayerScaffold(state = replay.player, viz = replay.viz, modifier = Modifier.weight(1f))
+                PlayerScaffold(state = replay.player, viz = replay.viz, modifier = Modifier.weight(1f), hideSource = replay.hideSource)
             }
         }
     }

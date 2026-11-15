@@ -128,4 +128,36 @@
     <string name="viz_chars_actual">Actual output</string>
     <string name="viz_chars_type_here">Tap the grid and type.</string>
     <string name="viz_chars_dots">Show spaces as dots</string>
+    <string name="player_source_hidden">Source hidden</string>
+    <string name="hint_button">Hint</string>
+    <plurals name="hint_locked">
+        <item quantity="one">Hint: %1$d more failed run</item>
+        <item quantity="other">Hint: %1$d more failed runs</item>
+    </plurals>
+    <plurals name="hint_next">
+        <item quantity="one">The next hint opens after %1$d more failed run.</item>
+        <item quantity="other">The next hint opens after %1$d more failed runs.</item>
+    </plurals>
+    <string name="hint_number">Hint %1$d</string>
+    <string name="hint_watch">Watch a correct run</string>
+    <string name="hint_watch_text">A correct program runs on the test you are failing. Its code stays hidden.</string>
+    <string name="hint_watch_title">A correct run for %1$s</string>
+    <string name="hint_close">Close</string>
+    <string name="feedback_go_on">Go on</string>
+    <string name="warmup_from">Warm-up · from Day %1$d</string>
+    <string name="warmup_review">Review · %1$s</string>
+    <string name="warmup_review_text">Step through it to the end, then go on.</string>
+    <string name="done_your_code">Your code</string>
+    <string name="done_solution">The lesson\'s solution</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_font">Editor font size</string>
+    <string name="settings_font_sample">for (int i = 1; i &lt;= n; i++) {</string>
+    <string name="settings_dots">Dots by default</string>
+    <string name="settings_dots_text">The output grid starts with spaces shown as dots.</string>
+    <string name="settings_speed">Play speed</string>
+    <string name="settings_speed_value">%1$s per second</string>
 </resources>

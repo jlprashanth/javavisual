@@ -30,6 +30,7 @@ import com.javavisual.app.ui.lesson.phase.DonePhase
 import com.javavisual.app.ui.lesson.phase.FixPhase
 import com.javavisual.app.ui.lesson.phase.PredictPhase
 import com.javavisual.app.ui.lesson.phase.TracePhase
+import com.javavisual.app.ui.lesson.phase.WarmupPhase
 import com.javavisual.app.ui.lesson.phase.WatchPhase
 import com.javavisual.app.ui.lesson.phase.WritePhase
 import com.javavisual.lesson.model.Phase
@@ -69,6 +70,7 @@ private fun LessonBody(state: LessonUiState, viewModel: LessonViewModel, onBack:
             onSave = viewModel::saveDrafts,
             onReplay = viewModel::openReplay,
             onCloseResult = viewModel::closeResult,
+            onWatchHint = viewModel::openHintRun,
         )
     }
     Column(Modifier.fillMaxSize()) {
@@ -91,7 +93,16 @@ private fun LessonBody(state: LessonUiState, viewModel: LessonViewModel, onBack:
         val trace = state.trace
         val code = state.code
         val done = state.done
-        if (watch != null) {
+        val warmup = state.warmup
+        if (warmup != null) {
+            WarmupPhase(
+                warmup = warmup,
+                onSubmit = viewModel::submitWarmup,
+                onReviewEnd = viewModel::onWarmupReviewEnd,
+                onGoOn = viewModel::finishWarmup,
+                modifier = Modifier.weight(1f),
+            )
+        } else if (watch != null) {
             WatchPhase(
                 watch = watch,
                 onPrevious = viewModel::previousPage,

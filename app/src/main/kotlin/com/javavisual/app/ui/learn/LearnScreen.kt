@@ -17,6 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,12 +46,29 @@ import com.javavisual.app.data.repo.LessonState
  * `Day 24 · A loop inside a loop`, each with its state. A locked lesson does not open.
  */
 @Composable
-fun LearnScreen(onOpenLesson: (lessonId: String) -> Unit, viewModel: LearnViewModel = viewModel(factory = LearnViewModel.Factory)) {
+fun LearnScreen(
+    onOpenLesson: (lessonId: String) -> Unit,
+    onOpenSettings: () -> Unit,
+    viewModel: LearnViewModel = viewModel(factory = LearnViewModel.Factory),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The stage cards the learner opened or closed by hand. Null: only the stage to continue in is open.
     var chosen by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val open = chosen ?: listOfNotNull(state.continueStage)
 
+    Column(Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp)) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.settings_title))
+            }
+        }
+        Lessons(state, open, onToggle = { id -> chosen = if (id in open) open - id else open + id }, onOpenLesson = onOpenLesson)
+    }
+}
+
+@Composable
+private fun Lessons(state: LearnUiState, open: List<String>, onToggle: (stageId: String) -> Unit, onOpenLesson: (String) -> Unit) {
     when {
         !state.loaded -> Unit
         state.stages.all { it.lessons.isEmpty() } -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -64,7 +82,7 @@ fun LearnScreen(onOpenLesson: (lessonId: String) -> Unit, viewModel: LearnViewMo
                 StageCard(
                     stage = stage,
                     expanded = stage.id in open,
-                    onToggle = { chosen = if (stage.id in open) open - stage.id else open + stage.id },
+                    onToggle = { onToggle(stage.id) },
                     onOpenLesson = onOpenLesson,
                 )
             }

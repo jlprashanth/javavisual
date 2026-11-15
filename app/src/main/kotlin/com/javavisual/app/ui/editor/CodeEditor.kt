@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.javavisual.app.ui.lesson.feedback.DiagnosticsList
+import com.javavisual.app.ui.settings.LocalAppSettings
 import com.javavisual.app.ui.theme.CodeTextStyle
 import com.javavisual.app.ui.theme.LocalCodeColors
 import com.javavisual.trace.Diagnostic
@@ -61,13 +63,17 @@ import com.javavisual.trace.Span
 import com.javavisual.trace.Token
 
 /**
- * Every line is exactly this high, in the header, the field, the footer and the gutter, so
- * the line numbers stay next to their lines.
+ * The editor's text at the font size of the settings. Every line is exactly as high as the
+ * next, in the header, the field, the footer and the gutter, so the line numbers stay next
+ * to their lines: 20 sp for the default 14 sp, and in the same proportion for other sizes.
  */
-private val EditorTextStyle = CodeTextStyle.copy(
-    lineHeight = 20.sp,
+internal fun editorTextStyle(fontSp: Int): TextStyle = CodeTextStyle.copy(
+    fontSize = fontSp.sp,
+    lineHeight = (fontSp * LINE_HEIGHT_PER_FONT).sp,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
+
+private const val LINE_HEIGHT_PER_FONT = 20f / 14f
 
 /**
  * Code is typed exactly as the keys say: no capital letters by themselves, no corrections,
@@ -111,7 +117,9 @@ fun CodeEditor(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalCodeColors.current
-    val style = EditorTextStyle.copy(color = colors.identifier)
+    val fontSp = LocalAppSettings.current.editorFontSp
+    val plainStyle = remember(fontSp) { editorTextStyle(fontSp) }
+    val style = plainStyle.copy(color = colors.identifier)
     val dimmed = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -187,7 +195,7 @@ fun CodeEditor(
             ) {
                 Text(
                     numbers,
-                    style = EditorTextStyle,
+                    style = plainStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,
                     softWrap = false,
@@ -199,7 +207,7 @@ fun CodeEditor(
                         .onSizeChanged { viewportWidth = it.width }
                         .horizontalScroll(sideways),
                 ) {
-                    if (headerText.isNotEmpty()) Text(headerText, style = EditorTextStyle, color = dimmed, softWrap = false)
+                    if (headerText.isNotEmpty()) Text(headerText, style = plainStyle, color = dimmed, softWrap = false)
                     BasicTextField(
                         value = state.value,
                         onValueChange = state::onValueChange,
@@ -221,7 +229,7 @@ fun CodeEditor(
                         onTextLayout = { layout = it },
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     )
-                    if (footerText.isNotEmpty()) Text(footerText, style = EditorTextStyle, color = dimmed, softWrap = false)
+                    if (footerText.isNotEmpty()) Text(footerText, style = plainStyle, color = dimmed, softWrap = false)
                 }
             }
         }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +46,7 @@ import com.javavisual.app.ui.editor.EditorState
 import com.javavisual.app.ui.lesson.CodeUi
 import com.javavisual.app.ui.lesson.TestsUi
 import com.javavisual.app.ui.lesson.feedback.TestResultsList
+import com.javavisual.app.ui.settings.LocalAppSettings
 import com.javavisual.app.ui.viz.CharGridCompare
 import com.javavisual.trace.Token
 
@@ -62,6 +65,8 @@ class CodeActions(
     val onReplay: () -> Unit,
     /** Back from the result of a run to the editor. */
     val onCloseResult: () -> Unit,
+    /** Write: open hint 3, a correct run with its source hidden. */
+    val onWatchHint: () -> Unit,
 )
 
 /**
@@ -109,7 +114,11 @@ private val MAX_TESTS_HEIGHT = 176.dp
  * until the learner goes back to the code.
  *
  * [task] is what is asked; `typing` says the keyboard is open and room is short. [passed] is
- * what follows the list of tests when every one of them passed.
+ * what follows the list of tests when every one of them passed. [tools] stand in the row of
+ * Run, after it.
+ *
+ * The page is the same for every write mode. In `file` mode there are no fixed lines: the
+ * editor holds the whole file.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -119,6 +128,7 @@ internal fun CodeWorkspace(
     modifier: Modifier = Modifier,
     task: @Composable (typing: Boolean) -> Unit,
     passed: @Composable ColumnScope.(TestsUi) -> Unit,
+    tools: @Composable RowScope.() -> Unit = {},
 ) {
     val frame = code.frame
     if (frame == null) {
@@ -167,6 +177,7 @@ internal fun CodeWorkspace(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
+            tools()
             if (code.canReset) {
                 TextButton(onClick = { askReset = true }, enabled = !code.running) {
                     Text(stringResource(R.string.code_reset))
@@ -174,6 +185,16 @@ internal fun CodeWorkspace(
             }
         }
         HorizontalDivider()
+        // The program did not fit the tests: what must change, in the lesson's words.
+        code.rejectedWhy?.let { why ->
+            Surface(
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(why, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
         CodeEditor(
             state = editor,
             profile = frame.profile,
@@ -238,7 +259,10 @@ private fun TestsPage(result: TestsUi, actions: CodeActions, passed: @Composable
         val expected = result.expected
         val actual = result.actual
         if (expected != null && actual != null) {
-            CharGridCompare(expected, actual, Modifier.fillMaxWidth().weight(1f), line = result.line, column = result.column)
+            CharGridCompare(
+                expected, actual, Modifier.fillMaxWidth().weight(1f),
+                dotsDefault = LocalAppSettings.current.dotsDefault, line = result.line, column = result.column,
+            )
         } else {
             Spacer(Modifier.weight(1f))
         }

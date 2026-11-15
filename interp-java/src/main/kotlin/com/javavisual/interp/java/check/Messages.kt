@@ -118,6 +118,12 @@ internal object Messages {
     fun tooLargeForLong(span: Span) =
         compile("E028", span, "This number is too large for long.")
 
+    // ---- The test harness ----
+
+    /** A FILE-mode test gives [name] a value, and `main` does not declare it with one. */
+    fun inputMissing(span: Span, name: String) =
+        Diagnostic(DiagnosticKind.HARNESS, "H001", span, "The tests need a variable named $name declared in main.")
+
     private fun syntax(code: String, span: Span, message: String, hint: String? = null) =
         Diagnostic(DiagnosticKind.SYNTAX, code, span, message, hint = hint)
 

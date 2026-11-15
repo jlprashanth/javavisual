@@ -6,6 +6,7 @@ import com.javavisual.interp.java.check.Messages
 import com.javavisual.interp.java.eval.Evaluator
 import com.javavisual.interp.java.feature.FeatureScanner
 import com.javavisual.interp.java.harness.Assembler
+import com.javavisual.interp.java.harness.InputOverrides
 import com.javavisual.interp.java.lex.JavaToken
 import com.javavisual.interp.java.lex.JavaWords
 import com.javavisual.interp.java.lex.Lexer
@@ -56,12 +57,13 @@ class JavaRuntime : LanguageRuntime {
     override fun check(source: String): List<Diagnostic> = guarded { analyze(source).diagnostics }
 
     override fun run(request: RunRequest): RunResult = try {
-        val analysis = analyze(request.source)
+        val program = withInputs(request)
+        val analysis = program.analysis
         val unit = analysis.unit
         if (unit == null || analysis.diagnostics.isNotEmpty()) {
             RunResult.Rejected(analysis.diagnostics)
         } else {
-            RunResult.Ran(Evaluator(unit, request.source, request.limits).run())
+            RunResult.Ran(Evaluator(unit, program.text, request.limits).run())
         }
     } catch (e: Exception) {
         RunResult.Rejected(listOf(Messages.couldNotRead()))
@@ -71,6 +73,26 @@ class JavaRuntime : LanguageRuntime {
 
     /** The checked tree, or the reasons the program cannot run. */
     private class Analysis(val unit: CompilationUnit?, val diagnostics: List<Diagnostic>)
+
+    /** The program that runs: the request's, with the inputs of a test in place. */
+    private class Program(val text: String, val analysis: Analysis)
+
+    /**
+     * Puts `inputOverrides` in place before the static checks. What the learner's own text
+     * cannot be read for (an unsupported feature, a syntax error) is reported first; a
+     * missing input variable is `H001`.
+     */
+    private fun withInputs(request: RunRequest): Program {
+        val source = request.source
+        if (request.inputOverrides.isEmpty()) return Program(source, analyze(source))
+        val tokens = Lexer(source).lex()
+        if (FeatureScanner.scan(tokens).isNotEmpty()) return Program(source, analyze(source))
+        val parsed = Parser(tokens).parse() as? ParseResult.Ok ?: return Program(source, analyze(source))
+        return when (val result = InputOverrides.apply(source, parsed.unit, request.inputOverrides)) {
+            is InputOverrides.Result.Missing -> Program(source, Analysis(null, listOf(result.diagnostic)))
+            is InputOverrides.Result.Replaced -> Program(result.source, analyze(result.source))
+        }
+    }
 
     /**
      * Feature scan first, because UNSUPPORTED wins over everything; then the one syntax error,

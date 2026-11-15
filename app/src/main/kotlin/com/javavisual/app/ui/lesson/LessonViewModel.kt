@@ -9,6 +9,7 @@ import com.javavisual.app.JavaVisualApp
 import com.javavisual.app.data.db.AttemptEntity
 import com.javavisual.app.data.db.ItemProgressEntity
 import com.javavisual.app.data.db.LessonProgressEntity
+import com.javavisual.app.data.db.WarmupResultEntity
 import com.javavisual.app.data.repo.LessonRepository
 import com.javavisual.app.data.repo.LessonState
 import com.javavisual.app.data.repo.ProgressRepository
@@ -18,6 +19,7 @@ import com.javavisual.app.ui.player.playerState
 import com.javavisual.app.ui.screenScope
 import com.javavisual.lesson.engine.Feedback
 import com.javavisual.lesson.engine.Grader
+import com.javavisual.lesson.engine.Hints
 import com.javavisual.lesson.engine.Normalize
 import com.javavisual.lesson.engine.Programs
 import com.javavisual.lesson.engine.TestReport
@@ -142,11 +144,60 @@ data class TraceUi(
     val onClosing: Boolean get() = page == count
 }
 
-/** What the learner is told after a wrong answer. The run behind it stays in the ViewModel. */
-data class FeedbackUi(val headline: String, val why: String?, val canReplay: Boolean)
+/**
+ * What the learner is told after a wrong answer. The run behind it stays in the ViewModel.
+ * [retry] is false for the warm-up, which is asked once: closing the explanation goes on.
+ */
+data class FeedbackUi(val headline: String, val why: String?, val canReplay: Boolean, val retry: Boolean = true)
 
-/** The run that shows where the thinking went wrong, open on that step. */
-data class ReplayUi(val player: PlayerState, val viz: List<VizSpec>, val headline: String, val why: String?)
+/**
+ * The run that shows where the thinking went wrong, open on that step.
+ *
+ * Hint 3 is shown the same way: a correct run with [hideSource] set, and [correctRunOf]
+ * naming the test it runs on (`n = 4`).
+ */
+data class ReplayUi(
+    val player: PlayerState,
+    val viz: List<VizSpec>,
+    val headline: String,
+    val why: String?,
+    val hideSource: Boolean = false,
+    val correctRunOf: String? = null,
+)
+
+/** The warm-up: a predict question of an earlier lesson, and after a wrong answer the segment that teaches it. */
+data class WarmupUi(
+    /** The day of the lesson the question comes from. */
+    val sourceDay: Int,
+    val itemId: String,
+    val prompt: String,
+    /** Null while the question is being made ready. */
+    val code: CodeView?,
+    val input: InputKind,
+    val options: List<String>,
+    /** The one answer has been given. */
+    val answered: Boolean,
+    /** The answer was wrong and its explanation is closed: the earlier lesson's segment is on screen. */
+    val reviewing: Boolean,
+    val reviewTitle: String,
+    /** Null while the segment is being run. */
+    val review: SegmentRun?,
+    /** The segment has been stepped to its last step: the lesson may go on. */
+    val reviewEnded: Boolean,
+)
+
+/** The hints of the Write phase that failed runs have opened so far. */
+data class HintUi(
+    /** Hint 1, then hint 2. */
+    val texts: List<String>,
+    /** Hint 3: a correct run with its source hidden. */
+    val canWatch: Boolean,
+    /** How many more failed runs open the next hint. Null when all are open. */
+    val runsToNext: Int?,
+) {
+    /** There is something to show. */
+    val open: Boolean get() = texts.isNotEmpty()
+}
 
 /** What the editor of Fix and Write needs besides the learner's text: the fixed lines around it, and the language's keys. */
 data class EditorFrame(
@@ -212,6 +263,10 @@ data class CodeUi(
     val start: StartCode,
     /** Why the program could not run. Empty after the next edit. */
     val diagnostics: List<Diagnostic>,
+    /** The program did not fit the tests (a missing input variable, a method the tests cannot call): what must change. */
+    val rejectedWhy: String?,
+    /** Write only. */
+    val hint: HintUi?,
     /** The tests are running. */
     val running: Boolean,
     /** Not null: the tests ran, and their result is on screen instead of the editor. */
@@ -223,8 +278,12 @@ data class CodeUi(
 /** The lesson after this one in the course. */
 data class NextLesson(val id: String, val day: Int, val title: String)
 
-/** The page of a passed lesson. [next] is null after the last lesson of the course. */
-data class DoneUi(val next: NextLesson?)
+/**
+ * The page of a passed lesson. [next] is null after the last lesson of the course. [yours] is
+ * the code that passed, [solution] the lesson's own: the only place it is ever shown. Both
+ * are null while they are being made ready.
+ */
+data class DoneUi(val next: NextLesson?, val yours: CodeView? = null, val solution: CodeView? = null)
 
 data class LessonUiState(
     /** False until the lesson and its progress have been read. */
@@ -236,6 +295,8 @@ data class LessonUiState(
     val phases: List<PhaseTab> = emptyList(),
     /** The phase on screen. */
     val shown: Phase = Phase.WATCH,
+    /** Not null while [shown] is the warm-up. */
+    val warmup: WarmupUi? = null,
     /** Not null while [shown] is Watch. */
     val watch: WatchUi? = null,
     /** Not null while [shown] is Predict. */
@@ -323,6 +384,26 @@ class LessonViewModel(
     private var pendingSave: Job? = null
     private val saving = Mutex()
 
+    /** The reason the last program was rejected, when it did not fit the tests. Gone after the next edit. */
+    private var rejectedWhy: String? = null
+
+    /** The last failed run of Write since the lesson was opened: hint 3 runs on its first failed test. */
+    private var lastFailedWrite: TestReport? = null
+
+    /** The two programs of the Done page, once they are ready. */
+    private var doneView: DoneView? = null
+
+    // ---- Warm-up ----
+
+    /** The earlier lesson the warm-up question comes from, and the question. */
+    private var warmupSource: Lesson? = null
+    private var warmupItem: PredictItem? = null
+    private var warmupAnswered = false
+    private var warmupReviewing = false
+    private var warmupReviewEnded = false
+
+    private class DoneView(val yours: CodeView?, val solution: CodeView)
+
     /** The newest save asked for, and the newest one written, per phase. */
     private var saveAsked = 0L
     private val saveWritten = HashMap<Phase, Long>()
@@ -377,7 +458,7 @@ class LessonViewModel(
             nextLesson = course.lessonIds.getOrNull(course.lessonIds.indexOf(lessonId) + 1)?.let { id ->
                 lessons.lesson(id).let { NextLesson(id, it.day, it.title) }
             }
-            progress.start(lessonId, FIRST_PHASE)
+            progress.start(lessonId, firstPhase(loaded))
             // Read before the first page is chosen: Predict and Trace open on the first item not done.
             done = doneKeys(progress.items(lessonId).first())
             launch {
@@ -393,7 +474,12 @@ class LessonViewModel(
                 if (first && stored != null) {
                     first = false
                     // A passed lesson opens on its Done page; every phase can be reopened from the stepper.
-                    shown = if (passed()) Phase.DONE else current().coerceIn(STEPPER.first(), STEPPER.last())
+                    shown = when {
+                        passed() -> Phase.DONE
+                        // The warm-up is not a step of the stepper: it comes before it, once.
+                        current() == Phase.WARMUP && lesson.warmup != null -> Phase.WARMUP
+                        else -> current().coerceIn(STEPPER.first(), STEPPER.last())
+                    }
                     openPhase()
                 }
                 publish()
@@ -454,6 +540,7 @@ class LessonViewModel(
     /** Closes the sheet with the explanation. The question stays as the learner left it. */
     fun dismissFeedback() {
         feedback = null
+        reviewAfterWarmup()
         publish()
     }
 
@@ -482,7 +569,148 @@ class LessonViewModel(
         if (replay == null) return
         replay?.player?.playing = false
         replay = null
+        reviewAfterWarmup()
         publish()
+    }
+
+    // ---- Warm-up ----
+
+    /**
+     * The learner's one answer to the warm-up question (ARCHITECTURE section 6.7). It is
+     * stored, right or wrong. Right: the lesson goes straight to Watch. Wrong: the explanation
+     * and its replay as in Predict, and when they are closed, the segment that teaches it.
+     */
+    fun submitWarmup(answer: String) {
+        val source = warmupSource ?: return
+        val asked = warmupItem ?: return
+        if (shown != Phase.WARMUP || warmupAnswered || grading || item == null) return
+        grading = true
+        viewModelScope.launch {
+            try {
+                val judge = grader(language())
+                val result = withContext(interpreter) { judge.gradePredict(source, asked, answer) }
+                warmupAnswered = true
+                progress.saveWarmup(WarmupResultEntity(lessonId, source.id, asked.id, correct = result == null, at = now()))
+                progress.recordAttempt(
+                    AttemptEntity(
+                        lessonId = lessonId,
+                        phase = Phase.WARMUP.name,
+                        itemId = asked.id,
+                        at = now(),
+                        answer = answer,
+                        correct = result == null,
+                        misconceptionId = result?.misconceptionId,
+                        replayStep = result?.replay?.stepIndex,
+                    ),
+                )
+                if (result == null) leaveWarmup() else feedback = result
+            } finally {
+                grading = false
+            }
+            publish()
+        }
+    }
+
+    /** The learner stepped the review segment to its last step. */
+    fun onWarmupReviewEnd() {
+        if (shown != Phase.WARMUP || !warmupReviewing || warmupReviewEnded) return
+        warmupReviewEnded = true
+        publish()
+    }
+
+    /** After the review: on to Watch. */
+    fun finishWarmup() {
+        if (shown != Phase.WARMUP || !warmupReviewing || !warmupReviewEnded) return
+        viewModelScope.launch {
+            leaveWarmup()
+            publish()
+        }
+    }
+
+    /** The warm-up is complete: Watch opens, and the learner is taken there. */
+    private suspend fun leaveWarmup() {
+        if (current() == Phase.WARMUP) progress.setPhase(lessonId, Phase.WATCH)
+        shown = Phase.WATCH
+        openPhase()
+    }
+
+    /** A wrong warm-up answer whose explanation and replay are closed is followed by the review. */
+    private fun reviewAfterWarmup() {
+        if (shown != Phase.WARMUP || !warmupAnswered || warmupReviewing || feedback != null || replay != null) return
+        running?.cancel()
+        running = viewModelScope.launch {
+            loadReview()
+            publish()
+        }
+    }
+
+    /** Runs the watch segment of the earlier lesson that the question's `review` names. */
+    private suspend fun loadReview() {
+        val source = warmupSource ?: return
+        val asked = warmupItem ?: return
+        warmupReviewing = true
+        item = null
+        val segment = source.watch.firstOrNull { it.id == asked.review } ?: source.watch.first()
+        val made = withContext(interpreter) { runSegment(segment) }
+        run = made
+    }
+
+    /**
+     * Opens the warm-up: the question, or, when it was answered wrongly on an earlier visit
+     * and the review was not finished, the review. It is never asked twice.
+     */
+    private fun openWarmup() {
+        closeRun()
+        val ref = lesson.warmup ?: return
+        warmupAnswered = false
+        warmupReviewing = false
+        warmupReviewEnded = false
+        running = viewModelScope.launch {
+            val source = lessons.lesson(ref.lesson)
+            // LessonAssetsTest checks rule V05, so the item is there.
+            val asked = source.predict.first { it.id == ref.item }
+            warmupSource = source
+            warmupItem = asked
+            val stored = progress.warmup(lessonId)
+            when {
+                stored == null -> {
+                    val made = withContext(interpreter) { warmupView(source, asked) }
+                    item = made
+                }
+                stored.correct -> leaveWarmup()
+                else -> {
+                    warmupAnswered = true
+                    loadReview()
+                }
+            }
+            publish()
+        }
+    }
+
+    /** The question as its own lesson shows it, with the options in the same order. */
+    private fun warmupView(source: Lesson, asked: PredictItem): PredictView {
+        val trace = traceOf(asked.program, asked.id)
+        val options = if (asked.input == InputKind.CHOICE) predictOptions(source.id, asked, trace) else emptyList()
+        return PredictView(asked, codeView(asked.program), options)
+    }
+
+    private fun warmupUi(): WarmupUi {
+        val source = warmupSource
+        val asked = warmupItem
+        val view = (item as? PredictView)?.takeIf { it.item === asked }
+        return WarmupUi(
+            sourceDay = source?.day ?: 0,
+            itemId = asked?.id.orEmpty(),
+            prompt = asked?.prompt.orEmpty(),
+            code = view?.code,
+            input = asked?.input ?: InputKind.CHOICE,
+            options = view?.options.orEmpty(),
+            answered = warmupAnswered,
+            reviewing = warmupReviewing,
+            reviewTitle = source?.watch?.firstOrNull { it.id == asked?.review }?.title.orEmpty(),
+            review = run.takeIf { warmupReviewing },
+            reviewEnded = warmupReviewEnded,
+        )
     }
 
     private fun grade(phase: Phase, itemId: String, answer: String, check: (Grader) -> Feedback?) {
@@ -583,6 +811,7 @@ class LessonViewModel(
         }
         if (diagnostics.isNotEmpty()) {
             diagnostics = emptyList()
+            rejectedWhy = null
             publish()
         }
     }
@@ -618,6 +847,7 @@ class LessonViewModel(
         serials[Phase.FIX] = (serials[Phase.FIX] ?: 0) + 1
         edits++
         diagnostics = emptyList()
+        rejectedWhy = null
         tested = null
         saveDrafts()
         publish()
@@ -638,6 +868,7 @@ class LessonViewModel(
         val startedAt = edits
         testing = true
         diagnostics = emptyList()
+        rejectedWhy = null
         tested = null
         publish()
         viewModelScope.launch {
@@ -653,6 +884,33 @@ class LessonViewModel(
         }
     }
 
+    /**
+     * Hint 3 (ARCHITECTURE section 6.6): the reference solution run on the test the learner
+     * is failing, shown with its source hidden. Open only after seven failed runs.
+     */
+    fun openHintRun() {
+        if (shown != Phase.WRITE || replay != null) return
+        if (!Hints.canWatch(failedRuns())) return
+        val test = Hints.failingTest(lesson.write, lastFailedWrite)
+        viewModelScope.launch {
+            val correct = withContext(interpreter) { Hints.correctRun(programs, lesson, test) }
+            if (shown != Phase.WRITE) return@launch
+            // No assembled program: nothing of the source is shown, so there is nothing to dim.
+            replay = ReplayUi(
+                playerState(correct.trace, registry, null, correct.stepIndex), correct.viz, "", null,
+                hideSource = correct.hideSource, correctRunOf = testName(test),
+            )
+            publish()
+        }
+    }
+
+    private fun failedRuns(): Int = row?.failedWriteRuns ?: 0
+
+    private fun hintUi(): HintUi {
+        val failed = failedRuns()
+        return HintUi(Hints.texts(lesson.write, failed), Hints.canWatch(failed), Hints.runsUntilNext(failed))
+    }
+
     /** Back to the editor, to try again. */
     fun closeResult() {
         if (tested == null) return
@@ -662,7 +920,12 @@ class LessonViewModel(
 
     private fun testCode(judge: Grader, made: CodeSession, code: List<String>): TestedRun {
         val report = judge.runTests(lesson, made.mode, code, made.tests, made.reference, made.strictWhitespace)
-        if (report.rejected.isNotEmpty() || report.passed) return TestedRun(report, null, null, emptyList())
+        if (report.passed) return TestedRun(report, null, null, emptyList())
+        if (report.rejected.isNotEmpty()) {
+            // Nothing ran. The feedback says why, when the code does not fit the tests around it.
+            val told = judge.explain(lesson, report, made.mutants, made.reference, made.tests, made.strictWhitespace)
+            return TestedRun(report, told, null, emptyList())
+        }
         val feedback = judge.explain(lesson, report, made.mutants, made.reference, made.tests, made.strictWhitespace)
         val failed = report.results.first { !it.passed }
         val test = made.tests.first { it.id == failed.testId }
@@ -677,6 +940,7 @@ class LessonViewModel(
         if (report.rejected.isNotEmpty()) {
             // Nothing ran: no attempt and no failed run.
             diagnostics = report.rejected
+            rejectedWhy = ran.feedback?.why
             return
         }
         val phase = made.phase
@@ -696,7 +960,10 @@ class LessonViewModel(
         revealed = revealed + report.results.filter { !it.passed }.map { itemKey(phase.name, it.testId) }
         when {
             !report.passed -> {
-                if (phase == Phase.WRITE) progress.addFailedWriteRun(lessonId)
+                if (phase == Phase.WRITE) {
+                    progress.addFailedWriteRun(lessonId)
+                    lastFailedWrite = report
+                }
                 tested = ran
             }
             phase == Phase.FIX -> {
@@ -779,8 +1046,38 @@ class LessonViewModel(
             Phase.WATCH -> openWatch()
             Phase.PREDICT, Phase.TRACE -> openItems()
             Phase.FIX, Phase.WRITE -> openCode()
-            else -> closeRun()
+            Phase.WARMUP -> openWarmup()
+            Phase.DONE -> openDone()
         }
+    }
+
+    /**
+     * The Done page: the code that passed the lesson and, under it, the reference solution.
+     * Reached only when the lesson is passed; before that the solution's text is in no state.
+     */
+    private fun openDone() {
+        closeRun()
+        doneView = null
+        running = viewModelScope.launch {
+            val write = lesson.write
+            val mine = progress.lastCorrectAnswer(lessonId, codeItemId(Phase.WRITE))
+            // Both are shown as the editor showed the learner's code: inside the program of the example test.
+            val example = write.tests.firstOrNull { it.example } ?: write.tests.first()
+            val made = withContext(interpreter) {
+                DoneView(mine?.let { codeView(write.mode, it.split('\n'), example) }, codeView(write.mode, write.solution, example))
+            }
+            doneView = made
+            publish()
+        }
+    }
+
+    private fun codeView(mode: WriteMode, code: List<String>, test: TestCase): CodeView {
+        val assembled = programs.assemble(language(), mode, code, test)
+        return CodeView(
+            source = assembled.source,
+            tokens = registry.get(language()).tokenize(assembled.source),
+            editableLines = assembled.editableFromLine until assembled.editableFromLine + assembled.editableLineCount,
+        )
     }
 
     /** Opens Watch on the first segment not yet watched, or on the first one when all are. */
@@ -860,6 +1157,7 @@ class LessonViewModel(
         session = null
         tested = null
         diagnostics = emptyList()
+        rejectedWhy = null
     }
 
     private fun runSegment(segment: WatchSegment): SegmentRun {
@@ -875,7 +1173,7 @@ class LessonViewModel(
 
     // ---- Gating ----
 
-    private fun current(): Phase = row?.currentPhase?.let { name -> Phase.entries.firstOrNull { it.name == name } } ?: FIRST_PHASE
+    private fun current(): Phase = row?.currentPhase?.let { name -> Phase.entries.firstOrNull { it.name == name } } ?: firstPhase(lesson)
 
     private fun passed(): Boolean = row?.state == LessonProgressEntity.PASSED
 
@@ -897,6 +1195,7 @@ class LessonViewModel(
                 PhaseTab(it, enabled(it), phaseComplete(it, current(), passed()) || itemsComplete(it) || (it == Phase.FIX && fixPassed))
             },
             shown = shown,
+            warmup = if (shown == Phase.WARMUP) warmupUi() else null,
             watch = if (shown != Phase.WATCH) null else WatchUi(
                 page = page,
                 segmentCount = lesson.watch.size,
@@ -909,8 +1208,8 @@ class LessonViewModel(
             predict = if (shown == Phase.PREDICT) predictUi() else null,
             trace = if (shown == Phase.TRACE) traceUi() else null,
             code = if (shown in CODE) codeUi() else null,
-            done = if (shown == Phase.DONE) DoneUi(nextLesson) else null,
-            feedback = feedback?.let { FeedbackUi(it.headline, it.why, it.replay != null) },
+            done = if (shown == Phase.DONE) DoneUi(nextLesson, doneView?.yours, doneView?.solution) else null,
+            feedback = feedback?.let { FeedbackUi(it.headline, it.why, it.replay != null, retry = shown != Phase.WARMUP) },
             replay = replay,
         )
     }
@@ -924,6 +1223,8 @@ class LessonViewModel(
             frame = made?.frame,
             start = StartCode(serials[shown] ?: 0, texts[shown].orEmpty()),
             diagnostics = diagnostics,
+            rejectedWhy = rejectedWhy,
+            hint = if (shown == Phase.WRITE) hintUi() else null,
             running = testing,
             result = if (made == null) null else tested?.let { testsUi(made, it) },
             canReset = shown == Phase.FIX,
@@ -1005,8 +1306,8 @@ class LessonViewModel(
         /** What an attempt of Fix or Write is stored under (ARCHITECTURE section 8). */
         internal fun codeItemId(phase: Phase): String = phase.name.lowercase()
 
-        /** Where a lesson starts. The warm-up is built in M10; until then every lesson starts at Watch. */
-        val FIRST_PHASE = Phase.WATCH
+        /** Where a lesson starts (ARCHITECTURE section 7.1): at its warm-up, or at Watch when it has none. */
+        fun firstPhase(lesson: Lesson): Phase = if (lesson.warmup != null) Phase.WARMUP else Phase.WATCH
 
         private fun itemKey(phase: String, itemId: String) = "$phase/$itemId"
 

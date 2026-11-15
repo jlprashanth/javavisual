@@ -77,7 +77,8 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
     /**
      * Runs [code] on every test and compares its output with what [reference] prints for
      * the same test. A program the runtime rejects gives a report with the diagnostics and
-     * no results. [strictWhitespace] is the phase's own setting.
+     * no results, and with the program and the test it was rejected with.
+     * [strictWhitespace] is the phase's own setting.
      */
     fun runTests(
         lesson: Lesson,
@@ -91,9 +92,9 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         val results = ArrayList<TestResult>(tests.size)
         for (test in tests) {
             val expected = referenceTrace(language, mode, reference, test, lesson.id).stdout
-            val source = programs.assemble(language, mode, code, test).source
-            when (val ran = programs.run(language, source, Programs.LEARNER_LIMITS, overrides = test.inputs)) {
-                is RunResult.Rejected -> return TestReport(ran.diagnostics, emptyList())
+            val assembled = programs.assemble(language, mode, code, test)
+            when (val ran = programs.run(language, assembled.source, Programs.LEARNER_LIMITS, overrides = test.inputs)) {
+                is RunResult.Rejected -> return TestReport(ran.diagnostics, emptyList(), assembled, test)
                 is RunResult.Ran -> {
                     val trace = ran.trace
                     val passed = trace.outcome == Outcome.Normal && Normalize.same(expected, trace.stdout, strictWhitespace)
@@ -109,6 +110,10 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
      * or the first place where the output is wrong, and the misconception behind it when one
      * is recognised. [mutants] are the write phase's (none for Fix); [reference] and [tests]
      * are the ones [report] was made with.
+     *
+     * For a rejected report: what the runtime said, and the rule behind it when the learner's
+     * code does not fit the test around it (an input variable that is missing, an error on a
+     * driver line). There is nothing to replay.
      */
     fun explain(
         lesson: Lesson,
@@ -118,7 +123,13 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         tests: List<TestCase>,
         strictWhitespace: Boolean = false,
     ): Feedback {
-        report.rejected.firstOrNull()?.let { return Feedback(it.message, null, null, null, null) }
+        report.rejected.firstOrNull()?.let { first ->
+            val assembled = report.rejectedIn
+            val test = report.rejectedTest
+            val found = if (assembled != null && test != null) Misconceptions.rejectedBy(report.rejected, assembled, test) else null
+            val why = found?.second?.let(generic::text) ?: return Feedback(first.message, null, null, null, null)
+            return Feedback(found.first.message, why, null, null, found.second.id)
+        }
         val failed = requireNotNull(report.results.firstOrNull { !it.passed }) { "explain needs a report with a failing test" }
         val trace = requireNotNull(failed.trace) { "the failing test ${failed.testId} has no run" }
 

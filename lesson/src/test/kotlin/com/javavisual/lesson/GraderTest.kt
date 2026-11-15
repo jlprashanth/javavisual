@@ -7,10 +7,12 @@ import com.javavisual.lesson.engine.traceTable
 import com.javavisual.lesson.engine.Misconceptions
 import com.javavisual.lesson.model.Hit
 import com.javavisual.lesson.model.StepRef
+import com.javavisual.lesson.model.TestCase
 import com.javavisual.trace.DiagnosticKind
 import com.javavisual.trace.Event
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Outcome
+import com.javavisual.trace.WriteMode
 import com.javavisual.trace.viz.VizSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -452,5 +454,64 @@ class GraderTest {
         assertEquals("Row 1, column i is not right.", grader.gradeTrace(lesson, table, emptyList())!!.headline)
         assertEquals("Row 6, column count is not right.", grader.gradeTrace(lesson, table, cellsWith(5, 2, ""))!!.headline)
         assertEquals("Row 6, column i is not right.", grader.gradeTrace(lesson, table, correctCells.dropLast(1))!!.headline)
+    }
+
+    // ---- Write in file mode: the learner writes the whole file, a test gives the inputs ----
+
+    private fun fileOf(vararg body: String): List<String> =
+        listOf("public class Main {", "    public static void main(String[] args) {") + body.map { "        $it" } + listOf("    }", "}")
+
+    /** Day 27 asked the way the last lesson of a stage asks: the same triangle, as a whole file. */
+    private val fileSolution = fileOf("int n = 1;", *write.solution.toTypedArray())
+    private val fileTests = listOf(
+        TestCase("t1", inputs = mapOf("n" to "3"), example = true),
+        TestCase("t2", inputs = mapOf("n" to "5")),
+        TestCase("t3", inputs = mapOf("n" to "0"), edge = "zero rows"),
+    )
+    private val fileLesson = lesson.copy(write = write.copy(mode = WriteMode.FILE, tests = fileTests, solution = fileSolution, mutants = emptyList()))
+
+    private fun runFile(code: List<String>): TestReport = grader.runTests(fileLesson, WriteMode.FILE, code, fileTests, fileSolution)
+
+    @Test
+    fun aFileIsRunWithTheInputsOfEachTest() {
+        // The learner's own starting value does not matter.
+        val report = runFile(fileOf("int n = 99;", *write.solution.toTypedArray()))
+        assertTrue(report.passed)
+        assertEquals("1 \n1 2 \n1 2 3 \n", report.results[0].expected)
+        assertEquals(5, report.results[1].actual.lines().count { it.isNotEmpty() })
+        assertEquals("", report.results[2].actual)
+        // The run shows the value the test gave.
+        assertTrue("int n = 5;" in report.results[1].trace!!.source)
+    }
+
+    @Test
+    fun aFileWithoutTheInputVariableIsToldWhatMainMustDeclare() {
+        val code = fileOf("int rows = 3;", *write.solution.map { it.replace("<= n", "<= rows") }.toTypedArray())
+        val report = runFile(code)
+        assertFalse(report.passed)
+        assertEquals("H001", report.rejected.single().code)
+        assertTrue(report.results.isEmpty())
+        // The report says what was rejected, and with which test.
+        assertEquals(code.joinToString("\n", postfix = "\n"), report.rejectedIn!!.source)
+        assertEquals(fileTests[0], report.rejectedTest)
+
+        val feedback = grader.explain(fileLesson, report, emptyList(), fileSolution, fileTests)
+        assertEquals("The tests need a variable named n declared in main.", feedback.headline)
+        assertEquals("main must declare a variable named n and give it a starting value.", feedback.why)
+        assertEquals("input-variable-missing", feedback.misconceptionId)
+        assertNull(feedback.replay)
+        assertNull(feedback.diff)
+    }
+
+    @Test
+    fun aRejectedProgramSaysWhereItWasRejected() {
+        val report = runWrite(solutionWith(3, "        System.out.print(j + \" \")"))
+        assertEquals(write.tests[0], report.rejectedTest)
+        assertEquals(report.rejected.single().span.startLine, report.rejectedIn!!.editableFromLine + 2)
+        // An error in the learner's own lines has no rule behind it: the message is all there is.
+        val feedback = explainWrite(report)
+        assertEquals(report.rejected.single().message, feedback.headline)
+        assertNull(feedback.why)
+        assertNull(feedback.misconceptionId)
     }
 }

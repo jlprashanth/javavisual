@@ -8,28 +8,41 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
 import com.javavisual.app.ui.lesson.CodeUi
 import com.javavisual.app.ui.lesson.ExampleUi
+import com.javavisual.app.ui.lesson.feedback.HintSheet
 import com.javavisual.app.ui.theme.CodeTextStyle
 
 private val MAX_TASK_HEIGHT = 260.dp
 
 /**
- * Write: the problem solved from an empty editor (`body` mode: the statements inside `main`;
- * the wrapper and the input variables are shown dimmed and cannot be edited). The lesson is
- * passed when the code passes every test, and in no other way. There is nothing to skip it
- * with, and the tests can be run as often as the learner likes.
+ * Write: the problem solved from an empty editor. In `body` mode the learner writes the
+ * statements inside `main`; the wrapper and the input variables are shown dimmed and cannot
+ * be edited. In `file` mode the learner writes the whole file and each test gives the input
+ * variables their values. The lesson is passed when the code passes every test, and in no
+ * other way. There is nothing to skip it with, and the tests can be run as often as the
+ * learner likes.
+ *
+ * Failed runs open hints: the Hint button says how many more are needed, then opens them.
  */
 @Composable
 fun WritePhase(code: CodeUi, actions: CodeActions, modifier: Modifier = Modifier) {
+    val hint = code.hint
+    var hintOpen by rememberSaveable { mutableStateOf(false) }
     CodeWorkspace(
         code = code,
         actions = actions,
@@ -37,7 +50,25 @@ fun WritePhase(code: CodeUi, actions: CodeActions, modifier: Modifier = Modifier
         task = { typing -> if (typing) TaskLine(code.task) else Task(code.task, code.example) },
         // Passing does not come back here: the lesson goes on to its Done page.
         passed = {},
+        tools = {
+            if (hint != null) {
+                val locked = hint.runsToNext?.takeIf { !hint.open }
+                OutlinedButton(onClick = { hintOpen = true }, enabled = hint.open) {
+                    Text(if (locked != null) pluralStringResource(R.plurals.hint_locked, locked, locked) else stringResource(R.string.hint_button))
+                }
+            }
+        },
     )
+    if (hintOpen && hint != null && hint.open) {
+        HintSheet(
+            hint = hint,
+            onWatch = {
+                hintOpen = false
+                actions.onWatchHint()
+            },
+            onDismiss = { hintOpen = false },
+        )
+    }
 }
 
 /** With the keyboard open the editor needs the room: the first line of the task stays. */

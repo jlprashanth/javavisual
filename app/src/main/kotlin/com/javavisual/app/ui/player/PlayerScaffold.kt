@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
+import com.javavisual.app.ui.settings.LocalAppSettings
 import com.javavisual.app.ui.viz.VizHost
 import com.javavisual.app.ui.viz.hasView
 import com.javavisual.app.ui.viz.tabLabel
@@ -76,7 +77,8 @@ data class ResolvedNote(val stepIndex: Int, val text: String)
  *
  * [viz] lists the visualizers to offer: a lesson's own, or the ones picked for the trace.
  * A note of [notes] is shown as a card while its step is the current one, and automatic
- * playing pauses there.
+ * playing pauses there. With [hideSource] one card takes the place of the code and the
+ * narration; the views, the variables, the output and the transport work as always.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,9 +87,11 @@ fun PlayerScaffold(
     viz: List<VizSpec>,
     modifier: Modifier = Modifier,
     notes: List<ResolvedNote> = emptyList(),
+    hideSource: Boolean = false,
     onReachedEnd: () -> Unit = {},
 ) {
     val step = state.step
+    val settings = LocalAppSettings.current
     val reachedEnd by rememberUpdatedState(onReachedEnd)
     var endSeen by remember(state) { mutableStateOf(false) }
     LaunchedEffect(state, state.atEnd) {
@@ -107,17 +111,21 @@ fun PlayerScaffold(
     val tab = selected.coerceIn(0, tabs.lastIndex)
 
     Column(modifier.fillMaxSize()) {
-        CodePane(
-            source = state.trace.source,
-            line = step.line,
-            span = step.span,
-            tokens = state.tokens,
-            editableLines = state.editableLines,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(CODE_WEIGHT),
-        )
-        NarrationBar(step.narration)
+        if (hideSource) {
+            SourceHiddenCard()
+        } else {
+            CodePane(
+                source = state.trace.source,
+                line = step.line,
+                span = step.span,
+                tokens = state.tokens,
+                editableLines = state.editableLines,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(CODE_WEIGHT),
+            )
+            NarrationBar(step.narration)
+        }
         if (state.atEnd) OutcomeBanner(state.trace.outcome, state.trace.steps.size)
         if (note != null) NoteCard(note)
 
@@ -139,22 +147,42 @@ fun PlayerScaffold(
         Box(
             Modifier
                 .fillMaxWidth()
-                .weight(1f - CODE_WEIGHT),
+                // Without the code the views have its room too.
+                .weight(if (hideSource) 1f else 1f - CODE_WEIGHT),
         ) {
             when (val entry = tabs[tab]) {
                 PlayerTab.Variables -> VariablesPanel(state.trace, state.stepIndex, Modifier.fillMaxSize())
-                is PlayerTab.Viz -> VizHost(entry.spec, state.trace, state.stepIndex, Modifier.fillMaxSize())
+                is PlayerTab.Viz -> VizHost(entry.spec, state.trace, state.stepIndex, Modifier.fillMaxSize(), dotsDefault = settings.dotsDefault)
                 PlayerTab.Console -> OutputPane(state.trace, state.stepIndex, Modifier.fillMaxSize())
             }
         }
         HorizontalDivider()
-        Transport(state, Modifier.padding(bottom = 4.dp))
+        Transport(state, Modifier.padding(bottom = 4.dp), playSpeed = settings.playSpeed)
     }
 }
 
 /** The texts of the notes that belong to step [stepIndex], one per line. Null when there is none. */
 internal fun noteAt(notes: List<ResolvedNote>, stepIndex: Int): String? =
     notes.filter { it.stepIndex == stepIndex }.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.text }
+
+/** Stands where the code and the narration would be: hint 3 shows a correct run without its source. */
+@Composable
+private fun SourceHiddenCard() {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+    ) {
+        Text(
+            stringResource(R.string.player_source_hidden),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+        )
+    }
+}
 
 /** What the lesson says about the current step. */
 @Composable

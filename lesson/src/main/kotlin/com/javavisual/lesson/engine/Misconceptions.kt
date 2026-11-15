@@ -219,18 +219,22 @@ object Misconceptions {
      * learner's own lines), or `H001` for an input variable that `main` does not declare.
      * Null when the diagnostics are about the learner's own lines.
      */
-    fun rejected(diagnostics: List<Diagnostic>, assembled: Assembled, test: TestCase): Misconception? {
+    fun rejected(diagnostics: List<Diagnostic>, assembled: Assembled, test: TestCase): Misconception? =
+        rejectedBy(diagnostics, assembled, test)?.second
+
+    /** The same, with the diagnostic the rule was found for. */
+    fun rejectedBy(diagnostics: List<Diagnostic>, assembled: Assembled, test: TestCase): Pair<Diagnostic, Misconception>? {
         val own = assembled.editableFromLine until assembled.editableFromLine + assembled.editableLineCount
         for (diagnostic in diagnostics) {
             if (diagnostic.code == "H001") {
                 val name = test.inputs.keys.firstOrNull { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(diagnostic.message) } ?: continue
-                return Misconception("input-variable-missing", mapOf("name" to name))
+                return diagnostic to Misconception("input-variable-missing", mapOf("name" to name))
             }
             val rule = DRIVER_RULES[diagnostic.code] ?: continue
             val line = diagnostic.span.startLine
             if (line in own) continue
             val call = test.show ?: assembled.source.split('\n').getOrNull(line - 1).orEmpty().trim()
-            return Misconception(rule, mapOf("call" to call))
+            return diagnostic to Misconception(rule, mapOf("call" to call))
         }
         return null
     }
