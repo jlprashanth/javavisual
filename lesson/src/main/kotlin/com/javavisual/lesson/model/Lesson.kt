@@ -289,7 +289,11 @@ data class FixPhase(
     val strictWhitespace: Boolean = false,
 )
 
-/** The reference solution with one realistic mistake: [find] on line [line] becomes [replace]. */
+/**
+ * The reference solution with one realistic mistake: [find] on line [line] becomes [replace].
+ * A mistake that is one thought and needs two edits (two limits swapped, a statement moved)
+ * has its second edit in [also].
+ */
 @Serializable
 data class Mutant(
     val id: String,
@@ -297,7 +301,18 @@ data class Mutant(
     val line: Int,
     val find: String,
     val replace: String,
+    /** The second edit of a two-line mutant, on a different line of `solution`. */
+    val also: MutantEdit? = null,
     val why: String,
+)
+
+/** One edit of a mutant: [find] on line [line] of the unchanged `solution` becomes [replace]. */
+@Serializable
+data class MutantEdit(
+    /** 1-based index into `solution`. */
+    val line: Int,
+    val find: String,
+    val replace: String,
 )
 
 @Serializable

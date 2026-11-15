@@ -5,6 +5,7 @@ import com.javavisual.lesson.load.LessonJson
 import com.javavisual.lesson.model.AskKind
 import com.javavisual.lesson.model.Hit
 import com.javavisual.lesson.model.InputKind
+import com.javavisual.lesson.model.MutantEdit
 import com.javavisual.lesson.model.ProgramFrame
 import com.javavisual.lesson.model.StepRef
 import com.javavisual.trace.WriteMode
@@ -71,6 +72,36 @@ class LessonJsonTest {
         assertNull(lesson.warmup)
         assertEquals(Hit.Last, lesson.watch[0].notes[2].at.hit)
         assertEquals("count", lesson.predict[1].ask.name)
+    }
+
+    @Test
+    fun aMutantMayHaveASecondEdit() {
+        val mutants = TestLessons.day24.write.mutants
+        assertEquals(6, mutants.size)
+        val swapped = mutants.first { it.id == "limits-swapped" }
+        assertEquals(1, swapped.line)
+        assertEquals(MutantEdit(line = 2, find = "j <= cols", replace = "j <= rows"), swapped.also)
+        assertEquals("", mutants.first { it.id == "println-in-inner-loop" }.replace)
+        // A one-line mutant has none.
+        assertNull(mutants.first { it.id == "outer-uses-cols" }.also)
+        assertTrue(TestLessons.example.write.mutants.all { it.also == null })
+    }
+
+    @Test
+    fun theSecondEditIsReadAsStrictlyAsTheFirst() {
+        val text = TestLessons.lessonText(TestLessons.DAY24_ID)!!
+        val also = "\"also\": { \"line\": 2, \"find\": \"j <= cols\", \"replace\": \"j <= rows\" }"
+        fun rejected(to: String, names: String? = null) {
+            val changed = text.replace(also, to)
+            assertNotEquals("the test changes the file", text, changed)
+            val error = assertThrows(LessonFormatException::class.java) { LessonJson.parseLesson(changed) }
+            if (names != null) assertTrue(error.message, names in error.message!!)
+        }
+        rejected("\"also\": { \"line\": 2, \"find\": \"j <= cols\", \"replace\": \"j <= rows\", \"why\": \"x\" }", "why")
+        rejected("\"also\": { \"line\": 2, \"find\": \"j <= cols\" }", "replace")
+        rejected("\"also\": { \"line\": \"two\", \"find\": \"j <= cols\", \"replace\": \"j <= rows\" }")
+        // One second edit, not a list of them.
+        rejected("\"also\": [ { \"line\": 2, \"find\": \"j <= cols\", \"replace\": \"j <= rows\" } ]")
     }
 
     @Test

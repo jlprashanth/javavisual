@@ -60,7 +60,17 @@ fun AppNavHost() {
                 LearnScreen(onOpenLesson = { id -> navController.navigate(LessonRoute(id)) { launchSingleTop = true } })
             }
             composable<LessonRoute> { entry ->
-                LessonScreen(entry.toRoute<LessonRoute>().lessonId, onBack = { navController.popBackStack<LearnRoute>(inclusive = false) })
+                LessonScreen(
+                    entry.toRoute<LessonRoute>().lessonId,
+                    onBack = { navController.popBackStack<LearnRoute>(inclusive = false) },
+                    // The next lesson takes the place of the passed one: Back still leads to the list.
+                    onOpenLesson = { id ->
+                        navController.navigate(LessonRoute(id)) {
+                            popUpTo(LearnRoute)
+                            launchSingleTop = true
+                        }
+                    },
+                )
             }
             composable<LabRoute> { LabScreen() }
         }

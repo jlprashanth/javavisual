@@ -18,32 +18,44 @@ import com.javavisual.app.ui.player.playerState
 import com.javavisual.app.ui.screenScope
 import com.javavisual.lesson.engine.Feedback
 import com.javavisual.lesson.engine.Grader
+import com.javavisual.lesson.engine.Normalize
 import com.javavisual.lesson.engine.Programs
+import com.javavisual.lesson.engine.TestReport
 import com.javavisual.lesson.engine.TraceKey
 import com.javavisual.lesson.engine.find
 import com.javavisual.lesson.engine.predictOptions
+import com.javavisual.lesson.engine.testName
 import com.javavisual.lesson.engine.traceTable
 import com.javavisual.lesson.model.InputKind
 import com.javavisual.lesson.model.Lesson
+import com.javavisual.lesson.model.Mutant
 import com.javavisual.lesson.model.Phase
 import com.javavisual.lesson.model.PredictItem
 import com.javavisual.lesson.model.Program
+import com.javavisual.lesson.model.TestCase
 import com.javavisual.lesson.model.TraceItem
 import com.javavisual.lesson.model.WatchSegment
+import com.javavisual.trace.Assembled
+import com.javavisual.trace.Diagnostic
+import com.javavisual.trace.EditorProfile
 import com.javavisual.trace.LanguageId
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.RuntimeRegistry
 import com.javavisual.trace.Token
 import com.javavisual.trace.Trace
+import com.javavisual.trace.WriteMode
 import com.javavisual.trace.viz.VizSpec
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** One entry of the phase stepper. */
@@ -136,6 +148,84 @@ data class FeedbackUi(val headline: String, val why: String?, val canReplay: Boo
 /** The run that shows where the thinking went wrong, open on that step. */
 data class ReplayUi(val player: PlayerState, val viz: List<VizSpec>, val headline: String, val why: String?)
 
+/** What the editor of Fix and Write needs besides the learner's text: the fixed lines around it, and the language's keys. */
+data class EditorFrame(
+    /** The lines above the learner's code: the wrapper and the test's input lines. */
+    val header: String,
+    /** The lines below it. */
+    val footer: String,
+    /** The number of the first editable line in the whole program. */
+    val firstLineNumber: Int,
+    /** How many characters the wrapper moves the learner's code to the right. */
+    val indent: Int,
+    val profile: EditorProfile,
+)
+
+/** The text an editor starts from. A new [serial] means: forget the editor, start from [text]. */
+data class StartCode(val serial: Int, val text: String)
+
+/** The test shown inside the problem statement, with what the program must print for it. */
+data class ExampleUi(val name: String, val expected: String)
+
+/** One test in the list of results. */
+data class TestRow(
+    val id: String,
+    /** The label of an edge test. Null for any other test. */
+    val label: String?,
+    /** The test's input, as `n = 3`. Null for an edge test that has not failed yet: it is listed by its label only. */
+    val input: String?,
+    val passed: Boolean,
+)
+
+/** What a run of the tests gave. */
+data class TestsUi(
+    val tests: List<TestRow>,
+    /** Every test passed. */
+    val passed: Boolean,
+    /** A failed run: one sentence on what is wrong in the first failed test. */
+    val headline: String?,
+    /** The misconception behind it, when one was recognised. */
+    val why: String?,
+    val canReplay: Boolean,
+    /** A wrong output: what the first failed test should have printed and what it printed, and where the two first differ (from 1). */
+    val expected: String?,
+    val actual: String?,
+    val line: Int,
+    val column: Int,
+    /** Fix, passed: the explanation of the bug. */
+    val bugWhy: String?,
+    /** Fix, passed: Write may be opened. */
+    val nextPhaseOpen: Boolean,
+) {
+    val passedCount: Int get() = tests.count { it.passed }
+}
+
+/** Fix or Write: the task, the editor, and the result of the last run. */
+data class CodeUi(
+    val phase: Phase,
+    /** Fix: the story. Write: the lines of the prompt. */
+    val task: List<String>,
+    /** Write only. */
+    val example: ExampleUi?,
+    /** Null while the phase is being made ready. */
+    val frame: EditorFrame?,
+    val start: StartCode,
+    /** Why the program could not run. Empty after the next edit. */
+    val diagnostics: List<Diagnostic>,
+    /** The tests are running. */
+    val running: Boolean,
+    /** Not null: the tests ran, and their result is on screen instead of the editor. */
+    val result: TestsUi?,
+    /** Fix: the code that was given can be brought back. */
+    val canReset: Boolean,
+)
+
+/** The lesson after this one in the course. */
+data class NextLesson(val id: String, val day: Int, val title: String)
+
+/** The page of a passed lesson. [next] is null after the last lesson of the course. */
+data class DoneUi(val next: NextLesson?)
+
 data class LessonUiState(
     /** False until the lesson and its progress have been read. */
     val loaded: Boolean = false,
@@ -152,6 +242,10 @@ data class LessonUiState(
     val predict: PredictUi? = null,
     /** Not null while [shown] is Trace. */
     val trace: TraceUi? = null,
+    /** Not null while [shown] is Fix or Write. */
+    val code: CodeUi? = null,
+    /** Not null while [shown] is Done: the lesson is passed. */
+    val done: DoneUi? = null,
     /** Not null right after a wrong answer, until the learner closes it. */
     val feedback: FeedbackUi? = null,
     /** Not null while a replay is open. It covers the phase. */
@@ -159,8 +253,9 @@ data class LessonUiState(
 )
 
 /**
- * One lesson: which phases are open (ARCHITECTURE section 7), the phase on screen, and the
- * Watch, Predict and Trace phases. Fix and Write arrive with later milestones.
+ * One lesson: which phases are open (ARCHITECTURE section 7), the phase on screen, and what
+ * each phase shows. A lesson is passed here and nowhere else: when the code of the Write
+ * phase passes every test.
  */
 class LessonViewModel(
     private val lessonId: String,
@@ -172,6 +267,8 @@ class LessonViewModel(
     private val interpreter: CoroutineDispatcher,
     /** Gives the grader of a language. The first call reads the generic feedback file. */
     private val grader: suspend (LanguageId) -> Grader,
+    /** Drafts are saved here, so a save that has started finishes although the screen is gone. */
+    private val saveScope: CoroutineScope,
     scope: CoroutineScope = screenScope(),
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel(scope) {
@@ -180,8 +277,9 @@ class LessonViewModel(
 
     private lateinit var lesson: Lesson
     private var row: LessonProgressEntity? = null
+    private var nextLesson: NextLesson? = null
 
-    /** The phase the learner is looking at. It changes only when the learner asks. */
+    /** The phase the learner is looking at. It changes only when the learner asks, and when the lesson is passed. */
     private var shown: Phase = Phase.WATCH
     private var page = 0
     private var run: SegmentRun? = null
@@ -196,6 +294,61 @@ class LessonViewModel(
     private var replay: ReplayUi? = null
     private var solved = false
     private var grading = false
+
+    // ---- Fix and Write ----
+
+    /** The phase with the editor on screen, once it is ready. */
+    private var session: CodeSession? = null
+
+    /** The text in each editor: what the learner wrote last. Read from the draft when the phase first opens. */
+    private val texts = HashMap<Phase, String>()
+
+    /** The same as it is stored. */
+    private val storedTexts = HashMap<Phase, String>()
+
+    /** Goes up when an editor must start again from [texts]. */
+    private val serials = HashMap<Phase, Int>()
+
+    /** Counts edits, so the result of a run that ends after the code changed is dropped. */
+    private var edits = 0
+    private var diagnostics: List<Diagnostic> = emptyList()
+    private var testing = false
+    private var tested: TestedRun? = null
+
+    /** The edge tests that have failed since the lesson was opened, as [itemKey]s: their input is shown from then on. */
+    private var revealed: Set<String> = emptySet()
+
+    /** The fixed code passed its tests since the lesson was opened. */
+    private var fixPassed = false
+    private var pendingSave: Job? = null
+    private val saving = Mutex()
+
+    /** The newest save asked for, and the newest one written, per phase. */
+    private var saveAsked = 0L
+    private val saveWritten = HashMap<Phase, Long>()
+
+    /** What Fix or Write works with: the tests, the reference code, and the editor's frame. */
+    private class CodeSession(
+        val phase: Phase,
+        val mode: WriteMode,
+        val tests: List<TestCase>,
+        /** `fix.fixed` or `write.solution`: it defines every expected output and is never shown. */
+        val reference: List<String>,
+        val mutants: List<Mutant>,
+        val strictWhitespace: Boolean,
+        val frame: EditorFrame,
+        val example: ExampleUi?,
+    )
+
+    /** A run of the tests, and what is needed to replay its first failed test. */
+    private class TestedRun(
+        val report: TestReport,
+        /** Null when every test passed. */
+        val feedback: Feedback?,
+        /** The learner's code with the first failed test around it. */
+        val assembled: Assembled?,
+        val viz: List<VizSpec>,
+    )
 
     private sealed interface ItemView {
         val program: Program
@@ -221,6 +374,9 @@ class LessonViewModel(
                 return@launch
             }
             lesson = loaded
+            nextLesson = course.lessonIds.getOrNull(course.lessonIds.indexOf(lessonId) + 1)?.let { id ->
+                lessons.lesson(id).let { NextLesson(id, it.day, it.title) }
+            }
             progress.start(lessonId, FIRST_PHASE)
             // Read before the first page is chosen: Predict and Trace open on the first item not done.
             done = doneKeys(progress.items(lessonId).first())
@@ -236,7 +392,8 @@ class LessonViewModel(
                 row = stored
                 if (first && stored != null) {
                     first = false
-                    shown = current().coerceIn(STEPPER.first(), STEPPER.last())
+                    // A passed lesson opens on its Done page; every phase can be reopened from the stepper.
+                    shown = if (passed()) Phase.DONE else current().coerceIn(STEPPER.first(), STEPPER.last())
                     openPhase()
                 }
                 publish()
@@ -248,6 +405,8 @@ class LessonViewModel(
     fun selectPhase(phase: Phase) {
         if (!_state.value.loaded || _state.value.locked) return
         if (phase !in STEPPER || !enabled(phase) || phase == shown) return
+        // What was typed in the phase being left is stored before it goes off the screen.
+        saveDrafts()
         shown = phase
         solved = false
         openPhase()
@@ -300,6 +459,15 @@ class LessonViewModel(
 
     /** Opens the run behind the explanation on the step it names. */
     fun openReplay() {
+        if (shown in CODE) {
+            // The learner's own code, with the failed test's lines around it dimmed as in the editor.
+            val ran = tested ?: return
+            val told = ran.feedback ?: return
+            val shownRun = told.replay ?: return
+            replay = ReplayUi(playerState(shownRun.trace, registry, ran.assembled, shownRun.stepIndex), ran.viz, told.headline, told.why)
+            publish()
+            return
+        }
         val told = feedback ?: return
         val shownRun = told.replay ?: return
         val view = item ?: return
@@ -394,6 +562,213 @@ class LessonViewModel(
 
     private fun language() = LanguageId(lesson.language)
 
+    // ---- Fix and Write ----
+
+    /** Colors for the editor. Fast enough for every keystroke. */
+    fun tokenize(source: String): List<Token> = if (::lesson.isInitialized) registry.get(language()).tokenize(source) else emptyList()
+
+    /**
+     * The editor shows [text]. A different text is not what the last diagnostics describe any
+     * more, and it is saved as the draft half a second after the last change.
+     */
+    fun onCodeEdited(text: String) {
+        val phase = session?.phase ?: return
+        if (phase != shown || texts[phase] == text) return
+        texts[phase] = text
+        edits++
+        pendingSave?.cancel()
+        pendingSave = viewModelScope.launch {
+            delay(SAVE_DELAY_MILLIS)
+            saveDrafts()
+        }
+        if (diagnostics.isNotEmpty()) {
+            diagnostics = emptyList()
+            publish()
+        }
+    }
+
+    /** Stores what is in the editors now, if it is not stored yet. Also called when the app goes to the background. */
+    fun saveDrafts() {
+        pendingSave?.cancel()
+        pendingSave = null
+        for ((phase, text) in texts) {
+            if (storedTexts[phase] == text) continue
+            storedTexts[phase] = text
+            val asked = ++saveAsked
+            saveScope.launch {
+                saving.withLock {
+                    // Two saves can arrive in the wrong order; an older text never replaces a newer one.
+                    if (asked > (saveWritten[phase] ?: 0L)) {
+                        progress.saveDraft(lessonId, phase, text)
+                        saveWritten[phase] = asked
+                    }
+                }
+            }
+        }
+    }
+
+    /** Leaving the lesson within the half second after a keystroke must not lose it. */
+    override fun onCleared() = saveDrafts()
+
+    /** Fix: brings back the code that was given. The editor starts again from it. */
+    fun resetCode() {
+        val made = session ?: return
+        if (made.phase != Phase.FIX || shown != Phase.FIX || testing) return
+        texts[Phase.FIX] = givenCode(Phase.FIX)
+        serials[Phase.FIX] = (serials[Phase.FIX] ?: 0) + 1
+        edits++
+        diagnostics = emptyList()
+        tested = null
+        saveDrafts()
+        publish()
+    }
+
+    /**
+     * Runs the code in the editor on every test of the phase (ARCHITECTURE section 6.5).
+     *
+     * A program the runtime rejects brings its diagnostics and counts for nothing. A run that
+     * executed is stored as an attempt. In Write a failed run is counted, and a run that
+     * passes every test passes the lesson: nothing else does.
+     */
+    fun runCode(text: String) {
+        val made = session ?: return
+        if (made.phase != shown || testing) return
+        onCodeEdited(text)
+        saveDrafts()
+        val startedAt = edits
+        testing = true
+        diagnostics = emptyList()
+        tested = null
+        publish()
+        viewModelScope.launch {
+            try {
+                val judge = grader(language())
+                val ran = withContext(interpreter) { testCode(judge, made, text.split('\n')) }
+                // The code was changed, or the phase was left, while the tests ran.
+                if (edits == startedAt && session === made) onTested(made, text, ran)
+            } finally {
+                testing = false
+                publish()
+            }
+        }
+    }
+
+    /** Back to the editor, to try again. */
+    fun closeResult() {
+        if (tested == null) return
+        tested = null
+        publish()
+    }
+
+    private fun testCode(judge: Grader, made: CodeSession, code: List<String>): TestedRun {
+        val report = judge.runTests(lesson, made.mode, code, made.tests, made.reference, made.strictWhitespace)
+        if (report.rejected.isNotEmpty() || report.passed) return TestedRun(report, null, null, emptyList())
+        val feedback = judge.explain(lesson, report, made.mutants, made.reference, made.tests, made.strictWhitespace)
+        val failed = report.results.first { !it.passed }
+        val test = made.tests.first { it.id == failed.testId }
+        // The lesson's views fit the code that was given, on its first test. Any other run gets the views picked for it.
+        val asGiven = made.phase == Phase.FIX && code == lesson.fix.code && test === made.tests.first()
+        val viz = if (asGiven) lesson.fix.viz else feedback.replay?.viz.orEmpty()
+        return TestedRun(report, feedback, programs.assemble(language(), made.mode, code, test), viz)
+    }
+
+    private suspend fun onTested(made: CodeSession, text: String, ran: TestedRun) {
+        val report = ran.report
+        if (report.rejected.isNotEmpty()) {
+            // Nothing ran: no attempt and no failed run.
+            diagnostics = report.rejected
+            return
+        }
+        val phase = made.phase
+        progress.recordAttempt(
+            AttemptEntity(
+                lessonId = lessonId,
+                phase = phase.name,
+                itemId = codeItemId(phase),
+                at = now(),
+                answer = text,
+                correct = report.passed,
+                misconceptionId = ran.feedback?.misconceptionId,
+                replayStep = ran.feedback?.replay?.stepIndex,
+            ),
+        )
+        // An edge test that has failed shows its input from now on.
+        revealed = revealed + report.results.filter { !it.passed }.map { itemKey(phase.name, it.testId) }
+        when {
+            !report.passed -> {
+                if (phase == Phase.WRITE) progress.addFailedWriteRun(lessonId)
+                tested = ran
+            }
+            phase == Phase.FIX -> {
+                // Fix is complete; Write opens. The learner stays on the result, with the explanation of the bug.
+                fixPassed = true
+                if (current() == Phase.FIX) progress.setPhase(lessonId, Phase.WRITE)
+                tested = ran
+            }
+            else -> {
+                // The one thing that passes a lesson.
+                progress.markPassed(lessonId)
+                shown = Phase.DONE
+                openPhase()
+            }
+        }
+    }
+
+    /** Opens Fix or Write: the draft if there is one, else the code the phase starts from, and the editor's frame. */
+    private fun openCode() {
+        closeRun()
+        val phase = shown
+        running = viewModelScope.launch {
+            if (phase !in texts) {
+                val text = progress.draft(lessonId, phase).first() ?: givenCode(phase)
+                texts[phase] = text
+                storedTexts[phase] = text
+            }
+            val made = withContext(interpreter) { codeSession(phase) }
+            session = made
+            publish()
+        }
+    }
+
+    /** What the editor holds before the learner has written anything: the buggy code in Fix, nothing in Write. */
+    private fun givenCode(phase: Phase): String = if (phase == Phase.FIX) lesson.fix.code.joinToString("\n") else ""
+
+    private fun codeSession(phase: Phase): CodeSession {
+        if (phase == Phase.FIX) {
+            val fix = lesson.fix
+            return CodeSession(phase, fix.mode, fix.tests, fix.fixed, emptyList(), fix.strictWhitespace, editorFrame(fix.mode, fix.tests.first()), null)
+        }
+        val write = lesson.write
+        // The editor shows the inputs of the test the problem statement shows.
+        val example = write.tests.firstOrNull { it.example } ?: write.tests.first()
+        val expected = ExampleUi(testName(example), referenceOutput(write.mode, write.solution, example))
+        return CodeSession(phase, write.mode, write.tests, write.solution, write.mutants, write.strictWhitespace, editorFrame(write.mode, example), expected)
+    }
+
+    /** The lines the app puts around the learner's code for [test]: found by assembling one empty line of code. */
+    private fun editorFrame(mode: WriteMode, test: TestCase): EditorFrame {
+        val assembled = programs.assemble(language(), mode, listOf(""), test)
+        val lines = assembled.source.removeSuffix("\n").split('\n')
+        val before = assembled.editableFromLine - 1
+        return EditorFrame(
+            header = lines.take(before).joinToString("\n"),
+            footer = lines.drop(before + assembled.editableLineCount).joinToString("\n"),
+            firstLineNumber = assembled.editableFromLine,
+            indent = assembled.indent,
+            profile = registry.get(language()).editorProfile,
+        )
+    }
+
+    /** What the reference code prints for [test], as the tests compare it: without blanks at the ends. */
+    private fun referenceOutput(mode: WriteMode, reference: List<String>, test: TestCase): String {
+        val source = programs.assemble(language(), mode, reference, test).source
+        return when (val result = programs.run(language(), source, Programs.REFERENCE_LIMITS, overrides = test.inputs)) {
+            is RunResult.Ran -> Normalize.output(result.trace.stdout)
+            // LessonAssetsTest runs every reference program, so this is a broken build.
+            is RunResult.Rejected -> error("$lessonId test ${test.id}: the reference code does not run: ${result.diagnostics}")
+        }
+    }
+
     // ---- Pages: watch segments, questions, tables ----
 
     private fun openPhase() {
@@ -403,6 +778,7 @@ class LessonViewModel(
         when (shown) {
             Phase.WATCH -> openWatch()
             Phase.PREDICT, Phase.TRACE -> openItems()
+            Phase.FIX, Phase.WRITE -> openCode()
             else -> closeRun()
         }
     }
@@ -481,6 +857,9 @@ class LessonViewModel(
         run?.player?.playing = false
         run = null
         item = null
+        session = null
+        tested = null
+        diagnostics = emptyList()
     }
 
     private fun runSegment(segment: WatchSegment): SegmentRun {
@@ -512,8 +891,11 @@ class LessonViewModel(
             loaded = true,
             day = lesson.day,
             title = lesson.title,
-            // Predict and Trace are also complete when every item is done, whatever phase is stored.
-            phases = STEPPER.map { PhaseTab(it, enabled(it), phaseComplete(it, current(), passed()) || itemsComplete(it)) },
+            // Predict and Trace are also complete when every item is done, and Fix when its tests
+            // have just passed, whatever phase is stored.
+            phases = STEPPER.map {
+                PhaseTab(it, enabled(it), phaseComplete(it, current(), passed()) || itemsComplete(it) || (it == Phase.FIX && fixPassed))
+            },
             shown = shown,
             watch = if (shown != Phase.WATCH) null else WatchUi(
                 page = page,
@@ -526,8 +908,48 @@ class LessonViewModel(
             ),
             predict = if (shown == Phase.PREDICT) predictUi() else null,
             trace = if (shown == Phase.TRACE) traceUi() else null,
+            code = if (shown in CODE) codeUi() else null,
+            done = if (shown == Phase.DONE) DoneUi(nextLesson) else null,
             feedback = feedback?.let { FeedbackUi(it.headline, it.why, it.replay != null) },
             replay = replay,
+        )
+    }
+
+    private fun codeUi(): CodeUi {
+        val made = session?.takeIf { it.phase == shown }
+        return CodeUi(
+            phase = shown,
+            task = if (shown == Phase.FIX) listOf(lesson.fix.story) else lesson.write.prompt,
+            example = made?.example,
+            frame = made?.frame,
+            start = StartCode(serials[shown] ?: 0, texts[shown].orEmpty()),
+            diagnostics = diagnostics,
+            running = testing,
+            result = if (made == null) null else tested?.let { testsUi(made, it) },
+            canReset = shown == Phase.FIX,
+        )
+    }
+
+    private fun testsUi(made: CodeSession, ran: TestedRun): TestsUi {
+        val results = ran.report.results.associateBy { it.testId }
+        val told = ran.feedback
+        val diff = told?.diff
+        return TestsUi(
+            tests = made.tests.map { test ->
+                // An edge test goes by its label alone until it has failed once.
+                val hidden = test.edge != null && itemKey(made.phase.name, test.id) !in revealed
+                TestRow(test.id, test.edge, if (hidden) null else testName(test), results[test.id]?.passed == true)
+            },
+            passed = ran.report.passed,
+            headline = told?.headline,
+            why = told?.why,
+            canReplay = told?.replay != null,
+            expected = diff?.expected,
+            actual = diff?.actual,
+            line = diff?.line ?: 0,
+            column = diff?.column ?: 0,
+            bugWhy = if (ran.report.passed && made.phase == Phase.FIX) lesson.fix.bugWhy else null,
+            nextPhaseOpen = enabled(Phase.WRITE),
         )
     }
 
@@ -574,6 +996,15 @@ class LessonViewModel(
         /** The phases that are a row of pages with Back and Next. */
         private val PAGED = setOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE)
 
+        /** The phases with the editor. */
+        private val CODE = setOf(Phase.FIX, Phase.WRITE)
+
+        /** A pause this long after the last keystroke saves the draft (ARCHITECTURE section 12, Drafts). */
+        const val SAVE_DELAY_MILLIS = 500L
+
+        /** What an attempt of Fix or Write is stored under (ARCHITECTURE section 8). */
+        internal fun codeItemId(phase: Phase): String = phase.name.lowercase()
+
         /** Where a lesson starts. The warm-up is built in M10; until then every lesson starts at Watch. */
         val FIRST_PHASE = Phase.WATCH
 
@@ -599,7 +1030,7 @@ class LessonViewModel(
                 val container = (this[APPLICATION_KEY] as JavaVisualApp).container
                 LessonViewModel(
                     lessonId, container.lessons, container.progress, container.programs, container.registry,
-                    container.interpreterDispatcher, container::grader,
+                    container.interpreterDispatcher, container::grader, container.appScope,
                 )
             }
         }

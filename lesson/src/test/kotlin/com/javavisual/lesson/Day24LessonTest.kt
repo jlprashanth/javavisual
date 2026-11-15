@@ -157,16 +157,12 @@ class Day24LessonTest {
     }
 
     @Test
-    fun swappingBothLimitsIsNotAMutantAndGetsAGenericRule() {
-        // CURRICULUM names "rows and columns swapped"; a mutant changes one line, and this takes two.
-        val write = lesson.write
-        val swapped = write.solution.toMutableList().also {
-            it[0] = "for (int i = 1; i <= cols; i++) {"
-            it[1] = "    for (int j = 1; j <= rows; j++) {"
-        }
-        val report = grader.runTests(lesson, write.mode, swapped, write.tests, write.solution)
-        val feedback = grader.explain(lesson, report, write.mutants, write.solution, write.tests)
-        assertEquals("extra-line-breaks", feedback.misconceptionId)
-        assertEquals("Line 1, position 4: expected \"*\", but your code ended the line.", feedback.headline)
+    fun theSixMutantsAreTheOnesOfTheCurriculum() {
+        assertEquals(
+            listOf("outer-uses-cols", "inner-uses-rows", "inner-stops-early", "println-per-star", "limits-swapped", "println-in-inner-loop"),
+            lesson.write.mutants.map { it.id },
+        )
+        // Four change one line, two change two.
+        assertEquals(listOf("limits-swapped", "println-in-inner-loop"), lesson.write.mutants.filter { it.also != null }.map { it.id })
     }
 }

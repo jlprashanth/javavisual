@@ -206,6 +206,91 @@ class GraderTest {
         assertEquals(Event.Print("\n"), feedback.replay!!.trace.steps[feedback.replay!!.stepIndex].event)
     }
 
+    // ---- Write: two-line mutants, on Day 24's rectangle of stars ----
+
+    private val day24 = TestLessons.day24
+
+    private fun explainRectangle(vararg code: String): Feedback {
+        val write = day24.write
+        val report = grader.runTests(day24, write.mode, code.toList(), write.tests, write.solution)
+        assertFalse(report.passed)
+        return grader.explain(day24, report, write.mutants, write.solution, write.tests)
+    }
+
+    @Test
+    fun bothLimitsSwappedIsRecognisedAsOneMistake() {
+        // The learner's own code: other counter names, a while loop outside. Only the outputs are compared.
+        val feedback = explainRectangle(
+            "int line = 1;",
+            "while (line <= cols) {",
+            "    for (int star = 1; star <= rows; star++) {",
+            "        System.out.print(\"*\");",
+            "    }",
+            "    System.out.println();",
+            "    line++;",
+            "}",
+        )
+        val mutant = day24.write.mutants.first { it.id == "limits-swapped" }
+        assertEquals("limits-swapped", feedback.misconceptionId)
+        assertEquals(mutant.why, feedback.why)
+        // 3 rows of 4 were asked for; 4 rows of 3 came out: the first line ends one star early.
+        assertEquals("Line 1, position 4: expected \"*\", but your code ended the line.", feedback.headline)
+        assertEquals(Event.Print("\n"), feedback.replay!!.trace.steps[feedback.replay!!.stepIndex].event)
+        assertEquals("****\n****\n****\n", feedback.diff!!.expected)
+        assertEquals("***\n***\n***\n***\n", feedback.diff!!.actual)
+    }
+
+    @Test
+    fun oneSwappedLimitIsStillToldApartFromBoth() {
+        val outer = explainRectangle(
+            "for (int i = 1; i <= cols; i++) {",
+            "    for (int j = 1; j <= cols; j++) {",
+            "        System.out.print(\"*\");",
+            "    }",
+            "    System.out.println();",
+            "}",
+        )
+        assertEquals("outer-uses-cols", outer.misconceptionId)
+        val inner = explainRectangle(
+            "for (int i = 1; i <= rows; i++) {",
+            "    for (int j = 1; j <= rows; j++) {",
+            "        System.out.print(\"*\");",
+            "    }",
+            "    System.out.println();",
+            "}",
+        )
+        assertEquals("inner-uses-rows", inner.misconceptionId)
+    }
+
+    @Test
+    fun theLineBreakInsideTheInnerLoopIsRecognisedAsOneMistake() {
+        // println() on a line of its own inside the inner loop, and none after it.
+        val feedback = explainRectangle(
+            "for (int i = 1; i <= rows; i++) {",
+            "    for (int j = 1; j <= cols; j++) {",
+            "        System.out.print(\"*\");",
+            "        System.out.println();",
+            "    }",
+            "}",
+        )
+        val mutant = day24.write.mutants.first { it.id == "println-in-inner-loop" }
+        assertEquals("println-in-inner-loop", feedback.misconceptionId)
+        assertEquals(mutant.why, feedback.why)
+        assertEquals("Line 1, position 2: expected \"*\", but your code ended the line.", feedback.headline)
+        assertEquals(Event.Print("\n"), feedback.replay!!.trace.steps[feedback.replay!!.stepIndex].event)
+
+        // println("*") with the line break after the inner loop kept is the other mistake: an empty line after every row.
+        val perStar = explainRectangle(
+            "for (int i = 1; i <= rows; i++) {",
+            "    for (int j = 1; j <= cols; j++) {",
+            "        System.out.println(\"*\");",
+            "    }",
+            "    System.out.println();",
+            "}",
+        )
+        assertEquals("println-per-star", perStar.misconceptionId)
+    }
+
     @Test
     fun explainNeedsAFailingTest() {
         assertThrows(IllegalArgumentException::class.java) { explainWrite(runWrite(write.solution)) }

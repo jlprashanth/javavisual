@@ -2,6 +2,7 @@ package com.javavisual.lesson
 
 import com.javavisual.lesson.engine.predictAnswer
 import com.javavisual.lesson.engine.predictOptions
+import com.javavisual.lesson.engine.testName
 import com.javavisual.lesson.engine.traceTable
 import com.javavisual.lesson.model.Ask
 import com.javavisual.lesson.model.AskKind
@@ -12,6 +13,7 @@ import com.javavisual.lesson.model.PredictItem
 import com.javavisual.lesson.model.Program
 import com.javavisual.lesson.model.ProgramFrame
 import com.javavisual.lesson.model.StepRef
+import com.javavisual.lesson.model.TestCase
 import com.javavisual.lesson.model.TraceItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -22,6 +24,22 @@ class DeriveTest {
     private val example = TestLessons.example
 
     private fun answer(item: PredictItem) = predictAnswer(item, TestLessons.trace(item.program))
+
+    @Test
+    fun aTestIsNamedByItsInputs() {
+        // The tests of the real lessons: one input, and two.
+        assertEquals(listOf("n = 3", "n = 5", "n = 1", "n = 0", "n = 10"), example.write.tests.map(::testName))
+        assertEquals("rows = 3, cols = 4", testName(TestLessons.day24.write.tests[0]))
+        // The type may be anything, and the value may hold an equals sign.
+        assertEquals("name = \"a=b\"", testName(TestCase(id = "t", given = listOf("  String name = \"a=b\";"))))
+        assertEquals("ok = n == 3", testName(TestCase(id = "t", given = listOf("final boolean ok = n == 3;"))))
+        // A line that declares nothing stays as it is.
+        assertEquals("int n", testName(TestCase(id = "t", given = listOf("int n;"))))
+        // File mode: the inputs. Functions and types: what the lesson says to show.
+        assertEquals("n = 5, name = \"Ada\"", testName(TestCase(id = "t", inputs = linkedMapOf("n" to "5", "name" to "\"Ada\""))))
+        assertEquals("isPrime(7)", testName(TestCase(id = "t", driver = listOf("System.out.println(isPrime(7));"), show = "isPrime(7)")))
+        assertEquals("t9", testName(TestCase(id = "t9")))
+    }
 
     @Test
     fun theOutputQuestionGivesTheWholeOutput() {

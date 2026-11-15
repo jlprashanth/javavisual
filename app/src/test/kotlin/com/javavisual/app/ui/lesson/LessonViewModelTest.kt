@@ -3,13 +3,18 @@ package com.javavisual.app.ui.lesson
 import com.javavisual.app.ProgressStore
 import com.javavisual.app.assetLessons
 import com.javavisual.app.data.db.LessonProgressEntity
+import com.javavisual.app.data.repo.LessonState
 import com.javavisual.app.lang.buildRegistry
 import com.javavisual.app.testScope
 import com.javavisual.lesson.engine.Grader
 import com.javavisual.lesson.engine.Programs
 import com.javavisual.lesson.model.InputKind
 import com.javavisual.lesson.model.Phase
+import com.javavisual.trace.DiagnosticKind
+import com.javavisual.trace.Event
+import com.javavisual.trace.LanguageId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,7 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Gating inside a lesson, and the Watch, Predict and Trace phases, on the real Day 24 and Day 27. */
+/** Gating inside a lesson, and every phase from Watch to Done, on the real Day 24 and Day 27. */
 class LessonViewModelTest {
     private val day24 = "java-s02-l12"
     private val day27 = "java-s02-l15"
@@ -29,7 +34,7 @@ class LessonViewModelTest {
 
     private fun open(lessonId: String = day24, unlockAll: Boolean = false) = LessonViewModel(
         lessonId, lessons, store.repository(unlockAll), programs, registry, Dispatchers.Unconfined,
-        { language -> Grader(programs, lessons.genericFeedback(language)) }, testScope(), store.clock,
+        { language -> Grader(programs, lessons.genericFeedback(language)) }, testScope(), testScope(), store.clock,
     )
 
     /** A lesson opened in a verification build, on the phase asked for. */
@@ -289,6 +294,441 @@ class LessonViewModelTest {
         assertNull(lesson.state.value.replay)
         assertNull(lesson.state.value.feedback)
         assertNull(lesson.state.value.predict)
+    }
+
+    // ---- Fix ----
+
+    private fun LessonViewModel.code() = state.value.code!!
+
+    private fun LessonViewModel.result() = state.value.code!!.result!!
+
+    private fun lessonFile(lessonId: String) = runBlocking { lessons.lesson(lessonId) }
+
+    /** The buggy code of Day 27 as the editor holds it, and the same with the fix of the acceptance check typed in. */
+    private val buggy = lessonFile(day27).fix.code.joinToString("\n")
+    private val repaired = buggy.replace("int j = i; j <= n", "int j = 1; j <= i")
+
+    /** The reference solution of Day 27, which only tests may read before the lesson is passed. */
+    private val solution = lessonFile(day27).write.solution.joinToString("\n")
+
+    /** A lesson in a normal build, with the phases before [phase] behind it. */
+    private fun openAt(phase: Phase, lessonId: String = day27): LessonViewModel {
+        runBlocking {
+            val progress = store.repository()
+            if (lessonId == day27) {
+                progress.start(day24, Phase.WATCH)
+                progress.markPassed(day24)
+            }
+            progress.start(lessonId, Phase.WATCH)
+            progress.setPhase(lessonId, phase)
+        }
+        return open(lessonId)
+    }
+
+    @Test
+    fun fixOpensWithTheBuggyCodeInsideTheDimmedProgram() {
+        val code = openOn(Phase.FIX).code()
+        assertEquals(Phase.FIX, code.phase)
+        assertEquals(listOf(lessonFile(day27).fix.story), code.task)
+        assertNull(code.example)
+        assertEquals(StartCode(0, buggy), code.start)
+        assertTrue(code.canReset)
+        assertNull(code.result)
+        assertFalse(code.running)
+        // The wrapper and the input of the first test are fixed lines; the learner's code starts on line 4.
+        val frame = code.frame!!
+        assertEquals("public class Main {\n    public static void main(String[] args) {\n        int n = 4;", frame.header)
+        assertEquals("    }\n}", frame.footer)
+        assertEquals(4, frame.firstLineNumber)
+        assertEquals(8, frame.indent)
+        assertTrue(frame.profile.symbolKeys.isNotEmpty())
+    }
+
+    /** Acceptance 1, first half. */
+    @Test
+    fun runningTheBuggyCodeShowsExpectedAndActualAndTheRunCanBeStepped() {
+        val lesson = openOn(Phase.FIX)
+        lesson.runCode(buggy)
+        val result = lesson.result()
+        assertFalse(result.passed)
+        assertEquals(1, result.passedCount)
+        // With one row the bug does not show. That edge test passed, so it is listed by its label only.
+        assertEquals(
+            listOf(TestRow("f1", null, "n = 4", false), TestRow("f2", null, "n = 3", false), TestRow("f3", "one row", null, true)),
+            result.tests,
+        )
+        assertEquals("Line 1, position 2: expected the line to end, but your code printed \"*\".", result.headline)
+        assertEquals("*\n**\n***\n****\n", result.expected)
+        assertEquals("****\n***\n**\n*\n", result.actual)
+        assertEquals(1 to 2, result.line to result.column)
+        assertNull(result.bugWhy)
+        assertTrue(result.canReplay)
+        // The result is on the page itself, not in a sheet.
+        assertNull(lesson.state.value.feedback)
+
+        lesson.openReplay()
+        val replay = lesson.state.value.replay!!
+        // The learner's own code with the first test around it: lines 4 to 9 are theirs.
+        assertEquals(4..9, replay.player.editableLines)
+        assertTrue(replay.player.tokens.isNotEmpty())
+        assertTrue("int n = 4;" in replay.player.trace.source)
+        // The step that printed the first wrong character: the second star of row 1.
+        assertEquals(Event.Print("*"), replay.player.step.event)
+        assertEquals("**", replay.player.trace.stdout.substring(0, replay.player.step.outLen))
+        // The code is the one the lesson gave, so the lesson's own views fit it.
+        assertEquals(lessonFile(day27).fix.viz, replay.viz)
+        val at = replay.player.stepIndex
+        replay.player.back()
+        replay.player.first()
+        assertEquals(0, replay.player.stepIndex)
+        replay.player.seek(at)
+
+        lesson.closeReplay()
+        assertNull(lesson.state.value.replay)
+        assertFalse("back on the result", lesson.result().passed)
+        lesson.closeResult()
+        assertNull(lesson.code().result)
+        assertEquals(buggy, lesson.code().start.text)
+
+        val attempt = store.attempts.rows.value.single()
+        assertEquals(listOf("FIX", "fix", buggy, false, at), listOf(attempt.phase, attempt.itemId, attempt.answer, attempt.correct, attempt.replayStep))
+        // Only failed runs of Write are counted, and item progress is for questions and tables.
+        assertEquals(0, row(day27).failedWriteRuns)
+        assertEquals(emptyList<Any>(), store.items.rows.value)
+    }
+
+    /** Acceptance 1, second half. */
+    @Test
+    fun theRepairedCodePassesAndTheBugIsExplained() {
+        val lesson = openAt(Phase.FIX)
+        assertEquals(Phase.FIX, lesson.state.value.shown)
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE, Phase.FIX), lesson.enabled())
+        lesson.selectPhase(Phase.WRITE)
+        assertEquals("Write is closed until the fix passes", Phase.FIX, lesson.state.value.shown)
+
+        lesson.runCode(buggy)
+        assertEquals("FIX", row(day27).currentPhase)
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE), lesson.complete())
+        lesson.closeResult()
+
+        lesson.runCode(repaired)
+        val result = lesson.result()
+        assertTrue(result.passed)
+        assertEquals(3, result.passedCount)
+        assertEquals(lessonFile(day27).fix.bugWhy, result.bugWhy)
+        assertNull(result.headline)
+        assertNull(result.expected)
+        assertFalse(result.canReplay)
+        assertTrue(result.nextPhaseOpen)
+        // Fix is complete and Write is open. The learner stays where they are.
+        assertEquals("WRITE", row(day27).currentPhase)
+        assertEquals(listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE, Phase.FIX), lesson.complete())
+        assertEquals(LessonViewModel.STEPPER, lesson.enabled())
+        assertEquals(Phase.FIX, lesson.state.value.shown)
+        // Fixing the bug does not pass the lesson.
+        assertEquals(LessonProgressEntity.IN_PROGRESS, row(day27).state)
+        assertNull(lesson.state.value.done)
+        assertEquals(listOf(false, true), store.attempts.rows.value.map { it.correct })
+
+        lesson.selectPhase(Phase.WRITE)
+        assertEquals(Phase.WRITE, lesson.code().phase)
+    }
+
+    @Test
+    fun aChangedBuggyProgramIsReplayedWithViewsPickedForIt() {
+        val lesson = openOn(Phase.FIX)
+        // Still wrong, and no longer the code the lesson's views were made for.
+        lesson.runCode(buggy.replace("int j = i; j <= n", "int j = 1; j <= n"))
+        lesson.openReplay()
+        val replay = lesson.state.value.replay!!
+        assertTrue(replay.viz.isNotEmpty())
+        assertTrue("int j = 1; j <= n" in replay.player.trace.source)
+        // A verification build shows Fix as complete once its tests pass; the stored phase does not move.
+        lesson.closeReplay()
+        lesson.closeResult()
+        lesson.runCode(repaired)
+        assertEquals(listOf(Phase.FIX), lesson.complete())
+        assertEquals("WATCH", row(day27).currentPhase)
+    }
+
+    @Test
+    fun resetBringsBackTheCodeThatWasGiven() {
+        val lesson = openOn(Phase.FIX)
+        lesson.onCodeEdited("int x = 1;")
+        lesson.saveDrafts()
+        assertEquals("int x = 1;", store.drafts.rows.value.single().code)
+
+        lesson.resetCode()
+        // A new serial: the editor starts again.
+        assertEquals(StartCode(1, buggy), lesson.code().start)
+        assertEquals(buggy, store.drafts.rows.value.single().code)
+        // Write has nothing to go back to.
+        lesson.selectPhase(Phase.WRITE)
+        lesson.onCodeEdited("int y = 2;")
+        lesson.resetCode()
+        assertEquals(0, lesson.code().start.serial)
+        assertFalse(lesson.code().canReset)
+    }
+
+    // ---- Write ----
+
+    /** Acceptance 2. */
+    @Test
+    fun writeOpensEmptyInsideTheDimmedProgramWithTheExampleInTheTask() {
+        val code = openOn(Phase.WRITE).code()
+        assertEquals(Phase.WRITE, code.phase)
+        assertEquals(lessonFile(day27).write.prompt, code.task)
+        assertEquals(StartCode(0, ""), code.start)
+        assertFalse(code.canReset)
+        val frame = code.frame!!
+        assertEquals("public class Main {\n    public static void main(String[] args) {\n        int n = 3;", frame.header)
+        assertEquals("    }\n}", frame.footer)
+        assertEquals(4, frame.firstLineNumber)
+        assertEquals(8, frame.indent)
+        // The example test, with what the reference prints for it. The solution itself is nowhere in the state.
+        assertEquals(ExampleUi("n = 3", "1\n1 2\n1 2 3"), code.example)
+        assertFalse(solution in lessonStateText(openOn(Phase.WRITE)))
+    }
+
+    /** Everything a screen could show: the whole state, as text. */
+    private fun lessonStateText(lesson: LessonViewModel) = lesson.state.value.toString()
+
+    /** Acceptance 3. */
+    @Test
+    fun theInnerLimitMistakeIsExplainedAndReplayedOnTheLearnersOwnCode() {
+        val lesson = openOn(Phase.WRITE)
+        val wrong = solution.replace("j <= i", "j <= n")
+        lesson.runCode(wrong)
+        val result = lesson.result()
+        assertFalse(result.passed)
+        assertEquals(2, result.passedCount)
+        assertEquals("Every row shows all n numbers. The inner limit must be i, the row number.", result.why)
+        assertEquals("Line 1, position 3: expected the line to end, but your code printed \"2\".", result.headline)
+        assertEquals("1 \n1 2 \n1 2 3 \n", result.expected)
+        assertEquals("1 2 3 \n1 2 3 \n1 2 3 \n", result.actual)
+        assertEquals(1 to 3, result.line to result.column)
+        assertNull(result.bugWhy)
+
+        lesson.openReplay()
+        val replay = lesson.state.value.replay!!
+        assertEquals(result.why, replay.why)
+        // Their own code, on the example test, at the step that printed the first wrong character.
+        assertTrue("j <= n" in replay.player.trace.source)
+        assertTrue("int n = 3;" in replay.player.trace.source)
+        assertEquals(4..9, replay.player.editableLines)
+        assertEquals(Event.Print("2 "), replay.player.step.event)
+        assertEquals("1 2 ", replay.player.trace.stdout.substring(0, replay.player.step.outLen))
+        assertTrue(replay.viz.isNotEmpty())
+        lesson.closeReplay()
+
+        // A failed run: counted, stored, and the lesson is not passed.
+        assertEquals(1, row(day27).failedWriteRuns)
+        assertEquals(LessonProgressEntity.IN_PROGRESS, row(day27).state)
+        val attempt = store.attempts.rows.value.single()
+        assertEquals(listOf("WRITE", "write", wrong, false, "inner-limit-n"), listOf(attempt.phase, attempt.itemId, attempt.answer, attempt.correct, attempt.misconceptionId))
+        assertEquals(Phase.WRITE, lesson.state.value.shown)
+    }
+
+    /** Acceptance 4. */
+    @Test
+    fun anEndlessLoopIsStoppedAndNamed() {
+        val lesson = openOn(Phase.WRITE)
+        lesson.runCode(solution.replace("j++", ""))
+        val result = lesson.result()
+        assertFalse(result.passed)
+        assertEquals("The program did not stop.", result.headline)
+        assertEquals("j <= i never becomes false. Nothing in the loop changes it.", result.why)
+        // Nothing to compare: the run never got to the end of its output.
+        assertNull(result.expected)
+        assertTrue(result.canReplay)
+        assertFalse(lesson.code().running)
+        lesson.openReplay()
+        val position = lesson.state.value.replay!!.player.step.frames.last().loops.last()
+        assertEquals("the third round of the inner loop", 5 to 3, position.loopLine to position.iteration)
+        assertEquals(1, row(day27).failedWriteRuns)
+    }
+
+    /** Acceptance 5. */
+    @Test
+    fun aProgramThatCannotRunBringsItsDiagnosticsAndCountsForNothing() {
+        val lesson = openOn(Phase.WRITE)
+        val scanner = "java.util.Scanner in = new java.util.Scanner(System.in);\n$solution"
+        lesson.runCode(scanner)
+        val code = lesson.code()
+        assertNull("no result page", code.result)
+        assertTrue(code.diagnostics.isNotEmpty())
+        assertTrue(code.diagnostics.all { it.kind == DiagnosticKind.UNSUPPORTED })
+        assertEquals("Not supported yet: Scanner (keyboard input).", code.diagnostics[0].message)
+        // The line is the one the editor shows: the first line of the learner's code is line 4.
+        assertEquals(4, code.diagnostics[0].span.startLine)
+        assertEquals(0, row(day27).failedWriteRuns)
+        assertEquals(emptyList<Any>(), store.attempts.rows.value)
+        assertFalse(code.running)
+
+        // A real mistake is not counted either: nothing ran.
+        lesson.runCode(solution.replace("System.out.println();", "System.out.println()"))
+        assertEquals("S001", lesson.code().diagnostics.single().code)
+        assertEquals(0, row(day27).failedWriteRuns)
+        // The next edit takes the messages away.
+        lesson.onCodeEdited(solution)
+        assertEquals(emptyList<Any>(), lesson.code().diagnostics)
+    }
+
+    /** Acceptance 6. */
+    @Test
+    fun anEdgeTestGoesByItsLabelUntilItFails() {
+        val lesson = openOn(Phase.WRITE)
+        lesson.runCode(solution.replace("j <= i", "j <= n"))
+        assertEquals(
+            listOf(
+                TestRow("t1", null, "n = 3", false),
+                TestRow("t2", null, "n = 5", false),
+                TestRow("t3", "one row", null, true),
+                TestRow("t4", "zero rows prints nothing", null, true),
+                // This one failed: its input is shown.
+                TestRow("t5", "two-digit numbers", "n = 10", false),
+            ),
+            lesson.result().tests,
+        )
+        lesson.closeResult()
+        // Right for every n but 3. The edge test that failed before keeps its input; the others still hide theirs.
+        lesson.runCode("if (n != 3) {\n$solution\n}")
+        assertEquals(
+            listOf(
+                TestRow("t1", null, "n = 3", false),
+                TestRow("t2", null, "n = 5", true),
+                TestRow("t3", "one row", null, true),
+                TestRow("t4", "zero rows prints nothing", null, true),
+                TestRow("t5", "two-digit numbers", "n = 10", true),
+            ),
+            lesson.result().tests,
+        )
+        assertEquals(2, row(day27).failedWriteRuns)
+    }
+
+    /** Acceptance 7. */
+    @Test
+    fun whatIsTypedIsStillThereWhenTheLessonIsOpenedAgain() {
+        val first = openOn(Phase.WRITE)
+        first.saveDrafts()
+        assertEquals("an untouched editor stores nothing", emptyList<Any>(), store.drafts.rows.value)
+        first.onCodeEdited("for (int i = 1;")
+        first.onCodeEdited("for (int i = 1; i <= n; i++) {")
+        // Leaving the phase stores the text without waiting for the pause.
+        first.selectPhase(Phase.FIX)
+        val draft = store.drafts.rows.value.single()
+        assertEquals(listOf(day27, "WRITE", "for (int i = 1; i <= n; i++) {"), listOf(draft.lessonId, draft.phase, draft.code))
+        // Coming back in the same visit shows it too.
+        first.selectPhase(Phase.WRITE)
+        assertEquals("for (int i = 1; i <= n; i++) {", first.code().start.text)
+
+        val again = openOn(Phase.WRITE)
+        assertEquals(StartCode(0, "for (int i = 1; i <= n; i++) {"), again.code().start)
+        // Fix has its own draft.
+        again.selectPhase(Phase.FIX)
+        assertEquals(buggy, again.code().start.text)
+        again.onCodeEdited(repaired)
+        again.saveDrafts()
+        assertEquals(setOf("WRITE", "FIX"), store.drafts.rows.value.map { it.phase }.toSet())
+        val third = openOn(Phase.FIX)
+        assertEquals(repaired, third.code().start.text)
+    }
+
+    @Test
+    fun runningTheTestsStoresTheCodeFirst() {
+        val lesson = openOn(Phase.WRITE)
+        lesson.runCode("int x = n;")
+        assertEquals("int x = n;", store.drafts.rows.value.single().code)
+        assertFalse(lesson.result().passed)
+    }
+
+    /** Acceptance 8. */
+    @Test
+    fun theCorrectSolutionPassesTheLessonAndUnlocksTheNextOne() = runBlocking {
+        val lesson = openAt(Phase.WRITE, day24)
+        assertEquals(Phase.WRITE, lesson.state.value.shown)
+        val course = lessons.course(LanguageId.JAVA)
+        assertEquals(LessonState.LOCKED, store.repository().lessonStates(course).first()[day27])
+
+        lesson.runCode(lessonFile(day24).write.solution.joinToString("\n"))
+        assertEquals(LessonProgressEntity.PASSED, row(day24).state)
+        assertEquals("DONE", row(day24).currentPhase)
+        assertNotNull(row(day24).passedAt)
+        assertEquals(0, row(day24).failedWriteRuns)
+        assertTrue(store.attempts.rows.value.single().correct)
+        // The Done page, with the way to the next lesson.
+        assertEquals(Phase.DONE, lesson.state.value.shown)
+        assertNull(lesson.state.value.code)
+        assertEquals(DoneUi(NextLesson(day27, 27, "The inner limit can be the outer counter")), lesson.state.value.done)
+        assertEquals(LessonViewModel.STEPPER, lesson.complete())
+        assertEquals(LessonViewModel.STEPPER, lesson.enabled())
+        assertEquals(LessonState.AVAILABLE, store.repository().lessonStates(course).first()[day27])
+        assertFalse(open(day27).state.value.locked)
+
+        // Opened again, a passed lesson shows its Done page; every phase can be reopened from there.
+        val again = open(day24)
+        assertEquals(Phase.DONE, again.state.value.shown)
+        assertNotNull(again.state.value.done)
+        again.selectPhase(Phase.WRITE)
+        assertEquals(lessonFile(day24).write.solution.joinToString("\n"), again.code().start.text)
+        again.selectPhase(Phase.WATCH)
+        assertNotNull(again.state.value.watch)
+    }
+
+    @Test
+    fun theLastLessonOfTheCourseHasNoNextLesson() {
+        val lesson = openAt(Phase.WRITE)
+        lesson.runCode(solution)
+        assertEquals(LessonProgressEntity.PASSED, row(day27).state)
+        assertEquals(DoneUi(null), lesson.state.value.done)
+    }
+
+    @Test
+    fun onlyWritePassingEveryTestPassesALesson() {
+        val lesson = openAt(Phase.WRITE)
+        // Almost: right for every test but one.
+        lesson.runCode("if (n != 10) {\n$solution\n}")
+        assertEquals(4, lesson.result().passedCount)
+        assertEquals(LessonProgressEntity.IN_PROGRESS, row(day27).state)
+        assertEquals("WRITE", row(day27).currentPhase)
+        assertNull(lesson.state.value.done)
+        assertFalse(lesson.complete().contains(Phase.WRITE))
+        // Nothing the learner can select leads past it.
+        lesson.selectPhase(Phase.DONE)
+        assertEquals(Phase.WRITE, lesson.state.value.shown)
+        lesson.closeResult()
+        // As many tries as it takes.
+        repeat(3) {
+            lesson.runCode("int x = n;")
+            lesson.closeResult()
+        }
+        assertEquals(4, row(day27).failedWriteRuns)
+        lesson.runCode(solution)
+        assertEquals(LessonProgressEntity.PASSED, row(day27).state)
+    }
+
+    @Test
+    fun aVerificationBuildPassesTheLessonOnlyThroughItsTestsToo() {
+        val lesson = openOn(Phase.WRITE)
+        assertEquals(LessonProgressEntity.IN_PROGRESS, row(day27).state)
+        lesson.runCode(solution)
+        assertEquals(LessonProgressEntity.PASSED, row(day27).state)
+        assertEquals(Phase.DONE, lesson.state.value.shown)
+    }
+
+    @Test
+    fun leavingAPhaseClosesItsResultAndReplay() {
+        val lesson = openOn(Phase.WRITE)
+        lesson.runCode(solution.replace("j <= i", "j <= n"))
+        lesson.openReplay()
+        assertNotNull(lesson.state.value.replay)
+        lesson.selectPhase(Phase.FIX)
+        assertNull(lesson.state.value.replay)
+        assertNull(lesson.code().result)
+        lesson.selectPhase(Phase.WRITE)
+        assertNull(lesson.code().result)
+        // The code is still the one that was run.
+        assertEquals(solution.replace("j <= i", "j <= n"), lesson.code().start.text)
     }
 
     private fun LessonViewModel.enabled() = state.value.phases.filter { it.enabled }.map { it.phase }

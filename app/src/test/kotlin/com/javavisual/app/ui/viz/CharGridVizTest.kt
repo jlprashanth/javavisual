@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Rect
 import com.javavisual.trace.Event
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The index behind the character grid (VISUALIZERS section 6), and the helpers the drawn grids share. */
@@ -93,6 +94,22 @@ class CharGridVizTest {
         assertEquals(CharCell(0, 1), actual.cellOf(at))
         assertEquals(CharCell(1, 0), expected.cellOf(at + 1))
         assertEquals(CharCell(0, 2), actual.cellOf(at + 1))
+    }
+
+    @Test
+    fun compareModeOutlinesTheCellItIsGivenOrTheFirstThatDiffers() {
+        // The tests do not count blanks at the end of a line: for them these two first differ
+        // in line 2, position 1. As plain texts they differ earlier, at the blank after the 1.
+        val expected = buildCharGrid("1 \n1 2 \n")
+        val actual = buildCharGrid("1\n2 1\n")
+        assertEquals(CharCell(1, 0) to CharCell(1, 0), compareMarks(expected, actual, line = 2, column = 1))
+        assertEquals(CharCell(0, 1) to CharCell(0, 1), compareMarks(expected, actual, line = 0, column = 0))
+        // A cell may lie outside a text that ended too early; the grid grows to show it.
+        val short = buildCharGrid("*\n")
+        assertEquals(CharCell(3, 0), compareMarks(buildCharGrid("*\n**\n***\n****\n"), short, line = 4, column = 1).second)
+        assertTrue(short.rowsAt(short.text.length) < 4)
+        // The same texts: nothing to outline.
+        assertEquals(null to null, compareMarks(expected, expected, 0, 0))
     }
 
     // ---- Shared helpers ----

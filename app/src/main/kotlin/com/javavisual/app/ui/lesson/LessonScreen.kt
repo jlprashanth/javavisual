@@ -14,10 +14,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,9 +25,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.javavisual.app.R
 import com.javavisual.app.ui.lesson.feedback.FeedbackSheet
 import com.javavisual.app.ui.lesson.feedback.ReplayOverlay
+import com.javavisual.app.ui.lesson.phase.CodeActions
+import com.javavisual.app.ui.lesson.phase.DonePhase
+import com.javavisual.app.ui.lesson.phase.FixPhase
 import com.javavisual.app.ui.lesson.phase.PredictPhase
 import com.javavisual.app.ui.lesson.phase.TracePhase
 import com.javavisual.app.ui.lesson.phase.WatchPhase
+import com.javavisual.app.ui.lesson.phase.WritePhase
 import com.javavisual.lesson.model.Phase
 
 /**
@@ -38,6 +42,7 @@ import com.javavisual.lesson.model.Phase
 fun LessonScreen(
     lessonId: String,
     onBack: () -> Unit,
+    onOpenLesson: (lessonId: String) -> Unit,
     viewModel: LessonViewModel = viewModel(factory = LessonViewModel.factory(lessonId)),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -46,7 +51,7 @@ fun LessonScreen(
     if (!state.loaded || state.locked) return
 
     Box(Modifier.fillMaxSize().imePadding()) {
-        LessonBody(state, viewModel, onBack)
+        LessonBody(state, viewModel, onBack, onOpenLesson)
         // The replay covers the question, which stays as the learner left it underneath.
         state.replay?.let { ReplayOverlay(it, onClose = viewModel::closeReplay) }
     }
@@ -54,7 +59,18 @@ fun LessonScreen(
 }
 
 @Composable
-private fun LessonBody(state: LessonUiState, viewModel: LessonViewModel, onBack: () -> Unit) {
+private fun LessonBody(state: LessonUiState, viewModel: LessonViewModel, onBack: () -> Unit, onOpenLesson: (String) -> Unit) {
+    val codeActions = remember(viewModel) {
+        CodeActions(
+            tokenize = viewModel::tokenize,
+            onEdited = viewModel::onCodeEdited,
+            onRun = viewModel::runCode,
+            onReset = viewModel::resetCode,
+            onSave = viewModel::saveDrafts,
+            onReplay = viewModel::openReplay,
+            onCloseResult = viewModel::closeResult,
+        )
+    }
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 12.dp)) {
             TextButton(onClick = onBack) {
@@ -73,6 +89,8 @@ private fun LessonBody(state: LessonUiState, viewModel: LessonViewModel, onBack:
         val watch = state.watch
         val predict = state.predict
         val trace = state.trace
+        val code = state.code
+        val done = state.done
         if (watch != null) {
             WatchPhase(
                 watch = watch,
@@ -100,15 +118,14 @@ private fun LessonBody(state: LessonUiState, viewModel: LessonViewModel, onBack:
                 onGoOn = { viewModel.selectPhase(Phase.FIX) },
                 modifier = Modifier.weight(1f),
             )
+        } else if (code != null && code.phase == Phase.FIX) {
+            FixPhase(code, codeActions, onGoOn = { viewModel.selectPhase(Phase.WRITE) }, modifier = Modifier.weight(1f))
+        } else if (code != null) {
+            WritePhase(code, codeActions, modifier = Modifier.weight(1f))
+        } else if (done != null) {
+            DonePhase(done, onOpenLesson = onOpenLesson, onBack = onBack, modifier = Modifier.weight(1f))
         } else {
-            // Fix and Write are built in the next milestones.
-            Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.lesson_phase_not_built, stringResource(phaseLabel(state.shown))),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            Box(Modifier.weight(1f).fillMaxWidth())
         }
     }
 }

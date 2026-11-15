@@ -249,6 +249,31 @@ class LessonValidatorTest {
         assertTrue(twins.single().message, "inner-limit-n" in twins.single().message)
     }
 
+    /** Changing the second edit of Day 24's `limits-swapped` this way breaks exactly V34, once. */
+    private fun secondEditBreaks(to: String): LessonValidator.Problem {
+        val also = "\"also\": { \"line\": 2, \"find\": \"j <= cols\", \"replace\": \"j <= rows\" }"
+        val problems = validate(day24 = day24Text.with(also, to))
+        assertEquals(problems.joinToString("\n"), listOf("V34"), rules(problems))
+        assertEquals("java-s02-l12.json write mutant limits-swapped", problems.single().where)
+        return problems.single()
+    }
+
+    @Test
+    fun v34TheSecondEditOfAMutantFitsTooAndIsOnAnotherLine() {
+        val noFit = secondEditBreaks("\"also\": { \"line\": 2, \"find\": \"j <= rows\", \"replace\": \"j <= cols\" }")
+        assertTrue(noFit.message, noFit.message.startsWith("also: find must occur exactly once on line 2"))
+        val twice = secondEditBreaks("\"also\": { \"line\": 2, \"find\": \"j\", \"replace\": \"k\" }")
+        assertTrue(twice.message, twice.message.startsWith("also: find must occur exactly once on line 2"))
+        val noLine = secondEditBreaks("\"also\": { \"line\": 9, \"find\": \"j <= cols\", \"replace\": \"j <= rows\" }")
+        assertTrue(noLine.message, "line 9" in noLine.message)
+        val sameLine = secondEditBreaks("\"also\": { \"line\": 1, \"find\": \"int i\", \"replace\": \"int k\" }")
+        assertTrue(sameLine.message, "another line" in sameLine.message)
+        // Without its second edit the mutant is the one-line mutant that is already there:
+        // a two-line mutant must differ from the others like any other.
+        val twin = secondEditBreaks("\"also\": null")
+        assertTrue(twin.message, "outer-uses-cols" in twin.message)
+    }
+
     @Test
     fun v35TheHeadersAPromptMustNotGiveAway() {
         val solution = listOf(

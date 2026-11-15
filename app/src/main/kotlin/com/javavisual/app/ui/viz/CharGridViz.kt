@@ -167,12 +167,23 @@ fun CharGridViz(
 /**
  * Compare mode: the expected and the actual output stacked, with the first cell that differs
  * outlined in the error color in both.
+ *
+ * [line] and [column] (both from 1) name that cell when the caller knows it: the place where
+ * the outputs first differ as the tests compare them, which do not count blanks at the end of
+ * a line. With 0 it is the first character that differs.
  */
 @Composable
-fun CharGridCompare(expected: String, actual: String, modifier: Modifier = Modifier, dotsDefault: Boolean = false) {
+fun CharGridCompare(
+    expected: String,
+    actual: String,
+    modifier: Modifier = Modifier,
+    dotsDefault: Boolean = false,
+    line: Int = 0,
+    column: Int = 0,
+) {
     val expectedIndex = remember(expected) { buildCharGrid(expected) }
     val actualIndex = remember(actual) { buildCharGrid(actual) }
-    val difference = remember(expected, actual) { firstDifference(expected, actual) }
+    val (expectedMark, actualMark) = remember(expectedIndex, actualIndex, line, column) { compareMarks(expectedIndex, actualIndex, line, column) }
     var dots by rememberSaveable { mutableStateOf(dotsDefault) }
 
     Column(modifier.fillMaxSize()) {
@@ -180,10 +191,21 @@ fun CharGridCompare(expected: String, actual: String, modifier: Modifier = Modif
             GridTitle(stringResource(R.string.viz_chars_expected), Modifier.weight(1f))
             DotsSwitch(dots, onChange = { dots = it })
         }
-        CharGrid(expectedIndex, expected.length, expected.length, cursor = false, dots = dots, mark = difference, focusKey = difference, modifier = Modifier.fillMaxWidth().weight(1f))
+        CharGrid(expectedIndex, expected.length, expected.length, cursor = false, dots = dots, mark = expectedMark, focusKey = expectedMark, modifier = Modifier.fillMaxWidth().weight(1f))
         GridTitle(stringResource(R.string.viz_chars_actual), Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-        CharGrid(actualIndex, actual.length, actual.length, cursor = false, dots = dots, mark = difference, focusKey = difference, modifier = Modifier.fillMaxWidth().weight(1f))
+        CharGrid(actualIndex, actual.length, actual.length, cursor = false, dots = dots, mark = actualMark, focusKey = actualMark, modifier = Modifier.fillMaxWidth().weight(1f))
     }
+}
+
+/**
+ * The cell to outline in the expected grid and in the actual one. A place named by [line] and
+ * [column] (from 1) is the same cell in both. Without one it is the cell of the first
+ * character that differs, and none when the texts are the same.
+ */
+internal fun compareMarks(expected: CharGridIndex, actual: CharGridIndex, line: Int, column: Int): Pair<CharCell?, CharCell?> {
+    if (line >= 1 && column >= 1) return CharCell(line - 1, column - 1).let { it to it }
+    val offset = firstDifference(expected.text, actual.text) ?: return null to null
+    return expected.cellOf(offset) to actual.cellOf(offset)
 }
 
 /**
@@ -276,7 +298,8 @@ private fun DotsSwitch(dots: Boolean, onChange: (Boolean) -> Unit) {
 
 /**
  * The first [shown] characters of the text in cells. Characters from [freshFrom] on are drawn in
- * the "changed" color. [mark] is the offset of a cell to outline in the error color.
+ * the "changed" color. [mark] is a cell to outline in the error color; it may lie outside the
+ * text, where an output ended too early.
  */
 @Composable
 private fun CharGrid(
@@ -285,7 +308,7 @@ private fun CharGrid(
     freshFrom: Int,
     cursor: Boolean,
     dots: Boolean,
-    mark: Int?,
+    mark: CharCell?,
     focusKey: Any?,
     modifier: Modifier,
     /** Where the cursor cell is. Input mode moves it; everywhere else it follows the text. */
@@ -308,10 +331,12 @@ private fun CharGrid(
     val cursorColor = colors.primary
     val markColor = colors.error
 
-    val rows = index.rowsAt(shown)
-    val cols = index.colsAt(shown)
+    val textRows = index.rowsAt(shown)
+    // The grid is as large as the text, and larger when the marked cell lies outside it.
+    val rows = maxOf(textRows, (mark?.row ?: 0) + 1)
+    val cols = maxOf(index.colsAt(shown), (mark?.col ?: 0) + 1)
     val cursorCell = index.cellOf(cursorAt)
-    val markCell = mark?.takeIf { it <= shown }?.let { index.cellOf(it) }
+    val markCell = mark
     val focusCell = markCell ?: cursorCell
     val focus = Rect(
         pad + focusCell.col * cellW,
@@ -333,7 +358,7 @@ private fun CharGrid(
         val thin = 1.dp.toPx()
         val thick = 2.dp.toPx()
         val firstRow = ((visible.top - pad) / cellH).toInt().coerceAtLeast(0)
-        val lastRow = ((visible.bottom - pad) / cellH).toInt().coerceAtMost(rows - 1)
+        val lastRow = ((visible.bottom - pad) / cellH).toInt().coerceAtMost(textRows - 1)
         val firstCol = ((visible.left - pad) / cellW).toInt().coerceAtLeast(0)
         val lastVisibleCol = ((visible.right - pad) / cellW).toInt()
         for (row in firstRow..lastRow) {

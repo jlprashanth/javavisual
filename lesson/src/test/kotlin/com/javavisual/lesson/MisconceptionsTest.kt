@@ -4,6 +4,7 @@ import com.javavisual.lesson.engine.Misconception
 import com.javavisual.lesson.engine.Misconceptions
 import com.javavisual.lesson.engine.Programs
 import com.javavisual.lesson.model.Mutant
+import com.javavisual.lesson.model.MutantEdit
 import com.javavisual.lesson.model.TestCase
 import com.javavisual.trace.Assembled
 import com.javavisual.trace.Diagnostic
@@ -20,6 +21,7 @@ import com.javavisual.trace.Span
 import com.javavisual.trace.Step
 import com.javavisual.trace.Trace
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,12 +49,70 @@ class MisconceptionsTest {
 
     @Test
     fun aMutantThatDoesNotFitGivesNothing() {
-        fun mutant(line: Int, find: String) = Mutant("m", line, find, "x", "why")
+        fun mutant(line: Int, find: String) = Mutant(id = "m", line = line, find = find, replace = "x", why = "why")
         assertNull("find is not on the line", Misconceptions.mutate(solution, mutant(2, "j <= n")))
         assertNull("find is on the line twice", Misconceptions.mutate(solution, mutant(2, "j")))
         assertNull("no such line", Misconceptions.mutate(solution, mutant(9, "j")))
         assertNull("no such line", Misconceptions.mutate(solution, mutant(0, "j")))
         assertNull("nothing to find", Misconceptions.mutate(solution, mutant(2, "")))
+    }
+
+    // ---- Two-line mutants ----
+
+    private val rectangle = TestLessons.day24.write.solution
+
+    private fun twoLines(line: Int, find: String, replace: String, also: MutantEdit) =
+        Mutant(id = "m", line = line, find = find, replace = replace, also = also, why = "why")
+
+    @Test
+    fun aTwoLineMutantChangesBothLinesOfTheUnchangedSolution() {
+        val mutant = TestLessons.day24.write.mutants.first { it.id == "limits-swapped" }
+        val code = Misconceptions.mutate(rectangle, mutant)!!
+        assertEquals("for (int i = 1; i <= cols; i++) {", code[0])
+        assertEquals("    for (int j = 1; j <= rows; j++) {", code[1])
+        assertEquals(rectangle.drop(2), code.drop(2))
+        assertEquals("for (int i = 1; i <= rows; i++) {", rectangle[0])
+    }
+
+    @Test
+    fun theSecondEditLooksAtTheSolutionNotAtWhatTheFirstEditLeft() {
+        // Each edit writes the text the other one looks for, on the other's line: neither sees it.
+        val mutant = twoLines(1, "i <= rows", "j <= cols", MutantEdit(2, "j <= cols", "i <= rows"))
+        val code = Misconceptions.mutate(rectangle, mutant)!!
+        assertEquals("for (int i = 1; j <= cols; i++) {", code[0])
+        assertEquals("    for (int j = 1; i <= rows; j++) {", code[1])
+        // The order of the two edits in the file does not matter.
+        val turned = twoLines(2, "j <= cols", "i <= rows", MutantEdit(1, "i <= rows", "j <= cols"))
+        assertEquals(code, Misconceptions.mutate(rectangle, turned))
+    }
+
+    @Test
+    fun aStatementIsMovedByEmptyingItsLineAndAddingItToAnother() {
+        val mutant = TestLessons.day24.write.mutants.first { it.id == "println-in-inner-loop" }
+        val code = Misconceptions.mutate(rectangle, mutant)!!
+        assertEquals("        System.out.print(\"*\"); System.out.println();", code[2])
+        assertEquals("    ", code[4])
+        assertEquals(rectangle.size, code.size)
+    }
+
+    @Test
+    fun aSecondEditThatDoesNotFitGivesNothing() {
+        fun mutant(also: MutantEdit) = twoLines(1, "i <= rows", "i <= cols", also)
+        assertNull("find is not on the line", Misconceptions.mutate(rectangle, mutant(MutantEdit(2, "j <= rows", "x"))))
+        assertNull("find is on the line twice", Misconceptions.mutate(rectangle, mutant(MutantEdit(2, "j", "x"))))
+        assertNull("no such line", Misconceptions.mutate(rectangle, mutant(MutantEdit(7, "j", "x"))))
+        assertNull("nothing to find", Misconceptions.mutate(rectangle, mutant(MutantEdit(2, "", "x"))))
+        assertNull("the line of the first edit", Misconceptions.mutate(rectangle, mutant(MutantEdit(1, "int i", "int k"))))
+        // A first edit that does not fit is not saved by a second one that does.
+        assertNull(Misconceptions.mutate(rectangle, twoLines(1, "i <= cols", "x", MutantEdit(2, "j <= cols", "j <= rows"))))
+    }
+
+    @Test
+    fun occursOnceIsWhatTheValidatorAsks() {
+        assertTrue(Misconceptions.occursOnce(rectangle, 2, "j <= cols"))
+        assertFalse(Misconceptions.occursOnce(rectangle, 2, "j"))
+        assertFalse(Misconceptions.occursOnce(rectangle, 2, "i <= rows"))
+        assertFalse(Misconceptions.occursOnce(rectangle, 0, "i"))
     }
 
     // ---- Crashes ----

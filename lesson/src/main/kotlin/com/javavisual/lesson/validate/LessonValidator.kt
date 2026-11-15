@@ -567,11 +567,18 @@ class LessonValidator(private val programs: Programs) {
             val mutantOutputs = LinkedHashMap<String, List<String>>()
             for (mutant in write.mutants) {
                 val where = "write mutant ${mutant.id}"
-                val code = Misconceptions.mutate(write.solution, mutant)
-                if (code == null) {
+                if (!Misconceptions.occursOnce(write.solution, mutant.line, mutant.find)) {
                     problem("V34", where, "find must occur exactly once on line ${mutant.line} of solution")
-                    continue
                 }
+                val also = mutant.also
+                if (also != null) {
+                    if (also.line == mutant.line) {
+                        problem("V34", where, "also.line is ${also.line}, the line of the first edit; the second edit changes another line")
+                    } else if (!Misconceptions.occursOnce(write.solution, also.line, also.find)) {
+                        problem("V34", where, "also: find must occur exactly once on line ${also.line} of solution")
+                    }
+                }
+                val code = Misconceptions.mutate(write.solution, mutant) ?: continue
                 val runs = write.tests.map { test -> runWithTest("$where test ${test.id}", write.mode, code, test, Programs.LEARNER_LIMITS) }
                 if (runs.any { it == null } || expected.any { it == null }) continue
                 val fails = runs.indices.any { i ->

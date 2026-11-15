@@ -4,14 +4,15 @@ import com.javavisual.lesson.model.AskKind
 import com.javavisual.lesson.model.Column
 import com.javavisual.lesson.model.PredictItem
 import com.javavisual.lesson.model.StepRef
+import com.javavisual.lesson.model.TestCase
 import com.javavisual.lesson.model.TraceItem
 import com.javavisual.trace.Step
 import com.javavisual.trace.Trace
 import com.javavisual.trace.show
 
 /*
- * The answers a lesson file does not contain: they are read off the trace of the item's
- * program. Both functions are pure.
+ * What a lesson file does not contain: the answers, read off the trace of the item's
+ * program, and the name a test goes by. Every function is pure.
  */
 
 /** The cells of a trace table, and the step each row stands for. */
@@ -55,6 +56,26 @@ fun predictOptions(lessonId: String, item: PredictItem, trace: Trace): List<Stri
     fun shown(text: String) = if (output) Normalize.output(text) else text.trim()
     val options = (item.wrong.map { shown(it.answer) } + shown(predictAnswer(item, trace))).distinct()
     return options.shuffled(kotlin.random.Random("$lessonId/${item.id}".hashCode()))
+}
+
+/**
+ * How a test is named in the list of tests (LESSON_FORMAT section 9.2): its `show`, or else
+ * its inputs as `n = 3`. Several inputs are separated by a comma.
+ */
+fun testName(test: TestCase): String {
+    test.show?.let { return it }
+    if (test.inputs.isNotEmpty()) return test.inputs.entries.joinToString(", ") { "${it.key} = ${it.value}" }
+    if (test.given.isNotEmpty()) return test.given.joinToString(", ", transform = ::inputOf)
+    return test.id
+}
+
+/** `int n = 3;` as `n = 3`: the declared name and its value, without the type. A line that declares nothing stays as it is. */
+private fun inputOf(declaration: String): String {
+    val text = declaration.trim().removeSuffix(";").trim()
+    val equals = text.indexOf('=')
+    if (equals <= 0) return text
+    val name = text.substring(0, equals).trim().substringAfterLast(' ')
+    return "$name = ${text.substring(equals + 1).trim()}"
 }
 
 /** The step a `variable` question is about: its `at`, or the last step of the run. */

@@ -311,6 +311,18 @@
         "id": "println-per-star",
         "line": 3, "find": "print(\"*\")", "replace": "println(\"*\")",
         "why": "Every star is on a line of its own. Use print for a star, and end the line once after the inner loop."
+      },
+      {
+        "id": "limits-swapped",
+        "line": 1, "find": "i <= rows", "replace": "i <= cols",
+        "also": { "line": 2, "find": "j <= cols", "replace": "j <= rows" },
+        "why": "Rows and columns are swapped. The outer loop counts the rows."
+      },
+      {
+        "id": "println-in-inner-loop",
+        "line": 5, "find": "System.out.println();", "replace": "",
+        "also": { "line": 3, "find": "System.out.print(\"*\");", "replace": "System.out.print(\"*\"); System.out.println();" },
+        "why": "The line ends after every star. End the line once, after the inner loop has finished."
       }
     ],
     "hints": [

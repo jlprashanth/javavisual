@@ -66,16 +66,30 @@ object Misconceptions {
     // ---- Mutants ----
 
     /**
-     * The reference solution with [mutant]'s one mistake in it. Null when the mutant does not
-     * fit: no such line, or `find` does not occur exactly once on it (rule V34).
+     * The reference solution with [mutant]'s one mistake in it. A two-line mutant has both of
+     * its edits made on the unchanged solution. Null when the mutant does not fit: no such
+     * line, `find` does not occur exactly once on it, or the second edit names the line of
+     * the first (rule V34).
      */
     fun mutate(reference: List<String>, mutant: Mutant): List<String>? {
-        val line = reference.getOrNull(mutant.line - 1) ?: return null
-        if (mutant.find.isEmpty()) return null
-        val at = line.indexOf(mutant.find)
-        if (at < 0 || line.indexOf(mutant.find, at + 1) >= 0) return null
-        val changed = line.substring(0, at) + mutant.replace + line.substring(at + mutant.find.length)
-        return reference.toMutableList().also { it[mutant.line - 1] = changed }
+        val code = reference.toMutableList()
+        code[mutant.line - 1] = edited(reference, mutant.line, mutant.find, mutant.replace) ?: return null
+        val also = mutant.also ?: return code
+        if (also.line == mutant.line) return null
+        code[also.line - 1] = edited(reference, also.line, also.find, also.replace) ?: return null
+        return code
+    }
+
+    /** True when [find] occurs exactly once on line [line] (from 1) of [reference]. */
+    fun occursOnce(reference: List<String>, line: Int, find: String): Boolean = edited(reference, line, find, "") != null
+
+    /** Line [line] of [reference] with its one [find] replaced. Null when there is no such line or not exactly one [find] on it. */
+    private fun edited(reference: List<String>, line: Int, find: String, replace: String): String? {
+        val text = reference.getOrNull(line - 1) ?: return null
+        if (find.isEmpty()) return null
+        val at = text.indexOf(find)
+        if (at < 0 || text.indexOf(find, at + 1) >= 0) return null
+        return text.substring(0, at) + replace + text.substring(at + find.length)
     }
 
     // ---- Crashes ----

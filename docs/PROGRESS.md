@@ -343,11 +343,56 @@ Deviations from the documents:
 - No library was added.
 Trace model changes: none
 Known issues:
-- Acceptance is PENDING for the user (list in the session report). Seen in this session on the Pixel 6, dark theme, `-PunlockAll=true`, driven over adb: Day 27 Watch with the new grid (`#1` to `#9`, `i = 1`, `j = 1`, the caption); Predict 1 with four options; `1 / 12 / 123` gives the sheet with "That would be print(j)..." and the replay opens on step 17 of 37, the print of the second `2`; Predict 3 with the grid, typed into with Enter between rows, and the triangle without the empty first line gives the explanation about row 1; the Trace table with row 1 filled. Not seen by anyone: the light theme, a right answer on the phone, the dots switch in input mode, a tap that moves the cursor, a wrong cell in the table, the closing pages.
+- Acceptance (updated 2026-11-15): checks 1 to 5 PASSED on the Pixel 6, reported by the user. They were pending at the end of the M8 session. Seen in that session on the Pixel 6, dark theme, `-PunlockAll=true`, driven over adb: Day 27 Watch with the new grid (`#1` to `#9`, `i = 1`, `j = 1`, the caption); Predict 1 with four options; `1 / 12 / 123` gives the sheet with "That would be print(j)..." and the replay opens on step 17 of 37, the print of the second `2`; Predict 3 with the grid, typed into with Enter between rows, and the triangle without the empty first line gives the explanation about row 1; the Trace table with row 1 filled. Not seen by anyone: the light theme, a right answer on the phone, the dots switch in input mode, a tap that moves the cursor, a wrong cell in the table, the closing pages.
 - The phone now has the verification build, and Day 27 has a row with `w1` watched and two wrong attempts (`p1`, `p3`) from this session.
 - With the keyboard open the screen is short: the grid question shows about five lines of code and four grid rows, the table about two rows at a time. Everything scrolls.
 - The table does not scroll by itself to the cell being typed in beyond what the system does for a focused field.
 - A choice whose options are long single lines wraps inside its half-width box.
-- M8 is not committed.
+- M8 is not committed. (Updated 2026-11-15: committed as `5a46459`.)
 - Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
 Next: M9
+
+## M9: Fix and Write (2026-11-15)
+Result: done with notes
+Built:
+- `:lesson` two-line mutants: `Mutant.also` (`MutantEdit`: `line`, `find`, `replace`) in `model/Lesson.kt`; `Misconceptions.mutate` makes both edits on the unchanged solution; `Misconceptions.occursOnce`; rule V34 as now written (the second edit fits too, and is on another line). Day 24 has its six mutants: `limits-swapped` and `println-in-inner-loop` are new. The example lesson is unchanged.
+- `:lesson` `engine/Derive.kt`: `testName(test)`, how a test is named in the list (`n = 3`, `rows = 3, cols = 4`, or its `show`).
+- `ui/lesson/phase/FixPhase.kt`: the story, **Run**, **Reset**, and the editor with the wrapper and the first test's input lines dimmed around the buggy code. It also holds what Fix and Write share (`CodeWorkspace`, `CodeActions`, the result page).
+- `ui/lesson/phase/WritePhase.kt` (`body` mode): the prompt, the example test with what must be printed for it, **Run**, and an empty editor inside the dimmed program.
+- `ui/lesson/phase/DonePhase.kt`: "Lesson passed" and a button to the next lesson ("Back to the lessons" after the last one).
+- `ui/lesson/feedback/TestResultsList.kt`: one line per test with a mark. An edge test shows only its label until it fails; then its input is shown too.
+- The result page of a run: how many tests passed, the list, the headline and the `why` for the first failed test, `CharGridCompare` (expected above actual, first difference outlined), **Show replay** and **Back to the code**. For a passed Fix: the `bugWhy` and "Go on to Write".
+- `LessonViewModel`: `runCode`, `onCodeEdited`, `saveDrafts`, `resetCode`, `closeResult`, `tokenize`; `openReplay` also opens the learner's own run, built with `playerState(...)` and `programs.assemble(language, mode, code, test)` for the failed test. Drafts are saved 500 ms after the last keystroke, when Run is pressed, when the phase or the lesson is left, and when the app goes to the background. A failed run of Write is counted (`addFailedWriteRun`). Write passing every test calls `markPassed`, which unlocks the next lesson.
+- `DiagnosticsList` in lessons: a rejected program shows its messages under the editor, with the "Not supported yet" box and "This is not a mistake in your code."
+- `CharGridCompare` takes `line` and `column`: the place the tests name is outlined, in both grids.
+- Navigation: `LessonScreen(onOpenLesson)`; the next lesson takes the place of the passed one on the back stack.
+- Tests: `MisconceptionsTest`, `LessonJsonTest`, `LessonValidatorTest` (two-line mutants), `GraderTest` (a case for each new mutant, on code written the way a learner would), `DeriveTest` (`testName`), `Day24LessonTest` (the six mutants), `LessonViewModelTest` (17 new: one or more per acceptance check, and the gating), `CharGridVizTest` (`compareMarks`).
+Tests: `gradlew check :app:assembleDebug`: 495 passed (trace 36, interp-java 164, lesson 140, app 155), build successful. The real JDK agrees with every run of the two new mutants (`LessonAssetsTest`).
+Deviations from the documents:
+- One button, **Run**, and it runs every test. The acceptance text reads "**Run** shows expected and actual..." and then "run tests"; ARCHITECTURE 6.5 knows only test runs ("a run counts as a failed run when it executed and at least one test failed"). So there is no separate run that is not graded. Run is disabled while the editor is empty.
+- The result is a page that takes the editor's place, not the `FeedbackSheet`: the list of tests and the two grids need the room. The replay opens from its **Show replay** button, on the step `Grader.explain` names, also for the first run of the buggy code (the learner can step back to the start).
+- `fix.viz` is used for the replay only when the code is still the code the lesson gave and the failed test is the first one, because that is what rule V21 checked it on. Every other run of learner code gets `VizAutoSelect`, as 6.5 says.
+- **Reset** in Fix is not in the documents. Without it a learner who damages the buggy code has no way back, because the draft is kept and the undo history is not. It asks first ("Your changes will be lost."). Write has none.
+- `DonePhase` is not a step of the stepper. Passing Write shows it. A passed lesson opens on it; every phase can be reopened from the stepper, but the Done page then comes back only by opening the lesson again.
+- "Its input is revealed the first time it fails" (LESSON_FORMAT 9.2) is kept for the visit only: the schema of section 8 has no place for it. When the lesson is opened again, an edge test hides its input until it fails again.
+- An attempt is stored only for a run that executed (`itemId` `fix` or `write`, `answer` = the code). A rejected program stores nothing and counts for nothing.
+- In a verification build: Fix shows as complete once its tests pass in this visit, and the stored phase does not move (as for Predict and Trace in M8). Write passing every test passes the lesson there too, whatever phase is stored: ARCHITECTURE 7.2 names no other condition.
+- The compare grids are shown for a wrong output only. A crash and an endless loop have no `Feedback.diff`; they show the headline, the `why` and the replay.
+- The compare grids outline the place `OutputDiff` names. The grids used to look for the first character that differs, which is another place when the expected output has blanks at the ends of its lines (Day 27 prints `1 ` and the tests do not count the blank).
+- While the keyboard is open the task is cut to its first line, so the editor has room. It uses `WindowInsets.isImeVisible`, which is marked experimental in Compose. No library was added.
+- The editor shows the input lines of the first test in Fix and of the example test in Write. Diagnostics carry the line numbers of the first test of the list. The two agree as long as every test has as many `given` lines, which "the same variable names in every test" implies.
+- `println-in-inner-loop` prints the same as `println("*")` with no `println()` after the loop, so its `why` is worded to fit both: "The line ends after every star. End the line once, after the inner loop has finished." The `why` of `limits-swapped` is the one of LESSON_FORMAT 9.3.
+- `Day24LessonTest.swappingBothLimitsIsNotAMutantAndGetsAGenericRule` is gone: swapping both limits is a mutant now.
+- Additions the documents do not name: `MutantEdit`, `Misconceptions.occursOnce`, `testName`, `CodeActions`, `LessonViewModel`'s parameter `saveScope` (the app scope, so a save finishes after the screen is gone), `LessonScreen`'s parameter `onOpenLesson`. The string `lesson_phase_not_built` is removed.
+- Documents: LESSON_FORMAT 9.3 still ends with "Until then the loader rejects it as an unknown key"; `also` is read now. MILESTONES still says "emulator".
+Trace model changes: none
+Known issues:
+- Acceptance is PENDING for the user (list in the session report). Seen in this session on the Pixel 6, dark theme, `-PunlockAll=true`, driven over adb, Day 27: Fix with the story, Run, Reset and lines 1 to 3, 10 and 11 dimmed; Run gives "Tests passed: 1 of 3", `n = 4` and `n = 3` failed, "one row" passed, the headline, and the triangle above the upside-down one with the second cell of row 1 outlined in both; Show replay opens the player on step 10 of 55 with the lesson's Grid; Write with the prompt, "Example: n = 3", the expected triangle, and an empty line 4 between the dimmed lines; the solution with `j <= n` typed over adb gives "Tests passed: 2 of 5", "two-digit numbers: n = 10", and "Every row shows all n numbers...". Not seen by anyone: the light theme, the fix passing with its explanation, the Done page and the next-lesson button, the Scanner box, an endless loop, a draft after a restart, Reset, a normal build passing Day 24.
+- The phone has the verification build. Day 27 has from this session: one failed Fix run, one failed Write run (`failedWriteRuns` = 1), and a Write draft with the `j <= n` program on one line.
+- On the Write page the box with the expected output was cut at the bottom on the phone (the task was limited to 200 dp). The limit is 260 dp now; the changed build is installed but was not looked at.
+- A long line in the editor scrolls the fixed lines above and below out of sight too (the editor has scrolled sideways as one piece since M5).
+- A failed run of Write is counted also in a lesson that is already passed.
+- The result page does not say in words which test the two grids belong to; it is the first one with a cross.
+- M9 is not committed.
+- Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M10
