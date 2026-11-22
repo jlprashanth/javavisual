@@ -54,7 +54,7 @@ Pinned to versions that already build other projects on this machine.
 | Lifecycle | 2.11.0; Activity Compose 1.13.0; Core KTX 1.19.1 |
 | Room, KSP, Navigation Compose, kotlinx-serialization-json, kotlinx-collections-immutable, kotlinx-coroutines | resolved in M0: newest stable versions compatible with Kotlin 2.2.10, then written into `gradle/libs.versions.toml` and never left floating |
 | Tests | JUnit 4.13.2 on the JVM. No instrumented tests are required |
-| Emulator | AVD `Medium_Phone` (API 37, 1080 x 2400) |
+| Test device | Pixel 6 over USB (1080 x 2400) |
 
 Other decisions:
 
@@ -84,7 +84,7 @@ Rules:
 
 - `:trace` and `:lesson` never import anything from `:interp-java` in main sources.
 - In `:app`, only `lang/Languages.kt` may import `com.javavisual.interp.java`. `ArchitectureTest` (a JVM unit test in `:app`) scans the source tree and fails if any other file does.
-- The three library modules contain no Android imports. Their tests run with `gradlew :trace:test :interp-java:test :lesson:test` in seconds without an emulator.
+- The three library modules contain no Android imports. Their tests run with `gradlew :trace:test :interp-java:test :lesson:test` in seconds without a device.
 
 ---
 
@@ -413,7 +413,7 @@ Navigation Compose with type-safe routes (`@Serializable` objects and classes in
 
 Material 3 with explicit light and dark color schemes (no dynamic color, so both themes are designed, testable and identical across devices). `theme` setting chooses system, light or dark. `CodeColors` maps each `TokenKind` to a color per theme, plus colors for: current line, current span, changed value, read value, error underline, unsupported banner. Every visualizer takes its colors from `MaterialTheme.colorScheme` or `CodeColors`; no hard-coded colors in visualizer files.
 
-Text rule for every string the app shows: short sentences, no paragraph longer than two lines on the 1080-wide emulator. Strings shown by the app shell are in `strings.xml`. Lesson text comes only from lesson JSON; feedback text for generic misconceptions only from `generic_java.json`.
+Text rule for every string the app shows: short sentences, no paragraph longer than two lines on the 1080-wide Pixel 6 screen. Strings shown by the app shell are in `strings.xml`. Lesson text comes only from lesson JSON; feedback text for generic misconceptions only from `generic_java.json`.
 
 ---
 
@@ -473,7 +473,7 @@ Decisions:
 
 `gradlew check` runs all of them. A lesson file that breaks a validator rule fails the build.
 
-UI is verified by hand on the emulator using the acceptance checks in `MILESTONES.md`.
+UI is verified by hand on the Pixel 6 using the acceptance checks in `MILESTONES.md`.
 
 ---
 

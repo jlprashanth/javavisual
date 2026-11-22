@@ -10,7 +10,7 @@ An offline Android app that teaches Java by showing code run step by step. A Jav
 2. Build it. Do not start or prepare the next milestone.
 3. Run `.\gradlew.bat check :app:assembleDebug`. Fix until it passes.
 4. Append your entry to `docs/PROGRESS.md` in the format given in `MILESTONES.md`.
-5. Report: what you built, test results, any deviation from the documents, and the acceptance checks the user should now run on the emulator.
+5. Report: what you built, test results, any deviation from the documents, and the acceptance checks the user should now run on the Pixel 6.
 
 The documents make the decisions. Do not redesign. If a document is wrong, incomplete, or contradicts another, say so in the report and in `PROGRESS.md`; do not quietly pick your own way.
 
@@ -37,7 +37,7 @@ The documents make the decisions. Do not redesign. If a document is wrong, incom
 ## Commands (Windows PowerShell, repository root; JDK 21 on PATH; SDK at `%LOCALAPPDATA%\Android\Sdk`)
 
 ```
-.\gradlew.bat :trace:test :interp-java:test :lesson:test   # fast tests, no emulator
+.\gradlew.bat :trace:test :interp-java:test :lesson:test   # fast tests, no device
 .\gradlew.bat check :app:assembleDebug                     # the gate for every milestone
 .\gradlew.bat :app:installDebug                            # needs the Pixel 6 connected over USB
 .\gradlew.bat :app:installDebug -PunlockAll=true           # verification build: all lessons open

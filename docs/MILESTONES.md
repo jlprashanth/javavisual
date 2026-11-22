@@ -46,12 +46,12 @@ Next: M4
 ### Commands (Windows, PowerShell, from the repository root)
 
 ```
-.\gradlew.bat :trace:test :interp-java:test :lesson:test     # fast, no emulator
+.\gradlew.bat :trace:test :interp-java:test :lesson:test     # fast, no device
 .\gradlew.bat check                                          # everything
 .\gradlew.bat :app:assembleDebug
-.\gradlew.bat :app:installDebug                              # emulator must be running
+.\gradlew.bat :app:installDebug                              # the Pixel 6 must be connected over USB
 .\gradlew.bat :app:installDebug -PunlockAll=true             # verification build
-& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices   # confirm the Pixel 6 is connected
 adb shell am start -n com.javavisual.app/.MainActivity
 ```
 
@@ -74,9 +74,9 @@ adb shell am start -n com.javavisual.app/.MainActivity
 
 **Read.** `ARCHITECTURE.md` sections 2 to 4.
 
-**Acceptance (emulator).**
+**Acceptance (Pixel 6).**
 1. The app installs and opens on `Medium_Phone`. Two tabs, Learn and Lab, switch.
-2. Switching the emulator between light and dark theme changes the app's colors.
+2. Switching the Pixel 6 between light and dark theme changes the app's colors.
 3. `adb shell dumpsys package com.javavisual.app | findstr permission` shows no `INTERNET`.
 
 ## M1: Trace model, lexer, feature scanner, parser · HIGH
@@ -93,7 +93,7 @@ adb shell am start -n com.javavisual.app/.MainActivity
 
 **Done when.** Catalog cases TC-E01 to TC-E05 and TC-U01 to TC-U15 except TC-U13 pass.
 
-**Acceptance (emulator, Lab).**
+**Acceptance (Pixel 6, Lab).**
 1. Type `int x = 5` inside `main` with no semicolon, press Check: one message, "Missing ';' at the end of this statement.", pointing at that line.
 2. Paste a program that uses `Scanner`: "Not supported yet: Scanner (keyboard input)." with the line "This is not a mistake in your code."
 3. Add a second method next to `main`: "Not supported yet: methods other than main."
@@ -112,7 +112,7 @@ adb shell am start -n com.javavisual.app/.MainActivity
 
 **Done when.** Every J1a catalog case passes, including TC-U13.
 
-**Acceptance (emulator, Lab).**
+**Acceptance (Pixel 6, Lab).**
 1. Run the program of TC-A05 (`docs/catalog/J1a.md`). The counter reads `1 / 8` at the start. Stepping forward, `i` becomes 6 one step before `a` appears.
 2. Step back from the last step to the first: every value returns to what it was.
 3. The narration line changes at every step and always fits in two lines.
@@ -129,7 +129,7 @@ adb shell am start -n com.javavisual.app/.MainActivity
 
 **Done when.** Every J2 catalog case passes.
 
-**Acceptance (emulator, Lab).**
+**Acceptance (Pixel 6, Lab).**
 1. Run TC-C09 (triangle). The variables panel shows `j` in a box inside the box of `i`; when the inner loop ends, the `j` box disappears.
 2. Run TC-C12 (labeled break): the output is `1 2 3 2` and the narration at the break says "break outer leaves both loops."
 3. A `while` loop whose counter never changes: the run stops with the limit banner instead of hanging. The app stays responsive.
@@ -143,7 +143,7 @@ adb shell am start -n com.javavisual.app/.MainActivity
 
 **Read.** `VISUALIZERS.md` sections 1, 2, 4, 5, 6, 16, 17.
 
-**Acceptance (emulator, Lab).**
+**Acceptance (Pixel 6, Lab).**
 1. Run TC-C09. A **Grid** tab appears. Stepping fills cells in a triangle, numbered 1 to 10; the chips show `i` and `j` with the condition filled in.
 2. The **Output** tab shows the stars in a grid. The `·` toggle shows spaces as dots and marks line ends. Run TC-C19 to see leading spaces as dots.
 3. Run TC-C01 (single loop). A **Table** tab shows one row per round, growing as you step and shrinking as you step back.
@@ -157,7 +157,7 @@ adb shell am start -n com.javavisual.app/.MainActivity
 
 **Read.** `ARCHITECTURE.md` section 12.
 
-**Acceptance (emulator, Lab).**
+**Acceptance (Pixel 6, Lab).**
 1. With the keyboard open, a row of keys sits directly above it, starting `Tab { } ( ) [ ] ; " < > =`. Tapping a key inserts that character at the cursor.
 2. Type `if (x > 1) {` and press Enter: the new line is indented one level. Type `}` on an empty indented line: it moves left one level.
 3. Keywords, numbers, strings and comments have different colors in light and in dark theme.
@@ -184,7 +184,7 @@ adb shell am start -n com.javavisual.app/.MainActivity
 **Done when.** `GraderTest` proves on the example lesson: each of the five mutants is recognised and returns its `why`; a correct solution passes all five tests; an endless loop yields `infinite-loop`; `Scanner` code yields a rejected report with an `UNSUPPORTED` diagnostic; a wrong trace cell reports the right row.
 
 **Acceptance.**
-1. Emulator: Learn shows "Day 24 · A loop inside a loop" and "Day 27 · The inner limit can be the outer counter".
+1. Pixel 6: Learn shows "Day 24 · A loop inside a loop" and "Day 27 · The inner limit can be the outer counter".
 2. At a terminal: in `java-s02-l15.json` change the first wrong answer of `p1` to `1\n22\n333`, run `.\gradlew.bat :lesson:test`. It fails and names rule V30. Undo the change; it passes.
 
 ## M7: Storage, Learn screen, lesson shell, Watch
@@ -195,7 +195,7 @@ Also in M7, because Watch is the first screen that shows wrapper lines: **syntax
 
 **Read.** `ARCHITECTURE.md` sections 5.4, 7 to 10; `VISUALIZERS.md` section 1.
 
-**Acceptance (emulator).**
+**Acceptance (Pixel 6).**
 1. Fresh install: Day 24 is open, Day 27 shows a lock and does not open when tapped.
 2. Open Day 24. The phase stepper shows Watch, Predict, Trace, Fix, Write; only Watch is enabled.
 3. Step through each segment to its end. Notes appear at their steps. After the last segment the takeaways appear and Watch is marked complete.
@@ -210,7 +210,7 @@ Also in M7, because Watch is the first screen that shows wrapper lines: **syntax
 
 **Read.** `ARCHITECTURE.md` sections 6.3, 6.4; `LESSON_FORMAT.md` sections 6, 7; `VISUALIZERS.md` sections 1 (the table under CodePane) and 6.
 
-**Acceptance (emulator, `-PunlockAll=true`, Day 27).**
+**Acceptance (Pixel 6, `-PunlockAll=true`, Day 27).**
 1. Predict 1: choose `1 / 12 / 123`. A sheet explains "That would be print(j)..." and offers a replay. The replay opens on the step that prints the second `2`; back and forward work; closing returns to the question.
 2. Choose the right answer: the item is marked done and the next appears.
 3. Predict 3 uses a grid you type into, with the dots toggle. Entering the triangle without the empty first line shows the explanation about row 1.
@@ -227,7 +227,7 @@ Every player of learner code (the first run of the buggy code, a test's run, a r
 
 **Read.** `ARCHITECTURE.md` sections 6.5, 7, 12; `LESSON_FORMAT.md` sections 8, 9; `VISUALIZERS.md` section 1 (the table under CodePane).
 
-**Acceptance (emulator, Day 27 unless stated).**
+**Acceptance (Pixel 6, Day 27 unless stated).**
 1. Fix: **Run** shows expected and actual output stacked, first difference outlined, and the buggy run can be stepped. Change `j = i; j <= n` to `j = 1; j <= i`, run tests: all pass and the one-line explanation of the bug appears.
 2. Write: the wrapper and `int n = 3;` are shown dimmed and cannot be edited; the editable area is empty.
 3. Type the solution but with `j <= n`: tests fail; the message is "Every row shows all n numbers. The inner limit must be i, the row number." and a replay opens on your own code at the first wrong character.
@@ -244,9 +244,9 @@ Every player of learner code (the first run of the buggy code, a test's run, a r
 
 **Read.** `ARCHITECTURE.md` sections 5.3, 6.6, 6.7, 8 (setting keys); `INTERPRETER_SPEC.md` section 10.1; `LESSON_FORMAT.md` sections 4, 9.
 
-**Done when.** Unit tests cover `inputOverrides` (value replaced; missing variable gives `H001`). File mode is checked on the emulator in M13, when the first file-mode lesson exists.
+**Done when.** Unit tests cover `inputOverrides` (value replaced; missing variable gives `H001`). File mode is checked on the Pixel 6 in M13, when the first file-mode lesson exists.
 
-**Acceptance (emulator).**
+**Acceptance (Pixel 6).**
 1. Day 27 Write: the Hint button says how many failed runs remain. After 3 failed runs it shows hint 1; after 5, hint 2; after 7, "Watch a correct run", which plays the solution on the test you are failing with the source and narration hidden and the grid and output visible.
 2. The solution text is not visible anywhere before passing. After passing, the Done screen shows it next to your code.
 3. Open Day 27 fresh (pass Day 24 first or use `-PunlockAll`): it starts with a warm-up question taken from Day 24. Answer wrongly: the explanation and replay appear, then Day 24's first watch segment plays, then Day 27's Watch begins. Answer correctly on another install: it goes straight to Watch.
@@ -264,7 +264,7 @@ Every player of learner code (the first run of the buggy code, a test's run, a r
 
 **Done when.** TC-A09, A15, A16, A21 pass.
 
-**Acceptance (emulator, Lab).** Run TC-A15: the output starts `true`, `false`, `true`. Run TC-A21: a `byte` at 127 becomes -128.
+**Acceptance (Pixel 6, Lab).** Run TC-A15: the output starts `true`, `false`, `true`. Run TC-A21: a `byte` at 127 becomes -128.
 
 ## Content milestones: the rules (M12 to M17 and every later lesson batch)
 
@@ -359,7 +359,7 @@ Content rules apply. No new interpreter features. Extra acceptance for each: in 
 
 **Done when.** Every J5 catalog case passes.
 
-**Acceptance (emulator, Lab).** Run TC-D09 (factorial): the variables panel lists caller frames underneath; stepping back from the deepest call removes frames one by one. Run TC-D12: the run ends with StackOverflowError, not a hang.
+**Acceptance (Pixel 6, Lab).** Run TC-D09 (factorial): the variables panel lists caller frames underneath; stepping back from the deepest call removes frames one by one. Run TC-D12: the run ends with StackOverflowError, not a hang.
 
 ## M25: Stack frames, call tree, and functions mode
 
@@ -367,7 +367,7 @@ Content rules apply. No new interpreter features. Extra acceptance for each: in 
 
 **Read.** `VISUALIZERS.md` sections 8, 9; `INTERPRETER_SPEC.md` section 10.1; `LESSON_FORMAT.md` sections 9.1, 10.
 
-**Acceptance (emulator).**
+**Acceptance (Pixel 6).**
 1. Lab, TC-D09: a **Stack** tab shows frames pushed to depth 6 and popped with return values 1, 2, 6, 24, 120.
 2. Lab, TC-D11: a **Calls** tab grows a tree of 15 calls; repeated `fib(2)` nodes share a tint; finished subtrees collapse.
 3. Functions mode (development lesson with `-PunlockAll`): write the method as `void` and print the answer: the message says the tests use the returned value and printing is not returning. Leave out `static`: the message says a method called from `main` must be static. Use the wrong number of parameters: the message says so and shows the call.
@@ -393,7 +393,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Done when.** Every J6 catalog case passes.
 
-**Acceptance (emulator, Lab).** Run TC-G10 (binary search): a **Boxes** tab shows the array with `lo`, `hi`, `mid` markers moving; the box being compared is outlined. Run TC-G04: after `replace` runs, `data` in `main` still shows `[100, 2, 3]`. Run TC-G05: the marker moves past the last box in the error color at the crash.
+**Acceptance (Pixel 6, Lab).** Run TC-G10 (binary search): a **Boxes** tab shows the array with `lo`, `hi`, `mid` markers moving; the box being compared is outlined. Run TC-G04: after `replace` runs, `data` in `main` still shows `[100, 2, 3]`. Run TC-G05: the marker moves past the last box in the error color at the crash.
 
 ## M31: Stage 6, Days 83 to 87
 ## M32: Stage 6, Days 88 to 92
@@ -407,7 +407,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Done when.** Every J7 catalog case passes, including TC-E24.
 
-**Acceptance (emulator, Lab).** Run TC-H01: output `true false true false true true`. Run TC-H06: the Boxes tab shows the word as character boxes with `i` moving along it.
+**Acceptance (Pixel 6, Lab).** Run TC-H01: output `true false true false true true`. Run TC-H06: the Boxes tab shows the word as character boxes with `i` moving along it.
 
 ## M35: Stage 7, Days 97 to 101
 ## M36: Stage 7, Days 102 to 106
@@ -426,7 +426,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Done when.** Every J8a catalog case passes.
 
-**Acceptance (emulator, Lab).** Run TC-O02: output `99 99`, `99`, `true`. Run TC-O10: the run ends with NullPointerException and the narration names the variable that was null.
+**Acceptance (Pixel 6, Lab).** Run TC-O02: output `99 99`, `99`, `true`. Run TC-O10: the run ends with NullPointerException and the narration names the variable that was null.
 
 ## M38: J8b inheritance and interfaces · HIGH
 
@@ -434,7 +434,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Done when.** Every J8b catalog case passes.
 
-**Acceptance (emulator, Lab).** Run TC-O04: three lines in the order Base, Derived(int), Derived. Run TC-O12: the first line is `Child v=0`.
+**Acceptance (Pixel 6, Lab).** Run TC-O04: three lines in the order Base, Derived(int), Derived. Run TC-O12: the first line is `Child v=0`.
 
 ## M39: Heap graph and types mode
 
@@ -442,7 +442,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Read.** `VISUALIZERS.md` section 11; `LESSON_FORMAT.md` section 9.1.
 
-**Acceptance (emulator).** Lab, TC-O02: a **Heap** tab shows `box` and `same` with arrows to one card; inside `replace`, `b` gets an arrow to a new card while `box` keeps the old one; after `replace` returns the new card is greyed. Types mode: a class with a missing method the driver calls gives the "no method with that name" explanation.
+**Acceptance (Pixel 6).** Lab, TC-O02: a **Heap** tab shows `box` and `same` with arrows to one card; inside `replace`, `b` gets an arrow to a new card while `box` keeps the old one; after `replace` returns the new card is greyed. Types mode: a class with a missing method the driver calls gives the "no method with that name" explanation.
 
 ## M40: Stage 8, Days 107 to 111
 ## M41: Stage 8, Days 112 to 116
@@ -462,7 +462,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Done when.** Every J9a catalog case passes; map and set printing order equals the recorded JDK output.
 
-**Acceptance (emulator, Lab).** Run TC-K07: the set prints `[1, 17, 3, 5]`. Run TC-K02: the run ends with ConcurrentModificationException after printing `[a, c]`.
+**Acceptance (Pixel 6, Lab).** Run TC-K07: the set prints `[1, 17, 3, 5]`. Run TC-K02: the run ends with ConcurrentModificationException after printing `[a, c]`.
 
 ## M44: J9b hashing internals and ordering · HIGH
 
@@ -474,7 +474,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Create.** `ui/viz/HashBucketsViz.kt` (`VISUALIZERS.md` section 12).
 
-**Acceptance (emulator, Lab).** Run TC-K04: a **Buckets** tab shows `"Aa"` and `"BB"` chained in bucket 0, with the banner walking through hash, index and comparison. Run TC-K05: at the 13th `put` the strip grows from 16 to 32 buckets and entries move.
+**Acceptance (Pixel 6, Lab).** Run TC-K04: a **Buckets** tab shows `"Aa"` and `"BB"` chained in bucket 0, with the banner walking through hash, index and comparison. Run TC-K05: at the 13th `put` the strip grows from 16 to 32 buckets and entries move.
 
 ## M46: Stage 9, Days 121 to 126
 ## M47: Stage 9, Days 127 to 132
@@ -489,7 +489,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Done when.** Every J10 catalog case passes.
 
-**Acceptance (emulator, Lab).** Run TC-X04: an **Unwind** tab shows the exception token dropping through `level3` and `level2`, each frame crossed out, and landing in `level1`'s catch. Run TC-X03: output `finally a`, `1`, `2`, `1`.
+**Acceptance (Pixel 6, Lab).** Run TC-X04: an **Unwind** tab shows the exception token dropping through `level3` and `level2`, each frame crossed out, and landing in `level1`'s catch. Run TC-X03: output `finally a`, `1`, `2`, `1`.
 
 ## M49: Stage 10, Days 133 to 138
 
@@ -513,7 +513,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Create.** `ui/viz/StreamPipelineViz.kt` (`VISUALIZERS.md` section 14).
 
-**Acceptance (emulator, Lab).** Run TC-L04: a **Pipeline** tab shows one element at a time moving through filter and map; 1 and 3 drop out; 20 and 40 are collected. Run TC-L10: nothing moves until `count()` runs.
+**Acceptance (Pixel 6, Lab).** Run TC-L04: a **Pipeline** tab shows one element at a time moving through filter and map; 1 and 3 drop out; 20 and 40 are collected. Run TC-L10: nothing moves until `count()` runs.
 
 ## M53: Stage 11, Days 139 to 143
 ## M54: Stage 11, Days 144 to 148
@@ -540,13 +540,13 @@ Function declarations and expressions, arrow functions, closures (`FuncObj.captu
 
 Register `TsRuntime` in `lang/Languages.kt`. `feedback/generic_typescript.json`. `lessons/typescript/course.json` with one complete lesson (T1). The language switcher on the Learn screen appears.
 
-**Acceptance (emulator).** The Learn screen offers Java and TypeScript. The TypeScript lesson runs all five phases. The Lab can be switched to TypeScript: highlighting and the symbol row follow the language. Java progress is untouched.
+**Acceptance (Pixel 6).** The Learn screen offers Java and TypeScript. The TypeScript lesson runs all five phases. The Lab can be switched to TypeScript: highlighting and the symbol row follow the language. Java progress is untouched.
 
 ## TS4: Async runtime and the event-loop visualizer · HIGH
 
 Promises, `async`/`await`, `setTimeout` on virtual time, microtask and macrotask queues: `Step.async`, `Event.Async`, `PromiseObj`, `FrameState.SUSPENDED` filled exactly as `INTERPRETER_SPEC.md` section 3.7 describes. `ui/viz/EventLoopViz.kt`.
 
-**Acceptance (emulator, Lab).** A program with two `await`s and a `setTimeout`: a **Loop** tab shows the async frame moving to the suspended shelf at each `await`, a resume task entering the microtask queue when the promise settles, and the timer callback waiting in the macrotask queue until the microtasks are done. Stepping backward reverses all of it.
+**Acceptance (Pixel 6, Lab).** A program with two `await`s and a `setTimeout`: a **Loop** tab shows the async frame moving to the suspended shelf at each `await`, a resume task entering the microtask queue when the promise settles, and the timer callback waiting in the macrotask queue until the microtasks are done. Stepping backward reverses all of it.
 
 ## TS5: TypeScript course specification · P
 
