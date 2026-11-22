@@ -1,0 +1,251 @@
+{
+  "schema": 1,
+  "id": "java-s01-l03",
+  "language": "java",
+  "stage": 1,
+  "day": 3,
+  "title": "double and mixed arithmetic",
+  "goal": "Predict when a division keeps its fraction and when it loses it.",
+  "minutes": 20,
+  "warmup": { "lesson": "java-s01-l02", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "7 / 2 next to 7 / 2.0",
+      "program": {
+        "frame": "body",
+        "code": [
+          "System.out.println(7 / 2);",
+          "System.out.println(7 / 2.0);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 3 }, "text": "Both numbers are int, so the answer is an int. The fraction is gone: 3." },
+        { "at": { "line": 4 }, "text": "2.0 is a double, so Java works in double. Now the answer keeps its fraction: 3.5." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The fraction is lost before the value is stored",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 3;",
+          "int b = 4;",
+          "double x = (a + b) / 2;",
+          "double y = (a + b) / 2.0;",
+          "System.out.println(x);",
+          "System.out.println(y);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5, "event": "Declare" }, "text": "(a + b) / 2 is 7 / 2. Both int, so it is 3. Only then is 3 stored as 3.0." },
+        { "at": { "line": 6, "event": "Declare" }, "text": "7 / 2.0 has a double in it, so the answer is 3.5." },
+        { "at": { "line": 8 }, "text": "y kept the .5. x lost it before it was stored." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The order of the operators decides",
+      "program": {
+        "frame": "body",
+        "code": [
+          "System.out.println(1 / 2 * 4.0);",
+          "System.out.println(4.0 * 1 / 2);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 3 }, "text": "1 / 2 runs first and is int / int: 0. Then 0 * 4.0 is 0.0." },
+        { "at": { "line": 4 }, "text": "4.0 * 1 runs first and is 4.0. Then 4.0 / 2 is 2.0." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "An int / int is finished, with the fraction gone, before anything is stored.",
+    "One double in an operation makes that operation a double.",
+    "Java works from left to right. The order decides which division is int / int."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 9;",
+          "double d = a / 2;",
+          "System.out.println(d);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "4.5",
+          "why": "9 / 2 is int / int, so it is 4. The 4 becomes 4.0 only afterwards.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "4",
+          "why": "d is a double, so it prints with a decimal point: 4.0.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "double r = 1 / 4 + 0.5;",
+          "System.out.println(r);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "0.75",
+          "why": "1 / 4 is int / int, so it is 0. Then 0 + 0.5 is 0.5.",
+          "replay": { "line": 3 }
+        },
+        {
+          "answer": "0.0",
+          "why": "The + 0.5 is still added. 1 / 4 gives 0, and 0 + 0.5 is 0.5.",
+          "replay": { "line": 3 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does s hold after line 7 has run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 7;",
+          "int b = 2;",
+          "double p = a / b;",
+          "double q = a / 2.0;",
+          "double s = p + q;"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "s", "at": { "line": 7 } },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7.0",
+          "why": "p is 3.0, not 3.5, because a / b is int / int. Only q keeps the .5.",
+          "replay": { "line": 5 }
+        },
+        {
+          "answer": "6.0",
+          "why": "q is 3.5, not 3.0. The 2.0 is a double, so a / 2.0 keeps its fraction.",
+          "replay": { "line": 6 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7, 8, 9 or 10 runs. Write p and q right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 7;",
+          "int b = 2;",
+          "double p = 0;",
+          "double q = 0;",
+          "p = a / b;",
+          "q = a / 2.0;",
+          "p = p + q;",
+          "q = q * 2;"
+        ]
+      },
+      "rows": { "lines": [7, 8, 9, 10] },
+      "columns": [ { "var": "p" }, { "var": "q" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "p": "p = a / b is int / int, so the fraction is gone before p is set.",
+        "q": "2.0 is a double, so q = a / 2.0 keeps its fraction."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print half of total as a decimal number. It prints something else.",
+    "mode": "body",
+    "code": [
+      "double half = total / 2;",
+      "System.out.println(half);"
+    ],
+    "fixed": [
+      "double half = total / 2.0;",
+      "System.out.println(half);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int total = 7;"] },
+      { "id": "f2", "given": ["int total = 10;"] },
+      { "id": "f3", "given": ["int total = 1;"], "edge": "smallest odd number" }
+    ],
+    "bugWhy": "total / 2 is int / int, so the .5 was cut off before half was set. With 2.0 the division keeps its fraction.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print the average of a, b and c as a decimal number."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int a = 1;", "int b = 2;", "int c = 3;"], "example": true },
+      { "id": "t2", "given": ["int a = 1;", "int b = 2;", "int c = 2;"], "edge": "result with a fraction" },
+      { "id": "t3", "given": ["int a = 0;", "int b = 0;", "int c = 0;"], "edge": "all zeros" },
+      { "id": "t4", "given": ["int a = -3;", "int b = 3;", "int c = 1;"] },
+      { "id": "t5", "given": ["int a = 10;", "int b = 10;", "int c = 10;"] }
+    ],
+    "solution": [
+      "System.out.println((a + b + c) / 3.0);"
+    ],
+    "mutants": [
+      {
+        "id": "int-division",
+        "line": 1, "find": "3.0", "replace": "3",
+        "why": "The sum is an int and so is 3, so the fraction is cut off. Divide by 3.0."
+      },
+      {
+        "id": "missing-parentheses",
+        "line": 1, "find": "(a + b + c) / 3.0", "replace": "a + b + c / 3.0",
+        "why": "/ runs before +, so only c was divided. Put the sum in parentheses."
+      },
+      {
+        "id": "divides-by-two",
+        "line": 1, "find": "3.0", "replace": "2.0",
+        "why": "There are three numbers, so divide by 3.0, not 2.0."
+      }
+    ],
+    "hints": [
+      "Add the three numbers, then divide by 3 in a way that keeps the fraction.",
+      "add a, b and c\ndivide the sum by 3.0, a double, so the fraction stays\nprint the result"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}

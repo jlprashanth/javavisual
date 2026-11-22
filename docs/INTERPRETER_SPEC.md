@@ -506,6 +506,7 @@ Templates (the implementation lives in `narrate/Narrator.kt`; these exact output
 | N29 | `Hash` | `"BB".hashCode() is 2112.` / `2112 & 15 = 0, so bucket 0.` / `Bucket 0 already holds "Aa". Not equal, so "BB" is chained after it.` |
 | N30 | `Pipe` | `1 is dropped by filter.` / `2 passes filter.` / `map turns 2 into 20.` / `20 is collected.` |
 | N31 | `End` | `main is finished. The program ends.` |
+| N32 | library call (`Math`, wrapper and `String` methods) | `Math.max(a, b) is 7.` (the call with its result, not each argument filled in). A failing call: `Integer.parseInt("abc") is not allowed. Java throws NumberFormatException.` A null wrapper: `count is null, so it has no int value. Java throws NullPointerException.` |
 
 When a template would exceed 110 characters (long expressions), drop the first sentence and keep the effect (`sum changes from 3 to 6.`).
 
@@ -534,7 +535,10 @@ A level is delivered by one milestone (see `MILESTONES.md`). Levels are cumulati
 ### J1b: remaining Stage 1 features (M11)
 
 - Types `byte`, `short`, `float` with Java's promotion and narrowing rules.
-- Wrappers `Integer`, `Long`, `Double`, `Character`, `Boolean`: boxing, unboxing, the `-128..127` cache, `equals`, `MAX_VALUE`, `MIN_VALUE`, `Integer.parseInt`, `Long.parseLong`, `Double.parseDouble`, `valueOf`, `toString`, `intValue`, `doubleValue`. Also `Byte.MIN_VALUE/MAX_VALUE`, `Short.MIN_VALUE/MAX_VALUE`.
+- Wrappers `Integer`, `Long`, `Double`, `Character`, `Boolean`: boxing, unboxing, the `-128..127` cache, `equals`, `MAX_VALUE`, `MIN_VALUE`, `Integer.parseInt`, `Long.parseLong`, `Double.parseDouble`, `valueOf`, `toString`, `intValue`, `doubleValue`. Also `Byte.MIN_VALUE/MAX_VALUE`, `Short.MIN_VALUE/MAX_VALUE`. Readings: `toString` is static and on a value (`Integer.toString(7)`, `n.toString()`) for all five wrappers; `valueOf` takes the primitive for all five, and a `String` for `Integer`, `Long`, `Double`, `Boolean`; `intValue` and `doubleValue` exist on `Integer`, `Long`, `Double` only. Every other member of these classes is reported with its real name (`Integer.longValue()`, `Integer.bitCount()`).
+- `Byte`, `Short` and `Float` have no wrapper type here: only the `Byte` and `Short` constants above exist. `Byte b = 1;` and `Float.parseFloat(...)` are reported as `class Byte` / `class Float`.
+- `switch` accepts a `byte`, `short`, `Integer` or `Character` selector as Java does (a wrapper is unboxed; `null` throws `NullPointerException`); a case label must fit the selector's type.
+- `==` on two wrappers compares identity; wrapper against primitive compares values. `==` between two different wrapper classes is `E014`.
 - `Math`: `abs`, `max`, `min`, `pow`, `sqrt`, `round`, `floor`, `ceil`.
 - `String`: `length()`, `charAt(int)`, `equals(Object)`, `isEmpty()`, `String.valueOf(x)`.
 - `NumberFormatException` from parsing.
@@ -616,7 +620,7 @@ Each item is covered by at least one catalog case.
 12. A dangling `else` binds to the nearest `if` (TC-B02).
 13. Labeled `break` and `continue` (TC-C12, TC-C13).
 14. Pass-by-value for primitives and for references (TC-D02, TC-G04, TC-O02, TC-H04).
-15. Overload resolution happens at compile time on declared types: exact match, then widening, then boxing (TC-D06, TC-O11).
+15. Overload resolution happens at compile time on declared types: exact match, then widening, then boxing (TC-D06, TC-O11). `check/Overloads.kt` does this in Java's two phases (identity and widening; then boxing and unboxing), the most specific wins. It was built in M11 for the library and is reused for user methods in M24.
 16. Wrapper identity: `Integer.valueOf` caches -128..127 (TC-A15, TC-K12).
 17. String identity: literals and constant expressions are interned (TC-H01).
 18. Dynamic dispatch for methods, static binding for fields (TC-O05, TC-O06). An overridden method called from a parent constructor sees default field values (TC-O12). Constructor and initializer order (TC-O04).
@@ -629,7 +633,10 @@ Each item is covered by at least one catalog case.
 Documented differences from real Java (lessons must not depend on these, and the differential test compares only the exception type for them):
 
 - An object without `hashCode()` gets a deterministic identity hash (its `HeapId.n * 31`). Without `toString()` it prints `TypeName@` plus that hash in hex.
-- `NullPointerException` and `ClassCastException` messages are our own: `Cannot call speak() because d is null.`
+- `NullPointerException` and `ClassCastException` messages are our own: `Cannot call speak() because d is null.` A null wrapper that is unboxed says `Cannot call intValue() because count is null.`; `Double.parseDouble(null)` says `Cannot parse null text.`
+- `NumberFormatException` and `StringIndexOutOfBoundsException` carry the JDK 21 message text. Tests compare it with the JDK, not with the phone's runtime.
+- A library call that throws emits an ordinary `Throw` step whose span and line are the call's. The exception object is created after any String objects the call made, so its `HeapId` is not always 1.
+- A call statement that only reads (`Math.max(1, 2);`) emits no step (rule 4.6).
 - The call depth limit is 200 frames, far below a real JVM.
 - One String holds at most 10,000 characters (`Limits.maxTextChars`). A longer text is cut there and the run stops with `LimitHit(TEXT)`; real Java would go on until `OutOfMemoryError`.
 
@@ -743,6 +750,8 @@ To tell a real-but-unmodelled JDK member from a typo, `:interp-java` ships two r
 ---
 
 ## 9. Test catalog
+
+A case's `level` is the level of its topic, not a promise that it is rejected before that level. A case that uses nothing beyond an earlier level (TC-H06 uses only `length` and `charAt`, both J1b; TC-H07 only concatenation) runs as soon as those features exist. `FeatureScannerTest` lists these cases and checks their recorded output.
 
 The catalog lives in `docs/catalog/`, one file per level: `J1a.md`, `J2.md`, `J1b.md`, `J5.md`, `J6.md`, `J7.md`, `J8a.md`, `J8b.md`, `J9a.md`, `J9b.md`, `J10.md`, `J11a.md`, `J11b.md`, `UNSUPPORTED.md`. There are 172 cases. Every program was compiled and run with JDK 21; the recorded `stdout`, exception types, exception messages and javac error lines are the real ones.
 

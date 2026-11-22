@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "id": "java-s01-l01",
+  "language": "java",
+  "stage": 1,
+  "day": 1,
+  "title": "Variables hold values",
+  "goal": "Follow a variable as it is created, copied and replaced.",
+  "minutes": 20,
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A variable is a box, and = replaces what is in it",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 5;",
+          "System.out.println(a);",
+          "a = 8;",
+          "System.out.println(a);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 3, "event": "Declare" }, "text": "int a = 5 makes a box named a and puts 5 in it." },
+        { "at": { "line": 5, "event": "Assign" }, "text": "a = 8 puts a new value in the same box. The 5 is gone." },
+        { "at": { "line": 6 }, "text": "The same line of code now prints 8, because the box holds 8." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "int b = a copies the value",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 5;",
+          "int b = a;",
+          "a = 9;",
+          "System.out.println(a);",
+          "System.out.println(b);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Declare" }, "text": "b gets a copy of 5. It is a new box, not a link to a." },
+        { "at": { "line": 5, "event": "Assign" }, "text": "a changes to 9. The box b is separate, so it still holds 5." },
+        { "at": { "line": 7 }, "text": "b still holds 5. Changing a later never reached b." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "print stays on the line, println ends it",
+      "program": {
+        "frame": "body",
+        "code": [
+          "System.out.print(\"a\");",
+          "System.out.print(\"b\");",
+          "System.out.println(\"c\");",
+          "System.out.println(\"d\");"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4 }, "text": "print leaves the cursor on the same line, so b goes right after a." },
+        { "at": { "line": 5 }, "text": "println prints c and then ends the line." },
+        { "at": { "line": 6 }, "text": "The next output starts on a new line, so d is alone." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "A variable is a named box. = puts a new value in it and the old value is gone.",
+    "int b = a copies the value. Changing a later does not change b.",
+    "print stays on the line. println ends it."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 4;",
+          "int b = a;",
+          "a = a + 1;",
+          "System.out.println(a);",
+          "System.out.println(b);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "5\n5",
+          "why": "b got a copy of 4 on line 4. Changing a afterwards does not reach b.",
+          "replay": { "line": 5 }
+        },
+        {
+          "answer": "4\n4",
+          "why": "a was changed on line 5, before it was printed. So a prints 5, not 4.",
+          "replay": { "line": 6 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does x hold after line 6 has run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 3;",
+          "int y = 10;",
+          "x = y;",
+          "y = 2;"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "x", "at": { "line": 6 } },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2",
+          "why": "x copied y when y was 10. Changing y afterwards does not change x.",
+          "replay": { "line": 6 }
+        },
+        {
+          "answer": "3",
+          "why": "3 was the first value of x. Line 5 replaced it with y's value.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print? Mind where the lines end.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "System.out.print(\"x\");",
+          "System.out.print(\"y\");",
+          "System.out.println(\"z\");",
+          "System.out.print(\"w\");",
+          "System.out.println();",
+          "System.out.println(\"v\");"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "xyz\nwv",
+          "why": "println() with nothing inside still ends the line. So v starts a new line.",
+          "replay": { "line": 7 }
+        },
+        {
+          "answer": "xyzw\nv",
+          "why": "println(\"z\") ends the line after z. So w starts a new line.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5, 6, 7 or 8 runs. Write a and b right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 2;",
+          "int b = 5;",
+          "a = b;",
+          "b = a + 1;",
+          "a = a + b;",
+          "b = a - b;",
+          "System.out.println(a);"
+        ]
+      },
+      "rows": { "lines": [5, 6, 7, 8] },
+      "columns": [ { "var": "a" }, { "var": "b" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "a": "a changes only on a line that starts with a =.",
+        "b": "b keeps its value until a line that starts with b =."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print the sum of a and b, then a minus b on the next line. It prints something else.",
+    "mode": "body",
+    "code": [
+      "System.out.println(\"a + b\");",
+      "System.out.println(a - b);"
+    ],
+    "fixed": [
+      "System.out.println(a + b);",
+      "System.out.println(a - b);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int a = 3;", "int b = 4;"] },
+      { "id": "f2", "given": ["int a = 0;", "int b = 5;"] },
+      { "id": "f3", "given": ["int a = -2;", "int b = 6;"] }
+    ],
+    "bugWhy": "Quotes make text, so \"a + b\" was printed as it is. Without quotes Java adds the values of a and b.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print the sum of a and b.",
+      "On the next line print their product."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int a = 3;", "int b = 4;"], "example": true },
+      { "id": "t2", "given": ["int a = 0;", "int b = 5;"], "edge": "zero" },
+      { "id": "t3", "given": ["int a = -2;", "int b = 6;"], "edge": "negative number" },
+      { "id": "t4", "given": ["int a = -3;", "int b = -3;"] }
+    ],
+    "solution": [
+      "System.out.println(a + b);",
+      "System.out.println(a * b);"
+    ],
+    "mutants": [
+      {
+        "id": "sum-twice",
+        "line": 2, "find": "a * b", "replace": "a + b",
+        "why": "The second line shows the sum again. A product uses *, not +."
+      },
+      {
+        "id": "one-line",
+        "line": 1, "find": "println", "replace": "print",
+        "why": "Both numbers ended up on one line. The sum must end its line: use println."
+      },
+      {
+        "id": "text-in-quotes",
+        "line": 1, "find": "a + b", "replace": "\"a + b\"",
+        "why": "You printed the letters a + b. Without quotes Java adds the values."
+      },
+      {
+        "id": "difference-first",
+        "line": 1, "find": "a + b", "replace": "a - b",
+        "why": "The first line shows a minus b. It must show the sum."
+      }
+    ],
+    "hints": [
+      "Print a + b on one line, then a * b on the next line.",
+      "print a plus b and end the line\nprint a times b and end the line"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}

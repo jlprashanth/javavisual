@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "id": "java-s01-l05",
+  "language": "java",
+  "stage": 1,
+  "day": 5,
+  "title": "Overflow and long",
+  "goal": "Spot when int arithmetic wraps around, and use long to stop it.",
+  "minutes": 20,
+  "warmup": { "lesson": "java-s01-l03", "item": "p2" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The largest int plus 1",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int big = 2147483647;",
+          "System.out.println(big);",
+          "big = big + 1;",
+          "System.out.println(big);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4 }, "text": "This is the largest value an int can hold." },
+        { "at": { "line": 5, "event": "Assign" }, "text": "One more does not fit. It wraps around to the smallest int. No error appears." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The variable's type does not save the calculation",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 100000;",
+          "int b = 100000;",
+          "long wrong = a * b;",
+          "long right = (long) a * b;",
+          "System.out.println(wrong);",
+          "System.out.println(right);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5, "event": "Declare" }, "text": "a * b is int * int. It wraps first. The long variable only receives the wrapped value." },
+        { "at": { "line": 6, "event": "Declare" }, "text": "(long) a makes the multiplication long. Nothing wraps." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A number ending in L is a long",
+      "program": {
+        "frame": "body",
+        "code": [
+          "long x = 3000000000L;",
+          "long y = x * 2;",
+          "System.out.println(y);",
+          "System.out.println(2147483647 + 1L);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 3, "event": "Declare" }, "text": "The L makes 3000000000 a long. It would not fit in an int." },
+        { "at": { "line": 4, "event": "Declare" }, "text": "x is a long, so x * 2 is a long. It does not wrap." },
+        { "at": { "line": 6 }, "text": "1L makes the sum long, so it goes past the largest int." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "An int wraps from its largest value to its smallest. Java shows no error.",
+    "The operands decide the type of a calculation, not the variable that receives it.",
+    "One long operand makes the whole calculation long. A number ending in L is a long."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 2147483647;",
+          "x++;",
+          "System.out.println(x);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "2147483648",
+          "why": "An int cannot hold 2147483648. It wraps around to the smallest int.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "2147483647",
+          "why": "x++ still adds 1. The int does not stop at its largest value, it wraps.",
+          "replay": { "line": 4 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 50000;",
+          "long m = a * a;",
+          "long n = (long) a * a;",
+          "System.out.println(m);",
+          "System.out.println(n);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "2500000000\n2500000000",
+          "why": "m is a long, but a * a is int * int. It wraps before it is stored in m.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "-1794967296\n-1794967296",
+          "why": "In n, (long) a makes the multiplication long, so n does not wrap.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does total hold after line 4 has run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "long total = 1000000000L;",
+          "total = total * 5;"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "total", "at": { "line": 4 } },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "705032704",
+          "why": "total is a long, so the product does not wrap. It holds 5000000000.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "1000000000",
+          "why": "That is the old value. Line 4 puts the new product back into total.",
+          "replay": { "line": 4 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6, 7 or 8 runs. Write s and t right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 2000000000;",
+          "int s = 0;",
+          "long t = 0;",
+          "s = a + a;",
+          "t = a + a;",
+          "t = (long) a + a;"
+        ]
+      },
+      "rows": { "lines": [6, 7, 8] },
+      "columns": [ { "var": "s" }, { "var": "t" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "s": "s is an int. 4000000000 does not fit in an int, so it wrapped.",
+        "t": "In t = a + a the sum is int + int, so it wraps before t receives it."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print the number of milliseconds in days days. It prints a wrong number for 25 days.",
+    "mode": "body",
+    "code": [
+      "long ms = days * 24 * 60 * 60 * 1000;",
+      "System.out.println(ms);"
+    ],
+    "fixed": [
+      "long ms = days * 24L * 60 * 60 * 1000;",
+      "System.out.println(ms);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int days = 25;"], "edge": "past the int range" },
+      { "id": "f2", "given": ["int days = 1;"] },
+      { "id": "f3", "given": ["int days = 365;"] }
+    ],
+    "bugWhy": "Every factor was an int, so the product wrapped before it reached the long. Make one factor a long, such as 24L.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print the number of milliseconds in days days.",
+      "Print only the number."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int days = 1;"], "example": true },
+      { "id": "t2", "given": ["int days = 0;"], "edge": "zero days" },
+      { "id": "t3", "given": ["int days = 25;"], "edge": "past the int range" },
+      { "id": "t4", "given": ["int days = 365;"], "edge": "a whole year" }
+    ],
+    "solution": [
+      "long ms = days * 24L * 60 * 60 * 1000;",
+      "System.out.println(ms);"
+    ],
+    "mutants": [
+      {
+        "id": "all-int",
+        "line": 1, "find": "24L", "replace": "24",
+        "why": "Every factor is an int, so the product wraps for big values. Make one factor a long."
+      },
+      {
+        "id": "wrong-hours",
+        "line": 1, "find": "24L", "replace": "12L",
+        "why": "A day has 24 hours, not 12. The factors are 24, 60, 60 and 1000."
+      },
+      {
+        "id": "seconds-only",
+        "line": 1, "find": " * 1000", "replace": "",
+        "why": "That is the number of seconds. A millisecond is a thousandth of a second, so multiply by 1000 too."
+      }
+    ],
+    "hints": [
+      "Days, hours, minutes, seconds and milliseconds multiply. Make the arithmetic long from the first step.",
+      "turn days into a long on the first multiplication\nmultiply by 24, then 60, then 60, then 1000\nprint the result"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}

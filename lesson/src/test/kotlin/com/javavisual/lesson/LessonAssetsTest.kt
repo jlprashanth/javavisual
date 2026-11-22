@@ -64,10 +64,19 @@ class LessonAssetsTest {
     private fun quoted(text: String) = "\"" + text.replace("\n", "\\n") + "\""
 
     @Test
-    fun theCourseListsTheTwoLessonsOfThisMilestone() {
+    fun theCourseListsTheSixLessonsOfStageOneInOrder() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
-        assertEquals(listOf("java-s02-l12", "java-s02-l15"), course.lessonIds)
+        assertEquals(listOf("s01"), course.stages.map { it.id })
+        assertEquals((1..6).map { "java-s01-l0$it" }, course.lessonIds)
+        assertEquals((1..6).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+    }
+
+    @Test
+    fun theTwoDevelopmentLessonsStayOnDiskAndKeepPassingTheValidator() {
+        val course = LessonJson.parseCourse(TestLessons.devCourseText)
         assertEquals(listOf(24, 27), course.lessonIds.map { TestLessons.lesson(it).day })
+        val problems = LessonValidator(TestLessons.programs).validate(TestLessons.devCourseText, TestLessons::lessonText, TestLessons.genericText).problems
+        assertEquals(emptyList<LessonValidator.Problem>(), problems)
     }
 
     @Test

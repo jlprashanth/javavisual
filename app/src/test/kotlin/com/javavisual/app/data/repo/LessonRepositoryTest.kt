@@ -6,16 +6,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import java.io.File
+import com.javavisual.app.assetText
 
-/** The repository on the real asset files, read from the source tree as the app reads them from the APK. */
+/** The repository on the real asset files, read from the source tree as the app reads them from the APK. The course is the development course (see `assetText`). */
 class LessonRepositoryTest {
-    /** Gradle runs unit tests with the module directory as the working directory. */
-    private val assets = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
     private val read = ArrayList<String>()
     private val repository = LessonRepository({ path ->
         read.add(path)
-        File(assets, path).readText()
+        assetText(path)
     })
 
     @Test
@@ -32,6 +30,14 @@ class LessonRepositoryTest {
         assertEquals(listOf("java-s02-l12", "java-s02-l15"), course.lessonIds)
         assertEquals("The inner limit can be the outer counter", repository.lesson("java-s02-l15").title)
         assertEquals(20, repository.genericFeedback(LanguageId.JAVA).rules.size)
+    }
+
+    @Test
+    fun theRealCourseListsTheLessonsOfStageOne() = runBlocking {
+        val real = LessonRepository({ path -> assetText(path, realCourse = true) })
+        val course = real.course(LanguageId.JAVA)
+        assertEquals((1..6).map { "java-s01-l0$it" }, course.lessonIds)
+        assertEquals((1..6).toList(), course.lessonIds.map { real.lesson(it).day })
     }
 
     @Test

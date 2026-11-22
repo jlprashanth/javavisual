@@ -150,12 +150,27 @@ class ProgressStore {
 
 fun labRepository(dao: FakeLabSnippetDao = FakeLabSnippetDao()) = LabRepository(dao, TickingClock())
 
-/** The real lesson files, read from the source tree as the app reads them from the APK. */
-fun assetLessons(): LessonRepository {
-    // Gradle runs unit tests with the module directory as the working directory.
-    val assets = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
-    return LessonRepository({ path -> File(assets, path).readText() }, Dispatchers.Unconfined)
-}
+/**
+ * The real lesson files, read from the source tree as the app reads them from the APK, except
+ * `course.json`: it lists the lessons of the content milestones, and most of these tests are
+ * written on the two development lessons, Day 24 and Day 27, which it no longer lists. They
+ * get a course of their own, [DEV_COURSE].
+ */
+fun assetLessons(): LessonRepository = LessonRepository(::assetText, Dispatchers.Unconfined)
+
+val DEV_COURSE = """
+    {
+      "schema": 1, "language": "java", "title": "Java",
+      "stages": [ { "id": "s02", "number": 2, "title": "Loops", "lessons": ["java-s02-l12", "java-s02-l15"] } ]
+    }
+""".trimIndent()
+
+/** Gradle runs unit tests with the module directory as the working directory. */
+fun assetsDir(): File = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
+
+/** The text of an asset; `course.json` is the development course. [realCourse] asks for the real one. */
+fun assetText(path: String, realCourse: Boolean = false): String =
+    if (path == "lessons/java/course.json" && !realCourse) DEV_COURSE else File(assetsDir(), path).readText()
 
 /** Runs everything at once, on the thread of the test. */
 fun testScope(): CoroutineScope = CoroutineScope(Dispatchers.Unconfined)

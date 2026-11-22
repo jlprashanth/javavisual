@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "id": "java-s01-l04",
+  "language": "java",
+  "stage": 1,
+  "day": 4,
+  "title": "Casting and char",
+  "goal": "Change a value's type on purpose with a cast, and calculate with letters.",
+  "minutes": 20,
+  "warmup": { "lesson": "java-s01-l03", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "(int) cuts the fraction, it does not round",
+      "program": {
+        "frame": "body",
+        "code": [
+          "System.out.println((int) 3.99);",
+          "System.out.println((int) -3.99);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 3 }, "text": "(int) cuts off the fraction. 3.99 becomes 3, not 4." },
+        { "at": { "line": 4 }, "text": "It cuts toward zero, so -3.99 becomes -3." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Where the cast goes",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 7;",
+          "int b = 2;",
+          "System.out.println((double) a / b);",
+          "System.out.println((double) (a / b));"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5 }, "text": "(double) a makes 7.0 first. Then 7.0 / 2 keeps its fraction: 3.5." },
+        { "at": { "line": 6 }, "text": "a / b runs first and is int / int: 3. The cast then turns 3 into 3.0." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A char is a small number",
+      "program": {
+        "frame": "body",
+        "code": [
+          "char c = 'a';",
+          "System.out.println(c + 1);",
+          "char d = (char) (c + 1);",
+          "System.out.println(d);",
+          "System.out.println('d' - 'a');"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4 }, "text": "'a' is stored as the number 97. So c + 1 is the number 98." },
+        { "at": { "line": 5, "event": "Declare" }, "text": "(char) turns the number 98 back into a letter: b." },
+        { "at": { "line": 7 }, "text": "'d' - 'a' is 3. A letter minus a letter is its distance." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "A cast changes a value's type on purpose. (int) cuts the fraction and does not round.",
+    "A cast applies to what follows it. (double) a / b and (double) (a / b) are different.",
+    "A char is a small number. 'a' + 1 is 98. (char) ('a' + 1) is the letter b."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "double x = 9.8;",
+          "int y = (int) x;",
+          "System.out.println(y);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "10",
+          "why": "(int) does not round. It cuts off the .8 and leaves 9.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "9.8",
+          "why": "y is an int, so it cannot hold the .8. The cast cut it off.",
+          "replay": { "line": 4 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int p = 3;",
+          "int q = 4;",
+          "System.out.println((double) p / q);",
+          "System.out.println((double) (p / q));"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "0.75\n0.75",
+          "why": "In the second line p / q runs first, as int / int. That is 0, and (double) makes it 0.0.",
+          "replay": { "line": 6 }
+        },
+        {
+          "answer": "0.0\n0.0",
+          "why": "In the first line (double) p makes 3.0 first, so the division keeps its fraction.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "char c = 'c';",
+          "System.out.println(c + 2);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "e",
+          "why": "c + 2 is a number. A letter appears only when a (char) cast turns the number back.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "c2",
+          "why": "Here + adds numbers. It does not join text, because c is a char, not a String.",
+          "replay": { "line": 4 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6, 7 or 8 runs. Write n and d right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "char c = 'a';",
+          "int n = 0;",
+          "char d = 'a';",
+          "n = c + 2;",
+          "d = (char) n;",
+          "n = d - 'a';"
+        ]
+      },
+      "rows": { "lines": [6, 7, 8] },
+      "columns": [ { "var": "n" }, { "var": "d" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "n": "n is a number. 'a' is 97, so c + 2 is 99.",
+        "d": "d changes only when a (char) cast stores a number into it."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print a score as a percent, such as 75.0. It prints 0.0 for 45 out of 60.",
+    "mode": "body",
+    "code": [
+      "double pct = (double) (score / total) * 100;",
+      "System.out.println(pct);"
+    ],
+    "fixed": [
+      "double pct = (double) score / total * 100;",
+      "System.out.println(pct);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int score = 45;", "int total = 60;"] },
+      { "id": "f2", "given": ["int score = 3;", "int total = 4;"] },
+      { "id": "f3", "given": ["int score = 60;", "int total = 60;"], "edge": "full score" }
+    ],
+    "bugWhy": "score / total ran first as int / int and gave 0. The cast came too late. Put it on score, before the division.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "c is a lowercase letter and k is a number from 0 to 25.",
+      "Print the letter that is k places after c.",
+      "After z, go on from a."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["char c = 'a';", "int k = 1;"], "example": true },
+      { "id": "t2", "given": ["char c = 'y';", "int k = 3;"], "edge": "wraps around" },
+      { "id": "t3", "given": ["char c = 'z';", "int k = 1;"], "edge": "wraps from z" },
+      { "id": "t4", "given": ["char c = 'm';", "int k = 0;"], "edge": "no shift" },
+      { "id": "t5", "given": ["char c = 'a';", "int k = 25;"] }
+    ],
+    "solution": [
+      "int place = (c - 'a' + k) % 26;",
+      "char result = (char) ('a' + place);",
+      "System.out.println(result);"
+    ],
+    "mutants": [
+      {
+        "id": "no-wrap-around",
+        "line": 1, "find": ") % 26", "replace": ")",
+        "why": "Past z you got a symbol. After z the place must wrap back to a: take the remainder of 26."
+      },
+      {
+        "id": "prints-a-number",
+        "line": 3, "find": "result", "replace": "'a' + place",
+        "why": "You printed a number. Without (char) the sum is a number, not a letter."
+      },
+      {
+        "id": "wraps-at-25",
+        "line": 1, "find": "% 26", "replace": "% 25",
+        "why": "The alphabet has 26 letters, so wrap with % 26, not % 25."
+      }
+    ],
+    "hints": [
+      "Find the letter's place counted from a, add k, wrap around, and turn the place back into a letter.",
+      "place is the letter's distance from a, plus k, with the remainder of 26 taken\nthe answer is the letter that is place steps after a\nprint that letter"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}

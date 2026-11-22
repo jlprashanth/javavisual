@@ -25,6 +25,18 @@ internal object TestLessons {
     val programs = Programs(registry)
 
     val courseText: String = File(assetsDir, "lessons/java/course.json").readText()
+
+    /**
+     * The course of the two development lessons, Day 24 and Day 27. They stay on disk (the engine
+     * tests and the example of LESSON_FORMAT section 13 are written on them) but `course.json` no
+     * longer lists them, so the tests that need them as a course use this one.
+     */
+    val devCourseText: String = """
+        {
+          "schema": 1, "language": "java", "title": "Java",
+          "stages": [ { "id": "s02", "number": 2, "title": "Loops", "lessons": ["java-s02-l12", "java-s02-l15"] } ]
+        }
+    """.trimIndent()
     val genericText: String = File(assetsDir, "feedback/generic_java.json").readText()
     val generic: GenericFeedback = LessonJson.parseGenericFeedback(genericText)
     val grader = Grader(programs, generic)

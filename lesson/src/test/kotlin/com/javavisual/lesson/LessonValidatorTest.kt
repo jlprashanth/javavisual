@@ -17,7 +17,7 @@ class LessonValidatorTest {
     private fun validate(
         example: String? = exampleText,
         day24: String? = day24Text,
-        course: String = TestLessons.courseText,
+        course: String = TestLessons.devCourseText,
         generic: String? = TestLessons.genericText,
     ): List<LessonValidator.Problem> = validator.validate(
         course,
@@ -50,7 +50,7 @@ class LessonValidatorTest {
 
     @Test
     fun theRealFilesHaveNoProblems() {
-        val result = validator.validate(TestLessons.courseText, TestLessons::lessonText, TestLessons.genericText)
+        val result = validator.validate(TestLessons.devCourseText, TestLessons::lessonText, TestLessons.genericText)
         assertEquals(emptyList<LessonValidator.Problem>(), result.problems)
         // Every program that ran is handed on for the comparison with the JDK.
         assertTrue(result.programs.any { it.where == "java-s02-l15.json w1" })

@@ -22,7 +22,7 @@ class LessonJsonTest {
 
     @Test
     fun theCourseListsItsLessonsInOrder() {
-        val course = LessonJson.parseCourse(TestLessons.courseText)
+        val course = LessonJson.parseCourse(TestLessons.devCourseText)
         assertEquals("java", course.language)
         assertEquals(listOf("java-s02-l12", "java-s02-l15"), course.lessonIds)
         assertEquals(2, course.stageOf("java-s02-l15")?.number)
@@ -111,7 +111,7 @@ class LessonJsonTest {
         val error = assertThrows(LessonFormatException::class.java) { LessonJson.parseLesson(text) }
         assertTrue(error.message, "minuets" in error.message!!)
         assertThrows(LessonFormatException::class.java) {
-            LessonJson.parseCourse(TestLessons.courseText.replace("\"title\": \"Java\",", "\"title\": \"Java\", \"extra\": 1,"))
+            LessonJson.parseCourse(TestLessons.devCourseText.replace("\"title\": \"Java\",", "\"title\": \"Java\", \"extra\": 1,"))
         }
     }
 

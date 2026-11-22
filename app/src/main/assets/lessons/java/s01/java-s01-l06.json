@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "id": "java-s01-l06",
+  "language": "java",
+  "stage": 1,
+  "day": 6,
+  "title": "Changing variables: =, +=, ++ and --",
+  "goal": "Predict what x += 5, x++ and ++x do, and move values without losing one.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s01-l01", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Three ways to add to x",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 10;",
+          "x = x + 5;",
+          "x += 5;",
+          "x++;",
+          "System.out.println(x);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Assign" }, "text": "x = x + 5 reads x (10), adds 5, and stores 15 back in x." },
+        { "at": { "line": 5, "event": "Assign" }, "text": "x += 5 means the same thing. 15 + 5 is 20." },
+        { "at": { "line": 6, "event": "Assign" }, "text": "x++ adds 1: 21. All three change x the same way." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "i++ and ++i inside an expression",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 5;",
+          "int a = i++;",
+          "int b = ++i;",
+          "System.out.println(a + \" \" + b + \" \" + i);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Declare" }, "text": "i++ gives the old value, 5, to a. Then i becomes 6." },
+        { "at": { "line": 5, "event": "Declare" }, "text": "++i makes i 7 first. Then it gives 7 to b." },
+        { "at": { "line": 6 }, "text": "a is 5, b is 7, and i is 7." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A swap needs a spare box",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 1;",
+          "int b = 2;",
+          "int t = a;",
+          "a = b;",
+          "b = t;",
+          "System.out.println(a + \" \" + b);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5, "event": "Declare" }, "text": "t keeps a copy of a before a is overwritten." },
+        { "at": { "line": 6, "event": "Assign" }, "text": "a takes b's value. The old a lives on in t." },
+        { "at": { "line": 7, "event": "Assign" }, "text": "b takes the old a from t. The swap is done." }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "The same swap without the spare box",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 1;",
+          "int b = 2;",
+          "a = b;",
+          "b = a;",
+          "System.out.println(a + \" \" + b);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5, "event": "Assign" }, "text": "a = b overwrites a. The 1 is gone for good." },
+        { "at": { "line": 6, "event": "Assign" }, "text": "b = a copies the new a, which is 2. Both are 2." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "x += 5 and x++ are short forms of x = x + 5 and x = x + 1.",
+    "i++ gives the old value and then adds. ++i adds and then gives the new value.",
+    "An overwritten value is gone. Keep it in a spare variable first."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 4;",
+          "x += 3;",
+          "x *= 2;",
+          "System.out.println(x);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "10",
+          "why": "x *= 2 doubles x as it is after line 4: (4 + 3) * 2. It is not 4 + 3 * 2.",
+          "replay": { "line": 5 }
+        },
+        {
+          "answer": "7",
+          "why": "7 is x after line 4. Line 5 then doubles it.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 3;",
+          "int a = i++;",
+          "int b = ++i;",
+          "System.out.println(a + \" \" + b);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "4 5",
+          "why": "i++ gives the old value, 3, to a. Only afterwards does i become 4.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "3 4",
+          "why": "i was already 4 when ++i ran. ++i makes it 5 first, then gives 5 to b.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does b hold after line 7 has run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 5;",
+          "int b = 8;",
+          "int t = a;",
+          "a = b;",
+          "b = t;"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "b", "at": { "line": 7 } },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "b started as 8, but line 7 gives b the saved old a, which is 5.",
+          "replay": { "line": 7 }
+        },
+        {
+          "answer": "13",
+          "why": "Nothing here adds a and b. Line 7 only copies t into b.",
+          "replay": { "line": 7 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6, 7 or 8 runs. Write a, b and t right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 1;",
+          "int b = 2;",
+          "int t = 0;",
+          "t = a;",
+          "a = b;",
+          "b = t;"
+        ]
+      },
+      "rows": { "lines": [6, 7, 8] },
+      "columns": [ { "var": "a" }, { "var": "b" }, { "var": "t" } ],
+      "given": [ [0, 0], [0, 1], [0, 2] ],
+      "columnWhy": {
+        "a": "a changes only on line 7. The line before it only copies a into t.",
+        "b": "b changes only on line 8, when it takes the value saved in t.",
+        "t": "t is set once, on line 6. It holds a's old value from then on."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should swap a and b, then print them. For some inputs it prints the same number twice.",
+    "mode": "body",
+    "code": [
+      "int t = a;",
+      "a = b;",
+      "b = a;",
+      "System.out.println(a + \" \" + b);"
+    ],
+    "fixed": [
+      "int t = a;",
+      "a = b;",
+      "b = t;",
+      "System.out.println(a + \" \" + b);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int a = 1;", "int b = 2;"] },
+      { "id": "f2", "given": ["int a = 5;", "int b = 5;"], "edge": "equal values" },
+      { "id": "f3", "given": ["int a = 0;", "int b = -1;"] }
+    ],
+    "bugWhy": "b = a copied the new a, which is already b's value. The old a was saved in t. Copy t into b.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Rotate the values: a gets b's value, b gets c's value, and c gets a's old value.",
+      "Then print a, b and c on one line, with one space between them."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int a = 1;", "int b = 2;", "int c = 3;"], "example": true },
+      { "id": "t2", "given": ["int a = 5;", "int b = 5;", "int c = 5;"], "edge": "all equal" },
+      { "id": "t3", "given": ["int a = 0;", "int b = -1;", "int c = 7;"] },
+      { "id": "t4", "given": ["int a = 4;", "int b = 4;", "int c = 9;"], "edge": "two equal" }
+    ],
+    "solution": [
+      "int t = a;",
+      "a = b;",
+      "b = c;",
+      "c = t;",
+      "System.out.println(a + \" \" + b + \" \" + c);"
+    ],
+    "mutants": [
+      {
+        "id": "c-takes-new-a",
+        "line": 4, "find": "c = t;", "replace": "c = a;",
+        "why": "a was already overwritten when c = a ran. c must get the old a, which is saved in t."
+      },
+      {
+        "id": "b-never-set",
+        "line": 3, "find": "b = c;", "replace": "",
+        "why": "b never received c's value. Every variable needs a line that gives it its new value."
+      },
+      {
+        "id": "prints-in-wrong-order",
+        "line": 5, "find": "a + \" \" + b + \" \" + c", "replace": "c + \" \" + b + \" \" + a",
+        "why": "The values are in the right variables, but you printed them in the wrong order. Print a, b, then c."
+      },
+      {
+        "id": "prints-the-sum",
+        "line": 5, "find": "a + \" \" + b + \" \" + c", "replace": "a + b + c",
+        "why": "Without text between them, + adds the numbers. Put a space between the values."
+      }
+    ],
+    "hints": [
+      "Save a's old value in a spare variable before it is overwritten.",
+      "keep a copy of a in a spare variable\nset a to b\nset b to c\nset c to the copy\nprint a, b and c with spaces between"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}

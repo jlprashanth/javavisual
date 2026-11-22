@@ -1,6 +1,7 @@
 package com.javavisual.app.ui.lesson
 
 import com.javavisual.app.ProgressStore
+import com.javavisual.app.assetText
 import com.javavisual.app.data.db.LessonProgressEntity
 import com.javavisual.app.data.repo.LessonRepository
 import com.javavisual.app.lang.buildRegistry
@@ -24,7 +25,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Write in `file` mode, the way the last lesson of a stage asks: the learner writes the whole
@@ -67,8 +67,7 @@ class LessonFileModeTest {
     }
 
     private val lessons: LessonRepository = run {
-        val assets = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
-        LessonRepository({ path -> File(assets, path).readText().let { if (path.endsWith("$day27.json")) asFileMode(it) else it } }, Dispatchers.Unconfined)
+        LessonRepository({ path -> assetText(path).let { if (path.endsWith("$day27.json")) asFileMode(it) else it } }, Dispatchers.Unconfined)
     }
 
     /** Day 27 in a verification build, on its Write phase. */

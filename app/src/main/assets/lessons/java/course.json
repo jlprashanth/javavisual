@@ -3,6 +3,11 @@
   "language": "java",
   "title": "Java",
   "stages": [
-    { "id": "s02", "number": 2, "title": "Loops", "lessons": ["java-s02-l12", "java-s02-l15"] }
+    {
+      "id": "s01",
+      "number": 1,
+      "title": "Foundations",
+      "lessons": ["java-s01-l01", "java-s01-l02", "java-s01-l03", "java-s01-l04", "java-s01-l05", "java-s01-l06"]
+    }
   ]
 }
