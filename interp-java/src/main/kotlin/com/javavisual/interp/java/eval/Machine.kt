@@ -1,7 +1,9 @@
 package com.javavisual.interp.java.eval
 
+import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.trace.BoxObj
 import com.javavisual.trace.Frame
 import com.javavisual.trace.FrameState
 import com.javavisual.trace.HeapId
@@ -180,10 +182,42 @@ internal class Machine {
     /** The one shared object for a String literal or constant. */
     fun intern(text: String): RValue.StrV = internTable.getOrPut(text) { RValue.StrV(text, interned = true) }
 
-    /** The trace form of a value. A String is put on the heap the first time it is shown. */
+    private val boxCache = HashMap<Pair<JType, String>, RValue.BoxV>()
+
+    /**
+     * The wrapper for [prim] (`Integer.valueOf` and autoboxing). Integer, Long, Character and Boolean
+     * values in the cache range are one shared object each; every other call makes a new one.
+     */
+    fun box(type: JType, prim: RValue): RValue.BoxV {
+        val cached = when (prim) {
+            is RValue.IntV -> prim.v in -128..127
+            is RValue.LongV -> prim.v in -128L..127L
+            is RValue.CharV -> prim.v.code <= 127
+            is RValue.BoolV -> true
+            else -> false
+        }
+        if (!cached) return RValue.BoxV(type, prim)
+        return boxCache.getOrPut(type to Format.text(prim)) { RValue.BoxV(type, prim) }
+    }
+
+    /**
+     * Converts a value to the type a variable or parameter has: boxing, unboxing and widening.
+     * Throws [NullUnbox] when a null wrapper would be unboxed.
+     */
+    fun convert(v: RValue, to: JType): RValue = when {
+        to.isBox -> if (v.isPrimitive) box(to, Arith.cast(v, to.unboxed!!)) else v
+        to.isNumeric || to == JType.BOOLEAN -> Arith.cast(Arith.unbox(v), to)
+        else -> v
+    }
+
+    /** The trace form of a value. A String or a wrapper is put on the heap the first time it is shown. */
     fun toValue(v: RValue): Value = when (v) {
-        is RValue.IntV, is RValue.LongV, is RValue.DoubleV, is RValue.BoolV, is RValue.CharV ->
-            Value.Prim(v.jtype.display, Format.text(v))
+        is RValue.IntV, is RValue.LongV, is RValue.DoubleV, is RValue.BoolV, is RValue.CharV,
+        is RValue.ByteV, is RValue.ShortV, is RValue.FloatV,
+        -> Value.Prim(v.jtype.display, Format.text(v))
+        is RValue.BoxV -> Value.Ref(
+            v.heapId ?: allocate { id -> BoxObj(id, v.jtype.display, toValue(v.prim)) }.also { v.heapId = it },
+        )
         is RValue.StrV -> Value.Ref(
             v.heapId ?: allocate { id -> TextObj(id, "String", v.text, v.interned) }.also { v.heapId = it },
         )

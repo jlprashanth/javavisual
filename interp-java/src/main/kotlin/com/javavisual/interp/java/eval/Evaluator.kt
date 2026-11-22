@@ -139,7 +139,7 @@ internal class Evaluator(
                 val (loc, shown) = machine.declare(symbol, null)
                 emit(Event.Declare(loc, shown), d.span, Narrator.declareUnset(symbol.name))
             } else {
-                val value = Arith.cast(exprs.top(init), symbol.type)
+                val value = exprs.convert(exprs.top(init), symbol.type, init)
                 val (loc, shown) = machine.declare(symbol, value)
                 emit(Event.Declare(loc, shown), d.span, Narrator.declare(symbol.name, Format.show(value), exprs.explainValue(init, value)))
             }
@@ -165,7 +165,7 @@ internal class Evaluator(
                 val narration = Narrator.incDecStatement(text.text(e.span), e.op, w.symbol.name, Format.show(w.old!!), Format.show(w.new))
                 emit(Event.Assign(w.loc, w.oldValue, w.newValue, e.op), e.span, narration)
             }
-            is Expr.Call -> print(e)
+            is Expr.Call -> if (e.builtin != null) print(e) else exprs.top(e)
             else -> error("Not a statement: ${text.text(e.span)}")
         }
     }
@@ -194,7 +194,7 @@ internal class Evaluator(
 
     private fun ifStatement(s: Stmt.If) {
         val value = exprs.top(s.condition)
-        val result = (value as RValue.BoolV).v
+        val result = exprs.truth(value, s.condition)
         val calc = exprs.calc(s.condition, value)
         emit(
             Event.Condition(Construct.IF, calc.text, calc.evaluated, result),
@@ -333,7 +333,7 @@ internal class Evaluator(
     /** One check of a loop condition. [round] is the round that starts when it is true. */
     private fun loopCondition(construct: Construct, condition: Expr, round: Int): Boolean {
         val value = exprs.top(condition)
-        val result = (value as RValue.BoolV).v
+        val result = exprs.truth(value, condition)
         val calc = exprs.calc(condition, value)
         emit(
             Event.Condition(construct, calc.text, calc.evaluated, result),
@@ -377,14 +377,16 @@ internal class Evaluator(
         return fallback
     }
 
-    private fun matches(value: RValue, label: RValue): Boolean = when {
-        value is RValue.StrV -> label is RValue.StrV && value.text == label.text
-        else -> code(value) == code(label)
+    private fun matches(selected: RValue, label: RValue): Boolean {
+        val value = if (selected is RValue.BoxV) selected.prim else selected
+        return if (value is RValue.StrV) label is RValue.StrV && value.text == label.text else code(value) == code(label)
     }
 
     private fun code(v: RValue): Int? = when (v) {
         is RValue.IntV -> v.v
         is RValue.CharV -> v.v.code
+        is RValue.ShortV -> v.v.toInt()
+        is RValue.ByteV -> v.v.toInt()
         else -> null
     }
 

@@ -2,25 +2,70 @@ package com.javavisual.interp.java.check
 
 import com.javavisual.interp.java.eval.RValue
 
-/** The types of level J1a, plus three that are not types of a variable. */
+/** The types of levels J1a, J2 and J1b, plus a few that are not types of a variable. */
 internal enum class JType(val display: String) {
     INT("int"),
     LONG("long"),
     DOUBLE("double"),
     BOOLEAN("boolean"),
     CHAR("char"),
+    BYTE("byte"),
+    SHORT("short"),
+    FLOAT("float"),
     STRING("String"),
+
+    // The five wrapper classes of J1b. Their values are objects on the heap.
+    INTEGER("Integer"),
+    LONG_BOX("Long"),
+    DOUBLE_BOX("Double"),
+    CHARACTER("Character"),
+    BOOLEAN_BOX("Boolean"),
 
     /** The type of the literal `null`. */
     NULL("null"),
     VOID("void"),
 
+    /** What `equals(Object)` takes: any object, and any primitive after boxing. Not a type of a variable. */
+    OBJECT("Object"),
+
     /** Something already reported. Nothing more is said about it. */
     ERROR("?");
 
-    val isNumeric: Boolean get() = this == INT || this == LONG || this == DOUBLE || this == CHAR
-    val isIntegral: Boolean get() = this == INT || this == LONG || this == CHAR
-    val isReference: Boolean get() = this == STRING || this == NULL
+    /** A primitive number: the types arithmetic works on. */
+    val isNumeric: Boolean
+        get() = this == INT || this == LONG || this == DOUBLE || this == CHAR || this == BYTE || this == SHORT || this == FLOAT
+
+    val isIntegral: Boolean get() = this == INT || this == LONG || this == CHAR || this == BYTE || this == SHORT
+
+    val isBox: Boolean get() = this == INTEGER || this == LONG_BOX || this == DOUBLE_BOX || this == CHARACTER || this == BOOLEAN_BOX
+
+    /** The primitive inside a wrapper, or null for any other type. */
+    val unboxed: JType?
+        get() = when (this) {
+            INTEGER -> INT
+            LONG_BOX -> LONG
+            DOUBLE_BOX -> DOUBLE
+            CHARACTER -> CHAR
+            BOOLEAN_BOX -> BOOLEAN
+            else -> null
+        }
+
+    /** The wrapper of a primitive, or null for any other type. */
+    val boxed: JType?
+        get() = when (this) {
+            INT -> INTEGER
+            LONG -> LONG_BOX
+            DOUBLE -> DOUBLE_BOX
+            CHAR -> CHARACTER
+            BOOLEAN -> BOOLEAN_BOX
+            else -> null
+        }
+
+    /** Values that live on the heap and are compared by identity with `==`. */
+    val isReference: Boolean get() = this == STRING || this == NULL || isBox
+
+    /** The primitive a wrapper holds, or the type itself. What arithmetic and conditions look at. */
+    val prim: JType get() = unboxed ?: this
 }
 
 internal object Types {
@@ -31,35 +76,55 @@ internal object Types {
         "double" to JType.DOUBLE,
         "boolean" to JType.BOOLEAN,
         "char" to JType.CHAR,
+        "byte" to JType.BYTE,
+        "short" to JType.SHORT,
+        "float" to JType.FLOAT,
         "String" to JType.STRING,
+        "Integer" to JType.INTEGER,
+        "Long" to JType.LONG_BOX,
+        "Double" to JType.DOUBLE_BOX,
+        "Character" to JType.CHARACTER,
+        "Boolean" to JType.BOOLEAN_BOX,
     )
 
-    /** `char` becomes `int` before any arithmetic. */
-    fun unaryPromote(type: JType): JType = if (type == JType.CHAR) JType.INT else type
+    /** `char`, `byte` and `short` become `int` before any arithmetic. */
+    fun unaryPromote(type: JType): JType = when (type) {
+        JType.CHAR, JType.BYTE, JType.SHORT -> JType.INT
+        else -> type
+    }
 
     /** Binary numeric promotion: the wider of the two, and never narrower than `int`. */
     fun promote(a: JType, b: JType): JType = when {
         a == JType.DOUBLE || b == JType.DOUBLE -> JType.DOUBLE
+        a == JType.FLOAT || b == JType.FLOAT -> JType.FLOAT
         a == JType.LONG || b == JType.LONG -> JType.LONG
         else -> JType.INT
     }
 
-    /** A conversion Java does by itself because nothing can be lost (or close to nothing, for long to double). */
+    /** A conversion Java does by itself because no digit order is lost (long to float and double may round). */
     fun widens(from: JType, to: JType): Boolean = when (from) {
-        JType.CHAR -> to == JType.INT || to == JType.LONG || to == JType.DOUBLE
-        JType.INT -> to == JType.LONG || to == JType.DOUBLE
-        JType.LONG -> to == JType.DOUBLE
+        JType.BYTE -> to == JType.SHORT || to == JType.INT || to == JType.LONG || to == JType.FLOAT || to == JType.DOUBLE
+        JType.SHORT, JType.CHAR -> to == JType.INT || to == JType.LONG || to == JType.FLOAT || to == JType.DOUBLE
+        JType.INT -> to == JType.LONG || to == JType.FLOAT || to == JType.DOUBLE
+        JType.LONG -> to == JType.FLOAT || to == JType.DOUBLE
+        JType.FLOAT -> to == JType.DOUBLE
         else -> false
     }
 
-    /** A constant `int` or `char` may go into a `char` when its value is in range. */
+    /** A constant `int`, `char`, `short` or `byte` may go into a `byte`, `short` or `char` when its value is in range. */
     fun constantFits(constant: RValue?, to: JType): Boolean {
-        if (to != JType.CHAR) return false
         val value = when (constant) {
             is RValue.IntV -> constant.v
             is RValue.CharV -> constant.v.code
+            is RValue.ShortV -> constant.v.toInt()
+            is RValue.ByteV -> constant.v.toInt()
             else -> return false
         }
-        return value in 0..0xFFFF
+        return when (to) {
+            JType.CHAR -> value in 0..0xFFFF
+            JType.BYTE -> value in Byte.MIN_VALUE..Byte.MAX_VALUE
+            JType.SHORT -> value in Short.MIN_VALUE..Short.MAX_VALUE
+            else -> false
+        }
     }
 }

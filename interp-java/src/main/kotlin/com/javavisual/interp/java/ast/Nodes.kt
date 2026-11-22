@@ -3,6 +3,7 @@ package com.javavisual.interp.java.ast
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.eval.RValue
+import com.javavisual.interp.java.lib.LibMethod
 import com.javavisual.trace.Span
 
 /** Every node knows the exact source text it came from. */
@@ -128,7 +129,7 @@ internal class SwitchLabel(val value: Expr?, override val span: Span) : Node()
 
 // ---- Expressions ----
 
-internal enum class LiteralKind { INT, LONG, DOUBLE, CHAR, STRING, BOOLEAN, NULL }
+internal enum class LiteralKind { INT, LONG, FLOAT, DOUBLE, CHAR, STRING, BOOLEAN, NULL }
 
 internal sealed class Expr : Node() {
     /** Set by the checker: the type of the value this expression gives. */
@@ -197,6 +198,9 @@ internal sealed class Expr : Node() {
     ) : Expr() {
         /** Set by the checker: which built-in this call runs. */
         var builtin: Builtin? = null
+
+        /** Set by the checker: the library method this call runs (`Math.max`, `s.length`, ...). */
+        var lib: LibMethod? = null
     }
 }
 

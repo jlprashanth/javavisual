@@ -257,7 +257,7 @@ class MessagesTest {
     @Test
     fun e026UnknownType() {
         assertError("Strng s = \"a\";", "E026", 3, "There is no type named Strng.", "Did you mean String?")
-        assertError("int n = (integer) 5.0;", "E026", 3, "There is no type named integer.")
+        assertError("int n = (integer) 5.0;", "E026", 3, "There is no type named integer.", "Did you mean Integer?")
         assertError("Sytem.out.println(5);", "E026", 3, "There is no type named Sytem.", "Did you mean System?")
     }
 

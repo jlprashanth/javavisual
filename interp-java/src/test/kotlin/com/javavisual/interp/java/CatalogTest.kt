@@ -26,7 +26,7 @@ import org.junit.Test
 class CatalogTest {
     companion object {
         /** Each interpreter milestone adds its level. Cases of level ALL (unsupported features) always run. */
-        val IMPLEMENTED_LEVELS = setOf("J1a", "J2")
+        val IMPLEMENTED_LEVELS = setOf("J1a", "J2", "J1b")
 
         /** Cases whose commentary asks for limits of their own (section 9.2). */
         val SPECIAL_LIMITS = mapOf("TC-C15" to Limits(maxSteps = 1000))

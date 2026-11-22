@@ -425,10 +425,10 @@ Deviations from the documents:
 - Settings, where the documents are silent: the font sizes offered are 12, 14, 16, 18, 20 and the line height grows in proportion; play speed is on the screen (ARCHITECTURE 5.4 lists it, acceptance 4 does not); Settings has no bottom bar; Learn has a top bar with the app's name; nothing is drawn until the settings are read, so the app never flashes the wrong theme; the system bar icons follow the chosen theme.
 - No file-mode lesson exists before M13. `LessonFileModeTest` reads Day 27 with its Write phase changed to file mode in memory; no asset was added.
 - Additions the documents do not name: `AppSettings`, `SettingsRepository.all` and `EDITOR_FONT_SIZES`, `ProgressRepository.warmup` and `lastCorrectAnswer`, `Misconceptions.rejectedBy`, `VizHost`'s parameter `dotsDefault`, `PredictQuestion` (the question of Predict, shared with the warm-up), `CodeActions.onWatchHint`, `LessonViewModel.firstPhase` (in place of `FIRST_PHASE`), `FeedbackUi.retry`, `ReplayUi.hideSource` and `correctRunOf`. `PlayerScaffold`'s parameters are in the order `state, viz, modifier, notes, hideSource, onReachedEnd`, not the order of VISUALIZERS section 1.
-- No library was added. MILESTONES still says "emulator".
+- No library was added. MILESTONES still says "emulator". (Updated 2026-11-22: solved. At the user's request MILESTONES, ARCHITECTURE and CLAUDE.md now name the Pixel 6 over USB instead of the emulator and the `Medium_Phone` AVD; committed as `2c56e7c`. The `emulator.exe` line is gone from the MILESTONES commands and an `adb devices` line is in its place.)
 Trace model changes: none
 Known issues:
-- Acceptance is PENDING for the user (list in the session report). Nothing of M10 was seen on the Pixel 6: no phone was attached in this session. Never seen by anyone: the Hint button and sheet, the "Source hidden" card, the warm-up pages, the Done page with two programs, the Settings screen, a theme other than the phone's, the larger editor fonts.
+- Acceptance (updated 2026-11-22): checks 1 to 4 PASSED on the Pixel 6, reported by the user. They were pending at the end of the M10 session because no phone was attached. The user named two things in particular: the chosen theme survives an app restart, and the editor font sizes 12 to 18 work. Size 20 (the largest the Settings screen offers) was not named in the report.
 - The phone still has Day 27 started in M8 and M9, so its warm-up will not be asked there. For acceptance 3 the app's data must be cleared first (or the app uninstalled).
 - The dots setting is read when a grid is first shown; a grid that is already open keeps its switch.
 - The font size setting changes the editor only. The code pane of the player and the code above a question stay at 14 sp.
@@ -437,3 +437,39 @@ Known issues:
 - From M9, unchanged: a long line in the editor scrolls the fixed lines out of sight too; a failed run of Write is counted also in a passed lesson; the result page does not say in words which test the two grids belong to.
 - Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings (portrait lock, `allowBackup`, no launcher icon).
 Next: M11
+
+## M11: J1b interpreter level (2026-11-22)
+Result: done with notes
+Built:
+- `feature/Features.kt`: `implementedLevels = {J1a, J2, J1b}`. `byte`, `short`, `float`, `wrapper types (Integer, Double, ...)`, `Math methods` and the `String.length()`, `charAt()`, `equals()`, `isEmpty()`, `valueOf()` names are off the not-yet list.
+- `check/Types.kt`: `JType` has `BYTE`, `SHORT`, `FLOAT`, the five wrappers (`INTEGER`, `LONG_BOX`, `DOUBLE_BOX`, `CHARACTER`, `BOOLEAN_BOX`) and `OBJECT` (the parameter of `equals`; never a type of a variable). Promotion, widening and the constant rule (an `int` constant fits a `byte`, `short` or `char` when in range) follow Java.
+- `check/Checker.kt`: boxing, unboxing and widening on assignment, casts, `?:`, compound assignment, `++`/`--`, conditions, `switch` selectors (`byte`, `short`, `Integer`, `Character`), operators on wrappers (`==` on two wrappers is identity; wrapper against primitive is by value), float literals, `Integer.MAX_VALUE` and the other limits as constants, and library calls (`libCall`).
+- `check/Overloads.kt`: overload resolution in Java's two phases (identity and widening; then boxing and unboxing), most specific wins. Used for the library now, and for user methods in M24.
+- `lib/Library.kt`, `MathLib.kt`, `WrapperLib.kt`, `StringLib.kt`: one `LibMethod` per overload. `Math`: `abs`, `max`, `min` (int, long, float, double), `pow`, `sqrt`, `round(float)` and `round(double)`, `floor`, `ceil`. Wrappers: `parseInt`, `parseLong`, `parseDouble`, `valueOf`, `toString`, `equals`, `intValue`, `doubleValue`, `MAX_VALUE` / `MIN_VALUE` (also `Byte`, `Short`). `String`: `length`, `charAt`, `equals`, `isEmpty`, `String.valueOf` (Object, boolean, char, int, long, float, double).
+- `eval/RValue.kt`: `FloatV`, `ByteV`, `ShortV` and `BoxV` (a wrapper object with identity). `Arith` handles every operator for all of them, unboxes first, and throws `NullUnbox` for a null wrapper.
+- `eval/Machine.kt`: `box` (the -128..127 cache for Integer, Long and Character below 128, and both Booleans; everything else is a new object), `convert` (boxing, unboxing, widening). A wrapper reaches the heap as a `BoxObj` the first time a snapshot shows it.
+- `eval/ExprEval.kt`: library calls (receiver first, then arguments, left to right), `NullPointerException` for a null wrapper that is unboxed and for a call on a null receiver, `NumberFormatException` and `StringIndexOutOfBoundsException` from the library, each as an ordinary `Throw` step on the call.
+- Narration: a library call is a calculation like an operator: `Math.max(a, b) is 7. New variable m holds 7.`
+- Tests: `J1bTest` (18: seven programs and a list of exceptions run against the real JDK, the heap shape, narration, compile errors, unsupported members). `CatalogTest` now includes J1b: TC-A09, A15, A16, A21 pass, with the recorded stdout and the JDK agreeing. `FeatureScannerTest` and `MessagesTest` changed for the new level.
+Tests: `gradlew check :app:assembleDebug`: 556 passed (trace 36, interp-java 193, lesson 149, app 178), build successful.
+Deviations from the documents:
+- INTERPRETER_SPEC section 6 lists the J1b wrapper methods as `equals`, `MAX_VALUE`, `MIN_VALUE`, `parseInt`, `parseLong`, `parseDouble`, `valueOf`, `toString`, `intValue`, `doubleValue`. Built as listed, with these readings: `toString` exists static and on a value (`Integer.toString(7)`, `n.toString()`), for all five wrappers; `valueOf` takes the primitive for all five and a String for Integer, Long, Double and Boolean; `intValue` and `doubleValue` exist on Integer, Long and Double only. Anything else of these classes is `UNSUPPORTED` with its real name (`Integer.longValue()`, `Integer.bitCount()`).
+- `Byte`, `Short` and `Float` have no wrapper type: section 6 gives `Byte.MIN_VALUE/MAX_VALUE` and `Short.MIN_VALUE/MAX_VALUE` only. `Byte b = 1;` and `Float.parseFloat(...)` are reported as `class Byte` / `class Float`, not as the learner's mistake.
+- Section 6 lists no `switch` rule for the new types. Built as Java has it: a `byte`, `short`, `Integer` or `Character` selector works (a wrapper is unboxed; `null` throws the usual NullPointerException of N16). A case label must fit the selector's type.
+- Section 5 has no narration for library calls. Built as a calculation: `Math.max(a, b) is 7.` (the call is shown with its result, not with each argument filled in). A failing call says `Integer.parseInt("abc") is not allowed. Java throws NumberFormatException.`; a null wrapper says `count is null, so it has no int value. Java throws NullPointerException.`
+- Exception messages: `NumberFormatException` and `StringIndexOutOfBoundsException` have the JDK 21 text (the tests compare it with the JDK, not the phone's runtime). A null wrapper unboxed: `Cannot call intValue() because count is null.` (our own text, as section 7 allows for NullPointerException). `Double.parseDouble(null)` throws a NullPointerException like Java; its message is our own: `Cannot parse null text.`
+- A call statement that only reads (`Math.max(1, 2);`) emits no step, as rule 4.6 says.
+- A `Throw` step from a library call has the call as its span and its line. The exception object comes after the String objects the call made, so its `HeapId` is not 1 when a text was already on the heap.
+- `==` between two different wrapper classes is `E014` ("== does not work on Integer and Long.", Java says incomparable types). `String == Integer` is not reported (Java rejects it; nothing in the course writes it).
+- `Overloads.kt` (listed in section 11 for J5) was created now, because library overloads need it. J5 reuses it.
+- TC-H06 (level J7) now runs on J1b alone, so `laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier` lists TC-H06 and TC-H07 as already running; both give the recorded output. The test's size floor went from 90 to 80 cases because four cases left the "later" group.
+- `MessagesTest`: `(integer) 5.0` now gets the hint "Did you mean Integer?", because `Integer` is a type name now.
+- No library was added.
+Trace model changes: none (`BoxObj` and the `Prim` type names `byte`, `short`, `float` were already in the model)
+Known issues:
+- Acceptance is PENDING for the user (list in the session report). Nothing of M11 was seen on the Pixel 6.
+- `Float.toString` and `Double.toString` on the phone (ART) can differ from JDK 21 for a few values (section 7 item 8). `Double.parseDouble` accepts what the phone's own runtime accepts; the tests ran on the JDK.
+- A `final Integer` variable is not a constant (Java agrees); a `final` primitive still is.
+- The narration of a library call does not show the argument values when they are names (`Math.max(a, b) is 7.`). The Throw step does show them (`Integer.parseInt("abc")`).
+- Unchanged: `Double.toString` on the phone, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, the M9 and M10 notes about the editor and the Write counter, lint warnings (portrait lock, `allowBackup`, no launcher icon).
+Next: M12

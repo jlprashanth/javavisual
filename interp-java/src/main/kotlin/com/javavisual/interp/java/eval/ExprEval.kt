@@ -4,6 +4,8 @@ import com.javavisual.interp.java.ast.Expr
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.interp.java.lib.LibEnv
+import com.javavisual.interp.java.lib.LibError
 import com.javavisual.interp.java.narrate.Calc
 import com.javavisual.interp.java.narrate.Narrator
 import com.javavisual.trace.Event
@@ -66,6 +68,24 @@ internal class ExprEval(
         return incDec(e)
     }
 
+    private val libEnv = LibEnv(machine)
+
+    /** Turns a value into the type a variable or parameter has (boxing, unboxing, widening). [source] is the expression that gave it. */
+    fun convert(v: RValue, to: JType, source: Expr): RValue =
+        try {
+            machine.convert(v, to)
+        } catch (nothing: NullUnbox) {
+            unboxFailed(source)
+        }
+
+    /** The value of a condition, which may be a `Boolean` object. */
+    fun truth(v: RValue, source: Expr): Boolean =
+        try {
+            Arith.truth(v)
+        } catch (nothing: NullUnbox) {
+            unboxFailed(source)
+        }
+
     private fun eval(e: Expr): RValue = when (e) {
         is Expr.Literal -> when (val c = e.constant) {
             null -> RValue.NullV
@@ -74,13 +94,20 @@ internal class ExprEval(
         }
         is Expr.Name -> machine.read(e.symbol!!).also { seen[e] = it }
         is Expr.Paren -> eval(e.inner)
-        is Expr.Unary -> Arith.unary(e.op, eval(e.operand))
+        is Expr.Unary -> {
+            val operand = eval(e.operand)
+            try {
+                Arith.unary(e.op, operand)
+            } catch (nothing: NullUnbox) {
+                unboxFailed(e.operand)
+            }
+        }
         is Expr.Binary -> binary(e)
         is Expr.Conditional -> {
-            val chosen = if ((eval(e.condition) as RValue.BoolV).v) eval(e.whenTrue) else eval(e.whenFalse)
-            Arith.cast(chosen, e.jtype).also { seen[e] = it }
+            val taken = if (truth(eval(e.condition), e.condition)) e.whenTrue else e.whenFalse
+            convert(eval(taken), e.jtype, taken).also { seen[e] = it }
         }
-        is Expr.Cast -> Arith.cast(eval(e.operand), e.jtype).also { seen[e] = it }
+        is Expr.Cast -> convert(eval(e.operand), e.jtype, e.operand).also { seen[e] = it }
         is Expr.IncDec -> {
             val w = incDec(e)
             val name = w.symbol.name
@@ -100,18 +127,46 @@ internal class ExprEval(
             seen[e] = w.result
             w.result
         }
-        is Expr.Call, is Expr.Select -> error("Not a value: ${source.text(e.span)}")
+        is Expr.Select -> (e.constant ?: error("Not a value: ${source.text(e.span)}")).also { seen[e] = it }
+        is Expr.Call -> libCall(e).also { seen[e] = it }
+    }
+
+    /** A call of a built-in method. The receiver comes first, then the arguments, left to right. */
+    private fun libCall(e: Expr.Call): RValue {
+        val method = e.lib ?: error("Not a value: ${source.text(e.span)}")
+        val receiver = if (method.isStatic) null else eval(e.target!!)
+        val args = ArrayList<RValue>(e.args.size)
+        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.params[i], arg))
+        if (receiver === RValue.NullV) {
+            val target = source.text(e.target!!.span)
+            val message = "Cannot call ${e.name}() because $target is null."
+            throwJava(
+                e.span, "NullPointerException", message,
+                Narrator.throwBecause("$target is null, so ${e.name}() has nothing to work on", "NullPointerException"),
+            )
+        }
+        return try {
+            method.run(libEnv, receiver, args)
+        } catch (error: LibError) {
+            throwJava(e.span, error.type, error.detail, Narrator.throwNotAllowed(renderCall(e, args), error.type))
+        }
+    }
+
+    /** The call with its argument values filled in: `Integer.parseInt("abc")`. */
+    private fun renderCall(e: Expr.Call, args: List<RValue>): String {
+        val callee = source.text(Span(e.span.startLine, e.span.startCol, e.nameSpan.endLine, e.nameSpan.endCol))
+        return callee + "(" + args.joinToString(", ") { Format.show(it) } + ")"
     }
 
     private fun binary(e: Expr.Binary): RValue {
         if (e.op == "&&" || e.op == "||") {
-            val left = (eval(e.left) as RValue.BoolV).v
+            val left = truth(eval(e.left), e.left)
             // `&&` stops at false, `||` stops at true.
             if (left == (e.op == "||")) {
                 skipped[e] = true
                 return RValue.BoolV(left)
             }
-            return eval(e.right)
+            return RValue.BoolV(truth(eval(e.right), e.right))
         }
         val left = eval(e.left)
         val right = eval(e.right)
@@ -124,6 +179,8 @@ internal class ExprEval(
             Arith.binary(e.op, left, right)
         } catch (zero: DivideByZero) {
             throwDivideByZero(e.span, render(e))
+        } catch (nothing: NullUnbox) {
+            unboxFailed(if (left === RValue.NullV) e.left else e.right)
         }
     }
 
@@ -143,15 +200,23 @@ internal class ExprEval(
     private fun incDec(e: Expr.IncDec): Written {
         val symbol = (e.target as Expr.Name).symbol!!
         val old = machine.read(symbol)
-        val new = Arith.cast(Arith.binary(if (e.op == "++") "+" else "-", old, RValue.IntV(1)), symbol.type)
+        // The sum is cast back to the variable's type: a byte at 127 becomes -128, an Integer gets a new object.
+        val new = convert(Arith.cast(sumWithOne(e, old), symbol.type.prim), symbol.type, e.target)
         val (loc, before, after) = machine.assign(symbol, new)
         return Written(symbol, loc, before, after, old, new, result = if (e.prefix) new else old)
     }
 
+    private fun sumWithOne(e: Expr.IncDec, old: RValue): RValue =
+        try {
+            Arith.binary(if (e.op == "++") "+" else "-", old, RValue.IntV(1))
+        } catch (nothing: NullUnbox) {
+            unboxFailed(e.target)
+        }
+
     private fun assign(e: Expr.Assign): Written {
         val symbol = (e.target as Expr.Name).symbol!!
         if (e.op == "=") {
-            val new = Arith.cast(eval(e.value), symbol.type)
+            val new = convert(eval(e.value), symbol.type, e.value)
             val old = machine.peek(symbol)
             val (loc, before, after) = machine.assign(symbol, new)
             return Written(symbol, loc, before, after, old, new, result = new)
@@ -165,9 +230,11 @@ internal class ExprEval(
         } else {
             try {
                 // Compound assignment casts the result back to the variable's type.
-                Arith.cast(Arith.binary(op, left, right), symbol.type)
+                machine.convert(Arith.cast(Arith.binary(op, left, right), symbol.type.prim), symbol.type)
             } catch (zero: DivideByZero) {
                 throwDivideByZero(e.span, "${Format.show(left)} $op ${Format.show(right)}")
+            } catch (nothing: NullUnbox) {
+                unboxFailed(if (left === RValue.NullV) e.target else e.value)
             }
         }
         // The right side may have changed the variable meanwhile, as k++ does in `k += k++`.
@@ -176,11 +243,30 @@ internal class ExprEval(
         return Written(symbol, loc, before, after, old, new, result = new, operand = right)
     }
 
-    private fun throwDivideByZero(span: Span, evaluated: String): Nothing {
-        val type = "ArithmeticException"
-        val message = "/ by zero"
+    private fun throwDivideByZero(span: Span, evaluated: String): Nothing =
+        throwJava(span, "ArithmeticException", "/ by zero", Narrator.throwNotAllowed(evaluated, "ArithmeticException"))
+
+    /** A wrapper that is `null` was needed as a number or a truth value. [source] is the expression that gave it. */
+    private fun unboxFailed(source: Expr): Nothing {
+        val text = this.source.text(source.span)
+        val method = when (source.jtype) {
+            JType.INTEGER -> "intValue"
+            JType.LONG_BOX -> "longValue"
+            JType.DOUBLE_BOX -> "doubleValue"
+            JType.CHARACTER -> "charValue"
+            else -> "booleanValue"
+        }
+        val type = "NullPointerException"
+        throwJava(
+            source.span, type, "Cannot call $method() because $text is null.",
+            Narrator.throwBecause("$text is null, so it has no ${source.jtype.prim.display} value", type),
+        )
+    }
+
+    /** Creates the exception, records the `Throw` step and starts the unwinding. */
+    private fun throwJava(span: Span, type: String, message: String, narration: String): Nothing {
         val error = machine.newException(type, message)
-        trace.emit(Event.Throw(error, type, message), span, Narrator.throwNotAllowed(evaluated, type))
+        trace.emit(Event.Throw(error, type, message), span, narration)
         throw JavaThrow(type, message, error, span)
     }
 
@@ -189,6 +275,7 @@ internal class ExprEval(
     /** True when the expression is a calculation worth telling: it has an operator. */
     fun isCalculation(e: Expr): Boolean = when (val core = strip(e)) {
         is Expr.Binary, is Expr.Conditional, is Expr.Cast -> true
+        is Expr.Call -> core.lib != null
         is Expr.Unary -> strip(core.operand) !is Expr.Literal
         else -> false
     }

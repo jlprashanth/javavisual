@@ -21,6 +21,7 @@ import com.javavisual.interp.java.feature.Features
 import com.javavisual.interp.java.feature.JdkNames
 import com.javavisual.interp.java.lex.JavaWords
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.interp.java.lib.Library
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.Span
 
@@ -151,7 +152,7 @@ internal class Checker(private val unit: CompilationUnit) {
             d.symbol = symbol
             val init = d.init ?: continue
             value(init)
-            if (assignable(init, type) && s.isFinal) symbol.constant = init.constant?.let { Arith.cast(it, type) }
+            if (assignable(init, type) && s.isFinal && !type.isBox) symbol.constant = init.constant?.let { Arith.cast(it, type) }
             flow.assign(symbol)
         }
     }
@@ -175,7 +176,7 @@ internal class Checker(private val unit: CompilationUnit) {
     /** Checks an expression that must be boolean and gives the states for when it is true and when it is false. */
     private fun condition(e: Expr): Pair<FlowState, FlowState> {
         val states = cond(e)
-        if (e.jtype != BOOLEAN && e.jtype != ERROR) {
+        if (e.jtype.prim != BOOLEAN && e.jtype != ERROR) {
             val core = strip(e)
             errors.add(Messages.conditionNotBoolean(e.span, e.jtype.display, core is Expr.Assign && core.op == "="))
         }
@@ -183,9 +184,12 @@ internal class Checker(private val unit: CompilationUnit) {
     }
 
     private fun switchStatement(s: Stmt.Switch) {
-        val selector = value(s.selector)
-        if (selector != INT && selector != CHAR && selector != STRING && selector != ERROR) {
-            errors.add(Messages.wrongType(s.selector.span, selector.display, "int, char or String"))
+        val shown = value(s.selector)
+        // A wrapper is unboxed. Java accepts a byte or short selector as well.
+        val selector = shown.prim
+        val allowed = selector == INT || selector == CHAR || selector == STRING || selector == JType.BYTE || selector == JType.SHORT
+        if (!allowed && selector != ERROR) {
+            errors.add(Messages.wrongType(s.selector.span, shown.display, "int, char or String"))
         }
         val entry = flow.copy()
         val target = Target(isLoop = false)
@@ -225,13 +229,20 @@ internal class Checker(private val unit: CompilationUnit) {
             errors.add(Messages.wrongType(v.span, "A value that can change", "a fixed value"))
             return null
         }
+        val code = when (constant) {
+            is RValue.IntV -> constant.v
+            is RValue.CharV -> constant.v.code
+            is RValue.ShortV -> constant.v.toInt()
+            is RValue.ByteV -> constant.v.toInt()
+            else -> null
+        }
         return when {
             selector == STRING && constant is RValue.StrV -> constant.text
-            selector == INT && constant is RValue.IntV -> constant.v
-            selector == INT && constant is RValue.CharV -> constant.v.code
-            selector == CHAR && constant is RValue.CharV -> constant.v.code
-            selector == CHAR && constant is RValue.IntV && Types.constantFits(constant, CHAR) -> constant.v
-            selector == STRING || selector == INT || selector == CHAR -> {
+            selector == INT && code != null -> code
+            selector == CHAR && constant is RValue.CharV -> code
+            selector == CHAR && code != null && Types.constantFits(constant, CHAR) -> code
+            (selector == JType.BYTE || selector == JType.SHORT) && code != null && Types.constantFits(constant, selector) -> code
+            selector == STRING || selector.isNumeric -> {
                 val lossy = type.isNumeric && selector.isNumeric
                 errors.add(
                     if (lossy) Messages.needsCast(v.span, type.display, selector.display)
@@ -408,8 +419,8 @@ internal class Checker(private val unit: CompilationUnit) {
             e is Expr.Unary && e.op == "!" -> {
                 val (whenTrue, whenFalse) = cond(e.operand)
                 val operand = notVoid(e.operand)
-                e.jtype = when (operand) {
-                    BOOLEAN, ERROR -> operand
+                e.jtype = when (operand.prim) {
+                    BOOLEAN, ERROR -> operand.prim
                     else -> {
                         errors.add(Messages.badOperand(e.span, "!", operand.display))
                         ERROR
@@ -476,6 +487,7 @@ internal class Checker(private val unit: CompilationUnit) {
                 }
             }
         }
+        LiteralKind.FLOAT -> typed(e, RValue.FloatV(e.text.trimEnd('f', 'F').toFloatOrNull() ?: 0f))
         LiteralKind.DOUBLE -> typed(e, RValue.DoubleV(e.text.trimEnd('d', 'D').toDoubleOrNull() ?: 0.0))
         LiteralKind.CHAR -> typed(e, RValue.CharV(e.value?.firstOrNull() ?: ' '))
         LiteralKind.STRING -> typed(e, RValue.StrV(e.value ?: "", interned = true))
@@ -519,20 +531,20 @@ internal class Checker(private val unit: CompilationUnit) {
             value(operand)
         }
         if (type == ERROR) return ERROR
-        val ok = if (e.op == "~") type.isIntegral else type.isNumeric
+        val ok = if (e.op == "~") type.prim.isIntegral else type.prim.isNumeric
         if (!ok) {
             errors.add(Messages.badOperand(e.span, e.op, type.display))
             return ERROR
         }
         e.constant = operand.constant?.let { Arith.unary(e.op, it) }
-        return Types.unaryPromote(type)
+        return Types.unaryPromote(type.prim)
     }
 
     private fun incDec(e: Expr.IncDec): JType {
         val symbol = targetVariable(e.target, e.op, e.span) ?: return ERROR
         requireValue(symbol, e.target.span)
         if (symbol.type == ERROR) return ERROR
-        if (!symbol.type.isNumeric) {
+        if (!symbol.type.prim.isNumeric) {
             errors.add(Messages.badOperand(e.span, e.op, symbol.type.display))
             return ERROR
         }
@@ -579,20 +591,29 @@ internal class Checker(private val unit: CompilationUnit) {
     }
 
     /** The result type of `left op right`, or ERROR after reporting E014. [shown] is the operator named in the message. */
-    private fun binaryType(op: String, left: JType, right: JType, span: Span, shown: String = op): JType {
-        if (left == ERROR || right == ERROR) return ERROR
+    private fun binaryType(op: String, leftType: JType, rightType: JType, span: Span, shown: String = op): JType {
+        if (leftType == ERROR || rightType == ERROR) return ERROR
+        // A wrapper takes part in arithmetic as the primitive it holds.
+        val left = leftType.prim
+        val right = rightType.prim
         val bothNumeric = left.isNumeric && right.isNumeric
         val bothIntegral = left.isIntegral && right.isIntegral
         val bothBoolean = left == BOOLEAN && right == BOOLEAN
         val result = when (op) {
             "+" -> when {
-                left == STRING || right == STRING -> STRING
+                leftType == STRING || rightType == STRING -> STRING
                 bothNumeric -> Types.promote(left, right)
                 else -> null
             }
             "-", "*", "/", "%" -> if (bothNumeric) Types.promote(left, right) else null
             "<", "<=", ">", ">=" -> if (bothNumeric) BOOLEAN else null
-            "==", "!=" -> if (bothNumeric || bothBoolean || (left.isReference && right.isReference)) BOOLEAN else null
+            // Two wrappers (or a wrapper and null) are compared as objects; a wrapper and a primitive by value.
+            "==", "!=" -> when {
+                leftType.isReference && rightType.isReference ->
+                    if (leftType.isBox && rightType.isBox && leftType != rightType) null else BOOLEAN
+                bothNumeric || bothBoolean -> BOOLEAN
+                else -> null
+            }
             "&", "|", "^" -> when {
                 bothBoolean -> BOOLEAN
                 bothIntegral -> Types.promote(left, right)
@@ -603,7 +624,7 @@ internal class Checker(private val unit: CompilationUnit) {
             else -> null
         }
         if (result == null) {
-            errors.add(Messages.badOperands(span, shown, left.display, right.display))
+            errors.add(Messages.badOperands(span, shown, leftType.display, rightType.display))
             return ERROR
         }
         return result
@@ -637,7 +658,13 @@ internal class Checker(private val unit: CompilationUnit) {
             symbol.type == STRING -> if (op != "+") errors.add(Messages.badOperands(e.span, e.op, STRING.display, value.display))
             // The result is cast back to the variable's type, and text cannot be cast to a number.
             value == STRING && op == "+" -> errors.add(Messages.wrongType(e.value.span, STRING.display, symbol.type.display))
-            else -> binaryType(op, symbol.type, value, e.span, shown = e.op)
+            else -> {
+                val result = binaryType(op, symbol.type, value, e.span, shown = e.op)
+                // `Integer n; n += 1.5` would need a cast to Integer, which Java does not do by itself.
+                if (symbol.type.isBox && result != ERROR && result != symbol.type.prim && result != BOOLEAN) {
+                    errors.add(Messages.wrongType(e.value.span, result.display, symbol.type.display))
+                }
+            }
         }
         flow.assign(symbol)
         return symbol.type
@@ -650,6 +677,10 @@ internal class Checker(private val unit: CompilationUnit) {
             from == ERROR || to == ERROR -> return false
             from == to -> true
             to == STRING -> from == NULL
+            // null goes into any wrapper; a primitive is boxed when it is exactly the wrapper's primitive.
+            to.isBox -> from == NULL || from == to.unboxed || (to == JType.CHARACTER && Types.constantFits(e.constant, CHAR))
+            from.isBox && to.isNumeric -> from.unboxed == to || Types.widens(from.unboxed!!, to)
+            from.isBox && to == BOOLEAN -> from.unboxed == to
             from.isNumeric && to.isNumeric -> {
                 if (Types.widens(from, to) || Types.constantFits(e.constant, to)) return true
                 errors.add(Messages.needsCast(e.span, from.display, to.display))
@@ -672,12 +703,16 @@ internal class Checker(private val unit: CompilationUnit) {
         if (a == ERROR || b == ERROR) return ERROR
         val type = when {
             a == b -> a
-            a.isNumeric && b.isNumeric -> when {
+            // A wrapper next to a primitive is unboxed first, as Java does.
+            a.prim.isNumeric && b.prim.isNumeric -> when {
                 a == CHAR && Types.constantFits(e.whenFalse.constant, CHAR) -> CHAR
                 b == CHAR && Types.constantFits(e.whenTrue.constant, CHAR) -> CHAR
-                else -> Types.promote(a, b)
+                else -> Types.promote(a.prim, b.prim)
             }
-            a.isReference && b.isReference -> STRING
+            a.prim == BOOLEAN && b.prim == BOOLEAN -> BOOLEAN
+            a.isBox && b == NULL -> a
+            b.isBox && a == NULL -> b
+            (a == STRING || a == NULL) && (b == STRING || b == NULL) -> STRING
             else -> {
                 // Java allows this by wrapping both values into objects, which arrives much later.
                 unsupported(e.span, MIXED_CONDITIONAL)
@@ -693,12 +728,14 @@ internal class Checker(private val unit: CompilationUnit) {
         val to = resolveType(e.type)
         val from = value(e.operand)
         if (to == ERROR || from == ERROR) return ERROR
-        val ok = from == to || (from.isNumeric && to.isNumeric) || (to == STRING && from == NULL)
+        val ok = from == to || (from.isNumeric && to.isNumeric) || (to == STRING && from == NULL) ||
+            (from.isBox && to.isNumeric && (from.unboxed == to || Types.widens(from.unboxed!!, to))) ||
+            (to.isBox && (from == to.unboxed || from == NULL))
         if (!ok) {
             errors.add(Messages.wrongType(e.operand.span, from.display, to.display))
             return ERROR
         }
-        e.constant = e.operand.constant?.let { Arith.cast(it, to) }
+        if (!to.isBox) e.constant = e.operand.constant?.let { Arith.cast(it, to) }
         return to
     }
 
@@ -707,7 +744,15 @@ internal class Checker(private val unit: CompilationUnit) {
         val className = classNameOf(e.target)
         when {
             className == "System" && e.name == "out" -> unsupported(e.span, SYSTEM_OUT_AS_VALUE)
-            className != null -> staticMember(className, e.target.span, e.name, e.nameSpan, isCall = false)
+            className != null -> {
+                // `Integer.MAX_VALUE` and the like are constants of the program.
+                val constant = Library.field(className, e.name)
+                if (constant != null) {
+                    e.constant = constant
+                    return constant.jtype
+                }
+                staticMember(className, e.target.span, e.name, e.nameSpan, isCall = false)
+            }
             else -> when (val type = value(e.target)) {
                 ERROR -> {}
                 STRING -> {
@@ -731,18 +776,41 @@ internal class Checker(private val unit: CompilationUnit) {
         if (isSystemOut(target)) return printCall(e)
         val className = classNameOf(target)
         if (className != null) {
-            e.args.forEach { value(it) }
+            val types = e.args.map { value(it) }
+            if (className in Library.staticOwners) return libCall(e, className, isStatic = true, types)
             staticMember(className, target.span, e.name, e.nameSpan, isCall = true)
             return ERROR
         }
         val type = value(target)
-        e.args.forEach { value(it) }
-        when (type) {
-            ERROR -> {}
-            STRING -> jdkMember("String", STRING.display, e.name, e.nameSpan, isCall = true)
+        val types = e.args.map { value(it) }
+        val owner = Library.ownerOf(type)
+        when {
+            type == ERROR -> {}
+            owner != null -> return libCall(e, owner, isStatic = false, types)
             else -> errors.add(Messages.noSuchMember(e.nameSpan, type.display, "method", e.name, null))
         }
         return ERROR
+    }
+
+    /** A call of a built-in method: `Math.max(a, b)`, `Integer.parseInt(s)`, `s.length()`. */
+    private fun libCall(e: Expr.Call, owner: String, isStatic: Boolean, args: List<JType>): JType {
+        val candidates = Library.candidates(owner, e.name, isStatic)
+        if (candidates.isEmpty()) {
+            // A real member the interpreter lacks is UNSUPPORTED; one the JDK lacks too is a typo.
+            val similar = similarMember(owner, e.name)
+            if ("$owner.${e.name}" in JdkNames.members) unsupported(e.nameSpan, "$owner.${e.name}()")
+            else errors.add(Messages.noSuchMember(e.nameSpan, owner, "method", e.name, similar))
+            return ERROR
+        }
+        if (args.any { it == ERROR }) return ERROR
+        val method = Overloads.resolve(candidates, args)
+        if (method == null) {
+            val given = args.joinToString(", ") { it.display }
+            errors.add(Messages.noSuchVersion(e.span, e.name, given, candidates.joinToString(", ") { it.signature }))
+            return ERROR
+        }
+        e.lib = method
+        return method.returns
     }
 
     private fun printCall(e: Expr.Call): JType {
@@ -839,6 +907,6 @@ internal class Checker(private val unit: CompilationUnit) {
 
         private const val MAIN_SIGNATURE = "public static void main(String[] args)"
         private val PRINT_METHODS = listOf("print", "println")
-        private val KNOWN_CLASSES = listOf("String", "System", "Math")
+        private val KNOWN_CLASSES = listOf("String", "System", "Math", "Integer", "Long", "Double", "Boolean", "Character")
     }
 }

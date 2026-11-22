@@ -10,6 +10,9 @@ import com.javavisual.trace.HeapId
 internal sealed class RValue {
     abstract val jtype: JType
 
+    /** True for the eight primitive types. */
+    open val isPrimitive: Boolean get() = true
+
     data class IntV(val v: Int) : RValue() {
         override val jtype get() = JType.INT
     }
@@ -20,6 +23,18 @@ internal sealed class RValue {
 
     data class DoubleV(val v: Double) : RValue() {
         override val jtype get() = JType.DOUBLE
+    }
+
+    data class FloatV(val v: Float) : RValue() {
+        override val jtype get() = JType.FLOAT
+    }
+
+    data class ByteV(val v: Byte) : RValue() {
+        override val jtype get() = JType.BYTE
+    }
+
+    data class ShortV(val v: Short) : RValue() {
+        override val jtype get() = JType.SHORT
     }
 
     data class BoolV(val v: Boolean) : RValue() {
@@ -38,77 +53,145 @@ internal sealed class RValue {
     class StrV(val text: String, val interned: Boolean) : RValue() {
         var heapId: HeapId? = null
         override val jtype get() = JType.STRING
+        override val isPrimitive get() = false
+    }
+
+    /**
+     * One wrapper object (`Integer`, `Double`, ...) holding [prim]. Like [StrV] it has identity,
+     * so `==` on two of them asks whether they are the same object. Values from -128 to 127 are
+     * shared (see `Machine.box`).
+     */
+    class BoxV(override val jtype: JType, val prim: RValue) : RValue() {
+        var heapId: HeapId? = null
+        override val isPrimitive get() = false
     }
 
     data object NullV : RValue() {
         override val jtype get() = JType.NULL
+        override val isPrimitive get() = false
     }
 }
 
+/** A wrapper that is `null` was unboxed. The evaluator turns it into a NullPointerException. */
+internal object NullUnbox : Signal()
+
 /** Java's arithmetic, shared by the evaluator and by constant folding in the checker. */
 internal object Arith {
+    /** The primitive inside a wrapper. A primitive stays as it is. Throws [NullUnbox] for `null`. */
+    fun unbox(v: RValue): RValue = when (v) {
+        is RValue.BoxV -> v.prim
+        RValue.NullV -> throw NullUnbox
+        else -> v
+    }
+
+    /** The truth value of a `boolean` or a `Boolean`. */
+    fun truth(v: RValue): Boolean = (unbox(v) as RValue.BoolV).v
+
     /**
      * Every binary operator except `&&`, `||` and `+` on text.
-     * Throws [DivideByZero] for integer `/` and `%` by zero.
+     * Throws [DivideByZero] for integer `/` and `%` by zero and [NullUnbox] for a wrapper that is null.
      */
-    fun binary(op: String, l: RValue, r: RValue): RValue = when (op) {
-        "+", "-", "*", "/", "%" -> arithmetic(op, l, r)
-        "<", "<=", ">", ">=" -> RValue.BoolV(compare(op, l, r))
-        "==" -> RValue.BoolV(same(l, r))
-        "!=" -> RValue.BoolV(!same(l, r))
-        "&", "|", "^" -> bitwise(op, l, r)
-        "<<", ">>", ">>>" -> shift(op, l, r)
-        else -> error("Unknown operator $op")
+    fun binary(op: String, l: RValue, r: RValue): RValue {
+        if (op == "==") return RValue.BoolV(same(l, r))
+        if (op == "!=") return RValue.BoolV(!same(l, r))
+        val a = unbox(l)
+        val b = unbox(r)
+        return when (op) {
+            "+", "-", "*", "/", "%" -> arithmetic(op, a, b)
+            "<", "<=", ">", ">=" -> RValue.BoolV(compare(op, a, b))
+            "&", "|", "^" -> bitwise(op, a, b)
+            "<<", ">>", ">>>" -> shift(op, a, b)
+            else -> error("Unknown operator $op")
+        }
     }
 
     fun unary(op: String, v: RValue): RValue = when (op) {
-        "+" -> promoted(v)
-        "-" -> when (val p = promoted(v)) {
+        "+" -> promoted(unbox(v))
+        "-" -> when (val p = promoted(unbox(v))) {
             is RValue.IntV -> RValue.IntV(-p.v)
             is RValue.LongV -> RValue.LongV(-p.v)
+            is RValue.FloatV -> RValue.FloatV(-p.v)
             is RValue.DoubleV -> RValue.DoubleV(-p.v)
             else -> error("- on $p")
         }
-        "~" -> when (val p = promoted(v)) {
+        "~" -> when (val p = promoted(unbox(v))) {
             is RValue.IntV -> RValue.IntV(p.v.inv())
             is RValue.LongV -> RValue.LongV(p.v.inv())
             else -> error("~ on $p")
         }
-        "!" -> RValue.BoolV(!(v as RValue.BoolV).v)
+        "!" -> RValue.BoolV(!truth(v))
         else -> error("Unknown operator $op")
     }
 
-    /** A cast, and also every conversion Java does by itself on assignment. */
-    fun cast(v: RValue, to: JType): RValue {
+    /** A cast between primitives, and also every conversion Java does by itself on assignment. */
+    fun cast(value: RValue, to: JType): RValue {
+        val v = if (value is RValue.BoxV && to.isNumeric) value.prim else value
         if (v.jtype == to || !to.isNumeric) return v
         return when (to) {
             JType.INT -> RValue.IntV(
                 when (v) {
                     is RValue.LongV -> v.v.toInt()
                     is RValue.DoubleV -> v.v.toInt()
+                    is RValue.FloatV -> v.v.toInt()
                     else -> int(v)
                 },
             )
-            JType.LONG -> RValue.LongV(if (v is RValue.DoubleV) v.v.toLong() else long(v))
-            JType.DOUBLE -> RValue.DoubleV(double(v))
-            JType.CHAR -> RValue.CharV(
+            JType.LONG -> RValue.LongV(
                 when (v) {
-                    is RValue.LongV -> v.v.toInt().toChar()
-                    is RValue.DoubleV -> v.v.toInt().toChar()
-                    else -> int(v).toChar()
+                    is RValue.DoubleV -> v.v.toLong()
+                    is RValue.FloatV -> v.v.toLong()
+                    else -> long(v)
                 },
             )
+            JType.FLOAT -> RValue.FloatV(
+                when (v) {
+                    is RValue.DoubleV -> v.v.toFloat()
+                    is RValue.LongV -> v.v.toFloat()
+                    is RValue.FloatV -> v.v
+                    else -> int(v).toFloat()
+                },
+            )
+            JType.DOUBLE -> RValue.DoubleV(double(v))
+            JType.CHAR -> RValue.CharV(narrowInt(v).toChar())
+            JType.BYTE -> RValue.ByteV(narrowInt(v).toByte())
+            JType.SHORT -> RValue.ShortV(narrowInt(v).toShort())
             else -> v
         }
     }
 
-    private fun promoted(v: RValue): RValue = if (v is RValue.CharV) RValue.IntV(v.v.code) else v
+    /** What a cast to `char`, `byte` or `short` keeps: `double` and `float` first become `int`, `long` loses its high bits. */
+    private fun narrowInt(v: RValue): Int = when (v) {
+        is RValue.LongV -> v.v.toInt()
+        is RValue.DoubleV -> v.v.toInt()
+        is RValue.FloatV -> v.v.toInt()
+        else -> int(v)
+    }
+
+    private fun promoted(v: RValue): RValue = when (v) {
+        is RValue.CharV -> RValue.IntV(v.v.code)
+        is RValue.ByteV -> RValue.IntV(v.v.toInt())
+        is RValue.ShortV -> RValue.IntV(v.v.toInt())
+        else -> v
+    }
 
     private fun arithmetic(op: String, l: RValue, r: RValue): RValue = when {
         l is RValue.DoubleV || r is RValue.DoubleV -> {
             val a = double(l)
             val b = double(r)
             RValue.DoubleV(
+                when (op) {
+                    "+" -> a + b
+                    "-" -> a - b
+                    "*" -> a * b
+                    "/" -> a / b
+                    else -> a % b
+                },
+            )
+        }
+        l is RValue.FloatV || r is RValue.FloatV -> {
+            val a = float(l)
+            val b = float(r)
+            RValue.FloatV(
                 when (op) {
                     "+" -> a + b
                     "-" -> a - b
@@ -157,6 +240,12 @@ internal object Arith {
                 if (a.isNaN() || b.isNaN()) return false
                 a.compareTo(b).let { if (a == b) 0 else it }
             }
+            l is RValue.FloatV || r is RValue.FloatV -> {
+                val a = float(l)
+                val b = float(r)
+                if (a.isNaN() || b.isNaN()) return false
+                a.compareTo(b).let { if (a == b) 0 else it }
+            }
             l is RValue.LongV || r is RValue.LongV -> long(l).compareTo(long(r))
             else -> int(l).compareTo(int(r))
         }
@@ -168,15 +257,23 @@ internal object Arith {
         }
     }
 
-    /** `==`: numbers by value, booleans by value, objects by identity. */
-    private fun same(l: RValue, r: RValue): Boolean = when {
-        l is RValue.BoolV && r is RValue.BoolV -> l.v == r.v
-        l.jtype.isNumeric && r.jtype.isNumeric -> when {
-            l is RValue.DoubleV || r is RValue.DoubleV -> double(l) == double(r)
-            l is RValue.LongV || r is RValue.LongV -> long(l) == long(r)
-            else -> int(l) == int(r)
+    /**
+     * `==`: numbers by value, booleans by value, objects by identity. A wrapper against a
+     * primitive is unboxed first; two wrappers are compared as objects.
+     */
+    private fun same(left: RValue, right: RValue): Boolean {
+        val l = if (left is RValue.BoxV && right.isPrimitive) left.prim else left
+        val r = if (right is RValue.BoxV && left.isPrimitive) right.prim else right
+        return when {
+            l is RValue.BoolV && r is RValue.BoolV -> l.v == r.v
+            l.isPrimitive && r.isPrimitive && l.jtype.isNumeric && r.jtype.isNumeric -> when {
+                l is RValue.DoubleV || r is RValue.DoubleV -> double(l) == double(r)
+                l is RValue.FloatV || r is RValue.FloatV -> float(l) == float(r)
+                l is RValue.LongV || r is RValue.LongV -> long(l) == long(r)
+                else -> int(l) == int(r)
+            }
+            else -> l === r
         }
-        else -> l === r
     }
 
     private fun bitwise(op: String, l: RValue, r: RValue): RValue = when {
@@ -237,21 +334,26 @@ internal object Arith {
     private fun int(v: RValue): Int = when (v) {
         is RValue.IntV -> v.v
         is RValue.CharV -> v.v.code
+        is RValue.ByteV -> v.v.toInt()
+        is RValue.ShortV -> v.v.toInt()
         else -> error("Not an int: $v")
     }
 
     private fun long(v: RValue): Long = when (v) {
         is RValue.LongV -> v.v
-        is RValue.IntV -> v.v.toLong()
-        is RValue.CharV -> v.v.code.toLong()
-        else -> error("Not a long: $v")
+        else -> int(v).toLong()
+    }
+
+    private fun float(v: RValue): Float = when (v) {
+        is RValue.FloatV -> v.v
+        is RValue.LongV -> v.v.toFloat()
+        else -> int(v).toFloat()
     }
 
     private fun double(v: RValue): Double = when (v) {
         is RValue.DoubleV -> v.v
+        is RValue.FloatV -> v.v.toDouble()
         is RValue.LongV -> v.v.toDouble()
-        is RValue.IntV -> v.v.toDouble()
-        is RValue.CharV -> v.v.code.toDouble()
-        else -> error("Not a number: $v")
+        else -> int(v).toDouble()
     }
 }

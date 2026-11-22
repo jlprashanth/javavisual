@@ -68,7 +68,7 @@ class FeatureScannerTest {
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
         val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
-        assertTrue(later.size > 90)
+        assertTrue(later.size > 80)
         val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
@@ -79,14 +79,14 @@ class FeatureScannerTest {
                 assertTrue("${case.id}: \"${feature.name}\" arrives at $level, after ${case.level}", level!! <= caseLevel)
             }
             if (case.kind == "run" && found.isEmpty()) {
-                // A case of a later level that needs nothing beyond today's levels (TC-H07) simply runs.
+                // A case of a later level that needs nothing beyond today's levels (TC-H06, TC-H07) simply runs.
                 val result = runtime.run(RunRequest(case.source))
                 assertTrue("${case.id}: nothing reported for a ${case.level} program, and it does not run: $result", result is RunResult.Ran)
                 assertEquals("${case.id}", case.stdout, (result as RunResult.Ran).trace.stdout)
                 ranAlready.add(case.id)
             }
         }
-        assertEquals(listOf("TC-H07"), ranAlready)
+        assertEquals(listOf("TC-H06", "TC-H07"), ranAlready)
     }
 
     // ---- The registry against the document ----
@@ -130,12 +130,13 @@ class FeatureScannerTest {
     }
 
     @Test
-    fun everyFeatureAboveJ2IsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2), Features.implementedLevels)
+    fun everyFeatureAboveJ1bIsOnTheNotYetList() {
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b }.map { it.name }.toSet()
         assertEquals(
-            Features.rules.filter { it.level != null && it.name !in loopNames }.map { it.name },
+            Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
         )
         assertTrue(Features.never.size >= 26)
@@ -165,9 +166,9 @@ class FeatureScannerTest {
             """
             for (int i = 0; i < 3; i++) { }
             while (true) { break; }
-            byte b = 1;
-            short s = 2;
-            float f = 3;
+            StringBuilder sb = null;
+            Object o = null;
+            Comparator c = null;
             int[] a = new int[2];
             var x = 5;
             Scanner sc = new Scanner(System.in);
@@ -175,7 +176,7 @@ class FeatureScannerTest {
         )
         val diagnostics = runtime.check(source)
         assertEquals(
-            listOf("var (type inference for locals)", "Scanner (keyboard input)", "byte", "short", "float"),
+            listOf("var (type inference for locals)", "Scanner (keyboard input)", "StringBuilder", "classes and objects (new)", "Comparable / Comparator"),
             diagnostics.map { it.feature },
         )
         assertEquals(listOf(9, 10, 5, 6, 7), diagnostics.map { it.span.startLine })
@@ -183,18 +184,18 @@ class FeatureScannerTest {
 
     @Test
     fun eachFeatureIsReportedOnceAtItsFirstUse() {
-        val source = inMain("byte a = 1;\nbyte b = 2;\nbyte c = 3;")
+        val source = inMain("StringBuilder a = null;\nStringBuilder b = null;\nStringBuilder c = null;")
         val diagnostics = runtime.check(source)
-        assertEquals(listOf("byte"), diagnostics.map { it.feature })
+        assertEquals(listOf("StringBuilder"), diagnostics.map { it.feature })
         assertEquals(3, diagnostics[0].span.startLine)
         assertEquals(1, diagnostics[0].span.startCol)
-        assertEquals(5, diagnostics[0].span.endCol)
+        assertEquals(14, diagnostics[0].span.endCol)
     }
 
     @Test
     fun unsupportedWinsOverASyntaxError() {
-        val diagnostics = runtime.check(inMain("int x = 5\nbyte b = 1;"))
-        assertEquals(listOf("byte"), diagnostics.map { it.feature })
+        val diagnostics = runtime.check(inMain("int x = 5\nStringBuilder b = null;"))
+        assertEquals(listOf("StringBuilder"), diagnostics.map { it.feature })
     }
 
     // ---- Features of a later level ----
@@ -223,17 +224,17 @@ class FeatureScannerTest {
     }
 
     @Test
-    fun typesOfJ1b() {
-        assertFeatures(setOf("byte"), inMain("byte b = (byte) 200;"))
-        assertFeatures(setOf("short"), inMain("short s = 1;"))
-        assertFeatures(setOf("float"), inMain("float f = 1;"))
-        assertFeatures(setOf("float"), inMain("double d = 1.5f;"))
-        assertFeatures(setOf("wrapper types (Integer, Double, ...)"), inMain("Integer a = 5;"))
-        assertFeatures(setOf("wrapper types (Integer, Double, ...)"), inMain("int n = Integer.parseInt(\"5\");"))
-        assertFeatures(setOf("Math methods"), inMain("int m = Math.max(1, 2);"))
-        assertFeatures(setOf("String.length()", "String.charAt()"), inMain("int n = s.length() + s.charAt(0);"))
-        assertFeatures(setOf("String.equals()", "String.isEmpty()"), inMain("boolean b = \"a\".equals(s) || s.isEmpty();"))
-        assertFeatures(setOf("String.valueOf()"), inMain("String s = String.valueOf(5);"))
+    fun namesOfJ1bAreNoLongerReported() {
+        assertFeatures(emptySet(), inMain("byte b = (byte) 200;"))
+        assertFeatures(emptySet(), inMain("short s = 1;"))
+        assertFeatures(emptySet(), inMain("float f = 1;"))
+        assertFeatures(emptySet(), inMain("double d = 1.5f;"))
+        assertFeatures(emptySet(), inMain("Integer a = 5;"))
+        assertFeatures(emptySet(), inMain("int n = Integer.parseInt(\"5\");"))
+        assertFeatures(emptySet(), inMain("int m = Math.max(1, 2);"))
+        assertFeatures(emptySet(), inMain("int n = s.length() + s.charAt(0);"))
+        assertFeatures(emptySet(), inMain("boolean b = \"a\".equals(s) || s.isEmpty();"))
+        assertFeatures(emptySet(), inMain("String s = String.valueOf(5);"))
     }
 
     @Test
@@ -258,7 +259,7 @@ class FeatureScannerTest {
         assertFeatures(setOf("printf / String.format"), inMain("System.out.printf(\"%d\", 1);"))
         assertFeatures(setOf("printf / String.format"), inMain("String s = String.format(\"%d\", 1);"))
         assertFeatures(setOf("String.substring()", "String.toUpperCase()"), inMain("String t = s.substring(1).toUpperCase();"))
-        assertFeatures(setOf("wrapper types (Integer, Double, ...)", "Character.isDigit()"), inMain("boolean d = Character.isDigit(c);"))
+        assertFeatures(setOf("Character.isDigit()"), inMain("boolean d = Character.isDigit(c);"))
         assertFeatures(setOf("String.join()"), inMain("String s = String.join(\",\", a, b);"))
     }
 
@@ -293,7 +294,7 @@ class FeatureScannerTest {
             inMain("List<Integer> list = new ArrayList<>();").replace("Integer", "String"),
         )
         assertFeatures(
-            setOf("collections (List, Set, Map, Queue)", "generic type arguments (<...>)", "wrapper types (Integer, Double, ...)"),
+            setOf("collections (List, Set, Map, Queue)", "generic type arguments (<...>)"),
             inMain("Map<String, List<Integer>> m = new HashMap<>();"),
         )
         assertFeatures(setOf("TreeMap", "generic type arguments (<...>)"), inMain("TreeMap<String, String> m = new TreeMap<>();"))
@@ -386,7 +387,7 @@ class FeatureScannerTest {
         assertFeatures(setOf("String.split()", "arrays"), inMain("String[] p = s.split(\",\");\nString[] q = s.split(\"\\\\s+\");"))
         // A misspelled class or method is a mistake, not an unsupported feature.
         assertFeatures(emptySet(), inMain("Strng s = \"a\";\nint n = Sytem.out.printn(1);\nSystem.out.printn(2);"))
-        assertFeatures(setOf("Math methods"), inMain("int m = Math.maxx(1, 2);"))
+        assertFeatures(emptySet(), inMain("int m = Math.maxx(1, 2);"))
         // A class of your own may share a name with a JDK class.
         assertFeatures(setOf("classes and objects (new)"), inMain("Timer t = null;") + "class Timer { }\n")
         // Words that are only special in some places.

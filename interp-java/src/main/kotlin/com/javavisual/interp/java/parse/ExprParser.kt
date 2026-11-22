@@ -141,6 +141,7 @@ internal class ExprParser(private val ts: TokenStream) {
         return when (token.type) {
             TokType.INT -> literal(LiteralKind.INT)
             TokType.LONG -> literal(LiteralKind.LONG)
+            TokType.FLOAT -> literal(LiteralKind.FLOAT)
             TokType.DOUBLE -> literal(LiteralKind.DOUBLE)
             TokType.CHAR -> literal(LiteralKind.CHAR)
             TokType.STRING -> literal(LiteralKind.STRING)

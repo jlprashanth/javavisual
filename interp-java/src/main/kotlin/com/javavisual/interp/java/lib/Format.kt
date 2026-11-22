@@ -7,6 +7,11 @@ internal object Format {
     /** What `System.out.print` writes for a value, and what `+` joins onto a String. */
     fun text(v: RValue): String = when (v) {
         is RValue.IntV -> v.v.toString()
+        is RValue.ByteV -> v.v.toString()
+        is RValue.ShortV -> v.v.toString()
+        // The platform's own Float.toString, like Double.toString below.
+        is RValue.FloatV -> v.v.toString()
+        is RValue.BoxV -> text(v.prim)
         is RValue.LongV -> v.v.toString()
         // The platform's own Double.toString, as INTERPRETER_SPEC section 7 item 8 asks.
         is RValue.DoubleV -> v.v.toString()
@@ -20,6 +25,7 @@ internal object Format {
     fun show(v: RValue): String = when (v) {
         is RValue.CharV -> "'" + escape(v.v.toString(), '\'') + "'"
         is RValue.StrV -> quote(v.text)
+        is RValue.BoxV -> show(v.prim)
         else -> text(v)
     }
 
