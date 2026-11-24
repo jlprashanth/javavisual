@@ -1,0 +1,300 @@
+{
+  "schema": 1,
+  "id": "java-s01-l09",
+  "language": "java",
+  "stage": 1,
+  "day": 9,
+  "title": "Nested if and braces",
+  "goal": "Predict which statements belong to an if, and which if an else pairs with.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s01-l08", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A decision inside a decision",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int age = 20;",
+          "boolean weekend = true;",
+          "int price = 0;",
+          "if (age >= 18) {",
+          "    if (weekend) {",
+          "        price = 12;",
+          "    } else {",
+          "        price = 8;",
+          "    }",
+          "} else {",
+          "    price = 5;",
+          "}",
+          "System.out.println(price);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 6, "event": "Condition" }, "text": "20 >= 18 is true. Now the inner if is asked." },
+        { "at": { "line": 7, "event": "Condition" }, "text": "weekend is true, so the inner if branch runs." },
+        { "at": { "line": 8, "event": "Assign" }, "text": "price is 12. The outer else is skipped." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "No braces: only one statement belongs",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int amount = 500;",
+          "if (amount > 1000)",
+          "    System.out.println(\"Discount applied\");",
+          "    System.out.println(\"Thanks\");"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Condition" }, "text": "500 > 1000 is false. The one statement under the if is skipped." },
+        { "at": { "line": 6, "event": "Print" }, "text": "This line only looks like part of the if. Without braces it always runs." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "An else pairs with the nearest if",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 5;",
+          "int b = 0;",
+          "if (a > 3)",
+          "    if (b > 3)",
+          "        System.out.println(\"both big\");",
+          "else",
+          "    System.out.println(\"a is small\");"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 6, "event": "Condition" }, "text": "b > 3 is false. The else below belongs to this inner if, not to a > 3." },
+        { "at": { "line": 9, "event": "Print" }, "text": "It prints a is small, although a is 5. The spacing does not decide. The nearest if does." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "An if can sit inside an if. The inner one is asked only when the outer one is true.",
+    "Without braces, only the next statement belongs to the if. Indentation does not count.",
+    "An else pairs with the nearest if above it. Use braces to make it clear."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 15;",
+          "if (n > 10) {",
+          "    if (n > 20) {",
+          "        System.out.println(\"huge\");",
+          "    } else {",
+          "        System.out.println(\"big\");",
+          "    }",
+          "} else {",
+          "    System.out.println(\"small\");",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "huge",
+          "why": "n > 20 is false for 15. The inner else runs, which prints big.",
+          "replay": { "line": 5, "event": "Condition" }
+        },
+        {
+          "answer": "small",
+          "why": "n > 10 is true for 15, so the outer else is skipped. The inner if decides.",
+          "replay": { "line": 4, "event": "Condition" }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 3;",
+          "if (x > 5)",
+          "    System.out.println(\"one\");",
+          "    System.out.println(\"two\");",
+          "System.out.println(\"three\");"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "three",
+          "why": "The if has no braces, so line 6 is not part of it. It runs for every x.",
+          "replay": { "line": 6 }
+        },
+        {
+          "answer": "two",
+          "why": "Line 7 is after the if altogether. It runs too.",
+          "replay": { "line": 7 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does r hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 8;",
+          "int b = 2;",
+          "int r = 0;",
+          "if (a > 5)",
+          "    if (b > 5)",
+          "        r = 1;",
+          "else",
+          "    r = 2;"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "r" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "0",
+          "why": "The else pairs with if (b > 5), not with if (a > 5). b > 5 is false, so r = 2 runs.",
+          "replay": { "line": 7, "event": "Condition" }
+        },
+        {
+          "answer": "1",
+          "why": "b is 2, so b > 5 is false and r = 1 is skipped.",
+          "replay": { "line": 7, "event": "Condition" }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6, 7, 8 or 15 has run. Write the three values after it.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int age = 20;",
+          "boolean weekend = true;",
+          "int price = 0;",
+          "if (age >= 18) {",
+          "    if (weekend) {",
+          "        price = 12;",
+          "    } else {",
+          "        price = 8;",
+          "    }",
+          "} else {",
+          "    price = 5;",
+          "}",
+          "System.out.println(price);"
+        ]
+      },
+      "rows": { "lines": [6, 7, 8, 15] },
+      "columns": [ { "var": "age" }, { "var": "weekend" }, { "var": "price" } ],
+      "given": [ [0, 0], [0, 1], [0, 2] ],
+      "columnWhy": {
+        "age": "age is set on line 3 and never changes.",
+        "weekend": "weekend is set on line 4 and never changes.",
+        "price": "price changes only on line 8. The two if lines only ask a question."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "A discount of 10 is for amounts over 1000. The message Discount applied prints for every amount.",
+    "mode": "body",
+    "code": [
+      "int discount = 0;",
+      "if (amount > 1000)",
+      "    discount = 10;",
+      "    System.out.println(\"Discount applied\");",
+      "System.out.println(discount);"
+    ],
+    "fixed": [
+      "int discount = 0;",
+      "if (amount > 1000) {",
+      "    discount = 10;",
+      "    System.out.println(\"Discount applied\");",
+      "}",
+      "System.out.println(discount);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int amount = 500;"] },
+      { "id": "f2", "given": ["int amount = 1500;"] },
+      { "id": "f3", "given": ["int amount = 1000;"], "edge": "exactly 1000" }
+    ],
+    "bugWhy": "Without braces only discount = 10 belongs to the if. The message always ran. Braces put both lines inside.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "a, b and c are whole numbers. Print the largest of the three."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int a = 1;", "int b = 2;", "int c = 3;"], "example": true },
+      { "id": "t2", "given": ["int a = 3;", "int b = 2;", "int c = 1;"] },
+      { "id": "t3", "given": ["int a = 2;", "int b = 3;", "int c = 1;"] },
+      { "id": "t4", "given": ["int a = 5;", "int b = 5;", "int c = 5;"], "edge": "all equal" },
+      { "id": "t5", "given": ["int a = -1;", "int b = -2;", "int c = -3;"], "edge": "all negative" },
+      { "id": "t6", "given": ["int a = 7;", "int b = 7;", "int c = 2;"], "edge": "tie for largest" }
+    ],
+    "solution": [
+      "int max = a;",
+      "if (b > max) {",
+      "    max = b;",
+      "}",
+      "if (c > max) {",
+      "    max = c;",
+      "}",
+      "System.out.println(max);"
+    ],
+    "mutants": [
+      {
+        "id": "starts-at-zero",
+        "line": 1, "find": "int max = a;", "replace": "int max = 0;",
+        "why": "If all the numbers are negative, 0 beats all of them. Start from one of the numbers instead."
+      },
+      {
+        "id": "ignores-c",
+        "line": 5, "find": "c > max", "replace": "b > max",
+        "why": "The largest number can be c, and c is never compared. Every number must be checked."
+      },
+      {
+        "id": "smaller-wins",
+        "line": 2, "find": "b > max", "replace": "b < max",
+        "also": { "line": 5, "find": "c > max", "replace": "c < max" },
+        "why": "The program finds the smallest number. To keep the largest, a number must replace max when it is bigger."
+      }
+    ],
+    "hints": [
+      "Keep the largest so far in one variable. Compare each of the other numbers with it.",
+      "let max start as a\nif b is bigger than max, max becomes b\nif c is bigger than max, max becomes c\nprint max"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}

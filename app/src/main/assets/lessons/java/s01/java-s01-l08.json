@@ -1,0 +1,301 @@
+{
+  "schema": 1,
+  "id": "java-s01-l08",
+  "language": "java",
+  "stage": 1,
+  "day": 8,
+  "title": "if, else if, else",
+  "goal": "Predict which branch of an if chain runs, and put the conditions in the right order.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s01-l07", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "One of two branches",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = -4;",
+          "if (n >= 0) {",
+          "    System.out.println(\"zero or more\");",
+          "} else {",
+          "    System.out.println(\"negative\");",
+          "}"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Condition" }, "text": "-4 >= 0 is false, so the if branch is skipped." },
+        { "at": { "line": 7, "event": "Print" }, "text": "else runs because the condition was false." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A chain: the first true condition wins",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int marks = 62;",
+          "if (marks >= 90) {",
+          "    System.out.println(\"A\");",
+          "} else if (marks >= 75) {",
+          "    System.out.println(\"B\");",
+          "} else if (marks >= 50) {",
+          "    System.out.println(\"C\");",
+          "} else {",
+          "    System.out.println(\"F\");",
+          "}"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Condition" }, "text": "62 >= 90 is false. Go on to the next condition." },
+        { "at": { "line": 6, "event": "Condition" }, "text": "62 >= 75 is false. Go on again." },
+        { "at": { "line": 8, "event": "Condition" }, "text": "62 >= 50 is true. This branch runs." },
+        { "at": { "line": 9, "event": "Print" }, "text": "C is printed. The rest of the chain is skipped." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The same chain, in the wrong order",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int marks = 95;",
+          "if (marks >= 50) {",
+          "    System.out.println(\"C\");",
+          "} else if (marks >= 75) {",
+          "    System.out.println(\"B\");",
+          "} else if (marks >= 90) {",
+          "    System.out.println(\"A\");",
+          "} else {",
+          "    System.out.println(\"F\");",
+          "}"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Condition" }, "text": "95 >= 50 is true, so this branch runs first." },
+        { "at": { "line": 5, "event": "Print" }, "text": "95 gets a C. B and A can never be reached." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "Only the first true branch of an if chain runs. The rest are skipped.",
+    "The order of the conditions matters. Test the strictest one first.",
+    "else catches everything that is left."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 20;",
+          "if (x > 10) {",
+          "    System.out.println(\"big\");",
+          "} else if (x > 5) {",
+          "    System.out.println(\"medium\");",
+          "} else {",
+          "    System.out.println(\"small\");",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "big\nmedium",
+          "why": "x > 5 is also true, but it is never asked. Once a branch has run, the chain is over.",
+          "replay": { "line": 5 }
+        },
+        {
+          "answer": "medium",
+          "why": "The conditions are tried from the top. x > 10 is true, so the chain stops there.",
+          "replay": { "line": 4 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int score = 50;",
+          "if (score > 50) {",
+          "    System.out.println(\"pass\");",
+          "} else {",
+          "    System.out.println(\"fail\");",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "pass",
+          "why": "> means strictly more. 50 > 50 is false, so else runs.",
+          "replay": { "line": 4, "event": "Condition" }
+        },
+        {
+          "answer": "pass\nfail",
+          "why": "Only one branch of if / else runs, never both.",
+          "replay": { "line": 7 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does off hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int price = 700;",
+          "int off = 0;",
+          "if (price >= 100) {",
+          "    off = 5;",
+          "} else if (price >= 500) {",
+          "    off = 20;",
+          "}"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "off" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "20",
+          "why": "700 is at least 500, but that test is never reached. price >= 100 is true first.",
+          "replay": { "line": 5, "event": "Condition" }
+        },
+        {
+          "answer": "25",
+          "why": "Only one branch runs, so 5 and 20 are never added together.",
+          "replay": { "line": 6 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5, 7, 9 or 10 has run. Write marks and grade after it.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int marks = 62;",
+          "char grade = '-';",
+          "if (marks >= 90) {",
+          "    grade = 'A';",
+          "} else if (marks >= 75) {",
+          "    grade = 'B';",
+          "} else if (marks >= 50) {",
+          "    grade = 'C';",
+          "} else {",
+          "    grade = 'F';",
+          "}",
+          "System.out.println(grade);"
+        ]
+      },
+      "rows": { "lines": [5, 7, 9, 10] },
+      "columns": [ { "var": "marks" }, { "var": "grade" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "marks": "marks is never changed. It keeps the value it was given on line 3.",
+        "grade": "grade changes only when a branch runs. A condition alone does not change it."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "Orders of 500 or more get a discount of 20. Orders of 100 or more get 5. An order of 700 gets the wrong one.",
+    "mode": "body",
+    "code": [
+      "int discount = 0;",
+      "if (amount >= 100) { discount = 5; }",
+      "else if (amount >= 500) { discount = 20; }",
+      "System.out.println(discount);"
+    ],
+    "fixed": [
+      "int discount = 0;",
+      "if (amount >= 500) { discount = 20; }",
+      "else if (amount >= 100) { discount = 5; }",
+      "System.out.println(discount);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int amount = 700;"] },
+      { "id": "f2", "given": ["int amount = 150;"] },
+      { "id": "f3", "given": ["int amount = 50;"] }
+    ],
+    "bugWhy": "Every amount of 500 or more is also 100 or more, so the first test caught it. Put the strictest test first.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "marks is a whole number from 0 to 100. Print the grade for it.",
+      "A is 90 and above. B is 75 to 89. C is 50 to 74. F is below 50."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int marks = 95;"], "example": true },
+      { "id": "t2", "given": ["int marks = 90;"], "edge": "lowest A" },
+      { "id": "t3", "given": ["int marks = 89;"], "edge": "highest B" },
+      { "id": "t4", "given": ["int marks = 75;"] },
+      { "id": "t5", "given": ["int marks = 50;"], "edge": "lowest C" },
+      { "id": "t6", "given": ["int marks = 49;"], "edge": "highest F" },
+      { "id": "t7", "given": ["int marks = 0;"] },
+      { "id": "t8", "given": ["int marks = 100;"] }
+    ],
+    "solution": [
+      "if (marks >= 90) {",
+      "    System.out.println(\"A\");",
+      "} else if (marks >= 75) {",
+      "    System.out.println(\"B\");",
+      "} else if (marks >= 50) {",
+      "    System.out.println(\"C\");",
+      "} else {",
+      "    System.out.println(\"F\");",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "greater-than-at-90",
+        "line": 1, "find": "marks >= 90", "replace": "marks > 90",
+        "why": "90 should get an A, but > leaves it out. The border mark belongs to the higher grade, so use >=."
+      },
+      {
+        "id": "loosest-first",
+        "line": 1, "find": "marks >= 90", "replace": "marks >= 50",
+        "also": { "line": 5, "find": "marks >= 50", "replace": "marks >= 90" },
+        "why": "Every mark of 50 or more is caught by the first test, so B and C never run. Test the strictest grade first."
+      },
+      {
+        "id": "separate-ifs",
+        "line": 3, "find": "} else if (marks >= 75) {", "replace": "} if (marks >= 75) {",
+        "also": { "line": 5, "find": "} else if (marks >= 50) {", "replace": "} if (marks >= 50) {" },
+        "why": "Without else, every test runs on its own, so a high mark prints several letters. Join the tests with else."
+      }
+    ],
+    "hints": [
+      "Start with the highest grade and work down, so the first true condition is the right one.",
+      "if marks is at least 90, print A\nelse if marks is at least 75, print B\nelse if marks is at least 50, print C\nelse print F"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}

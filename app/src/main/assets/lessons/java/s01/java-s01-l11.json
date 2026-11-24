@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "id": "java-s01-l11",
+  "language": "java",
+  "stage": 1,
+  "day": 11,
+  "title": "Wrapper types and the ternary operator",
+  "goal": "Predict how text turns into numbers, when == on Integer is true, and what a ? b : c picks.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s01-l08", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Text is not a number",
+      "program": {
+        "frame": "body",
+        "code": [
+          "String a = \"40\";",
+          "String b = \"2\";",
+          "System.out.println(a + b);",
+          "System.out.println(Integer.parseInt(a) + Integer.parseInt(b));"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5, "event": "Print" }, "text": "+ on two texts joins them. 40 and 2 give 402." },
+        { "at": { "line": 6, "event": "Print" }, "text": "parseInt turns each text into a number first. Then + adds: 42." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "== on two Integer objects",
+      "program": {
+        "frame": "body",
+        "code": [
+          "Integer x = 127;",
+          "Integer y = 127;",
+          "System.out.println(x == y);",
+          "Integer p = 128;",
+          "Integer q = 128;",
+          "System.out.println(p == q);",
+          "System.out.println(p.equals(q));"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5, "event": "Print" }, "text": "127 is a small number that Java keeps ready. x and y are the same object: true." },
+        { "at": { "line": 8, "event": "Print" }, "text": "128 is too big for that. p and q are two separate objects, so == says false." },
+        { "at": { "line": 9, "event": "Print" }, "text": "equals compares what is inside the objects. 128 and 128: true." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A ternary picks one of two values",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 7;",
+          "String kind = n % 2 == 0 ? \"even\" : \"odd\";",
+          "System.out.println(kind);",
+          "n = 10;",
+          "kind = n % 2 == 0 ? \"even\" : \"odd\";",
+          "System.out.println(kind);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Declare" }, "text": "7 % 2 is 1, so the test is false. The value after the colon is used: odd." },
+        { "at": { "line": 7, "event": "Assign" }, "text": "10 % 2 is 0, so the test is true. The value before the colon is used: even." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "Integer.parseInt turns text into an int. + on two texts joins them.",
+    "== on two Integer objects asks if they are the same object. Use equals to compare the numbers.",
+    "condition ? a : b gives a when the condition is true, and b when it is false."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "String a = \"12\";",
+          "String b = \"30\";",
+          "System.out.println(a + b);",
+          "System.out.println(Integer.parseInt(a) + Integer.parseInt(b));"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "42\n42",
+          "why": "a and b are texts. + on two texts joins them, so the first line is 1230.",
+          "replay": { "line": 5 }
+        },
+        {
+          "answer": "1230\n1230",
+          "why": "parseInt makes numbers of the texts. + on two numbers adds them: 42.",
+          "replay": { "line": 6 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "Integer a = 100;",
+          "Integer b = 100;",
+          "Integer c = 1000;",
+          "Integer d = 1000;",
+          "System.out.println(a == b);",
+          "System.out.println(c == d);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "true\ntrue",
+          "why": "== does not compare the numbers of two Integers. 1000 is too big to be shared, so c and d are different objects.",
+          "replay": { "line": 8 }
+        },
+        {
+          "answer": "false\nfalse",
+          "why": "Small numbers like 100 are shared. a and b are the same object, so == is true.",
+          "replay": { "line": 7 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 5;",
+          "int y = 9;",
+          "int big = x > y ? x : y;",
+          "System.out.println(big);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "5",
+          "why": "5 > 9 is false. A false test picks the value after the colon, which is y.",
+          "replay": { "line": 5 }
+        },
+        {
+          "answer": "true",
+          "why": "The test is not the result. It only decides which value is picked.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5, 6, 7 or 8 has run. Write text and n after it.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "String text = \"4\";",
+          "int n = 0;",
+          "text = text + \"0\";",
+          "n = Integer.parseInt(text);",
+          "text = text + \"2\";",
+          "n = n + Integer.parseInt(\"2\");"
+        ]
+      },
+      "rows": { "lines": [5, 6, 7, 8] },
+      "columns": [ { "var": "text" }, { "var": "n" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "text": "text joins one more character each time. It stays text.",
+        "n": "n changes only on lines that call parseInt. Joining text does not touch it."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print same when x and y hold the same number. For some numbers it prints different.",
+    "mode": "body",
+    "code": [
+      "if (x == y) {",
+      "    System.out.println(\"same\");",
+      "} else {",
+      "    System.out.println(\"different\");",
+      "}"
+    ],
+    "fixed": [
+      "if (x.equals(y)) {",
+      "    System.out.println(\"same\");",
+      "} else {",
+      "    System.out.println(\"different\");",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["Integer x = 128;", "Integer y = 128;"] },
+      { "id": "f2", "given": ["Integer x = 5;", "Integer y = 5;"] },
+      { "id": "f3", "given": ["Integer x = 128;", "Integer y = 129;"] }
+    ],
+    "bugWhy": "== on two Integer objects asks if they are the same object. Numbers above 127 are separate objects. equals compares the numbers.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "a and b are texts. Each holds a whole number.",
+      "Print the sum of the two numbers. On the next line print even or odd for that sum."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["String a = \"40\";", "String b = \"2\";"], "example": true },
+      { "id": "t2", "given": ["String a = \"-5\";", "String b = \"5\";"], "edge": "zero" },
+      { "id": "t3", "given": ["String a = \"7\";", "String b = \"0\";"] },
+      { "id": "t4", "given": ["String a = \"-3\";", "String b = \"-4\";"], "edge": "negative odd" }
+    ],
+    "solution": [
+      "int sum = Integer.parseInt(a) + Integer.parseInt(b);",
+      "System.out.println(sum);",
+      "System.out.println(sum % 2 == 0 ? \"even\" : \"odd\");"
+    ],
+    "mutants": [
+      {
+        "id": "joins-the-texts",
+        "line": 1, "find": "Integer.parseInt(a) + Integer.parseInt(b)", "replace": "Integer.parseInt(a + b)",
+        "why": "a + b joins the two texts before they become a number. Turn each text into a number, then add."
+      },
+      {
+        "id": "tests-for-one",
+        "line": 3, "find": "sum % 2 == 0 ? \"even\" : \"odd\"", "replace": "sum % 2 == 1 ? \"odd\" : \"even\"",
+        "why": "For a negative odd number, sum % 2 is -1, not 1. Test for 0 and call everything else odd."
+      },
+      {
+        "id": "branches-swapped",
+        "line": 3, "find": "\"even\" : \"odd\"", "replace": "\"odd\" : \"even\"",
+        "why": "The words are the wrong way round. The value before the colon is used when the test is true."
+      }
+    ],
+    "hints": [
+      "Turn each text into a number before you add. An even number has no remainder when divided by 2.",
+      "turn a into a number\nturn b into a number\nadd them and print the sum\nif the sum divides by 2 with remainder 0, print even\notherwise print odd"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}

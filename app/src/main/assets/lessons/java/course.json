@@ -7,7 +7,7 @@
       "id": "s01",
       "number": 1,
       "title": "Foundations",
-      "lessons": ["java-s01-l01", "java-s01-l02", "java-s01-l03", "java-s01-l04", "java-s01-l05", "java-s01-l06"]
+      "lessons": ["java-s01-l01", "java-s01-l02", "java-s01-l03", "java-s01-l04", "java-s01-l05", "java-s01-l06", "java-s01-l07", "java-s01-l08", "java-s01-l09", "java-s01-l10", "java-s01-l11", "java-s01-l12"]
     }
   ]
 }

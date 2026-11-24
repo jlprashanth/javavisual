@@ -497,9 +497,34 @@ Deviations from the documents:
 - No library was added. MILESTONES still has M13 and later unchanged.
 Trace model changes: none
 Known issues:
-- Acceptance is PENDING for the user (list in the session report). Nothing of M12 was seen on the Pixel 6.
+- Acceptance (updated 2026-11-24): PASSED on the Pixel 6, run over adb, light theme not checked. Before: PENDING.
 - The development lessons are not part of the build's content gate any more, except that `LessonAssetsTest` keeps them passing the validator. Their programs are not compared with the JDK any more (V13 runs on the listed course); they were compared in M6 and M9 to M10.
 - The phone has the verification build and progress rows for `java-s02-l12` and `java-s02-l15`. They are ignored (not in the course). A fresh start needs the app data cleared for Day 1 to be the only open lesson with no old warm-up record.
 - `Double.toString` on the phone (ART) for `1.6666666666666667` (Day 3's `1, 2, 2` test) and `0.3333333333333333` can differ from JDK 21; the expected output comes from the JDK. Check it on the Pixel 6 (acceptance 3).
 - Unchanged: a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, the M9 and M10 notes about the editor, the Write counter and the result page, lint warnings (portrait lock, `allowBackup`, no launcher icon).
 Next: M13
+
+## M13: Stage 1, Days 7 to 12 (2026-11-24)
+Result: done with notes
+Built:
+- Six lesson files, `app/src/main/assets/lessons/java/s01/java-s01-l07.json` to `-l12.json`, to CURRICULUM.md: Day 7 Comparisons and logical operators, Day 8 if / else if / else, Day 9 Nested if and braces, Day 10 switch, Day 11 Wrapper types and the ternary operator, Day 12 Stage 1 finale. `course.json` lists all twelve Stage 1 lessons.
+- Day 12 is the first `file`-mode Write (inputs `{ "units": ... }`, 7 tests, 4 mutants). Its first Watch segment is a `file` frame (the skeleton). Everything else is `body`.
+- Warm-ups: Day 7 from Day 2 p1; Day 8 from Day 7 p1; Days 9, 10, 11, 12 from Day 8 p1 (CURRICULUM names Day 7 for Day 8 and Day 8 for the rest).
+- Tests: new `Stage1Days7To12Test` (8: heads and warm-ups, watch outputs, derived predict answers, trace cells, every Fix fixed by its `fixed` code and failing on its first test, every note and replay on a step of its own line, and the Day 12 file-mode run with another starting value for `units` and with `units` missing, which gives H001). `LessonAssetsTest` and `LessonRepositoryTest` now expect twelve lessons.
+Tests: `gradlew check :app:assembleDebug`: 572 passed (trace 36, interp-java 193, lesson 164, app 179), build successful. Validator V01 to V40 pass for the twelve lessons and the real JDK agrees with every program (V13).
+Deviations from the documents:
+- Day 11 Watch (2): CURRICULUM asks for the heap graph with `showStrings`. `heapGraph` is a placeholder until M39, so the viz list is `charGrid` only (the Variables tab is always there). The identity idea is carried by the notes and the output. Add the heap graph to Day 11 w2 and p2 when M39 exists.
+- Day 7 Trace: CURRICULUM says program (2) with columns for each half of the condition. A column needs its variable at every row (V22), so the trace program splits the condition into `low`, `high` and `teen` over three ages. Watch (2) keeps the combined `&&` form. Day 7 has a fourth Watch segment (`10 / d > 1 && d != 0`, ends with `ArithmeticException`) as the contrast to segment 3.
+- Day 8 Fix: `if (amount >= 100) { discount = 5; }` and `else if (amount >= 500) { discount = 20; }` are written one statement per line so that swapping the two conditions is the whole fix (2 lines). The Day 8 trace has the variable `grade`, so the table has a column that changes.
+- Day 9 Trace is the Watch (1) program with a `price` variable. Day 10 Trace is a different program from Watch (2): `total += ...` in each case, so a column changes. Day 11 Trace is a text/number program (`text`, `n`) built on Watch (1)'s idea.
+- Mutants: Day 7 has 4 ("only the four test", `&&` for `||`, century allowed, 400 forgotten); the CURRICULUM item "`% 100 == 0`" is built as the missing `!`. Day 8 "loosest first" and "separate ifs" use two edits. Day 9 "`<` instead of `>`" uses two edits (finds the smallest). Day 10 "no default" is built as a default that prints nothing (removing `default:` leaves unreachable code), and "one month in the wrong group" swaps 11 and 12. Day 12 has 4 mutants (the three listed, with "earlier tiers forgotten" for the top tier and for the second tier).
+- Day 11 "joins the texts" is `Integer.parseInt(a + b)` (the other form does not compile); it crashes on `"-3", "-4"`, which is a failing test like any other.
+- Day 12 Predict and Trace are not specified in CURRICULUM. Built as a two-tier calculation, a division and remainder item, and a ternary item.
+- No library was added. No engine code was changed.
+Trace model changes: none
+Known issues:
+- Acceptance (updated 2026-11-24), run over adb on the Pixel 6 with the `-PunlockAll=true` build: (a) Learn lists Days 1 to 12 in order, "0 of 12 passed". (b) Day 7 played with the unlock-all build: warm-up from Day 2, four Watch segments with their notes, Predict (a wrong answer gave its explanation and replay), Trace (a wrong cell gave its column note), Fix (buggy code 1 of 3, fixed code all 3), Write (the "only the four test" mutant gave its message, a correct solution gave "Lesson passed"). (c) Day 12 Write: editor completely empty; a program using `n` gave "The tests need a variable named units declared in main."; a correct program with `int units = 5;` passed all seven tests; the warm-up (wrong answer) played the Day 8 review. Day 10 and Day 11: Watch notes shown at their steps, a correct solution passed Write.
+- NOT checked: a normal build (nothing was played with the real gating, so "Day 7 locked until Day 6 passes" and the first-new-lesson play on a normal build are open); the light theme; Predict, Trace and Fix of Days 8 to 12 (only on the JVM: `Stage1Days7To12Test` and the validator); Write of Days 8 and 9 on the phone; the Day 12 Watch segment 2.
+- `Double.toString`-style differences between ART and JDK do not appear in these lessons (no doubles).
+- Unchanged: the M9 and M10 notes about the editor, the Write counter and the result page, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings.
+Next: M14

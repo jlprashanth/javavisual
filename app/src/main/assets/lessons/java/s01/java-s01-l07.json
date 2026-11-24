@@ -1,0 +1,294 @@
+{
+  "schema": 1,
+  "id": "java-s01-l07",
+  "language": "java",
+  "stage": 1,
+  "day": 7,
+  "title": "Comparisons and logical operators",
+  "goal": "Predict true or false for comparisons, &&, || and !, and when the right side is skipped.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s01-l02", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A comparison is true or false",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 7;",
+          "int b = 3;",
+          "boolean bigger = a > b;",
+          "boolean same = a == b;",
+          "boolean apart = a != b;",
+          "System.out.println(bigger + \" \" + same + \" \" + apart);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5, "event": "Declare" }, "text": "7 > 3 is true. The answer is stored in a boolean." },
+        { "at": { "line": 6, "event": "Declare" }, "text": "== asks if the two numbers are equal. 7 and 3 are not, so false." },
+        { "at": { "line": 7, "event": "Declare" }, "text": "!= asks if they differ. They do, so true." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "&& needs both sides to be true",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int age = 10;",
+          "boolean teen = age >= 13 && age <= 19;",
+          "System.out.println(teen);",
+          "age = 16;",
+          "teen = age >= 13 && age <= 19;",
+          "System.out.println(teen);",
+          "age = 25;",
+          "teen = age >= 13 && age <= 19;",
+          "System.out.println(teen);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Declare" }, "text": "10 >= 13 is false. One false side makes && false." },
+        { "at": { "line": 7, "event": "Assign" }, "text": "16 >= 13 is true and 16 <= 19 is true. Both are true, so true." },
+        { "at": { "line": 10, "event": "Assign" }, "text": "25 >= 13 is true, but 25 <= 19 is false. So false." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "&& stops when the left side is false",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int d = 0;",
+          "boolean ok = d != 0 && 10 / d > 1;",
+          "System.out.println(ok);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4, "event": "Declare" }, "text": "d != 0 is false. && already knows the answer, so 10 / d is never run." },
+        { "at": { "line": 5 }, "text": "No crash. The program prints false." }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "The same two tests, swapped",
+      "program": {
+        "frame": "body",
+        "ends": "crash:ArithmeticException",
+        "code": [
+          "int d = 0;",
+          "boolean ok = 10 / d > 1 && d != 0;",
+          "System.out.println(ok);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 4 }, "text": "The left side runs first. 10 / 0 is not allowed, so the program stops here." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "A comparison gives true or false. && needs both sides true. || needs one. ! flips.",
+    "&& and || stop as soon as the answer is known. The right side may never run.",
+    "Put the safe test on the left: d != 0 && 10 / d > 1."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 8;",
+          "boolean a = n > 5;",
+          "boolean b = !a;",
+          "System.out.println(a + \" \" + b);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "true true",
+          "why": "! flips a. a is true, so b is false. It does not copy a.",
+          "replay": { "line": 5 }
+        },
+        {
+          "answer": "false true",
+          "why": "8 > 5 is true, so a is true. Only b is the flipped one.",
+          "replay": { "line": 4 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 4;",
+          "boolean a = x > 2 && x < 4;",
+          "boolean b = x > 2 || x < 4;",
+          "System.out.println(a + \" \" + b);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "true true",
+          "why": "x < 4 is false for 4. && needs both sides true, so a is false.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "false false",
+          "why": "|| needs only one true side. x > 2 is true, so b is true.",
+          "replay": { "line": 5 }
+        },
+        {
+          "answer": "true false",
+          "why": "It is the other way round. && fails because x < 4 is false. || passes because x > 2 is true.",
+          "replay": { "line": 4 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does both hold after the last line has run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 6;",
+          "int b = 6;",
+          "boolean same = a == b;",
+          "boolean differ = a != b;",
+          "boolean both = same && differ;"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "both" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "true",
+          "why": "same is true, but differ is false. && needs both sides to be true.",
+          "replay": { "line": 7 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6, 10 or 14 has run. Write the four values after it.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int age = 10;",
+          "boolean low = age >= 13;",
+          "boolean high = age <= 19;",
+          "boolean teen = low && high;",
+          "age = 16;",
+          "low = age >= 13;",
+          "high = age <= 19;",
+          "teen = low && high;",
+          "age = 25;",
+          "low = age >= 13;",
+          "high = age <= 19;",
+          "teen = low && high;"
+        ]
+      },
+      "rows": { "lines": [6, 10, 14] },
+      "columns": [ { "var": "age" }, { "var": "low" }, { "var": "high" }, { "var": "teen" } ],
+      "given": [ [0, 0], [0, 1], [0, 2], [0, 3] ],
+      "columnWhy": {
+        "low": "low asks only about the lower end: is age at least 13?",
+        "high": "high asks only about the upper end: is age at most 19?",
+        "teen": "teen is true only when low and high are both true."
+      },
+      "viz": [ { "type": "charGrid" } ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print true only for ages 13 to 19. It prints true for every age.",
+    "mode": "body",
+    "code": [
+      "boolean teen = age >= 13 || age <= 19;",
+      "System.out.println(teen);"
+    ],
+    "fixed": [
+      "boolean teen = age >= 13 && age <= 19;",
+      "System.out.println(teen);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int age = 5;"] },
+      { "id": "f2", "given": ["int age = 16;"] },
+      { "id": "f3", "given": ["int age = 25;"] }
+    ],
+    "bugWhy": "|| needs only one true side, and every age is at least 13 or at most 19. Both sides must be true: use &&.",
+    "viz": [ { "type": "charGrid" } ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print true if the year is a leap year, otherwise print false.",
+      "A leap year is divisible by 4 and not by 100, or it is divisible by 400."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int year = 2024;"], "example": true },
+      { "id": "t2", "given": ["int year = 2023;"] },
+      { "id": "t3", "given": ["int year = 1900;"], "edge": "century" },
+      { "id": "t4", "given": ["int year = 2000;"], "edge": "divisible by 400" },
+      { "id": "t5", "given": ["int year = 2100;"], "edge": "century" }
+    ],
+    "solution": [
+      "boolean byFour = year % 4 == 0;",
+      "boolean byHundred = year % 100 == 0;",
+      "boolean byFourHundred = year % 400 == 0;",
+      "System.out.println(byFour && !byHundred || byFourHundred);"
+    ],
+    "mutants": [
+      {
+        "id": "only-the-four-test",
+        "line": 4, "find": "byFour && !byHundred || byFourHundred", "replace": "byFour",
+        "why": "Years like 1900 divide by 4 but are not leap years. The 100 and 400 rules are missing."
+      },
+      {
+        "id": "and-for-or",
+        "line": 4, "find": "|| byFourHundred", "replace": "&& byFourHundred",
+        "why": "Divisible by 400 is a second way to be a leap year. It must be joined with ||, not &&."
+      },
+      {
+        "id": "century-allowed",
+        "line": 4, "find": "!byHundred", "replace": "byHundred",
+        "why": "A year divisible by 100 is not a leap year, unless 400 divides it. The 100 test is the wrong way round."
+      },
+      {
+        "id": "forgot-400",
+        "line": 4, "find": " || byFourHundred", "replace": "",
+        "why": "2000 is a leap year because 400 divides it. The 400 rule is missing."
+      }
+    ],
+    "hints": [
+      "Work out three yes or no answers first: divisible by 4, by 100, and by 400. Then join them.",
+      "ask if year divides by 4\nask if year divides by 100\nask if year divides by 400\nleap if by 4 and not by 100, or by 400\nprint the answer"
+    ],
+    "viz": [ { "type": "charGrid" } ]
+  }
+}
