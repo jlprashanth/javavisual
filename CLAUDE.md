@@ -22,6 +22,7 @@ The documents make the decisions. Do not redesign. If a document is wrong, incom
 4. **Wrong answers explain the misconception** and replay the exact step where the thinking went wrong.
 5. **Fully offline.** No `INTERNET` permission, no login, no analytics. No bundled JVM, no remote compiler.
 6. **Lesson content lives in JSON assets.** No lesson text or answer in Kotlin. On-screen text is short and plain.
+7. **The learner's progress is safe.** The normal build (`com.javavisual.app`, name "JavaVisual") holds the learner's real progress. Never uninstall it, never clear its data, never open or play lessons in it, and never install over it for a check. Every device check, locked or with `-PunlockAll=true`, uses only the separate app `com.javavisual.app.check` ("JavaVisual Check"), which has its own data and may be cleared or uninstalled freely. Progress must survive every update: a change to the Room schema needs a real migration and a test of it; `fallbackToDestructiveMigration` is never used.
 
 ## Hard rules for code
 
@@ -39,8 +40,9 @@ The documents make the decisions. Do not redesign. If a document is wrong, incom
 ```
 .\gradlew.bat :trace:test :interp-java:test :lesson:test   # fast tests, no device
 .\gradlew.bat check :app:assembleDebug                     # the gate for every milestone
-.\gradlew.bat :app:installDebug                            # needs the Pixel 6 connected over USB
-.\gradlew.bat :app:installDebug -PunlockAll=true           # verification build: all lessons open
+.\gradlew.bat :app:installDebug -PdeviceCheck=true         # "JavaVisual Check" (com.javavisual.app.check), lessons locked as for a learner: the build for device checks
+.\gradlew.bat :app:installDebug -PunlockAll=true           # the same separate app, all lessons open (implies deviceCheck)
+.\gradlew.bat :app:installDebug                            # the NORMAL app, the learner's own: only the user runs this, never a session
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices   # confirm the Pixel 6 is connected
 ```
 Test device: my Pixel 6 over USB. The emulator is not used

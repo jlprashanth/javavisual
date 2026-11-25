@@ -7,7 +7,7 @@
   "title": "Stage 1 finale: a whole program",
   "goal": "Write a whole program: the class, main, variables, a decision and the output.",
   "minutes": 30,
-  "warmup": { "lesson": "java-s01-l08", "item": "p1" },
+  "warmup": { "lesson": "java-s01-l10", "item": "p1" },
 
   "watch": [
     {

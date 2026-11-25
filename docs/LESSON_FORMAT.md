@@ -116,6 +116,8 @@ Names a predict item of an earlier lesson. That item must have `warmupOk: true`.
 
 Choose the warm-up for what this lesson builds on, not at random.
 
+**No two lessons of a course use the same warm-up item** (the same earlier lesson and the same item id). A learner who meets one item as a warm-up on Day 9 must not meet it again on Day 10. If the lesson CURRICULUM names has no unused `warmupOk` item left, mark another predict item of that lesson `warmupOk: true` (it needs a `choice` or `text` input and a `review`), or take an unused item from the nearest earlier lesson that has one, and list the change in `PROGRESS.md`. `LessonAssetsTest.noTwoLessonsOfTheCourseShareAWarmUpItem` checks this for the real course; it is not a per-lesson validator rule because it compares lessons.
+
 ---
 
 ## 5. Watch

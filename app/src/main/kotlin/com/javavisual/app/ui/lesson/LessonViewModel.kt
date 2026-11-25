@@ -117,8 +117,6 @@ data class PredictUi(
     val canGoNext: Boolean,
     /** Every question has been answered correctly. */
     val complete: Boolean,
-    /** The question before this page was just answered correctly. */
-    val solved: Boolean,
     /** The phase after this one may be opened. */
     val nextPhaseOpen: Boolean,
 ) {
@@ -138,7 +136,6 @@ data class TraceUi(
     val cells: List<List<String?>>,
     val canGoNext: Boolean,
     val complete: Boolean,
-    val solved: Boolean,
     val nextPhaseOpen: Boolean,
 ) {
     val onClosing: Boolean get() = page == count
@@ -353,7 +350,6 @@ class LessonViewModel(
     private var item: ItemView? = null
     private var feedback: Feedback? = null
     private var replay: ReplayUi? = null
-    private var solved = false
     private var grading = false
 
     // ---- Fix and Write ----
@@ -494,7 +490,6 @@ class LessonViewModel(
         // What was typed in the phase being left is stored before it goes off the screen.
         saveDrafts()
         shown = phase
-        solved = false
         openPhase()
         publish()
     }
@@ -715,7 +710,6 @@ class LessonViewModel(
 
     private fun grade(phase: Phase, itemId: String, answer: String, check: (Grader) -> Feedback?) {
         grading = true
-        solved = false
         viewModelScope.launch {
             try {
                 val judge = grader(language())
@@ -750,7 +744,6 @@ class LessonViewModel(
         if (all && current() == phase) progress.setPhase(lessonId, phase.next())
         feedback = null
         if (shown != phase) return
-        solved = true
         page = if (all) ids.size else ids.indexOfFirst { itemKey(phase.name, it) !in done }
         loadPage()
     }
@@ -1098,7 +1091,6 @@ class LessonViewModel(
     private fun showPage(target: Int) {
         if (shown !in PAGED || target !in 0..pageCount() || !pageOpen(target)) return
         page = target
-        solved = false
         feedback = null
         loadPage()
         publish()
@@ -1267,7 +1259,6 @@ class LessonViewModel(
             options = view?.options.orEmpty(),
             canGoNext = page < lesson.predict.size && pageOpen(page + 1),
             complete = itemsComplete(Phase.PREDICT),
-            solved = solved,
             nextPhaseOpen = enabled(Phase.TRACE),
         )
     }
@@ -1285,7 +1276,6 @@ class LessonViewModel(
             cells = view?.let { v -> v.key.cells.mapIndexed { r, row -> row.mapIndexed { c, value -> value.takeIf { v.given(r, c) } } } }.orEmpty(),
             canGoNext = page < lesson.trace.size && pageOpen(page + 1),
             complete = itemsComplete(Phase.TRACE),
-            solved = solved,
             nextPhaseOpen = enabled(Phase.FIX),
         )
     }

@@ -28,7 +28,7 @@ class Stage1LessonsTest {
         )
         assertEquals((1..6).toList(), days.map { it.day })
         assertEquals(
-            listOf(null, "java-s01-l01" to "p1", "java-s01-l02" to "p1", "java-s01-l03" to "p1", "java-s01-l03" to "p2", "java-s01-l01" to "p1"),
+            listOf(null, "java-s01-l01" to "p1", "java-s01-l02" to "p1", "java-s01-l03" to "p1", "java-s01-l03" to "p2", "java-s01-l01" to "p2"),
             days.map { d -> d.warmup?.let { it.lesson to it.item } },
         )
     }

@@ -1,0 +1,510 @@
+{
+  "schema": 1,
+  "id": "java-s02-l05",
+  "language": "java",
+  "stage": 2,
+  "day": 17,
+  "title": "do-while, and choosing a loop",
+  "goal": "Use do-while when the body must run at least once.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l01",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "while and do-while, condition false from the start",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 0;",
+          "while (n > 0) {",
+          "    System.out.println(\"while body\");",
+          "}",
+          "do {",
+          "    System.out.println(\"do body\");",
+          "} while (n > 0);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "n"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "0 > 0 is false at once. The while body is skipped."
+        },
+        {
+          "at": {
+            "line": 8
+          },
+          "text": "The do body runs first, before any check."
+        },
+        {
+          "at": {
+            "line": 9,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "Now the check: 0 > 0 is false, so the loop ends."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Counting the digits of 0",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 0;",
+          "int digits = 0;",
+          "do {",
+          "    digits++;",
+          "    n = n / 10;",
+          "} while (n > 0);",
+          "System.out.println(digits);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "digits"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "The body runs once even for 0. That is one digit."
+        },
+        {
+          "at": {
+            "line": 8,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "n is 0 now. 0 > 0 is false, so the loop ends."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Counting the digits of 407",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 407;",
+          "int digits = 0;",
+          "do {",
+          "    digits++;",
+          "    n = n / 10;",
+          "} while (n > 0);",
+          "System.out.println(digits);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "digits"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "407 / 10 is 40. The last digit is cut off."
+        },
+        {
+          "at": {
+            "line": 8,
+            "event": "Condition",
+            "hit": 3
+          },
+          "text": "n is 0 after three rounds, so the loop ends. digits is 3."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A do-while checks its condition after the body, so the body always runs at least once.",
+    "A while loop may run zero times. Choose do-while only when one round is always needed.",
+    "Dividing by 10 again and again cuts off one digit each time."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "do {",
+          "    count++;",
+          "} while (count < 0);"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "count"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "0",
+          "why": "A do-while runs its body once before it checks. count++ has already run.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "2",
+          "why": "After the first round the check count < 0 is false, so there is no second round.",
+          "replay": {
+            "line": 6,
+            "event": "Condition",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "count"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "do {",
+          "    System.out.println(n);",
+          "    n--;",
+          "} while (n > 0);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "3\n2\n1\n0",
+          "why": "n-- gives 0, but the check 0 > 0 is false, so 0 is never printed.",
+          "replay": {
+            "line": 7,
+            "event": "Condition",
+            "hit": 3
+          }
+        },
+        {
+          "answer": "2\n1\n0",
+          "why": "The first round prints 3 before anything is taken off n.",
+          "replay": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "n"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does n hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 25;",
+          "int digits = 0;",
+          "do {",
+          "    digits++;",
+          "    n = n / 10;",
+          "} while (n > 0);"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "n"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2",
+          "why": "n = n / 10 runs twice. 25 becomes 2, and then 2 becomes 0.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "5",
+          "why": "Dividing by 10 cuts off the last digit and keeps the others. 25 becomes 2.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "digits"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 has run. Write n and digits right after it.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 407;",
+          "int digits = 0;",
+          "do {",
+          "    digits++;",
+          "    n = n / 10;",
+          "} while (n > 0);"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "digits"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "n = n / 10 has just run, so n has lost its last digit.",
+        "digits": "digits went up by 1 at the start of this round."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "digits"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print how many digits n has. For 0 it prints 0.",
+    "mode": "body",
+    "code": [
+      "int digits = 0;",
+      "while (n > 0) {",
+      "    digits++;",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(digits);"
+    ],
+    "fixed": [
+      "int digits = 0;",
+      "do {",
+      "    digits++;",
+      "    n = n / 10;",
+      "} while (n > 0);",
+      "System.out.println(digits);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 0;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 407;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 9;"
+        ]
+      }
+    ],
+    "bugWhy": "A while loop checks first, and 0 > 0 is false, so 0 was never counted. A do-while runs the body once before it checks.",
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is a whole number, 0 or more. Print how many digits n has."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 99999;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "zero has one digit"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 7;"
+        ]
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 10;"
+        ],
+        "edge": "power of ten"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 1000000;"
+        ]
+      }
+    ],
+    "solution": [
+      "int digits = 0;",
+      "do {",
+      "    digits++;",
+      "    n = n / 10;",
+      "} while (n > 0);",
+      "System.out.println(digits);"
+    ],
+    "mutants": [
+      {
+        "id": "plain-while",
+        "line": 2,
+        "find": "do {",
+        "replace": "while (n > 0) {",
+        "also": {
+          "line": 5,
+          "find": "} while (n > 0);",
+          "replace": "}"
+        },
+        "why": "For 0 it prints 0. A while loop checks first, so the body never runs for 0."
+      },
+      {
+        "id": "stops-at-9",
+        "line": 5,
+        "find": "n > 0",
+        "replace": "n > 9",
+        "why": "A number loses its last digit too early. The loop must go on while n is above 0."
+      },
+      {
+        "id": "counter-starts-at-1",
+        "line": 1,
+        "find": "int digits = 0",
+        "replace": "int digits = 1",
+        "why": "Every answer is one too big. The count starts at 0."
+      }
+    ],
+    "hints": [
+      "Count one digit, cut it off with n / 10, and repeat while n is above 0. The body must run once even for 0.",
+      "set digits to 0\ndo this:\n  add 1 to digits\n  divide n by 10, dropping the remainder\nrepeat while n is above 0\nprint digits"
+    ],
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

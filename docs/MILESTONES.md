@@ -49,11 +49,14 @@ Next: M4
 .\gradlew.bat :trace:test :interp-java:test :lesson:test     # fast, no device
 .\gradlew.bat check                                          # everything
 .\gradlew.bat :app:assembleDebug
-.\gradlew.bat :app:installDebug                              # the Pixel 6 must be connected over USB
-.\gradlew.bat :app:installDebug -PunlockAll=true             # verification build
+.\gradlew.bat :app:installDebug -PdeviceCheck=true           # "JavaVisual Check" (com.javavisual.app.check): locked, for device checks
+.\gradlew.bat :app:installDebug -PunlockAll=true             # the same separate app, every lesson open
+.\gradlew.bat :app:installDebug                              # the NORMAL app (the learner's progress): only the user installs it
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices   # confirm the Pixel 6 is connected
-adb shell am start -n com.javavisual.app/.MainActivity
+adb shell am start -n com.javavisual.app.check/com.javavisual.app.MainActivity   # the check app
 ```
+
+**Device checks use only the separate check app.** The normal app (`com.javavisual.app`) holds the learner's real progress. A session never installs it, never starts it, never clears or uninstalls it, and never plays a lesson in it. Every "Acceptance" below that says "fresh install", "install with `-PunlockAll`", "normal build" or "without `-PunlockAll`" means the check app: "fresh" is `adb uninstall com.javavisual.app.check` then `installDebug -PdeviceCheck=true`; "normal build" means the locked check build (`-PdeviceCheck=true`); "with `-PunlockAll=true`" means the check app with every lesson open. Installing one over the other keeps the check app's data. Learner progress must survive every update of the normal app: a Room schema change needs a real migration (`Migration` objects, a schema JSON per version in `app/schemas`, a test that opens the old schema and checks the data), never `fallbackToDestructiveMigration`.
 
 "Done when" always includes: `.\gradlew.bat check :app:assembleDebug` succeeds with no failing tests. It is not repeated in each entry.
 
@@ -200,7 +203,7 @@ Also in M7, because Watch is the first screen that shows wrapper lines: **syntax
 2. Open Day 24. The phase stepper shows Watch, Predict, Trace, Fix, Write; only Watch is enabled.
 3. Step through each segment to its end. Notes appear at their steps. After the last segment the takeaways appear and Watch is marked complete.
 4. Close the app completely and reopen: Day 24 is "in progress" and Watch is still complete.
-5. Install with `-PunlockAll=true`: Day 27 opens. Install again without it: locked again, progress kept.
+5. Install the check app with `-PunlockAll=true`: Day 27 opens. Install the locked check app (`-PdeviceCheck=true`) over it: locked again, progress kept.
 6. Lab: write a snippet, close the app, reopen: the snippet is still there.
 7. Day 24, Watch: the code has the editor's colors in both themes. The two lines above the lesson's code and the two closing braces below it are dimmed. Lab, Run: the code is colored and no line is dimmed.
 
@@ -235,7 +238,7 @@ Every player of learner code (the first run of the buggy code, a test's run, a r
 5. Use `Scanner`: the "Not supported yet" banner appears with "This is not a mistake in your code." and no failed run is counted.
 6. Edge tests are listed by label only until one fails; then its input is shown.
 7. Leave the lesson mid-edit and return: your code is still there.
-8. Correct solution: "Lesson passed". Without `-PunlockAll`, passing Day 24 unlocks Day 27 on the Learn screen.
+8. Correct solution: "Lesson passed". In the locked check build, passing Day 24 unlocks Day 27 on the Learn screen.
 9. There is no skip control anywhere in the lesson.
 
 ## M10: Hints, warm-up, file mode, settings
@@ -273,7 +276,7 @@ Every player of learner code (the first run of the buggy code, a test's run, a r
 - `.\gradlew.bat :lesson:test` must pass: every validator rule, and the differential check against the JDK.
 - If a specified test or mutant turns out impossible (for example a mutant that passes every test), change the tests or the mutant, keep the idea, and list the change in `PROGRESS.md`.
 - Do not change engine code in a content milestone. If the engine cannot express something a lesson needs, stop and report.
-- Acceptance is always: (a) the Learn screen lists the new lessons in order with correct day numbers; (b) the user plays the first new lesson from start to pass on a normal build; (c) with `-PunlockAll=true` the user opens two other new lessons and checks that Watch runs and Write accepts a correct solution.
+- Acceptance is always: (a) the Learn screen lists the new lessons in order with correct day numbers; (b) the user plays the first new lesson from start to pass on the locked check build (the check app, never the normal app); (c) with `-PunlockAll=true` (also the check app) the user opens two other new lessons and checks that Watch runs and Write accepts a correct solution.
 
 ## M12: Stage 1, Days 1 to 6
 
@@ -305,7 +308,7 @@ Includes the `file`-mode finale (Day 32). After the lessons, play Days 13 to 32 
 
 ## Checkpoint A: stop and use the app for a week
 
-No building. Install a normal build (no `-PunlockAll`), uninstalling any earlier build first so progress starts clean.
+No building. Install the normal build (`.\gradlew.bat :app:installDebug`, no property) yourself. If the phone still has a normal-ID app from before the check app existed (it holds only verification data), uninstall it once first so progress starts clean; after that never uninstall it again. Keep the separate check app out of your learning.
 
 - Do one lesson a day, at the pace the app is meant for. Do not use the Lab to rehearse the from-scratch problem.
 - Keep notes in `docs/FEEDBACK.md` under these headings: **Wrong or confusing feedback** (lesson, what you typed, what it said), **Places I got stuck** (how many runs, which hint helped), **Typing pain** (what was slow on the keyboard), **Visuals** (what was unclear or too small), **Pace** (lessons that took under 15 or over 35 minutes), **Bugs**, **Ideas**.
@@ -442,7 +445,7 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Read.** `VISUALIZERS.md` section 11; `LESSON_FORMAT.md` section 9.1.
 
-**Acceptance (Pixel 6).** Lab, TC-O02: a **Heap** tab shows `box` and `same` with arrows to one card; inside `replace`, `b` gets an arrow to a new card while `box` keeps the old one; after `replace` returns the new card is greyed. Types mode: a class with a missing method the driver calls gives the "no method with that name" explanation.
+**Acceptance (Pixel 6).** Switch Day 11's Watch segment 2 and Predict item p2 to the heap graph with `showStrings`, as CURRICULUM specifies (they are `charGrid` only until now; see the M13 note in `PROGRESS.md`), and check in Watch that both strings and the wrapper objects appear as cards, with `==` on two `Integer` of 128 showing two cards and `equals` showing the same value. Lab, TC-O02: a **Heap** tab shows `box` and `same` with arrows to one card; inside `replace`, `b` gets an arrow to a new card while `box` keeps the old one; after `replace` returns the new card is greyed. Types mode: a class with a missing method the driver calls gives the "no method with that name" explanation.
 
 ## M40: Stage 8, Days 107 to 111
 ## M41: Stage 8, Days 112 to 116

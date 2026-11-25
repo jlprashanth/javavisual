@@ -1,0 +1,503 @@
+{
+  "schema": 1,
+  "id": "java-s02-l01",
+  "language": "java",
+  "stage": 2,
+  "day": 13,
+  "title": "while: repeat while a condition is true",
+  "goal": "Follow a while loop round by round and see what ends it.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s01-l07",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Count from 1 to 3",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 1;",
+          "while (i <= 3) {",
+          "    System.out.println(i);",
+          "    i++;",
+          "}",
+          "System.out.println(\"done\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "1 <= 3 is true, so the body runs."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "i++ moves i from 1 to 2. This is what brings the end closer."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 4
+          },
+          "text": "4 <= 3 is false. The loop ends and the next line runs."
+        },
+        {
+          "at": {
+            "line": 8
+          },
+          "text": "done is printed once, after the loop."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The same loop when n is 0",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 0;",
+          "int i = 1;",
+          "while (i <= n) {",
+          "    System.out.println(i);",
+          "    i++;",
+          "}",
+          "System.out.println(\"done\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "1 <= 0 is false at once. The body never runs."
+        },
+        {
+          "at": {
+            "line": 9
+          },
+          "text": "Only the line after the loop is printed."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The same loop without i++",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 1;",
+          "while (i <= 3) {",
+          "    System.out.println(i);",
+          "}"
+        ],
+        "ends": "limit"
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 2
+          },
+          "text": "i is still 1. Nothing in the body changes it."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 30
+          },
+          "text": "The condition is true every time, so the loop never ends. JavaVisual stops it."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A while loop checks its condition, runs the body, and goes back to the check.",
+    "If the condition is false the first time, the body never runs.",
+    "Something in the body must move the loop toward the end. If not, it never stops."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 3;",
+          "while (i > 0) {",
+          "    System.out.println(i);",
+          "    i--;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1\n2\n3",
+          "why": "i starts at 3 and i-- makes it smaller, so the numbers count down.",
+          "replay": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "3\n2\n1\n0",
+          "why": "The check 0 > 0 is false, so the body does not run for 0.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 5;",
+          "while (i < 3) {",
+          "    System.out.println(i);",
+          "    i++;",
+          "}",
+          "System.out.println(\"end\");"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "5\nend",
+          "why": "The check comes first. 5 < 3 is false, so the body does not run even once.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "5\n4\n3\nend",
+          "why": "The condition is i < 3, and it is false from the start.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "How many times does the body run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 2;",
+          "while (i < 10) {",
+          "    System.out.println(i);",
+          "    i += 3;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 5,
+        "event": "Print"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "After 8 comes 11. 11 < 10 is false, so there is no fourth round.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 4
+          }
+        },
+        {
+          "answer": "8",
+          "why": "8 is the last number printed, not the number of rounds. Count the prints.",
+          "replay": {
+            "line": 5,
+            "event": "Print",
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 has run. Write i and the output line right after it.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 1;",
+          "while (i <= 4) {",
+          "    System.out.print(i + \" \");",
+          "    i++;",
+          "}",
+          "System.out.println();"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "out": "line"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i++ has just run, so i is one more than the number printed in this round.",
+        "out": "The line holds every number printed so far, not only this round's."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the numbers 1 to n, one per line, then done. It never finishes.",
+    "mode": "body",
+    "code": [
+      "int i = 1;",
+      "while (i <= n) {",
+      "    System.out.println(i);",
+      "}",
+      "System.out.println(\"done\");"
+    ],
+    "fixed": [
+      "int i = 1;",
+      "while (i <= n) {",
+      "    System.out.println(i);",
+      "    i++;",
+      "}",
+      "System.out.println(\"done\");"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 0;"
+        ]
+      }
+    ],
+    "bugWhy": "Nothing in the loop changed i, so i <= n stayed true for ever. The body needs a line that moves i on.",
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is a whole number. Print the numbers from 1 to n on one line.",
+      "Put a space between the numbers, then end the line."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 5;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one number"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "nothing to print"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 10;"
+        ]
+      }
+    ],
+    "solution": [
+      "int i = 1;",
+      "while (i <= n) {",
+      "    System.out.print(i + \" \");",
+      "    i++;",
+      "}",
+      "System.out.println();"
+    ],
+    "mutants": [
+      {
+        "id": "starts-at-0",
+        "line": 1,
+        "find": "int i = 1;",
+        "replace": "int i = 0;",
+        "why": "The list begins with 0. It must begin with 1."
+      },
+      {
+        "id": "stops-early",
+        "line": 2,
+        "find": "i <= n",
+        "replace": "i < n",
+        "why": "The last number is missing. The loop must still run when i equals n."
+      },
+      {
+        "id": "println-in-loop",
+        "line": 3,
+        "find": "System.out.print(i",
+        "replace": "System.out.println(i",
+        "why": "Every number is on its own line. Only one line break belongs at the very end."
+      }
+    ],
+    "hints": [
+      "Start a counter at 1 and keep going while it is at most n. Print it, then add 1.",
+      "set i to 1\nwhile i is at most n:\n  print i and a space\n  add 1 to i\nend the line once, after the loop"
+    ],
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

@@ -270,7 +270,7 @@ Every lesson except the first of the course names one predict item from an earli
 - A lesson becomes `PASSED` only when the Write phase passes every test. Nothing else can set it.
 - Within a lesson the current phase must be completed to reach the next. Earlier phases of the same lesson can always be reopened. In a `PASSED` lesson every phase is open.
 - Unlimited retries everywhere. No skip control exists in any build. No streaks, lives, timers, points or celebration animation. Passing shows a plain "Lesson passed" line and a button to the next lesson.
-- **Verification builds.** The Gradle property `-PunlockAll=true` sets `BuildConfig.UNLOCK_ALL = true` for debug builds only. With it, every lesson is treated as available and every phase as open. There is no in-app control for it and release builds ignore the property. It exists so milestone acceptance checks can reach later lessons.
+- **Verification builds.** The Gradle property `-PunlockAll=true` sets `BuildConfig.UNLOCK_ALL = true` for debug builds only. With it, every lesson is treated as available and every phase as open. There is no in-app control for it and release builds ignore the property. It exists so milestone acceptance checks can reach later lessons. A verification build, and any build made with `-PdeviceCheck=true`, is a separate app: application ID `com.javavisual.app.check`, launcher name "JavaVisual Check", its own database. The normal build has the ID `com.javavisual.app` and holds the learner's progress; device checks never touch it. Database changes must keep that progress: a schema change is a Room `Migration` with a test, never a destructive fallback.
 
 ### 7.3 Phase completion
 

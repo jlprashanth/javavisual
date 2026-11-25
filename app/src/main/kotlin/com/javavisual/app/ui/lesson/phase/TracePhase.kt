@@ -80,7 +80,6 @@ fun TracePhase(
             )
             return@Column
         }
-        if (trace.solved) SolvedLine()
         Text(trace.prompt, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
         StaticCode(trace.code, Modifier.fillMaxWidth().weight(CODE_WEIGHT))
         HorizontalDivider()

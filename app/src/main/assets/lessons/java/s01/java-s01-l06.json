@@ -7,7 +7,7 @@
   "title": "Changing variables: =, +=, ++ and --",
   "goal": "Predict what x += 5, x++ and ++x do, and move values without losing one.",
   "minutes": 25,
-  "warmup": { "lesson": "java-s01-l01", "item": "p1" },
+  "warmup": { "lesson": "java-s01-l01", "item": "p2" },
 
   "watch": [
     {

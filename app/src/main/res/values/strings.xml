@@ -32,7 +32,6 @@
     <string name="watch_complete">Watch is complete.</string>
     <string name="watch_go_on">Go on to Predict</string>
     <string name="lesson_check">Check</string>
-    <string name="lesson_correct">Correct.</string>
     <string name="lesson_phase_done">%1$s is complete.</string>
     <string name="lesson_go_on">Go on to %1$s</string>
     <string name="predict_question">Question %1$d of %2$d</string>

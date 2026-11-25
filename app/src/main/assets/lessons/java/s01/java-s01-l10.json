@@ -7,7 +7,7 @@
   "title": "switch",
   "goal": "Predict where a switch jumps to, where it stops, and which cases share code.",
   "minutes": 25,
-  "warmup": { "lesson": "java-s01-l08", "item": "p1" },
+  "warmup": { "lesson": "java-s01-l08", "item": "p2" },
 
   "watch": [
     {

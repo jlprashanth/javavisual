@@ -28,7 +28,7 @@ class Stage1Days7To12Test {
         )
         assertEquals((7..12).toList(), days.map { it.day })
         assertEquals(
-            listOf("java-s01-l02" to "p1", "java-s01-l07" to "p1", "java-s01-l08" to "p1", "java-s01-l08" to "p1", "java-s01-l08" to "p1", "java-s01-l08" to "p1"),
+            listOf("java-s01-l02" to "p2", "java-s01-l07" to "p1", "java-s01-l08" to "p1", "java-s01-l08" to "p2", "java-s01-l08" to "p3", "java-s01-l10" to "p1"),
             days.map { d -> d.warmup!!.let { it.lesson to it.item } },
         )
         assertEquals(listOf(WriteMode.BODY, WriteMode.BODY, WriteMode.BODY, WriteMode.BODY, WriteMode.BODY, WriteMode.FILE), days.map { it.write.mode })

@@ -1,0 +1,536 @@
+{
+  "schema": 1,
+  "id": "java-s02-l06",
+  "language": "java",
+  "stage": 2,
+  "day": 18,
+  "title": "break: leaving a loop early",
+  "goal": "Leave a loop early with break, and know what runs next.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l03",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The first divisor of 21",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 21;",
+          "int divisor = 0;",
+          "for (int i = 2; i <= n; i++) {",
+          "    if (n % i == 0) {",
+          "        divisor = i;",
+          "        break;",
+          "    }",
+          "}",
+          "System.out.println(divisor);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "divisor"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "21 % 2 is 1, not 0. Try the next i."
+        },
+        {
+          "at": {
+            "line": 8,
+            "event": "Jump"
+          },
+          "text": "i is 3 and 21 % 3 is 0. break leaves the loop now."
+        },
+        {
+          "at": {
+            "line": 11
+          },
+          "text": "divisor still holds 3. The line after the loop runs as usual."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The same loop without break",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 21;",
+          "int divisor = 0;",
+          "for (int i = 2; i <= n; i++) {",
+          "    if (n % i == 0) {",
+          "        divisor = i;",
+          "    }",
+          "}",
+          "System.out.println(divisor);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "divisor"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "i is 7: divisor is overwritten. The search did not stop."
+        },
+        {
+          "at": {
+            "line": 10
+          },
+          "text": "The last divisor wins: 21 itself."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "while (true) that ends with break",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 1;",
+          "while (true) {",
+          "    if (i * i > 50) {",
+          "        break;",
+          "    }",
+          "    i++;",
+          "}",
+          "System.out.println(i);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "true is always true. Only break can end this loop."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 8
+          },
+          "text": "8 * 8 is 64, more than 50. Time to leave."
+        },
+        {
+          "at": {
+            "line": 6,
+            "event": "Jump"
+          },
+          "text": "break leaves the loop. i stays 8."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "break ends the loop at once. The code after the loop carries on.",
+    "break nearly always sits inside an if. Outside it, the loop stops in the first round.",
+    "A search loop with break finds the first match. Without break the last match wins."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 5; i++) {",
+          "    if (i == 3) {",
+          "        break;",
+          "    }",
+          "    System.out.println(i);",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1\n2\n3",
+          "why": "break comes before the print, so 3 is never printed.",
+          "replay": {
+            "line": 5,
+            "event": "Jump"
+          }
+        },
+        {
+          "answer": "1\n2\n4\n5",
+          "why": "That would be a loop that skips 3. break ends the whole loop, so 4 and 5 are not reached.",
+          "replay": {
+            "line": 5,
+            "event": "Jump"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 10; i++) {",
+          "    if (i % 4 == 0) {",
+          "        break;",
+          "    }",
+          "    count++;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "count"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "10",
+          "why": "break stops the loop at i = 4. The rounds for 5 to 10 never happen.",
+          "replay": {
+            "line": 6,
+            "event": "Jump"
+          }
+        },
+        {
+          "answer": "4",
+          "why": "In the round where break runs, count++ is skipped. Only 1, 2 and 3 are counted.",
+          "replay": {
+            "line": 6,
+            "event": "Jump"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "count"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 1;",
+          "while (i < 10) {",
+          "    if (i == 4) {",
+          "        break;",
+          "    }",
+          "    i++;",
+          "}",
+          "System.out.println(\"i = \" + i);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "i = 10",
+          "why": "break leaves the loop while i is 4. The condition i < 10 is never asked again.",
+          "replay": {
+            "line": 6,
+            "event": "Jump"
+          }
+        },
+        {
+          "answer": "i = 5",
+          "why": "In the round where break runs, i++ is skipped. i stays 4.",
+          "replay": {
+            "line": 6,
+            "event": "Jump"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 or line 8 has run. Write i, r and divisor right after it.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 35;",
+          "int divisor = 0;",
+          "for (int i = 2; i <= n; i++) {",
+          "    int r = n % i;",
+          "    if (r == 0) {",
+          "        divisor = i;",
+          "        break;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "lines": [
+          6,
+          8
+        ]
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "r"
+        },
+        {
+          "var": "divisor"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "r": "r is the remainder of n divided by this round's i. It is 0 only when i divides n.",
+        "divisor": "divisor changes only on the line divisor = i. Until then it keeps its old value."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "r",
+            "divisor"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the smallest divisor of n above 1. It prints n for almost every number.",
+    "mode": "body",
+    "code": [
+      "int divisor = n;",
+      "for (int i = 2; i <= n; i++) {",
+      "    if (n % i == 0) {",
+      "        divisor = i;",
+      "    }",
+      "    break;",
+      "}",
+      "System.out.println(divisor);"
+    ],
+    "fixed": [
+      "int divisor = n;",
+      "for (int i = 2; i <= n; i++) {",
+      "    if (n % i == 0) {",
+      "        divisor = i;",
+      "        break;",
+      "    }",
+      "}",
+      "System.out.println(divisor);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 9;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 100;"
+        ]
+      }
+    ],
+    "bugWhy": "break was outside the if, so the loop stopped in the first round. It must run only when a divisor is found.",
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is a whole number, 2 or more. Print the smallest number above 1 that divides n exactly."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 9;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 2;"
+        ],
+        "edge": "smallest input"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 49;"
+        ]
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 97;"
+        ],
+        "edge": "prime"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 100;"
+        ]
+      }
+    ],
+    "solution": [
+      "int divisor = n;",
+      "for (int i = 2; i <= n; i++) {",
+      "    if (n % i == 0) {",
+      "        divisor = i;",
+      "        break;",
+      "    }",
+      "}",
+      "System.out.println(divisor);"
+    ],
+    "mutants": [
+      {
+        "id": "no-break",
+        "line": 5,
+        "find": "break;",
+        "replace": "",
+        "why": "The loop goes on after the first divisor, so the largest one wins. Stop the loop when a divisor is found."
+      },
+      {
+        "id": "starts-at-1",
+        "line": 2,
+        "find": "int i = 2",
+        "replace": "int i = 1",
+        "why": "Every number is divisible by 1. The search must start at 2."
+      },
+      {
+        "id": "prints-in-loop",
+        "line": 4,
+        "find": "divisor = i;",
+        "replace": "System.out.println(i);",
+        "why": "A number is printed inside the loop and divisor is never set. Keep the answer in divisor and print it after the loop."
+      }
+    ],
+    "hints": [
+      "Try 2, 3, 4 and so on. The first number that divides n is the answer, so stop there.",
+      "set divisor to n\nfor i from 2 up to n:\n  if i divides n:\n    set divisor to i\n    leave the loop\nprint divisor"
+    ],
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

@@ -98,7 +98,6 @@ class LessonViewModelTest {
         lesson.closeReplay()
         assertNull(lesson.state.value.replay)
         assertEquals("p1", lesson.predict().itemId)
-        assertFalse(lesson.predict().solved)
 
         val attempt = store.attempts.rows.value.single()
         assertEquals(listOf("PREDICT", "p1", "1\n12\n123", false, "p1.wrong1"), listOf(attempt.phase, attempt.itemId, attempt.answer, attempt.correct, attempt.misconceptionId))
@@ -116,7 +115,6 @@ class LessonViewModelTest {
         assertEquals(1, lesson.predict().page)
         assertEquals("p2", lesson.predict().itemId)
         assertEquals(InputKind.TEXT, lesson.predict().input)
-        assertTrue(lesson.predict().solved)
         assertTrue(store.items.rows.value.single { it.itemId == "p1" }.done)
         assertTrue(store.attempts.rows.value.single().correct)
 
@@ -126,7 +124,6 @@ class LessonViewModelTest {
         assertEquals("That is not how many times it runs.", feedback.headline)
         assertNull(feedback.why)
         assertTrue(feedback.canReplay)
-        assertFalse(lesson.predict().solved)
         lesson.dismissFeedback()
         assertNull(lesson.state.value.feedback)
 
@@ -169,7 +166,6 @@ class LessonViewModelTest {
         lesson.previousPage()
         assertEquals("p1", lesson.predict().itemId)
         assertTrue(lesson.predict().canGoNext)
-        assertFalse(lesson.predict().solved)
         lesson.nextPage()
         lesson.submitPredict("10")
         assertEquals("PREDICT", row(day27).currentPhase)
@@ -202,7 +198,6 @@ class LessonViewModelTest {
         first.submitPredict("1\n22\n333")
         val again = openOn(Phase.PREDICT)
         assertEquals("p2", again.predict().itemId)
-        assertFalse(again.predict().solved)
     }
 
     // ---- Trace ----

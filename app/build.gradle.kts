@@ -19,6 +19,7 @@ android {
         versionName = "0.1"
         // Never true in a release build.
         buildConfigField("boolean", "UNLOCK_ALL", "false")
+        manifestPlaceholders["appLabel"] = "JavaVisual"
     }
 
     buildTypes {
@@ -26,6 +27,14 @@ android {
             // -PunlockAll=true makes a verification build: every lesson and every phase is open.
             val unlockAll = providers.gradleProperty("unlockAll").orNull == "true"
             buildConfigField("boolean", "UNLOCK_ALL", unlockAll.toString())
+            // A device-check build (-PdeviceCheck=true, or any -PunlockAll=true build) is a separate app:
+            // its own application ID, so its own data, and its own name on the launcher. The learner's
+            // progress lives only in the normal build (no property), which is never used for checks.
+            val deviceCheck = unlockAll || providers.gradleProperty("deviceCheck").orNull == "true"
+            if (deviceCheck) {
+                applicationIdSuffix = ".check"
+                manifestPlaceholders["appLabel"] = "JavaVisual Check"
+            }
         }
         release {
             isMinifyEnabled = false

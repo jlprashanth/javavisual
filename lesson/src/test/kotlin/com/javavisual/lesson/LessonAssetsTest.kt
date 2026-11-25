@@ -64,11 +64,19 @@ class LessonAssetsTest {
     private fun quoted(text: String) = "\"" + text.replace("\n", "\\n") + "\""
 
     @Test
-    fun theCourseListsTheTwelveLessonsOfStageOneInOrder() {
+    fun theCourseListsStageOneAndTheFirstLessonsOfStageTwoInOrder() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
-        assertEquals(listOf("s01"), course.stages.map { it.id })
-        assertEquals((1..12).map { "java-s01-l%02d".format(it) }, course.lessonIds)
-        assertEquals((1..12).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals(listOf("s01", "s02"), course.stages.map { it.id })
+        assertEquals((1..12).map { "java-s01-l%02d".format(it) } + (1..6).map { "java-s02-l%02d".format(it) }, course.lessonIds)
+        assertEquals((1..18).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+    }
+
+    /** LESSON_FORMAT section 4: no two lessons of the course share a warm-up item. */
+    @Test
+    fun noTwoLessonsOfTheCourseShareAWarmUpItem() {
+        val course = LessonJson.parseCourse(TestLessons.courseText)
+        val items = course.lessonIds.mapNotNull { id -> TestLessons.lesson(id).warmup?.let { it.lesson to it.item } }
+        assertEquals(items.distinct(), items)
     }
 
     @Test

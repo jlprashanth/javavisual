@@ -153,7 +153,7 @@
       ],
       "viz": [ { "type": "charGrid" } ],
       "review": "w1",
-      "warmupOk": false
+      "warmupOk": true
     },
     {
       "id": "p3",
@@ -186,7 +186,7 @@
       ],
       "viz": [ { "type": "charGrid" } ],
       "review": "w3",
-      "warmupOk": false
+      "warmupOk": true
     }
   ],
 

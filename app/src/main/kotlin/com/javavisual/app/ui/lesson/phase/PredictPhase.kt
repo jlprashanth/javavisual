@@ -82,7 +82,7 @@ fun PredictPhase(
             )
             return@Column
         }
-        PredictQuestion(predict.itemId, predict.prompt, predict.code, predict.input, predict.options, predict.solved, enabled = true, onSubmit = onSubmit)
+        PredictQuestion(predict.itemId, predict.prompt, predict.code, predict.input, predict.options, enabled = true, onSubmit = onSubmit)
     }
 }
 
@@ -98,7 +98,6 @@ internal fun ColumnScope.PredictQuestion(
     code: CodeView?,
     input: InputKind,
     options: List<String>,
-    solved: Boolean,
     enabled: Boolean,
     onSubmit: (answer: String) -> Unit,
 ) {
@@ -113,7 +112,6 @@ internal fun ColumnScope.PredictQuestion(
             focus.clearFocus()
             onSubmit(answer)
         }
-        if (solved) SolvedLine()
         Text(prompt, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
         StaticCode(code, Modifier.fillMaxWidth().weight(if (grid) GRID_CODE_WEIGHT else CODE_WEIGHT))
         HorizontalDivider()
@@ -211,16 +209,6 @@ internal fun StaticCode(code: CodeView?, modifier: Modifier = Modifier) {
 
 private val NO_SPAN = Span(0, 0, 0, 0)
 
-/** Said on the page that follows a right answer. No more than this. */
-@Composable
-internal fun SolvedLine() {
-    Text(
-        stringResource(R.string.lesson_correct),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
-    )
-}
 
 /** The page after the last item of a phase. */
 @Composable

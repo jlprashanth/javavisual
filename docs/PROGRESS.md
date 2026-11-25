@@ -527,4 +527,31 @@ Known issues:
 - NOT checked: a normal build (nothing was played with the real gating, so "Day 7 locked until Day 6 passes" and the first-new-lesson play on a normal build are open); the light theme; Predict, Trace and Fix of Days 8 to 12 (only on the JVM: `Stage1Days7To12Test` and the validator); Write of Days 8 and 9 on the phone; the Day 12 Watch segment 2.
 - `Double.toString`-style differences between ART and JDK do not appear in these lessons (no doubles).
 - Unchanged: the M9 and M10 notes about the editor, the Write counter and the result page, a skipped name in a longer `&&`/`||` expression, long values in `Event.Condition.evaluated`, rule 8 of `VizAutoSelect`, no scroll bar on a large grid, lint warnings.
-Next: M14
+Next: M14 (built; see its entry)
+
+## M14: Stage 2, Days 13 to 18 (2026-11-25)
+Result: done with notes (device acceptance partly run, see Known issues)
+Built:
+- Six lessons, `app/src/main/assets/lessons/java/s02/java-s02-l01.json` to `-l06.json`: Day 13 while, Day 14 Adding up in a loop, Day 15 for, Day 16 Counting down and stepping, Day 17 do-while, Day 18 break. 3 Watch segments, 3 Predict items, one Trace table, Fix and `body` Write (4 or 5 tests, 3 mutants) each. `course.json` lists them as stage `s02` "Loops". Day 13 w3 and Day 16 w3 are `ends: "limit"`. Every Watch uses `iterationTable` plus `charGrid`.
+- Warm-ups (all different items): Day 13 from Day 7 p2, Day 14 from Day 13 p1, Day 15 from Day 14 p1, Day 16 from Day 15 p1, Day 17 from Day 13 p2, Day 18 from Day 15 p2.
+- Tests: `Stage2Days13To18Test` (8: heads and warm-ups, watch outputs, both endless segments stop at 200 steps, derived predict answers, trace cells, every Fix fixed and failing its first test, Day 13 Fix gives the `infinite-loop` explanation, every note and replay on a step of its own line). `LessonAssetsTest` and `LessonRepositoryTest` expect 18 lessons.
+- Session items asked for with the milestone:
+  1. Predict bug: the "Correct." line stayed above the next question. The line is removed (Predict and Trace; `solved` removed from `PredictUi`/`TraceUi`, `SolvedLine` and the `lesson_correct` string deleted). A new question shows no result.
+  2. Separate check app: `-PdeviceCheck=true`, or any `-PunlockAll=true` build, gets application ID `com.javavisual.app.check` and the name "JavaVisual Check" (`applicationIdSuffix`, manifest placeholder `appLabel`). The normal build is unchanged. CLAUDE.md (rule 7, commands), MILESTONES.md (commands, device-check paragraph, M5 steps 5 and 8, acceptance line of the content milestones, Checkpoint A) and ARCHITECTURE.md section 7.2 record it, and that Room schema changes need real migrations (none exist yet; the DB is version 1 and has no destructive fallback).
+  3. Warm-ups: Days 6, 7, 10, 11 and 12 changed so that no two lessons share an item. `warmupOk: true` added to Day 1 p2, Day 7 p2, Day 8 p2 and p3. Rule added to LESSON_FORMAT section 4; checked by `LessonAssetsTest.noTwoLessonsOfTheCourseShareAWarmUpItem`.
+  4. M39 acceptance in MILESTONES now includes switching Day 11 Watch 2 and Predict p2 to the heap graph with `showStrings`.
+Tests: `gradlew check :app:assembleDebug`: 581 passed (trace 36, interp-java 193, lesson 173, app 179), build successful. Validator V01 to V40 pass for the 18 lessons and the real JDK agrees with every program (V13).
+Deviations from the documents:
+- Day 12 warm-up: CURRICULUM says Day 8. Day 8 has only three predict items and Days 9, 10, 11 use them, so Day 12 takes Day 10 p1. Day 6 takes Day 1 p2 and Day 7 takes Day 2 p2 (same lessons as CURRICULUM, other items).
+- Day 18 Watch 1 and 2 use n = 21, not 91: the no-`break` loop over 91 needs more than 200 steps (V12). The Trace table uses n = 35.
+- Day 18 Trace has a variable `r` (`int r = n % i;`) because a column must be a variable (V22); rows are lines 6 and 8.
+- Day 17 Fix and Write are the same task (digits of n), as CURRICULUM lists them.
+- Day 15 p3 and Day 16 p3 are not `warmupOk`; Day 14 p3 and Day 17 p3 likewise. Mutants whose idea needs three edits were made one or two edits ("Liftoff inside the loop" is a two-line mutant; "plain while" in Day 17 is two lines).
+- No library added. No engine code changed. The only app code change is the Predict/Trace fix and the build script.
+Trace model changes: none
+Known issues:
+- Acceptance (updated 2026-11-25), run over adb on the Pixel 6 in the separate check app only (`com.javavisual.app.check`; its data was cleared once, the normal app was not touched). PASSED: (a) locked build, fresh: Day 1 open, Days 2 to 12 and 13 to 18 locked (M13's lock item); Learn lists Stage 2 "Loops" with Days 13 to 18 in order, "0 of 6 passed"; (b) light theme set in Settings and shown on Learn, the Day 13 warm-up page and Watch (M13's theme item); (c) with the unlock-all build installed over it: Day 13 opens with the warm-up from Day 7, a correct answer goes straight to Watch, the iteration table shows, Part 3 stops by itself at step 200 of 200 with "Stopped after 200 steps. This loop does not end."; Day 13 Fix, Run on the buggy code: 1 of 3 tests pass and "The program did not stop. i <= n never becomes false. Nothing in the loop changes it."
+- NOT checked on the phone: playing Day 13 from start to "Lesson passed" (Predict, Trace, Write typed on the phone); the other new lessons (Days 14 to 18) in Watch and Write; the Day 13 Watch note at step 30 of Part 3; the dark theme was only seen on Learn and Settings.
+- The phone still has the old `com.javavisual.app` (installed earlier as a verification build, holds verification data). It was not touched. Before the first real use, uninstall it once yourself, then install the normal build.
+- Unchanged: the M9 to M13 notes, lint warnings.
+Next: M15

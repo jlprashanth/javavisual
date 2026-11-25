@@ -7,7 +7,7 @@
   "title": "Wrapper types and the ternary operator",
   "goal": "Predict how text turns into numbers, when == on Integer is true, and what a ? b : c picks.",
   "minutes": 25,
-  "warmup": { "lesson": "java-s01-l08", "item": "p1" },
+  "warmup": { "lesson": "java-s01-l08", "item": "p3" },
 
   "watch": [
     {

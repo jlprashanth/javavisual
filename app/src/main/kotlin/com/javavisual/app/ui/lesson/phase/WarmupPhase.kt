@@ -51,7 +51,6 @@ fun WarmupPhase(
                 code = warmup.code,
                 input = warmup.input,
                 options = warmup.options,
-                solved = false,
                 // One answer: after it the question only waits for the explanation to be closed.
                 enabled = !warmup.answered,
                 onSubmit = onSubmit,

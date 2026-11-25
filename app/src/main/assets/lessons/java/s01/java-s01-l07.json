@@ -7,7 +7,7 @@
   "title": "Comparisons and logical operators",
   "goal": "Predict true or false for comparisons, &&, || and !, and when the right side is skipped.",
   "minutes": 25,
-  "warmup": { "lesson": "java-s01-l02", "item": "p1" },
+  "warmup": { "lesson": "java-s01-l02", "item": "p2" },
 
   "watch": [
     {
@@ -161,7 +161,7 @@
       ],
       "viz": [ { "type": "charGrid" } ],
       "review": "w2",
-      "warmupOk": false
+      "warmupOk": true
     },
     {
       "id": "p3",
