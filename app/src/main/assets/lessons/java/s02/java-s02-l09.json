@@ -1,0 +1,569 @@
+{
+  "schema": 1,
+  "id": "java-s02-l09",
+  "language": "java",
+  "stage": 2,
+  "day": 21,
+  "title": "Two variables that change together",
+  "goal": "Update two variables in one round and keep the order right.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l02",
+    "item": "p3"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "a doubles, b halves",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 1;",
+          "int b = 40;",
+          "while (a < b) {",
+          "    a = a * 2;",
+          "    b = b / 2;",
+          "}",
+          "System.out.println(a + \" \" + b);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 3
+          },
+          "text": "a is 4 and b is 10. a is still smaller, so another round runs."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 3
+          },
+          "text": "b = b / 2 makes b 5. a is already 8."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 4
+          },
+          "text": "a is 8 and b is 5. 8 < 5 is false. The two values have crossed."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A pair, updated with a temporary variable",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 0;",
+          "int b = 1;",
+          "for (int i = 1; i <= 5; i++) {",
+          "    int next = a + b;",
+          "    a = b;",
+          "    b = next;",
+          "}",
+          "System.out.println(a);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "a",
+            "b",
+            "next"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "next is 1 + 1 = 2. It is worked out from the old a and b."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 3
+          },
+          "text": "b = next. Both new values came from the same old pair."
+        },
+        {
+          "at": {
+            "line": 10
+          },
+          "text": "After 5 rounds a is 5."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The same pair without the temporary",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 0;",
+          "int b = 1;",
+          "for (int i = 1; i <= 5; i++) {",
+          "    a = b;",
+          "    b = a + b;",
+          "}",
+          "System.out.println(a);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "a takes the value of b, 1. The old a is gone."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "b = a + b uses the new a: 1 + 1 = 2. It should be 1."
+        },
+        {
+          "at": {
+            "line": 9
+          },
+          "text": "16, not 5. The values are wrong from the first round on."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "When two variables change in one round, the order of the lines matters.",
+    "A line uses the values the variables have at that moment.",
+    "A temporary variable keeps the old value until it is needed."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 3;",
+          "int b = 8;",
+          "int t = a;",
+          "a = b;",
+          "b = t;",
+          "System.out.println(a + \" \" + b);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "8 8",
+          "why": "t keeps the old a, 3, before a changes. b = t sets b to 3, not 8.",
+          "replay": {
+            "line": 7
+          }
+        },
+        {
+          "answer": "3 8",
+          "why": "a = b copies 8 into a, so a is no longer 3. The two values are swapped.",
+          "replay": {
+            "line": 6
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does b hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 2;",
+          "int b = 3;",
+          "a = a + b;",
+          "b = a + b;"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "b"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "5",
+          "why": "a already changed to 5 on the line above. b = a + b is 5 + 3, not 2 + 3.",
+          "replay": {
+            "line": 6
+          }
+        },
+        {
+          "answer": "10",
+          "why": "b is still 3 when its line starts. It changes only after the sum is worked out: 5 + 3.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int lo = 1;",
+          "int hi = 10;",
+          "while (lo < hi) {",
+          "    lo = lo + 3;",
+          "    hi = hi - 2;",
+          "}",
+          "System.out.println(lo + \" \" + hi);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "4 8",
+          "why": "lo < hi is true for 4 and 8. The check is made again, and a second round runs.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 2
+          }
+        },
+        {
+          "answer": "7 8",
+          "why": "Both updates run in every round, even the last one. hi goes from 8 to 6.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "lo",
+            "hi"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write a, b and next right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 0;",
+          "int b = 1;",
+          "for (int i = 1; i <= 5; i++) {",
+          "    int next = a + b;",
+          "    a = b;",
+          "    b = next;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "a"
+        },
+        {
+          "var": "b"
+        },
+        {
+          "var": "next"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "a": "a takes the old value of b in each round.",
+        "b": "b takes the value of next. next was worked out from the old a and b.",
+        "next": "next is the old a plus the old b, worked out at the start of the round."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "a",
+            "b",
+            "next"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "prompt": "One row each time line 7 runs. Write a and b right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 1;",
+          "int b = 100;",
+          "while (a < b) {",
+          "    a = a * 2;",
+          "    b = b / 2;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "a"
+        },
+        {
+          "var": "b"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "b": "b is halved with whole-number division. 25 / 2 is 12, not 12.5."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the n-th number of 0, 1, 1, 2, 3, 5, 8 ... It prints a much bigger number.",
+    "mode": "body",
+    "code": [
+      "int a = 0;",
+      "int b = 1;",
+      "for (int i = 1; i <= n; i++) {",
+      "    int next = a + b;",
+      "    a = b;",
+      "    b = a + b;",
+      "}",
+      "System.out.println(a);"
+    ],
+    "fixed": [
+      "int a = 0;",
+      "int b = 1;",
+      "for (int i = 1; i <= n; i++) {",
+      "    int next = a + b;",
+      "    a = b;",
+      "    b = next;",
+      "}",
+      "System.out.println(a);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 5;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 10;"
+        ]
+      }
+    ],
+    "bugWhy": "b = a + b used the new a. next holds the sum of the old pair, so b must take next.",
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is a whole number, 1 or more.",
+      "Halve n with whole-number division until it is 1.",
+      "Print how many halvings that took."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 8;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "already 1"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 9;"
+        ],
+        "edge": "odd number"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 1000;"
+        ]
+      }
+    ],
+    "solution": [
+      "int count = 0;",
+      "while (n > 1) {",
+      "    n = n / 2;",
+      "    count++;",
+      "}",
+      "System.out.println(count);"
+    ],
+    "mutants": [
+      {
+        "id": "one-too-many",
+        "line": 2,
+        "find": "n > 1",
+        "replace": "n > 0",
+        "why": "One halving too many: n goes on to 0. The loop must stop when n is 1."
+      },
+      {
+        "id": "one-too-few",
+        "line": 2,
+        "find": "n > 1",
+        "replace": "n > 2",
+        "why": "The loop stops at 2, one halving early. It must go on until n is 1."
+      },
+      {
+        "id": "subtracts-2",
+        "line": 3,
+        "find": "n / 2",
+        "replace": "n - 2",
+        "why": "n goes down by 2 each round, not by half. Halve it with / 2."
+      }
+    ],
+    "hints": [
+      "Keep halving n and count each halving. Stop as soon as n is 1.",
+      "set count to 0\nwhile n is more than 1:\n  halve n\n  add 1 to count\nprint count"
+    ],
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

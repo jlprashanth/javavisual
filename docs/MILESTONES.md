@@ -63,7 +63,7 @@ adb shell am start -n com.javavisual.app.check/com.javavisual.app.MainActivity  
 
 "Done when" always includes: `.\gradlew.bat check :app:assembleDebug` succeeds with no failing tests. It is not repeated in each entry.
 
-**Every acceptance, from M15 on, also includes the on-device check (M14b).** The session runs it on the Pixel 6, after `adb shell svc power stayon usb` and before `adb shell svc power stayon false`: `.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true`. It must report 0 differences. Any difference is listed in `PROGRESS.md` and in the report, with the program, the JDK's answer and the phone's; a session never hides, skips or "fixes" it by editing an expectation. Whether the session may fix a mismatch it finds is for the user to say; the default is to list it.
+**Every acceptance, from M15 on, also includes the on-device check (M14b).** The session runs it on the Pixel 6, after `adb shell svc power stayon usb` and before `adb shell svc power stayon false`: `.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true`. It must report 0 differences. Any difference is listed in `PROGRESS.md` and in the report, with the program, the JDK's answer and the phone's; a session never hides, skips, or edits an expectation or the JDK data, and adds no exception. Default (user decision 2026-11-26): fix the interpreter so the phone matches the JDK, add a test for the fix, and log it in `PROGRESS.md`. If the fix would be bigger than the milestone, stop and report it instead.
 
 ---
 
@@ -311,7 +311,7 @@ Includes the first `file`-mode lesson (Day 12).
 - Gradle refuses every `connected*` and `install*AndroidTest` task without `-PdeviceCheck=true` or `-PunlockAll=true`, before any task has run. Connected tests therefore only ever install, run and remove the check app; the learner's app is never touched.
 - `check` also compiles the on-device test.
 
-**Done when.** The gate passes, and `.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true` has been run on the Pixel 6. Mismatches it finds are listed in `PROGRESS.md` and the report and are **not fixed in this session**.
+**Done when.** The gate passes, and `.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true` has been run on the Pixel 6. Mismatches it finds are listed in `PROGRESS.md` and the report. (Superseded from M15: mismatches are fixed, see the standing rule above.)
 
 **Acceptance (Pixel 6).** `adb shell svc power stayon usb`, run the command, `adb shell svc power stayon false`. Afterwards `adb shell pm list packages | findstr javavisual` shows only `com.javavisual.app`. To see the test catch a difference, change one `stdout` in `lesson\build\devicecheck\devicecheck.json` and run the same command with `-x :lesson:generateDeviceCheckData`: the test fails and names the program.
 

@@ -1,0 +1,510 @@
+{
+  "schema": 1,
+  "id": "java-s02-l11",
+  "language": "java",
+  "stage": 2,
+  "day": 23,
+  "title": "Loops that stop on a value, not a count",
+  "goal": "Run a loop until a value passes a test, and read the result.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l06",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Doubling until it reaches 50",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int p = 1;",
+          "while (p < 50) {",
+          "    p = p * 2;",
+          "}",
+          "System.out.println(p);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "p"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 6
+          },
+          "text": "p is 32. 32 < 50 is true. One more doubling."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 7
+          },
+          "text": "p is 64. 64 < 50 is false. The loop ends."
+        },
+        {
+          "at": {
+            "line": 7
+          },
+          "text": "64 is the first power of 2 that is at least 50."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The target is a power of 2",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 64;",
+          "int p = 1;",
+          "while (p < n) {",
+          "    p = p * 2;",
+          "}",
+          "System.out.println(p);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "p"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 6
+          },
+          "text": "p is 32 and n is 64. 32 < 64 is true. One more doubling."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 7
+          },
+          "text": "p is 64. 64 < 64 is false. p stops at exactly n."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The <= version goes one round too far",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 64;",
+          "int p = 1;",
+          "while (p <= n) {",
+          "    p = p * 2;",
+          "}",
+          "System.out.println(p);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "p"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 7
+          },
+          "text": "p is 64 and n is 64. 64 <= 64 is true. One more doubling."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 7
+          },
+          "text": "p is 128. It passed n, and 64 was the answer."
+        },
+        {
+          "at": {
+            "line": 8
+          },
+          "text": "128, not 64. <= lets a round run when p equals n."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "When the number of rounds is not known, the loop runs until a test on the value fails.",
+    "< stops when the value reaches the target. <= goes one round further.",
+    "After the loop, the variable holds the first value that failed the test."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int p = 1;",
+          "while (p < 20) {",
+          "    p = p * 3;",
+          "}",
+          "System.out.println(p);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "9",
+          "why": "p is 9 and 9 < 20 is true. One more tripling happens before the loop ends.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 3
+          }
+        },
+        {
+          "answer": "20",
+          "why": "p is never 20. It goes 1, 3, 9, 27. The loop stops at the first value that is not below 20.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "p"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does rounds hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int p = 5;",
+          "int rounds = 0;",
+          "while (p <= 40) {",
+          "    p = p * 2;",
+          "    rounds++;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "rounds"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3",
+          "why": "p reaches 40 after 3 rounds. But 40 <= 40 is true, so a fourth round runs.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 4
+          }
+        },
+        {
+          "answer": "5",
+          "why": "rounds++ runs only inside the loop. The check that fails does not add a round.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 5
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "p",
+            "rounds"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int sum = 0;",
+          "int i = 0;",
+          "while (sum < 10) {",
+          "    i++;",
+          "    sum += i;",
+          "}",
+          "System.out.println(i + \" \" + sum);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "3 6",
+          "why": "sum is 6 and 6 < 10 is true. Another round adds 4.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 4
+          }
+        },
+        {
+          "answer": "5 15",
+          "why": "The loop stops as soon as sum reaches 10. 10 < 10 is false, so 5 is never added.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 5
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "sum"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write p and rounds right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int p = 1;",
+          "int rounds = 0;",
+          "while (p < 50) {",
+          "    p = p * 2;",
+          "    rounds++;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "p"
+        },
+        {
+          "var": "rounds"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "rounds": "rounds goes up by 1 in every round, so it is the row number."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "p",
+            "rounds"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the smallest power of 3 that is at least n. For some numbers it prints too much.",
+    "mode": "body",
+    "code": [
+      "int p = 1;",
+      "while (p <= n) {",
+      "    p = p * 3;",
+      "}",
+      "System.out.println(p);"
+    ],
+    "fixed": [
+      "int p = 1;",
+      "while (p < n) {",
+      "    p = p * 3;",
+      "}",
+      "System.out.println(p);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 9;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 10;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 1;"
+        ]
+      }
+    ],
+    "bugWhy": "p <= n lets one more round run when p equals n. The loop must stop as soon as p reaches n.",
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is a whole number, 1 or more.",
+      "Print the smallest power of 2 that is at least n."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 3;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "smallest input"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 2;"
+        ],
+        "edge": "already a power of 2"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 1024;"
+        ],
+        "edge": "already a power of 2"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 1025;"
+        ]
+      }
+    ],
+    "solution": [
+      "int p = 1;",
+      "while (p < n) {",
+      "    p = p * 2;",
+      "}",
+      "System.out.println(p);"
+    ],
+    "mutants": [
+      {
+        "id": "less-or-equal",
+        "line": 2,
+        "find": "p < n",
+        "replace": "p <= n",
+        "why": "When n is a power of 2 the answer is one doubling too big. Stop when p reaches n."
+      },
+      {
+        "id": "starts-at-2",
+        "line": 1,
+        "find": "int p = 1",
+        "replace": "int p = 2",
+        "why": "1 is a power of 2, so n = 1 must print 1. The search starts at 1."
+      },
+      {
+        "id": "adds-2",
+        "line": 3,
+        "find": "p * 2",
+        "replace": "p + 2",
+        "why": "p goes up by 2 each round and is not a power of 2. Double it."
+      }
+    ],
+    "hints": [
+      "Start at 1 and keep doubling while p is smaller than n. The p you stop at is the answer.",
+      "set p to 1\nwhile p is smaller than n:\n  double p\nprint p"
+    ],
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

@@ -8,7 +8,7 @@ An offline Android app that teaches Java by showing code run step by step. A Jav
 
 1. Read `docs/PROGRESS.md` to find the next milestone, then that milestone's entry and only the document sections it names.
 2. Build it. Do not start or prepare the next milestone.
-3. Run `.\gradlew.bat check :app:assembleDebug`. Fix until it passes. From M15 on, also run the on-device check (Commands, below) and put its result in `PROGRESS.md` and the report. Mismatches are listed there, never hidden.
+3. Run `.\gradlew.bat check :app:assembleDebug`. Fix until it passes. From M15 on, also run the on-device check (Commands, below) and put its result in `PROGRESS.md` and the report. Mismatches are fixed under the on-device check rule (below) and logged there, never hidden.
 4. Append your entry to `docs/PROGRESS.md` in the format given in `MILESTONES.md`.
 5. Report: what you built, test results, any deviation from the documents, and the acceptance checks the user should now run on the Pixel 6.
 
@@ -53,7 +53,7 @@ Test device: my Pixel 6 over USB. The emulator is not used. (`adb` above is `$en
 
 **Screen lock.** Before any device check run `adb shell svc power stayon usb` so the screen does not lock, and when the checks are done run `adb shell svc power stayon false`.
 
-**The on-device check** (`InterpreterOnDeviceTest`, `app/src/androidTest`) runs every catalog program of the implemented levels and every program of every lesson file (Watch, Predict, Trace, Fix code and fixed code, Write solution and each mutant, each with each test) through the interpreter on the phone (ART) and compares output, how the run ended, and exception messages with the real JDK's, generated on the desktop and packaged in the test APK. It is never skipped, and a mismatch is listed in `PROGRESS.md` and the report, not hidden.
+**The on-device check** (`InterpreterOnDeviceTest`, `app/src/androidTest`) runs every catalog program of the implemented levels and every program of every lesson file (Watch, Predict, Trace, Fix code and fixed code, Write solution and each mutant, each with each test) through the interpreter on the phone (ART) and compares output, how the run ended, and exception messages with the real JDK's, generated on the desktop and packaged in the test APK. It is never skipped. **A mismatch is fixed, not just listed:** fix the interpreter so the phone matches the JDK, add a test for it, and log it in `PROGRESS.md`. Never edit the JDK data, skip a program, or add an exception to make the check pass. If a fix would be bigger than the milestone, stop and report it instead.
 
 ## Documents
 

@@ -1,0 +1,555 @@
+{
+  "schema": 1,
+  "id": "java-s02-l08",
+  "language": "java",
+  "stage": 2,
+  "day": 20,
+  "title": "Counting and flags",
+  "goal": "Count matches and remember events with a counter and a flag.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l02",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Counting the multiples of 3",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 10; i++) {",
+          "    if (i % 3 == 0) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "count"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 3
+          },
+          "text": "i is 3. 3 % 3 is 0, so the count goes up."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 4
+          },
+          "text": "i is 4. 4 % 3 is not 0. count stays 1."
+        },
+        {
+          "at": {
+            "line": 9
+          },
+          "text": "Three numbers matched: 3, 6 and 9."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A flag: is there a multiple of 7?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 15;",
+          "int b = 22;",
+          "boolean found = false;",
+          "for (int i = a; i <= b; i++) {",
+          "    if (i % 7 == 0) {",
+          "        found = true;",
+          "    }",
+          "}",
+          "System.out.println(found);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "found"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "i is 15. 15 % 7 is 1. found stays false."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "21 is a multiple of 7. found becomes true."
+        },
+        {
+          "at": {
+            "line": 11
+          },
+          "text": "found is true. Nothing in the loop sets it back."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The flag reset in an else",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 15;",
+          "int b = 22;",
+          "boolean found = false;",
+          "for (int i = a; i <= b; i++) {",
+          "    if (i % 7 == 0) {",
+          "        found = true;",
+          "    } else {",
+          "        found = false;",
+          "    }",
+          "}",
+          "System.out.println(found);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "found"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "21 sets found to true. It looks like the answer is found."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 7
+          },
+          "text": "i is 22. The else part sets found back to false. The answer is lost."
+        },
+        {
+          "at": {
+            "line": 13
+          },
+          "text": "false, though 21 is a multiple of 7."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A counter counts matches. Add 1 inside the if, not outside it.",
+    "A flag starts as false and becomes true when something happens.",
+    "Do not set the flag back to false inside the loop, or the answer is lost."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 8; i++) {",
+          "    if (i % 2 == 0) {",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "count"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "count++ is inside the if. It runs only in the rounds where i is even.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "3",
+          "why": "i <= 8 is true when i is 8, so 8 is counted too. The even numbers are 2, 4, 6 and 8.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 8
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "count"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "boolean big = false;",
+          "for (int i = 1; i <= 6; i++) {",
+          "    if (i > 4) {",
+          "        count++;",
+          "        big = true;",
+          "    }",
+          "}",
+          "System.out.println(count + \" \" + big);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "6 true",
+          "why": "count++ is inside the if. It counts only the rounds where i is 5 or 6.",
+          "replay": {
+            "line": 6,
+            "event": "Condition",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "2 false",
+          "why": "big = true runs in the same rounds as count++. It is true at the end.",
+          "replay": {
+            "line": 8,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "count",
+            "big"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "boolean found = false;",
+          "int last = 0;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    if (i == 2) {",
+          "        found = true;",
+          "    } else {",
+          "        found = false;",
+          "    }",
+          "    last = i;",
+          "}",
+          "System.out.println(found + \" \" + last);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "true 3",
+          "why": "In round 3 the else part runs and sets found back to false. Once true does not mean always true.",
+          "replay": {
+            "line": 9,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "true 2",
+          "why": "The loop does not stop when found is true. Round 3 still runs, and it sets found to false.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "found",
+            "last"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write i and count right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 7; i++) {",
+          "    if (i % 3 == 0) {",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "count"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "count": "count goes up by 1 in the round after i is a multiple of 3. It never goes down."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "count"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should count the multiples of 4 from 1 to n, and add them up. The count is wrong.",
+    "mode": "body",
+    "code": [
+      "int count = 0;",
+      "int sum = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    if (i % 4 == 0) {",
+      "        sum += i;",
+      "    }",
+      "    count++;",
+      "}",
+      "System.out.println(count + \" \" + sum);"
+    ],
+    "fixed": [
+      "int count = 0;",
+      "int sum = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    if (i % 4 == 0) {",
+      "        sum += i;",
+      "        count++;",
+      "    }",
+      "}",
+      "System.out.println(count + \" \" + sum);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 8;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 12;"
+        ]
+      }
+    ],
+    "bugWhy": "count++ was outside the if, so every number was counted. Move it inside, next to sum.",
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is a whole number, 0 or more. Look at the numbers from 1 to n.",
+      "Count those divisible by 3 or by 5, and add them up.",
+      "Print the count and the sum on one line with a space between."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 15;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "empty range"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 2;"
+        ],
+        "edge": "no match"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 100;"
+        ]
+      }
+    ],
+    "solution": [
+      "int count = 0;",
+      "int sum = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    if (i % 3 == 0 || i % 5 == 0) {",
+      "        count++;",
+      "        sum += i;",
+      "    }",
+      "}",
+      "System.out.println(count + \" \" + sum);"
+    ],
+    "mutants": [
+      {
+        "id": "and-not-or",
+        "line": 4,
+        "find": "||",
+        "replace": "&&",
+        "why": "Only numbers divisible by both 3 and 5 are counted. The task says 3 or 5."
+      },
+      {
+        "id": "counted-twice",
+        "line": 5,
+        "find": "count++;",
+        "replace": "count++; if (i % 15 == 0) { count++; }",
+        "why": "Numbers divisible by both 3 and 5 are counted twice. Each number counts once."
+      },
+      {
+        "id": "adds-count",
+        "line": 6,
+        "find": "sum += i;",
+        "replace": "sum += count;",
+        "why": "The sum adds the count, not the number. Add the number i."
+      },
+      {
+        "id": "starts-at-0",
+        "line": 3,
+        "find": "int i = 1",
+        "replace": "int i = 0",
+        "why": "0 is divisible by 3, so it is counted. The numbers start at 1."
+      }
+    ],
+    "hints": [
+      "Go through 1 to n. When i is divisible by 3 or by 5, add 1 to the count and add i to the sum.",
+      "set count to 0 and sum to 0\nfor i from 1 up to n:\n  if i divides by 3 or by 5:\n    add 1 to count\n    add i to sum\nprint count, a space, and sum"
+    ],
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

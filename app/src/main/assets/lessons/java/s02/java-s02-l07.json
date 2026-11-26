@@ -1,0 +1,548 @@
+{
+  "schema": 1,
+  "id": "java-s02-l07",
+  "language": "java",
+  "stage": 2,
+  "day": 19,
+  "title": "continue: skipping one round",
+  "goal": "Skip the rest of a round with continue, and keep the loop moving.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l06",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Skipping the even numbers",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 6; i++) {",
+          "    if (i % 2 == 0) {",
+          "        continue;",
+          "    }",
+          "    System.out.println(i);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "i is 1. It is not skipped, so it is printed."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Jump",
+            "hit": 1
+          },
+          "text": "i is 2 and 2 % 2 is 0. continue ends this round. The print is skipped."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Condition",
+            "hit": 3
+          },
+          "text": "The i++ of the for loop still ran. i is 3, and the next round starts."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The while version: update first",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 0;",
+          "while (i < 6) {",
+          "    i++;",
+          "    if (i % 2 == 0) {",
+          "        continue;",
+          "    }",
+          "    System.out.println(i);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "i++ comes first, so i is already 1 here."
+        },
+        {
+          "at": {
+            "line": 7,
+            "event": "Jump",
+            "hit": 1
+          },
+          "text": "i is 2. continue jumps back to the while check. i++ already ran."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 7
+          },
+          "text": "i is 6. 6 < 6 is false. The loop ends."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The while version: update last",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 1;",
+          "while (i <= 6) {",
+          "    if (i % 2 == 0) {",
+          "        continue;",
+          "    }",
+          "    System.out.println(i);",
+          "    i++;",
+          "}"
+        ],
+        "ends": "limit"
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "i is 1. It is printed, then i++ makes i 2."
+        },
+        {
+          "at": {
+            "line": 6,
+            "event": "Jump",
+            "hit": 1
+          },
+          "text": "i is 2. continue skips i++, which is below it. i stays 2."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 3
+          },
+          "text": "i is still 2. Nothing can change it now. The loop never ends."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "continue skips the rest of this round. The loop itself goes on.",
+    "In a for loop the update still runs after continue.",
+    "In a while loop nothing runs by itself. Change the variable before continue."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 5; i++) {",
+          "    if (i == 3) {",
+          "        continue;",
+          "    }",
+          "    System.out.println(i);",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1\n2",
+          "why": "That is what break does. continue skips only round 3. The loop goes on with 4 and 5.",
+          "replay": {
+            "line": 5,
+            "event": "Jump"
+          }
+        },
+        {
+          "answer": "1\n2\n3\n4\n5",
+          "why": "continue skips the print in the round where i is 3. So 3 is not printed.",
+          "replay": {
+            "line": 5,
+            "event": "Jump"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does sum hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int sum = 0;",
+          "for (int i = 1; i <= 5; i++) {",
+          "    if (i % 2 == 1) {",
+          "        continue;",
+          "    }",
+          "    sum += i;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "sum"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "15",
+          "why": "In rounds 1, 3 and 5 continue skips sum += i. Only 2 and 4 are added.",
+          "replay": {
+            "line": 6,
+            "event": "Jump"
+          }
+        },
+        {
+          "answer": "9",
+          "why": "i % 2 == 1 is true for odd i, and those rounds are skipped. The even numbers are added.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "sum"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 0;",
+          "while (i < 5) {",
+          "    i++;",
+          "    if (i == 2) {",
+          "        continue;",
+          "    }",
+          "    System.out.println(i);",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1",
+          "why": "continue does not end the loop. The while check runs again, and the rounds for 3, 4 and 5 follow.",
+          "replay": {
+            "line": 7,
+            "event": "Jump"
+          }
+        },
+        {
+          "answer": "0\n1\n3\n4",
+          "why": "i++ runs before the if and before the print. The first number printed is 1, not 0.",
+          "replay": {
+            "line": 9,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, skip and total right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int total = 0;",
+          "for (int i = 1; i <= 6; i++) {",
+          "    boolean skip = i % 2 == 0;",
+          "    if (skip) {",
+          "        continue;",
+          "    }",
+          "    total += i;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "skip"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "skip": "skip is true when i is even. Then continue skips total += i.",
+        "total": "total changes only in a round that is not skipped. A skipped round leaves it as it was."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "skip",
+            "total"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should count the numbers from 1 to n that are not multiples of 5. It never finishes.",
+    "mode": "body",
+    "code": [
+      "int count = 0;",
+      "int i = 0;",
+      "while (i < n) {",
+      "    if (i % 5 == 0) {",
+      "        continue;",
+      "    }",
+      "    count++;",
+      "    i++;",
+      "}",
+      "System.out.println(count);"
+    ],
+    "fixed": [
+      "int count = 0;",
+      "int i = 0;",
+      "while (i < n) {",
+      "    i++;",
+      "    if (i % 5 == 0) {",
+      "        continue;",
+      "    }",
+      "    count++;",
+      "}",
+      "System.out.println(count);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 10;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 12;"
+        ]
+      }
+    ],
+    "bugWhy": "i++ was below continue, so a skipped round never changed i. Move i++ above the if.",
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is a whole number, 0 or more.",
+      "Print the numbers from 1 to n that are not multiples of 3.",
+      "Put them on one line with a space between them. Then end the line."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 10;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "nothing to print"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 1;"
+        ]
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 3;"
+        ],
+        "edge": "ends on a skipped number"
+      }
+    ],
+    "solution": [
+      "String line = \"\";",
+      "for (int i = 1; i <= n; i++) {",
+      "    if (i % 3 == 0) {",
+      "        continue;",
+      "    }",
+      "    if (line.length() > 0) {",
+      "        line += \" \";",
+      "    }",
+      "    line += i;",
+      "}",
+      "System.out.println(line);"
+    ],
+    "mutants": [
+      {
+        "id": "break-not-continue",
+        "line": 4,
+        "find": "continue;",
+        "replace": "break;",
+        "why": "The loop stops at the first multiple of 3. Only the rest of that round should be skipped."
+      },
+      {
+        "id": "skips-evens",
+        "line": 3,
+        "find": "i % 3",
+        "replace": "i % 2",
+        "why": "The even numbers are skipped, not the multiples of 3. Check the number you divide by."
+      },
+      {
+        "id": "only-multiples",
+        "line": 3,
+        "find": "== 0",
+        "replace": "!= 0",
+        "why": "Only the multiples of 3 are printed. continue must skip them, not keep them."
+      }
+    ],
+    "hints": [
+      "Go through 1 to n. When i is a multiple of 3, skip the round. Otherwise add i to the line.",
+      "start with an empty line of text\nfor i from 1 up to n:\n  if i is a multiple of 3, skip this round\n  if the line is not empty, add a space\n  add i to the line\nprint the line"
+    ],
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

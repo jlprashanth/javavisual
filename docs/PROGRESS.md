@@ -581,3 +581,30 @@ Known issues:
 - The check app is uninstalled by the connected-test task after each run, so its data (progress of any earlier check) is gone. That is allowed for the check app; the learner's app was not touched.
 - Unchanged: the M9 to M14 notes, lint warnings.
 Next: M15
+
+## M15: Stage 2, Days 19 to 23 (2026-11-26)
+Result: done with notes (device acceptance partly run, see Known issues)
+Session decisions applied first:
+- ARCHITECTURE.md section 2: `androidx.test:runner` 1.7.0 and `androidx.test.ext:junit` 1.3.0 recorded as approved test-only libraries.
+- Rule for on-device mismatches (CLAUDE.md, MILESTONES.md standing acceptance, M14b "Done when" marked superseded): fix the interpreter so the phone matches the JDK, add a test, log it here. Never edit the JDK data, skip a program, or add an exception. If the fix is bigger than the milestone, stop and report. This run found no mismatch, so no fix was needed.
+Built:
+- Five lessons, `app/src/main/assets/lessons/java/s02/java-s02-l07.json` to `-l11.json`: Day 19 continue, Day 20 Counting and flags, Day 21 Two variables that change together, Day 22 Products and powers, Day 23 Loops that stop on a value. `course.json` lists Stage 2 as Days 13 to 23. Day 19 w3 is `ends: "limit"`.
+- Warm-ups (all unused items): Day 19 from Day 18 p1, Day 20 from Day 14 p2, Day 21 from Day 14 p3, Day 22 from Day 5 p1, Day 23 from Day 18 p2.
+- Tests: new `Stage2Days19To23Test` (8: heads and warm-ups, watch outputs, the endless segment stops at 200 steps, derived predict answers, trace cells, every Fix fixed and failing its first test, Day 19 Fix gives `infinite-loop`, every note and replay on a step of its own line). `LessonAssetsTest` and `LessonRepositoryTest` expect 23 lessons / Stage 2 of 11.
+Tests: `gradlew check :app:assembleDebug`: 589 passed (trace 36, interp-java 193, lesson 181, app 179), build successful. Validator V01 to V40 pass for the 23 lessons and the real JDK agrees with every program (V13).
+On-device JDK check, Pixel 6, Android 17, `connectedDebugAndroidTest -PdeviceCheck=true`: 2 tests passed, **0 of 938 differ** (904 programs: 895 against the JDK, 9 against the desktop interpreter because a step limit stops them; plus 34 rejected cases). After the run only `com.javavisual.app` remained from the test; screen lock restored (`stayon false`).
+Deviations from the documents:
+- Day 19 Trace: columns `i`, `skip` (a boolean in the program), `total`, not "printed or skipped" (a column must be a variable, V22).
+- Day 19 Fix is "count numbers 1 to n that are not multiples of 5" (a `count` program), so that moving `i++` above the `if` is a 2-line fix that keeps the output defined.
+- Day 20 Write: mutant "two separate ifs" is built as `counted-twice` (one line); a fourth mutant `starts-at-0` added.
+- Day 21: Write mutant "counter starts at 1" gives the same outputs as "condition n > 0" on every test (V34), so it is replaced by "n > 2" (one halving too few). Day 21 Watch 3 is wrong from round 1, not round 2. Day 21 has two Trace tables (program 2, then program 1 with a = 1, b = 100).
+- Day 22 Fix is a product 1..n starting at 0 (CURRICULUM's Fix and Write would be the same task); Write is b to the power e as specified.
+- Day 23: Trace column is `rounds` (not the condition's result, V22). Fix is the powers of 3 (so Fix differs from Write). Write is as specified and is close to Watch 2 (same loop, other number); the quality bar item 7 ("new problem") is only weakly met. Said here, not changed.
+- No library added beyond the two approved. No engine code changed.
+Trace model changes: none
+Known issues:
+- Acceptance run over adb on the Pixel 6 in the check app only (the normal app was not touched). PASSED: (a) locked build, fresh: Learn lists Stage 2 "Loops" with Days 13 to 23 in order, "0 of 11 passed"; (c) unlock-all build: Day 19 opens with its warm-up (Day 18 p1), a correct answer goes to Watch, Part 1 shows the code, the iteration table and the player (28 steps), Part 3 stops by itself with "Stopped after 200 steps. This loop does not end."
+- NOT checked on the phone: playing Day 19 from start to "Lesson passed" on the locked build (Predict, Trace, Fix, Write typed by hand); Watch, Predict, Trace, Fix and Write of Days 20 to 23 (JVM tests and the on-device interpreter run only); the Day 22 Watch 3 notes at steps 31 and 32; the light theme; text running past two lines on screen for the new notes.
+- The normal `com.javavisual.app` still holds old verification data (see M14); uninstall it yourself before real use.
+- Unchanged: the M9 to M14b notes, lint warnings.
+Next: M16
