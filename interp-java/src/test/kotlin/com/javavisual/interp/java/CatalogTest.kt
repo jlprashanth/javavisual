@@ -24,16 +24,9 @@ import org.junit.Test
  * markdown files are the test data; nothing from them is retyped here.
  */
 class CatalogTest {
-    companion object {
-        /** Each interpreter milestone adds its level. Cases of level ALL (unsupported features) always run. */
-        val IMPLEMENTED_LEVELS = setOf("J1a", "J2", "J1b")
-
-        /** Cases whose commentary asks for limits of their own (section 9.2). */
-        val SPECIAL_LIMITS = mapOf("TC-C15" to Limits(maxSteps = 1000))
-    }
-
+    // IMPLEMENTED_LEVELS and SPECIAL_LIMITS live in CatalogParser, so that the on-device check reads the same list.
     private val runtime = JavaRuntime()
-    private val cases = CatalogParser.all.filter { it.level in IMPLEMENTED_LEVELS || it.level == "ALL" }
+    private val cases = CatalogParser.all.filter { it.level in CatalogParser.IMPLEMENTED_LEVELS || it.level == "ALL" }
     private val runCases = cases.filter { it.kind == "run" }
 
     @Test
@@ -111,7 +104,7 @@ class CatalogTest {
         if (failures.isNotEmpty()) fail(failures.joinToString("\n", prefix = "${failures.size} failed:\n"))
     }
 
-    private fun run(case: CatalogCase): Trace = when (val result = runtime.run(RunRequest(case.source, SPECIAL_LIMITS[case.id] ?: Limits()))) {
+    private fun run(case: CatalogCase): Trace = when (val result = runtime.run(RunRequest(case.source, CatalogParser.SPECIAL_LIMITS[case.id] ?: Limits()))) {
         is RunResult.Ran -> result.trace
         is RunResult.Rejected -> throw AssertionError("was rejected: ${result.diagnostics}")
     }

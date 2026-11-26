@@ -8,7 +8,7 @@ An offline Android app that teaches Java by showing code run step by step. A Jav
 
 1. Read `docs/PROGRESS.md` to find the next milestone, then that milestone's entry and only the document sections it names.
 2. Build it. Do not start or prepare the next milestone.
-3. Run `.\gradlew.bat check :app:assembleDebug`. Fix until it passes.
+3. Run `.\gradlew.bat check :app:assembleDebug`. Fix until it passes. From M15 on, also run the on-device check (Commands, below) and put its result in `PROGRESS.md` and the report. Mismatches are listed there, never hidden.
 4. Append your entry to `docs/PROGRESS.md` in the format given in `MILESTONES.md`.
 5. Report: what you built, test results, any deviation from the documents, and the acceptance checks the user should now run on the Pixel 6.
 
@@ -22,7 +22,7 @@ The documents make the decisions. Do not redesign. If a document is wrong, incom
 4. **Wrong answers explain the misconception** and replay the exact step where the thinking went wrong.
 5. **Fully offline.** No `INTERNET` permission, no login, no analytics. No bundled JVM, no remote compiler.
 6. **Lesson content lives in JSON assets.** No lesson text or answer in Kotlin. On-screen text is short and plain.
-7. **The learner's progress is safe.** The normal build (`com.javavisual.app`, name "JavaVisual") holds the learner's real progress. Never uninstall it, never clear its data, never open or play lessons in it, and never install over it for a check. Every device check, locked or with `-PunlockAll=true`, uses only the separate app `com.javavisual.app.check` ("JavaVisual Check"), which has its own data and may be cleared or uninstalled freely. Progress must survive every update: a change to the Room schema needs a real migration and a test of it; `fallbackToDestructiveMigration` is never used.
+7. **The learner's progress is safe.** The normal build (`com.javavisual.app`, name "JavaVisual") holds the learner's real progress. Never uninstall it, never clear its data, never open or play lessons in it, and never install over it for a check. Every device check, locked or with `-PunlockAll=true`, uses only the separate app `com.javavisual.app.check` ("JavaVisual Check"), which has its own data and may be cleared or uninstalled freely. Progress must survive every update: a change to the Room schema needs a real migration and a test of it; `fallbackToDestructiveMigration` is never used. Connected (instrumented) tests install, run and remove the check app only: Gradle refuses `connected*` and `install*AndroidTest` tasks without `-PdeviceCheck=true` (or `-PunlockAll=true`), and the test itself fails unless it runs in `com.javavisual.app.check`.
 
 ## Hard rules for code
 
@@ -44,8 +44,16 @@ The documents make the decisions. Do not redesign. If a document is wrong, incom
 .\gradlew.bat :app:installDebug -PunlockAll=true           # the same separate app, all lessons open (implies deviceCheck)
 .\gradlew.bat :app:installDebug                            # the NORMAL app, the learner's own: only the user runs this, never a session
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices   # confirm the Pixel 6 is connected
+adb shell svc power stayon usb                             # BEFORE every device check: the screen must not lock
+.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true   # the on-device check (below): installs, runs and removes the CHECK app only
+adb shell svc power stayon false                           # AFTER every device check: back to normal
+.\gradlew.bat :lesson:generateDeviceCheckData              # only the desktop half of the on-device check: writes lesson\build\devicecheck\devicecheck.json
 ```
-Test device: my Pixel 6 over USB. The emulator is not used
+Test device: my Pixel 6 over USB. The emulator is not used. (`adb` above is `$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe`.)
+
+**Screen lock.** Before any device check run `adb shell svc power stayon usb` so the screen does not lock, and when the checks are done run `adb shell svc power stayon false`.
+
+**The on-device check** (`InterpreterOnDeviceTest`, `app/src/androidTest`) runs every catalog program of the implemented levels and every program of every lesson file (Watch, Predict, Trace, Fix code and fixed code, Write solution and each mutant, each with each test) through the interpreter on the phone (ART) and compares output, how the run ended, and exception messages with the real JDK's, generated on the desktop and packaged in the test APK. It is never skipped, and a mismatch is listed in `PROGRESS.md` and the report, not hidden.
 
 ## Documents
 

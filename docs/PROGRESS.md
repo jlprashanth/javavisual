@@ -555,3 +555,29 @@ Known issues:
 - The phone still has the old `com.javavisual.app` (installed earlier as a verification build, holds verification data). It was not touched. Before the first real use, uninstall it once yourself, then install the normal build.
 - Unchanged: the M9 to M13 notes, lint warnings.
 Next: M15
+
+## M14b: On-device check (2026-11-26)
+Result: done with notes
+Built:
+- `InterpreterOnDeviceTest` (`app/src/androidTest`): runs every catalog `run` case of the implemented levels, every program of every lesson file (Watch, Predict, Trace, Fix `code` and `fixed`, Write `solution` and each mutant, each with each test, with the app's limits, options and file-mode inputs) and the 34 catalog cases that must be rejected, through the interpreter on the phone, and compares output, how the run ended, and the exception message with the real JDK's. All mismatches are listed in the failure and in logcat (tag `JavaVisualCheck`). The test fails at once unless it runs in `com.javavisual.app.check`.
+- `:lesson:generateDeviceCheckData` (desktop, `DeviceCheckGenerator` in the `:lesson` test sources): reads `docs/catalog` and the lesson assets, runs each program under the real JDK (JDK 21.0.6, Oracle) and writes `lesson/build/devicecheck/devicecheck.json`, which `:app:packageDeviceCheckData` puts in the test APK's assets. 727 programs (48 catalog, 679 lesson, after removing repeats: 756 uses) and 34 rejected cases. Reference: 722 JDK, 5 desktop interpreter (programs stopped by a step limit, which the JDK cannot run: TC-C15, Day 13 w3 and Fix code f1 and f2, Day 16 w3).
+- Gradle guard: `connected*` and `install*AndroidTest` tasks fail without `-PdeviceCheck=true` or `-PunlockAll=true`, when the task graph is built (before any task runs) and again in the task. Checked with `--dry-run`: refused without the property, accepted with it. So connected tests only ever install, run and remove the check app.
+- `check` now also compiles the on-device test (`compileDebugAndroidTestKotlin`).
+- `LessonValidator.CheckedProgram` has `request` and `Result` has `limited` (additive, engine behaviour unchanged). `IMPLEMENTED_LEVELS` and `SPECIAL_LIMITS` moved from `CatalogTest` to `CatalogParser` (one list for `CatalogTest` and the generator; spec text updated).
+- Docs: CLAUDE.md (commands, the `svc power stayon` rule, connected-test rule), MILESTONES.md (this entry, commands, a standing on-device acceptance for every milestone from M15, content acceptance item (d)), ARCHITECTURE.md section 2 (tests row), INTERPRETER_SPEC.md (where `IMPLEMENTED_LEVELS` is).
+Tests: `gradlew check :app:assembleDebug`: 581 passed (trace 36, interp-java 193, lesson 173, app 179), build successful. No unit test was added: the milestone's test is the on-device one.
+On-device result, Pixel 6, Android 17 (API 37), run 2026-11-26 with `gradlew :app:connectedDebugAndroidTest -PdeviceCheck=true`: 2 tests passed (the check-app guard and the comparison), **0 of 761 programs differ** (727 run, 34 rejected). The cases that were feared are among them and agree: `0.30000000000000004` (TC-A10), `1.100000023841858` (float widened, TC-A21), `1.6666666666666667` and `0.3333333333333333` (Day 3 tests), `3.6666666666666665`; 41 programs print a decimal number, 7 of them with ten or more decimals. Mismatches: none, so nothing is listed here.
+Negative control: three expectations in `devicecheck.json` were edited (one output, one exception message, one limit program) and the test was run again with `-x :lesson:generateDeviceCheckData`: it failed and named all three with expected and actual text. The file was then restored and the test passed again. After each run the phone held only `com.javavisual.app` (check app and test package removed).
+Deviations from the documents:
+- ARCHITECTURE.md section 2 said "no instrumented tests are required". Now one exists, by the user's request; the row is updated.
+- Two libraries beyond section 2, needed to run an instrumented test, in the test APK only: `androidx.test:runner` 1.7.0 and `androidx.test.ext:junit` 1.3.0 (stable; newer ones are alpha). They are in `libs.versions.toml`.
+- Exception messages of `NullPointerException` and `ClassCastException` are not compared (the interpreter's wording is its own, as in `CatalogTest` and V13). No program of the data ends in either, so nothing is skipped today.
+- Generated data is not committed: it is built from the catalog and lessons each time they change (up to date otherwise; about 1 minute on the desktop).
+- The two development lessons that stay on disk (Day 24 and Day 27) are included, although `course.json` does not list them.
+Trace model changes: none
+Known issues:
+- The comparison covers what the catalog and the lessons contain. A library call no lesson prints today is not checked until a lesson or catalog case uses it; that is why the run is part of every later acceptance.
+- Android 17 only. ART's number formatting on an older Android could differ; the phone is the only target.
+- The check app is uninstalled by the connected-test task after each run, so its data (progress of any earlier check) is gone. That is allowed for the check app; the learner's app was not touched.
+- Unchanged: the M9 to M14 notes, lint warnings.
+Next: M15

@@ -1,5 +1,6 @@
 package com.javavisual.interp.java
 
+import com.javavisual.trace.Limits
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -37,6 +38,15 @@ class CatalogCheck(
  */
 object CatalogParser {
     private val HEADING = Regex("""^### (TC-[A-Z]+\d+) · (.+)$""")
+
+    /**
+     * Each interpreter milestone adds its level. Cases of level ALL (unsupported features) always run.
+     * `CatalogTest` and the on-device check (`DeviceCheckGenerator`) both read this one list.
+     */
+    val IMPLEMENTED_LEVELS = setOf("J1a", "J2", "J1b")
+
+    /** Cases whose commentary asks for limits of their own (INTERPRETER_SPEC section 9.2). */
+    val SPECIAL_LIMITS = mapOf("TC-C15" to Limits(maxSteps = 1000))
 
     val catalogDir: File by lazy {
         File(System.getProperty("javavisual.catalogDir") ?: error("System property javavisual.catalogDir is not set"))

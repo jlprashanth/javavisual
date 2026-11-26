@@ -755,7 +755,7 @@ A case's `level` is the level of its topic, not a promise that it is rejected be
 
 The catalog lives in `docs/catalog/`, one file per level: `J1a.md`, `J2.md`, `J1b.md`, `J5.md`, `J6.md`, `J7.md`, `J8a.md`, `J8b.md`, `J9a.md`, `J9b.md`, `J10.md`, `J11a.md`, `J11b.md`, `UNSUPPORTED.md`. There are 172 cases. Every program was compiled and run with JDK 21; the recorded `stdout`, exception types, exception messages and javac error lines are the real ones.
 
-**The catalog files are the test data.** The builder does not retype them into Kotlin. `CatalogTest` in `:interp-java` parses the markdown files at test time (path passed as a system property by Gradle) and runs every case whose level is in `IMPLEMENTED_LEVELS`, a constant in the test that each interpreter milestone extends.
+**The catalog files are the test data.** The builder does not retype them into Kotlin. `CatalogTest` in `:interp-java` parses the markdown files at test time (path passed as a system property by Gradle) and runs every case whose level is in `IMPLEMENTED_LEVELS`, a constant that each interpreter milestone extends. It lives in `CatalogParser` (test sources of `:interp-java`), so that `CatalogTest` and the on-device check (MILESTONES M14b) read the same list; extend it there.
 
 ### 9.1 Case format
 

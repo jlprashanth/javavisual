@@ -28,6 +28,7 @@ import com.javavisual.trace.LanguageId
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Limits
 import com.javavisual.trace.Outcome
+import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.Trace
 import com.javavisual.trace.WriteMode
@@ -47,9 +48,10 @@ class LessonValidator(private val programs: Programs) {
     }
 
     /** A program that ran here and must print the same under the real JDK (rule V13). */
-    class CheckedProgram(val where: String, val source: String, val trace: Trace)
+    class CheckedProgram(val where: String, val source: String, val trace: Trace, val request: RunRequest)
 
-    class Result(val problems: List<Problem>, val programs: List<CheckedProgram>)
+    /** [programs] end by themselves and are compared with the JDK; [limited] were stopped by a step limit, so only this runtime has an answer for them. */
+    class Result(val problems: List<Problem>, val programs: List<CheckedProgram>, val limited: List<CheckedProgram> = emptyList())
 
     /**
      * Checks a whole course. [lessonText] gives the text of the lesson file with that id, or
@@ -59,11 +61,12 @@ class LessonValidator(private val programs: Programs) {
     fun validate(courseText: String, lessonText: (lessonId: String) -> String?, genericText: String?): Result {
         val problems = ArrayList<Problem>()
         val checked = ArrayList<CheckedProgram>()
+        val limited = ArrayList<CheckedProgram>()
         val course = try {
             LessonJson.parseCourse(courseText)
         } catch (e: LessonFormatException) {
             problems.add(Problem("V01", COURSE_FILE, e.message.orEmpty()))
-            return Result(problems, checked)
+            return Result(problems, checked, limited)
         }
         if (course.schema != 1) problems.add(Problem("V01", COURSE_FILE, "schema is ${course.schema}, not 1"))
         checkGeneric(course, genericText, problems)
@@ -84,12 +87,12 @@ class LessonValidator(private val programs: Programs) {
                     problems.add(Problem("V01", file, e.message.orEmpty()))
                     continue
                 }
-                LessonCheck(lesson, id, course, stage, earlier, previousDay, problems, checked).run()
+                LessonCheck(lesson, id, course, stage, earlier, previousDay, problems, checked, limited).run()
                 previousDay = lesson.day
                 earlier[id] = lesson
             }
         }
-        return Result(problems, checked)
+        return Result(problems, checked, limited)
     }
 
     // ---- V40 ----
@@ -139,6 +142,7 @@ class LessonValidator(private val programs: Programs) {
         private val previousDay: Int?,
         private val problems: MutableList<Problem>,
         private val checked: MutableList<CheckedProgram>,
+        private val limited: MutableList<CheckedProgram>,
     ) {
         private val file = "$expectedId.json"
         private val language = LanguageId(lesson.language)
@@ -298,14 +302,21 @@ class LessonValidator(private val programs: Programs) {
                     problem("V11", item, "ends is \"$ends\", but the run ended with ${describe(outcome)}")
                 }
             }
-            if (ends != Program.ENDS_LIMIT) checked.add(CheckedProgram("$file $item", trace.source, trace))
+            val shown = CheckedProgram("$file $item", trace.source, trace, RunRequest(trace.source, Programs.LESSON_LIMITS, Programs.optionsFor(detail)))
+            if (ends != Program.ENDS_LIMIT) checked.add(shown) else limited.add(shown)
             return trace
         }
 
         /** Runs fix or write code with one test (V10). Null when it did not run. */
         private fun runWithTest(item: String, mode: WriteMode, code: List<String>, test: TestCase, limits: Limits): Trace? {
+            val assembled = try {
+                programs.assemble(language, mode, code, test).source
+            } catch (e: RuntimeException) {
+                problem("V10", item, "the program cannot be assembled: ${e.message}")
+                return null
+            }
             val result = try {
-                programs.run(language, programs.assemble(language, mode, code, test).source, limits, overrides = test.inputs)
+                programs.run(language, assembled, limits, overrides = test.inputs)
             } catch (e: RuntimeException) {
                 problem("V10", item, "the program cannot be assembled: ${e.message}")
                 return null
@@ -313,7 +324,8 @@ class LessonValidator(private val programs: Programs) {
             val trace = accepted(item, result) ?: return null
             // The trace holds the program with the test's inputs in place, so the JDK gets the same one.
             // It would never come back from an endless loop.
-            if (trace.outcome !is Outcome.LimitHit) checked.add(CheckedProgram("$file $item", trace.source, trace))
+            val ran = CheckedProgram("$file $item", trace.source, trace, RunRequest(assembled, limits, inputOverrides = test.inputs))
+            if (trace.outcome !is Outcome.LimitHit) checked.add(ran) else limited.add(ran)
             return trace
         }
 

@@ -53,7 +53,7 @@ Pinned to versions that already build other projects on this machine.
 | JDK that runs Gradle | 21 (on `PATH`) |
 | Lifecycle | 2.11.0; Activity Compose 1.13.0; Core KTX 1.19.1 |
 | Room, KSP, Navigation Compose, kotlinx-serialization-json, kotlinx-collections-immutable, kotlinx-coroutines | resolved in M0: newest stable versions compatible with Kotlin 2.2.10, then written into `gradle/libs.versions.toml` and never left floating |
-| Tests | JUnit 4.13.2 on the JVM. No instrumented tests are required |
+| Tests | JUnit 4.13.2 on the JVM. One instrumented test, `InterpreterOnDeviceTest` (MILESTONES M14b), runs on the Pixel 6 in the check app only; it uses `androidx.test:runner` 1.7.0 and `androidx.test.ext:junit` 1.3.0, test APK only |
 | Test device | Pixel 6 over USB (1080 x 2400) |
 
 Other decisions:

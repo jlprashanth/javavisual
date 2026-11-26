@@ -8,7 +8,7 @@ Effort marks: **HIGH** means run the session at high effort; these milestones ca
 |---|---|
 | A. Foundation | M0 skeleton · M1 parser · M2 evaluator · M3 loops · M4 first visualizers · M5 editor |
 | B. Lesson engine | M6 engine · M7 storage and Watch · M8 Predict and Trace · M9 Fix and Write · M10 hints, warm-up, file mode |
-| C. Stages 1 and 2 | M11 J1b · M12, M13 Stage 1 · M14 to M17 Stage 2 · **Checkpoint A: use the app for a week** · M18 fixes |
+| C. Stages 1 and 2 | M11 J1b · M12, M13 Stage 1 · M14 Stage 2 · **M14b on-device check** · M15 to M17 Stage 2 · **Checkpoint A: use the app for a week** · M18 fixes |
 | D. Stages 3 and 4 | P3 · M19 to M21 · P4 · M22, M23 |
 | E. Stage 5 | P5 · M24 J5 · M25 visualizers and functions mode · M26 to M29 |
 | F. Stages 6 and 7 | P6 · M30 J6 · M31 to M33 · P7 · M34 J7 · M35, M36 |
@@ -53,12 +53,17 @@ Next: M4
 .\gradlew.bat :app:installDebug -PunlockAll=true             # the same separate app, every lesson open
 .\gradlew.bat :app:installDebug                              # the NORMAL app (the learner's progress): only the user installs it
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices   # confirm the Pixel 6 is connected
+adb shell svc power stayon usb                               # before every device check (adb = the adb.exe above): the screen must not lock
+.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true   # the on-device check (M14b): installs, runs, removes the CHECK app only
+adb shell svc power stayon false                             # after every device check
 adb shell am start -n com.javavisual.app.check/com.javavisual.app.MainActivity   # the check app
 ```
 
 **Device checks use only the separate check app.** The normal app (`com.javavisual.app`) holds the learner's real progress. A session never installs it, never starts it, never clears or uninstalls it, and never plays a lesson in it. Every "Acceptance" below that says "fresh install", "install with `-PunlockAll`", "normal build" or "without `-PunlockAll`" means the check app: "fresh" is `adb uninstall com.javavisual.app.check` then `installDebug -PdeviceCheck=true`; "normal build" means the locked check build (`-PdeviceCheck=true`); "with `-PunlockAll=true`" means the check app with every lesson open. Installing one over the other keeps the check app's data. Learner progress must survive every update of the normal app: a Room schema change needs a real migration (`Migration` objects, a schema JSON per version in `app/schemas`, a test that opens the old schema and checks the data), never `fallbackToDestructiveMigration`.
 
 "Done when" always includes: `.\gradlew.bat check :app:assembleDebug` succeeds with no failing tests. It is not repeated in each entry.
+
+**Every acceptance, from M15 on, also includes the on-device check (M14b).** The session runs it on the Pixel 6, after `adb shell svc power stayon usb` and before `adb shell svc power stayon false`: `.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true`. It must report 0 differences. Any difference is listed in `PROGRESS.md` and in the report, with the program, the JDK's answer and the phone's; a session never hides, skips or "fixes" it by editing an expectation. Whether the session may fix a mismatch it finds is for the user to say; the default is to list it.
 
 ---
 
@@ -276,7 +281,7 @@ Every player of learner code (the first run of the buggy code, a test's run, a r
 - `.\gradlew.bat :lesson:test` must pass: every validator rule, and the differential check against the JDK.
 - If a specified test or mutant turns out impossible (for example a mutant that passes every test), change the tests or the mutant, keep the idea, and list the change in `PROGRESS.md`.
 - Do not change engine code in a content milestone. If the engine cannot express something a lesson needs, stop and report.
-- Acceptance is always: (a) the Learn screen lists the new lessons in order with correct day numbers; (b) the user plays the first new lesson from start to pass on the locked check build (the check app, never the normal app); (c) with `-PunlockAll=true` (also the check app) the user opens two other new lessons and checks that Watch runs and Write accepts a correct solution.
+- Acceptance is always: (a) the Learn screen lists the new lessons in order with correct day numbers; (b) the user plays the first new lesson from start to pass on the locked check build (the check app, never the normal app); (c) with `-PunlockAll=true` (also the check app) the user opens two other new lessons and checks that Watch runs and Write accepts a correct solution; (d) the on-device check (M14b) reports 0 differences, with the new lessons included.
 
 ## M12: Stage 1, Days 1 to 6
 
@@ -293,6 +298,22 @@ Includes the first `file`-mode lesson (Day 12).
 ## M14: Stage 2, Days 13 to 18
 
 **Acceptance.** As above, plus: Day 13's third watch segment (the endless loop) stops by itself at 200 steps with a note; Day 13's Fix phase reports the endless loop with the generic explanation.
+
+## M14b: On-device check (between M14 and M15)
+
+**Why.** Every comparison with the JDK (`CatalogTest`, V13 of `LessonAssetsTest`) runs on the desktop JVM. The app runs on ART, where `Double.toString` and other library calls may differ. This milestone adds a test that runs on the Pixel 6.
+
+**Scope.** No lesson, interpreter or app change.
+- `:lesson:generateDeviceCheckData` (desktop): `DeviceCheckGenerator` collects every `run` case of the implemented levels of `docs/catalog` (`CatalogParser.IMPLEMENTED_LEVELS`, now defined in `CatalogParser`, with `SPECIAL_LIMITS`) and every program of every lesson file that `LessonValidator` runs (Watch, Predict, Trace, Fix `code` and `fixed`, Write `solution` and every mutant, each with each test, with the same limits, options and file-mode inputs the app uses), plus the two development lessons. It runs each under the real JDK and writes `lesson/build/devicecheck/devicecheck.json` (source, run limits, stdout, how it ended, exception type and message). A program stopped by a step limit cannot be run by the JDK: its expectation is the desktop interpreter's (`reference: "desktop-interpreter"`); a catalog case marked `differential: no` uses its recorded `stdout`. The 34 catalog cases that must be rejected carry the desktop diagnostics.
+- `LessonValidator.CheckedProgram` gained `request` (the exact `RunRequest`) and `Result.limited` (programs stopped by a limit). Additive.
+- `app/src/androidTest/.../InterpreterOnDeviceTest` runs each program with the app's own registry on an 8 MB thread (as the app does), compares output, ending, and exception message (not the message of `NullPointerException` and `ClassCastException`: their wording is the interpreter's own, as in `CatalogTest`), lists every mismatch in the failure and in logcat (tag `JavaVisualCheck`), and fails at once unless it runs in `com.javavisual.app.check`. `DeviceCheckData.kt` (the JSON model) is compiled by both the test and the generator.
+- Libraries added for the test APK only: `androidx.test:runner` 1.7.0 and `androidx.test.ext:junit` 1.3.0.
+- Gradle refuses every `connected*` and `install*AndroidTest` task without `-PdeviceCheck=true` or `-PunlockAll=true`, before any task has run. Connected tests therefore only ever install, run and remove the check app; the learner's app is never touched.
+- `check` also compiles the on-device test.
+
+**Done when.** The gate passes, and `.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true` has been run on the Pixel 6. Mismatches it finds are listed in `PROGRESS.md` and the report and are **not fixed in this session**.
+
+**Acceptance (Pixel 6).** `adb shell svc power stayon usb`, run the command, `adb shell svc power stayon false`. Afterwards `adb shell pm list packages | findstr javavisual` shows only `com.javavisual.app`. To see the test catch a difference, change one `stdout` in `lesson\build\devicecheck\devicecheck.json` and run the same command with `-x :lesson:generateDeviceCheckData`: the test fails and names the program.
 
 ## M15: Stage 2, Days 19 to 23
 
