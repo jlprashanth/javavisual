@@ -12,7 +12,7 @@ import org.junit.Test
 class LessonValidatorTest {
     private val validator = LessonValidator(TestLessons.programs)
     private val exampleText = TestLessons.lessonText(TestLessons.EXAMPLE_ID)!!
-    private val day24Text = TestLessons.lessonText(TestLessons.DAY24_ID)!!
+    private val day24Text = TestLessons.devLessonText(TestLessons.DAY24_ID)!!
 
     private fun validate(
         example: String? = exampleText,
@@ -50,7 +50,7 @@ class LessonValidatorTest {
 
     @Test
     fun theRealFilesHaveNoProblems() {
-        val result = validator.validate(TestLessons.devCourseText, TestLessons::lessonText, TestLessons.genericText)
+        val result = validator.validate(TestLessons.devCourseText, TestLessons::devLessonText, TestLessons.genericText)
         assertEquals(emptyList<LessonValidator.Problem>(), result.problems)
         // Every program that ran is handed on for the comparison with the JDK.
         assertTrue(result.programs.any { it.where == "java-s02-l15.json w1" })

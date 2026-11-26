@@ -1,0 +1,316 @@
+{
+  "schema": 1,
+  "id": "java-s02-l13",
+  "language": "java",
+  "stage": 2,
+  "day": 25,
+  "title": "Where the line break goes",
+  "goal": "Place print and println so that each row of a grid ends its own line.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s02-l12", "item": "p2" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "print builds a row, println ends it",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(j + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 5, "event": "Print", "hit": 3 }, "text": "Three prints built the row 1 2 3. The line is not ended yet." },
+        { "at": { "line": 7, "hit": 1 }, "text": "println ends the line. The next print starts on a new line." },
+        { "at": { "line": 7, "hit": 2 }, "text": "2 rows, 2 line breaks: one for each outer round." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "println moved into the inner loop",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(j + \" \");",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 1 }, "text": "println is inside the inner loop now. It ends the line after every number." },
+        { "at": { "line": 6, "hit": 6 }, "text": "6 inner steps, 6 line breaks. The output has 6 lines, not 2." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "println moved after both loops",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(j + \" \");",
+          "    }",
+          "}",
+          "System.out.println();"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 5, "event": "Print", "hit": 4 }, "text": "Row 2 goes on the same line. Nothing ended row 1." },
+        { "at": { "line": 8, "hit": 1 }, "text": "println runs once, after both loops. All the numbers are on one line." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "print goes on along the same line. println ends the line.",
+    "To end each row, put println after the inner loop's closing brace.",
+    "A statement runs as often as the loop it sits in."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    System.out.print(\"-\");",
+          "    for (int j = 1; j <= 2; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "-*-*\n-*-*\n-*-*",
+          "why": "That puts the dash inside the inner loop. It sits above it, so it prints once for each row.",
+          "replay": { "line": 6, "hit": 2 }
+        },
+        {
+          "answer": "-**-**-**",
+          "why": "println() runs after the inner loop in every round, so each round ends its own line.",
+          "replay": { "line": 8, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "How many times does println run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 4; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "count", "line": 7 },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "12",
+          "why": "12 is how many stars are printed. println is not in the inner loop. It runs once for each row.",
+          "replay": { "line": 7, "hit": 1 }
+        },
+        {
+          "answer": "3",
+          "why": "3 is the length of a row. println is outside that loop, so it runs once for each of the 4 rows.",
+          "replay": { "line": 7, "hit": 2 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "Look at where each statement sits. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    System.out.println(\"Row \" + i);",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(j);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "Row 1\n123Row 2\n123",
+          "why": "println() after the inner loop ends the line of numbers, so Row 2 starts on a new line.",
+          "replay": { "line": 8, "hit": 1 }
+        },
+        {
+          "answer": "Row 1\nRow 2\n123\n123",
+          "why": "The heading is in the outer loop, so it runs in every round, just before that round's numbers.",
+          "replay": { "line": 4, "hit": 2 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 prints. Write i, j and the output line right after it.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(j + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": { "line": 5, "event": "Print" },
+      "columns": [ { "var": "i" }, { "var": "j" }, { "out": "line" } ],
+      "given": [ [0, 0], [0, 1], [0, 2] ],
+      "columnWhy": {
+        "i": "i stays the same until the inner loop has finished.",
+        "j": "j goes back to 1 when a new row starts.",
+        "out": "The line grows with every print. println starts it again from nothing."
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print a grid of dots: n rows, with n dots in each row. It prints something else.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        System.out.print(\".\");",
+      "        System.out.println();",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        System.out.print(\".\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int n = 3;"] },
+      { "id": "f2", "given": ["int n = 4;"] },
+      { "id": "f3", "given": ["int n = 1;"], "edge": "one dot" }
+    ],
+    "bugWhy": "println was inside the inner loop, so every dot got its own line. Put it after the inner loop's closing brace.",
+    "viz": [
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+      { "type": "charGrid" }
+    ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print rows lines. Each line shows the numbers 1 to cols,",
+      "with a space between the numbers."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int rows = 2;", "int cols = 3;"], "example": true },
+      { "id": "t2", "given": ["int rows = 1;", "int cols = 1;"], "edge": "single cell" },
+      { "id": "t3", "given": ["int rows = 3;", "int cols = 1;"], "edge": "one column" },
+      { "id": "t4", "given": ["int rows = 0;", "int cols = 3;"], "edge": "no rows" },
+      { "id": "t5", "given": ["int rows = 3;", "int cols = 4;"] }
+    ],
+    "solution": [
+      "for (int i = 1; i <= rows; i++) {",
+      "    for (int j = 1; j <= cols; j++) {",
+      "        System.out.print(j + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "prints-i",
+        "line": 3, "find": "print(j +", "replace": "print(i +",
+        "why": "You printed the row number. j is the counter that goes 1, 2, 3 along a row."
+      },
+      {
+        "id": "println-in-inner-loop",
+        "line": 5, "find": "System.out.println();", "replace": "",
+        "also": { "line": 3, "find": "System.out.print(j + \" \");", "replace": "System.out.print(j + \" \"); System.out.println();" },
+        "why": "The line ends after every number. End the line once, after the inner loop has finished."
+      },
+      {
+        "id": "no-line-break",
+        "line": 5, "find": "System.out.println();", "replace": "",
+        "why": "All the rows ran together on one line. Call println once after each inner loop."
+      },
+      {
+        "id": "break-before-row",
+        "line": 5, "find": "System.out.println();", "replace": "",
+        "also": { "line": 2, "find": "for (int j = 1;", "replace": "System.out.println(); for (int j = 1;" },
+        "why": "Each line break comes before its row, so the output starts with an empty line. End a row after its numbers."
+      }
+    ],
+    "hints": [
+      "Let the inner loop print one row. End the line once, after the inner loop has finished.",
+      "for each row from 1 to rows:\n    for each column from 1 to cols:\n        print the column number and a space\n    end the line"
+    ],
+    "viz": [
+      { "type": "counterGrid", "outerLine": 5, "innerLine": 6 },
+      { "type": "charGrid" }
+    ]
+  }
+}

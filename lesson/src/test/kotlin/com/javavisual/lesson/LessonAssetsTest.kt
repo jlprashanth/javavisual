@@ -64,11 +64,11 @@ class LessonAssetsTest {
     private fun quoted(text: String) = "\"" + text.replace("\n", "\\n") + "\""
 
     @Test
-    fun theCourseListsStageOneAndTheFirstLessonsOfStageTwoInOrder() {
+    fun theCourseListsStageOneAndStageTwoUpToDay29InOrder() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
         assertEquals(listOf("s01", "s02"), course.stages.map { it.id })
-        assertEquals((1..12).map { "java-s01-l%02d".format(it) } + (1..11).map { "java-s02-l%02d".format(it) }, course.lessonIds)
-        assertEquals((1..23).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..12).map { "java-s01-l%02d".format(it) } + (1..17).map { "java-s02-l%02d".format(it) }, course.lessonIds)
+        assertEquals((1..29).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     /** LESSON_FORMAT section 4: no two lessons of the course share a warm-up item. */
@@ -80,10 +80,10 @@ class LessonAssetsTest {
     }
 
     @Test
-    fun theTwoDevelopmentLessonsStayOnDiskAndKeepPassingTheValidator() {
+    fun theFixtureCourseOfDay24AndDay27PassesTheValidator() {
         val course = LessonJson.parseCourse(TestLessons.devCourseText)
         assertEquals(listOf(24, 27), course.lessonIds.map { TestLessons.lesson(it).day })
-        val problems = LessonValidator(TestLessons.programs).validate(TestLessons.devCourseText, TestLessons::lessonText, TestLessons.genericText).problems
+        val problems = LessonValidator(TestLessons.programs).validate(TestLessons.devCourseText, TestLessons::devLessonText, TestLessons.genericText).problems
         assertEquals(emptyList<LessonValidator.Problem>(), problems)
     }
 

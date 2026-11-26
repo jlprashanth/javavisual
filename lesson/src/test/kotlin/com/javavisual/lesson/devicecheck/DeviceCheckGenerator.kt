@@ -102,18 +102,14 @@ object DeviceCheckGenerator {
 
     private fun collectLessons(requests: MutableMap<Request, Pending>) {
         val course = LessonValidator(TestLessons.programs).validate(TestLessons.courseText, TestLessons::lessonText, TestLessons.genericText)
-        // The two development lessons stay on disk although the course does not list them.
-        val dev = LessonValidator(TestLessons.programs).validate(TestLessons.devCourseText, TestLessons::lessonText, TestLessons.genericText)
-        val problems = course.problems + dev.problems
+        val problems = course.problems
         check(problems.isEmpty()) { problems.joinToString("\n", prefix = "the lessons break validator rules:\n") }
         check(LessonJson.parseCourse(TestLessons.courseText).lessonIds.isNotEmpty()) { "the course lists no lesson" }
 
-        for (result in listOf(course, dev)) {
-            for (program in result.programs + result.limited) {
-                val request = program.request
-                val limited = program in result.limited
-                add(requests, Request(request.source, request.limits, request.options.hashSteps, request.inputOverrides), program.where, limited = limited)
-            }
+        for (program in course.programs + course.limited) {
+            val request = program.request
+            val limited = program in course.limited
+            add(requests, Request(request.source, request.limits, request.options.hashSteps, request.inputOverrides), program.where, limited = limited)
         }
     }
 

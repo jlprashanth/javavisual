@@ -168,9 +168,18 @@ val DEV_COURSE = """
 /** Gradle runs unit tests with the module directory as the working directory. */
 fun assetsDir(): File = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
 
-/** The text of an asset; `course.json` is the development course. [realCourse] asks for the real one. */
-fun assetText(path: String, realCourse: Boolean = false): String =
-    if (path == "lessons/java/course.json" && !realCourse) DEV_COURSE else File(assetsDir(), path).readText()
+/**
+ * The text of an asset; `course.json` is the development course, in which Day 24 is the first
+ * lesson and so has no warm-up (in the real course it names Day 15). [realCourse] asks for the real
+ * course and the lessons as they are.
+ */
+fun assetText(path: String, realCourse: Boolean = false): String {
+    if (path == "lessons/java/course.json" && !realCourse) return DEV_COURSE
+    val text = File(assetsDir(), path).readText()
+    return if (path.endsWith("java-s02-l12.json") && !realCourse) text.replaceFirst(DAY24_WARMUP, "") else text
+}
+
+private val DAY24_WARMUP = Regex("""\r?\n[ \t]*"warmup": \{[^}]*\},""")
 
 /** Runs everything at once, on the thread of the test. */
 fun testScope(): CoroutineScope = CoroutineScope(Dispatchers.Unconfined)

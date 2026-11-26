@@ -1,0 +1,340 @@
+{
+  "schema": 1,
+  "id": "java-s02-l14",
+  "language": "java",
+  "stage": 2,
+  "day": 26,
+  "title": "Using both counters",
+  "goal": "Work out each cell of a grid from its row counter and its column counter.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s02-l12", "item": "p3" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A 3 by 3 grid of i * j",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(i * j + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 5, "event": "Print", "hit": 5 }, "text": "i is 2 and j is 2. The cell is i * j = 4." },
+        { "at": { "line": 5, "event": "Print", "hit": 9 }, "text": "The last cell: i is 3 and j is 3, so 3 * 3 = 9." },
+        { "at": { "line": 7, "hit": 3 }, "text": "Each row is one value of i. Each column is one value of j." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The same grid of i + j",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(i + j + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 5, "event": "Print", "hit": 6 }, "text": "Row 2, column 3: i + j = 5. With * it was 6." },
+        { "at": { "line": 7, "hit": 3 }, "text": "Same loops, same shape. Only the formula of the cell changed." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Only i: each row repeats one value",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(i);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 5, "hit": 4 }, "text": "Row 2 begins. i is 2, and it stays 2 for the whole row." },
+        { "at": { "line": 7, "hit": 3 }, "text": "Every cell of a row is the same. Only i tells the rows apart." }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "Only j: every row is the same",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(j);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 5, "hit": 4 }, "text": "Row 2 begins. j is back at 1." },
+        { "at": { "line": 7, "hit": 3 }, "text": "Every row shows 1 2 3. Only j tells the columns apart." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "i is the row and j is the column. A cell can use both.",
+    "Only i: every cell of a row is alike. Only j: every row is alike.",
+    "i * j and i + j make the same shape with other numbers."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(i * 10 + j + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "11 21\n12 22\n13 23",
+          "why": "That swaps the counters. i is the row and counts to 2. j is the column and counts to 3.",
+          "replay": { "line": 5, "event": "Print", "hit": 2 }
+        },
+        {
+          "answer": "11 12 13\n22 24 26",
+          "why": "i * 10 is worked out first, then j is added. In row 2 that is 20 + 1, 20 + 2, 20 + 3.",
+          "replay": { "line": 5, "event": "Print", "hit": 4 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What is total when the program ends?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int total = 0;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        total = total + i * j;",
+          "    }",
+          "}",
+          "System.out.println(total);"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "total" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "9",
+          "why": "9 is the number of inner steps. Each step adds i * j to total, not 1.",
+          "replay": { "line": 6, "hit": 9 }
+        },
+        {
+          "answer": "6",
+          "why": "6 is row 1 only: 1 + 2 + 3. The outer loop runs 3 times, and rows 2 and 3 add more.",
+          "replay": { "line": 6, "hit": 4 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "iterationTable", "loopLine": 5, "columns": ["i", "j", "total"] }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "The if compares the two counters. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        if (i == j) {",
+          "            System.out.print(\"#\");",
+          "        } else {",
+          "            System.out.print(\".\");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "#..\n#..\n#..",
+          "why": "That marks j == 1. i == j compares the two counters, so the # moves right as the rows go down.",
+          "replay": { "line": 5, "event": "Condition", "hit": 4 }
+        },
+        {
+          "answer": "#..\n...\n...",
+          "why": "The condition is asked again in every cell. In row 2 it is true when j reaches 2.",
+          "replay": { "line": 5, "event": "Condition", "hit": 5 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write i, j and cell right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        int cell = i * j;",
+          "        System.out.print(cell + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": { "line": 5 },
+      "columns": [ { "var": "i" }, { "var": "j" }, { "var": "cell" } ],
+      "given": [ [0, 0], [0, 1], [0, 2] ],
+      "columnWhy": {
+        "i": "i stays the same while the inner loop runs.",
+        "j": "j starts again at 1 when a new row begins.",
+        "cell": "cell is the row i times the column j."
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print an addition table: the cell in row i and column j shows i + j. It prints something else.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        System.out.print(i + i + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        System.out.print(i + j + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int n = 3;"] },
+      { "id": "f2", "given": ["int n = 2;"] },
+      { "id": "f3", "given": ["int n = 1;"], "edge": "one cell" }
+    ],
+    "bugWhy": "The cell used i twice, so a row repeated one value. The column counter is j.",
+    "viz": [
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+      { "type": "charGrid" }
+    ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print an n by n multiplication table: n rows, with n numbers in each row.",
+      "Row i shows i x 1, i x 2, up to i x n, with a space between the numbers."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int n = 3;"], "example": true },
+      { "id": "t2", "given": ["int n = 1;"], "edge": "single cell" },
+      { "id": "t3", "given": ["int n = 0;"], "edge": "empty table" },
+      { "id": "t4", "given": ["int n = 4;"] }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        System.out.print(i * j + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "sum-not-product",
+        "line": 3, "find": "i * j", "replace": "i + j",
+        "why": "You added the counters. Each cell is the row times the column."
+      },
+      {
+        "id": "row-squared",
+        "line": 3, "find": "i * j", "replace": "i * i",
+        "why": "You used i twice, so a row repeats one value. The column counter is j."
+      },
+      {
+        "id": "inner-limit-10",
+        "line": 2, "find": "j <= n", "replace": "j <= 10",
+        "why": "Every row has 10 numbers. The number of columns is n."
+      },
+      {
+        "id": "outer-stops-early",
+        "line": 1, "find": "i <= n", "replace": "i < n",
+        "why": "The last row is missing. i must be allowed to reach n."
+      }
+    ],
+    "hints": [
+      "The outer loop gives the row i and the inner loop gives the column j. Print i times j for each cell.",
+      "for each row i from 1 to n:\n    for each column j from 1 to n:\n        print i times j and a space\n    end the line"
+    ],
+    "viz": [
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+      { "type": "charGrid" }
+    ]
+  }
+}

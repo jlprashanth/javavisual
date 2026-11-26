@@ -7,6 +7,7 @@
   "title": "A loop inside a loop",
   "goal": "Run an inner loop from start to finish for every round of an outer loop.",
   "minutes": 25,
+  "warmup": { "lesson": "java-s02-l03", "item": "p3" },
 
   "watch": [
     {

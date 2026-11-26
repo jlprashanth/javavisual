@@ -27,9 +27,10 @@ internal object TestLessons {
     val courseText: String = File(assetsDir, "lessons/java/course.json").readText()
 
     /**
-     * The course of the two development lessons, Day 24 and Day 27. They stay on disk (the engine
-     * tests and the example of LESSON_FORMAT section 13 are written on them) but `course.json` no
-     * longer lists them, so the tests that need them as a course use this one.
+     * A fixture course of two lessons, Day 24 and Day 27. The engine tests and the example of
+     * LESSON_FORMAT section 13 are written on them, and `course.json` lists them among the others
+     * since M16, so the tests that need them on their own use this course. In it Day 24 is the first
+     * lesson, so it has no warm-up: read it with [devLessonText].
      */
     val devCourseText: String = """
         {
@@ -50,11 +51,20 @@ internal object TestLessons {
 
     fun lesson(id: String): Lesson = LessonJson.parseLesson(lessonText(id) ?: error("no lesson file for $id"))
 
+    /**
+     * The text of a lesson as the fixture course [devCourseText] needs it: Day 24 without its
+     * `warmup` (in the real course it names Day 15, which the fixture does not hold).
+     */
+    fun devLessonText(id: String): String? =
+        lessonText(id)?.let { if (id == DAY24_ID) it.replaceFirst(WARMUP_LINE, "") else it }
+
+    private val WARMUP_LINE = Regex("""\r?\n[ \t]*"warmup": \{[^}]*\},""")
+
     /** Day 27, the complete example of LESSON_FORMAT section 13. */
     val example: Lesson by lazy { lesson(EXAMPLE_ID) }
 
     /** Day 24. */
-    val day24: Lesson by lazy { lesson(DAY24_ID) }
+    val day24: Lesson by lazy { LessonJson.parseLesson(devLessonText(DAY24_ID)!!) }
 
     const val EXAMPLE_ID = "java-s02-l15"
     const val DAY24_ID = "java-s02-l12"

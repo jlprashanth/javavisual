@@ -89,7 +89,7 @@ class LessonJsonTest {
 
     @Test
     fun theSecondEditIsReadAsStrictlyAsTheFirst() {
-        val text = TestLessons.lessonText(TestLessons.DAY24_ID)!!
+        val text = TestLessons.devLessonText(TestLessons.DAY24_ID)!!
         val also = "\"also\": { \"line\": 2, \"find\": \"j <= cols\", \"replace\": \"j <= rows\" }"
         fun rejected(to: String, names: String? = null) {
             val changed = text.replace(also, to)

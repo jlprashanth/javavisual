@@ -1,0 +1,345 @@
+{
+  "schema": 1,
+  "id": "java-s02-l17",
+  "language": "java",
+  "stage": 2,
+  "day": 29,
+  "title": "Two inner loops in one row",
+  "goal": "Build each row in two parts, spaces first and then stars, each with its own loop.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s02-l16", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A right-aligned triangle: spaces, then stars",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 8 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 1 }, "text": "Row 1 starts with spaces: n - i = 2 of them." },
+        { "at": { "line": 9, "hit": 1 }, "text": "Then the stars. The 2 spaces pushed this star to the right." },
+        { "at": { "line": 11, "hit": 3 }, "text": "Every row is 3 characters wide. The stars end in the same column." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The table: row against spaces and stars",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n - i;",
+          "    int stars = i;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "iterationTable", "loopLine": 4, "columns": ["i", "spaces", "stars"] },
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 7 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 1 }, "text": "Row 1: 2 spaces and 1 star." },
+        { "at": { "line": 6, "hit": 3 }, "text": "Row 3: no spaces and 3 stars. spaces + stars is always n." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The spaces loop removed",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 1 }, "text": "Row 1 starts at the left edge. Nothing pushed the star to the right." },
+        { "at": { "line": 8, "hit": 3 }, "text": "The triangle fell back to the left. The spaces loop kept it on the right." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "A row can have parts. Print the spaces first, then the stars.",
+    "Each part is its own inner loop with its own formula.",
+    "Row i has n - i spaces and i stars. Together they are always n."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\"-\");",
+          "    }",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "-*\n--**\n---***\n----****",
+          "why": "The dash loop stops at n - i, not at i. Row 1 has 3 dashes: 4 - 1.",
+          "replay": { "line": 5, "event": "Condition", "hit": 4 }
+        },
+        {
+          "answer": "---*\n---**\n---***\n---****",
+          "why": "n - i changes with i. Row 2 has 4 - 2 = 2 dashes, not 3.",
+          "replay": { "line": 5, "event": "Condition", "hit": 7 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 8 },
+        { "type": "charGrid" }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "How many spaces are printed in total?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "count", "line": 6 },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "15",
+          "why": "15 is the number of stars. The spaces loop runs n - i times: 4 + 3 + 2 + 1 + 0.",
+          "replay": { "line": 6, "hit": 10 }
+        },
+        {
+          "answer": "25",
+          "why": "25 is 5 x 5. Only part of each row is spaces. The rest of it is stars.",
+          "replay": { "line": 6, "hit": 4 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "Look at the order of the two loops. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\"-\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "--*\n-**\n***",
+          "why": "The stars loop comes first in the code, so each row starts with its stars. The dashes come after.",
+          "replay": { "line": 6, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, spaces and stars right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n - i;",
+          "    int stars = i;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": { "line": 6 },
+      "columns": [ { "var": "i" }, { "var": "spaces" }, { "var": "stars" } ],
+      "given": [ [0, 0], [0, 1], [0, 2] ],
+      "columnWhy": {
+        "i": "i goes up by one each round.",
+        "spaces": "spaces is n - i. It goes down by one each round.",
+        "stars": "stars is i. It goes up by one each round."
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 7 },
+        { "type": "charGrid" }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print a right-aligned triangle of digits: row i is the digit i, i times. The rows end in one column.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(i);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(i);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int n = 3;"] },
+      { "id": "f2", "given": ["int n = 4;"] },
+      { "id": "f3", "given": ["int n = 1;"], "edge": "one row" }
+    ],
+    "bugWhy": "The spaces loop ran to i, so the rows moved right as they grew. Row i needs n - i spaces.",
+    "viz": [
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 8 },
+      { "type": "charGrid" }
+    ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print a right-aligned triangle of stars with n lines.",
+      "Line i has n - i spaces, then i stars, so the stars end in the same column."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int n = 3;"], "example": true },
+      { "id": "t2", "given": ["int n = 1;"], "edge": "one row" },
+      { "id": "t3", "given": ["int n = 0;"], "edge": "zero rows prints nothing" },
+      { "id": "t4", "given": ["int n = 5;"] }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "spaces-to-i",
+        "line": 2, "find": "n - i", "replace": "i",
+        "why": "The spaces grow with the row, so the rows move right. Row 1 needs the most spaces."
+      },
+      {
+        "id": "no-spaces",
+        "line": 2, "find": "s <= n - i", "replace": "s < 1",
+        "why": "No spaces were printed, so the triangle sits at the left. Print the spaces before the stars."
+      },
+      {
+        "id": "spaces-stop-early",
+        "line": 2, "find": "s <= n - i", "replace": "s < n - i",
+        "why": "Each row has one space too few. s must be allowed to reach n - i."
+      },
+      {
+        "id": "stars-use-n",
+        "line": 5, "find": "j <= i", "replace": "j <= n",
+        "why": "Every row has n stars, so the triangle is a block. The stars of row i are i."
+      }
+    ],
+    "hints": [
+      "Each row has two parts. First a loop for the spaces, then a loop for the stars.",
+      "for each row i from 1 to n:\n    for each space from 1 to (spaces in this row):\n        print a space\n    for each star from 1 to (stars in this row):\n        print a star\n    end the line"
+    ],
+    "viz": [
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 8 },
+      { "type": "charGrid" }
+    ]
+  }
+}
