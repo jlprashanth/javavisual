@@ -418,8 +418,10 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "b is a whole number. e is a whole number, 0 or more.",
-      "Print b to the power e as a long, using a loop. Do not use Math.pow."
+      "b is a whole number.",
+      "e is a whole number, 0 or more.",
+      "Print b to the power e as a long, using a loop.",
+      "Do not use Math.pow."
     ],
     "tests": [
       {

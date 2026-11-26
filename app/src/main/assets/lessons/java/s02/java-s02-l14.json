@@ -289,8 +289,10 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print an n by n multiplication table: n rows, with n numbers in each row.",
-      "Row i shows i x 1, i x 2, up to i x n, with a space between the numbers."
+      "Print an n by n multiplication table.",
+      "There are n rows, with n numbers in each row.",
+      "Row i shows i x 1, i x 2, up to i x n,",
+      "with a space between the numbers."
     ],
     "tests": [
       { "id": "t1", "given": ["int n = 3;"], "example": true },

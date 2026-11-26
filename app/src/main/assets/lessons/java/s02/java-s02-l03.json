@@ -399,8 +399,10 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "n is a whole number. Print its multiplication table: ten lines.",
-      "Each line looks like n x i = product, for i from 1 to 10. Example: 7 x 3 = 21"
+      "n is a whole number.",
+      "Print its multiplication table: ten lines.",
+      "Each line is n x i = product, for i = 1 to 10.",
+      "Example: 7 x 3 = 21"
     ],
     "tests": [
       {

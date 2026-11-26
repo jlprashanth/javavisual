@@ -1,0 +1,374 @@
+{
+  "schema": 1,
+  "id": "java-s02-l18",
+  "language": "java",
+  "stage": 2,
+  "day": 30,
+  "title": "break and continue inside nested loops",
+  "goal": "Stop one loop or both: break and continue act only on the loop they are in.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s02-l06", "item": "p3" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "break in the inner loop: the outer loop goes on",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 4; j++) {",
+          "        if (j == 3) {",
+          "            break;",
+          "        }",
+          "        System.out.println(i + \" \" + j);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 1 }, "text": "j is 3, so break runs. The inner loop ends here." },
+        { "at": { "line": 3, "event": "Condition", "hit": 2 }, "text": "The outer loop goes on: i is 2. break did not stop it." },
+        { "at": { "line": 6, "hit": 3 }, "text": "Row 3 breaks the same way. Every row printed 2 lines and stopped at j = 3." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: continue instead of break",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 4; j++) {",
+          "        if (j == 3) {",
+          "            continue;",
+          "        }",
+          "        System.out.println(i + \" \" + j);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 1 }, "text": "j is 3, so continue runs. Skip the rest of this round." },
+        { "at": { "line": 4, "event": "Condition", "hit": 4 }, "text": "j is 4. The inner loop went on after continue." },
+        { "at": { "line": 6, "hit": 3 }, "text": "Every row skipped j = 3 and printed the other three." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A flag that stops the outer loop too",
+      "program": {
+        "frame": "body",
+        "code": [
+          "boolean found = false;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 4; j++) {",
+          "        if (i * j == 6) {",
+          "            found = true;",
+          "            break;",
+          "        }",
+          "        System.out.println(i + \" \" + j);",
+          "    }",
+          "    if (found) {",
+          "        break;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 8, "hit": 1 }, "text": "2 x 3 is 6. found is true now. This break leaves only the inner loop." },
+        { "at": { "line": 12, "hit": 2 }, "text": "After the inner loop, the outer loop looks at the flag. It is true." },
+        { "at": { "line": 13, "hit": 1 }, "text": "This break is in the outer loop. Both loops are finished." }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "The same with a label: break outer",
+      "program": {
+        "frame": "body",
+        "code": [
+          "outer: for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 4; j++) {",
+          "        if (i * j == 6) {",
+          "            break outer;",
+          "        }",
+          "        System.out.println(i + \" \" + j);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 1 }, "text": "break outer leaves the loop named outer. The inner loop goes with it." },
+        { "at": { "line": 8, "hit": 6 }, "text": "The same 6 lines as with the flag. No flag was needed." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "break and continue act only on the loop they are in.",
+    "To stop both loops, set a flag that the outer loop checks, or use break with a label.",
+    "continue skips the rest of this round. break ends the loop."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        if (j == 2) {",
+          "            break;",
+          "        }",
+          "        System.out.println(i + \"-\" + j);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1-1",
+          "why": "break leaves only the inner loop. The outer loop goes on with i = 2.",
+          "replay": { "line": 3, "event": "Condition", "hit": 2 }
+        },
+        {
+          "answer": "1-1\n1-3\n2-1\n2-3\n3-1\n3-3",
+          "why": "That is continue: it skips one round. break ends the inner loop, so j never reaches 3.",
+          "replay": { "line": 6, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 4; j++) {",
+          "        if (j == i) {",
+          "            continue;",
+          "        }",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "count" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "12",
+          "why": "12 is every inner round. In each row the round with j equal to i is skipped.",
+          "replay": { "line": 7, "hit": 2 }
+        },
+        {
+          "answer": "3",
+          "why": "That is what break would give. continue skips one round only. The rest still count.",
+          "replay": { "line": 7, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "outer: for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        if (i + j == 4) {",
+          "            break outer;",
+          "        }",
+          "        System.out.println(i + \" \" + j);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1 1\n1 2\n2 1",
+          "why": "That is a plain break. break outer leaves both loops, so i never reaches 2.",
+          "replay": { "line": 6, "hit": 1 }
+        },
+        {
+          "answer": "1 1\n1 2\n2 1\n2 3\n3 2\n3 3",
+          "why": "That skips only the pairs that add up to 4. break outer ends the whole nest.",
+          "replay": { "line": 6, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 3, "innerLine": 4 },
+        { "type": "charGrid" }
+      ],
+      "review": "w4",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, j and printed right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int printed = 0;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 4; j++) {",
+          "        if (j == 3) {",
+          "            break;",
+          "        }",
+          "        printed++;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": { "line": 6 },
+      "columns": [ { "var": "i" }, { "var": "j" }, { "var": "printed" } ],
+      "given": [ [0, 0], [0, 1], [0, 2] ],
+      "columnWhy": {
+        "i": "i changes only when the inner loop is over.",
+        "j": "j never gets past 3. break ends the inner loop there.",
+        "printed": "printed goes up once for each j before the break."
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should print the first pair i and j (1 to n) that add up to target, then stop. It prints more than one pair.",
+    "mode": "body",
+    "code": [
+      "boolean found = false;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        if (i + j == target) {",
+      "            System.out.println(i + \" \" + j);",
+      "            found = true;",
+      "            break;",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "boolean found = false;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        if (i + j == target) {",
+      "            System.out.println(i + \" \" + j);",
+      "            found = true;",
+      "            break;",
+      "        }",
+      "    }",
+      "    if (found) break;",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int n = 5;", "int target = 6;"] },
+      { "id": "f2", "given": ["int n = 3;", "int target = 4;"] },
+      { "id": "f3", "given": ["int n = 3;", "int target = 9;"], "edge": "no pair" }
+    ],
+    "bugWhy": "break ended only the inner loop, so the outer loop went on and found more pairs. The outer loop must check found.",
+    "viz": [
+      { "type": "counterGrid", "outerLine": 6, "innerLine": 7 },
+      { "type": "charGrid" }
+    ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Find the first pair i, j with 1 <= i <= j <= n",
+      "and i x j equal to target.",
+      "Try i from 1 up. For each i, try j from i up.",
+      "Print i, a space, j. With no pair, print none."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int n = 5;", "int target = 6;"], "example": true },
+      { "id": "t2", "given": ["int n = 5;", "int target = 1;"], "edge": "first pair" },
+      { "id": "t3", "given": ["int n = 5;", "int target = 25;"], "edge": "last pair" },
+      { "id": "t4", "given": ["int n = 5;", "int target = 7;"], "edge": "no pair" },
+      { "id": "t5", "given": ["int n = 10;", "int target = 12;"] },
+      { "id": "t6", "given": ["int n = 3;", "int target = 6;"] }
+    ],
+    "solution": [
+      "String result = \"none\";",
+      "outer: for (int i = 1; i <= n; i++) {",
+      "    for (int j = i; j <= n; j++) {",
+      "        if (i * j == target) {",
+      "            result = i + \" \" + j;",
+      "            break outer;",
+      "        }",
+      "    }",
+      "}",
+      "System.out.println(result);"
+    ],
+    "mutants": [
+      {
+        "id": "inner-break-only",
+        "line": 6, "find": "break outer;", "replace": "break;",
+        "why": "The outer loop went on after the first pair, and a later pair replaced it. The first pair must end both loops."
+      },
+      {
+        "id": "j-after-i",
+        "line": 3, "find": "j = i", "replace": "j = i + 1",
+        "why": "A pair with i equal to j is missed. j must be allowed to start at i."
+      },
+      {
+        "id": "none-lost",
+        "line": 1, "find": "\"none\"", "replace": "\"\"",
+        "why": "With no pair, nothing is printed. Start with the answer none and replace it when a pair is found."
+      },
+      {
+        "id": "outer-stops-early",
+        "line": 2, "find": "i <= n", "replace": "i < n",
+        "why": "The last value of i is never tried. The outer loop must still run when i equals n."
+      }
+    ],
+    "hints": [
+      "Try i from 1 up, and for each i try j from i up. When i times j is target, keep the pair and stop both loops.",
+      "start with the answer none\nfor each i from 1 to n:\n    for each j from i to n:\n        if i times j equals target:\n            the answer is i, a space, j\n            stop both loops\nprint the answer"
+    ],
+    "viz": [
+      { "type": "counterGrid", "outerLine": 6, "innerLine": 7 },
+      { "type": "charGrid" }
+    ]
+  }
+}

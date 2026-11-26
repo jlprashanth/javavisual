@@ -291,8 +291,9 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print a right-aligned triangle of stars with n lines.",
-      "Line i has n - i spaces, then i stars, so the stars end in the same column."
+      "Print a right-aligned triangle of stars, n lines.",
+      "Line i has n - i spaces, then i stars.",
+      "So the stars end in the same column."
     ],
     "tests": [
       { "id": "t1", "given": ["int n = 3;"], "example": true },

@@ -266,8 +266,9 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print an upside-down triangle of stars with n lines.",
-      "The first line has n stars, the next one has one less, down to a line with 1 star."
+      "Print an upside-down triangle of stars, n lines.",
+      "Line 1 has n stars. Each next line has one less,",
+      "down to the last line with 1 star."
     ],
     "tests": [
       { "id": "t1", "given": ["int n = 4;"], "example": true },

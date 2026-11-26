@@ -274,7 +274,7 @@ The from-scratch problem. Passing every test here is the only thing that unlocks
 ```json
 "write": {
   "mode": "body",
-  "prompt": ["Print a number triangle with n rows.", "Row i shows the numbers 1 to i, with one space between them."],
+  "prompt": ["Print a number triangle with n rows.", "Row i shows the numbers 1 to i,", "with one space between them."],
   "tests": [
     { "id": "t1", "given": ["int n = 3;"], "example": true },
     { "id": "t4", "given": ["int n = 0;"], "edge": "zero rows prints nothing" }
@@ -291,7 +291,7 @@ The from-scratch problem. Passing every test here is the only thing that unlocks
 | Field | Required | Meaning |
 |---|---|---|
 | `mode` | yes | section 9.1 |
-| `prompt` | yes | 1 to 4 lines, each at most 100 characters. States the task and the output format exactly |
+| `prompt` | yes | 1 to 4 lines, each at most 100 characters (the validator). States the task and the output format exactly. Since M17 a line is kept to 50 characters or fewer: a 56-character line ran to a second line on the Pixel 6 (Day 25). `Stage2Days30To32Test` checks this for Stage 2; write later lessons the same way |
 | `tests` | yes | 4 to 8 test cases, exactly one with `example: true`, at least two with `edge` |
 | `solution` | yes | the reference solution. Defines every expected output. Never shown before the lesson is passed |
 | `mutants` | yes | 3 to 6 (section 9.3) |
@@ -746,7 +746,8 @@ What the derived answers are, for the reader of this document (the file does not
     "mode": "body",
     "prompt": [
       "Print a number triangle with n rows.",
-      "Row i shows the numbers 1 to i, with one space between them."
+      "Row i shows the numbers 1 to i,",
+      "with one space between them."
     ],
     "tests": [
       { "id": "t1", "given": ["int n = 3;"], "example": true },

@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "id": "java-s02-l19",
+  "language": "java",
+  "stage": 2,
+  "day": 31,
+  "title": "Counting pairs",
+  "goal": "Start j at i + 1 so that every pair of numbers is visited once.",
+  "minutes": 25,
+  "warmup": { "lesson": "java-s02-l15", "item": "p2" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "All pairs with i < j for n = 4",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "int count = 0;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = i + 1; j <= n; j++) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 5, "innerLine": 6 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 7, "hit": 1 }, "text": "The pair (1, 2). j starts at i + 1, so j is always bigger than i." },
+        { "at": { "line": 6, "event": "Condition", "hit": 10 }, "text": "i is 4. j starts at 5 and 5 <= 4 is false. No pair starts with 4." },
+        { "at": { "line": 10, "hit": 1 }, "text": "6 pairs. Each pair was visited once, and the grid is a triangle." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: j starts at 1",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "int count = 0;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n; j++) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 5, "innerLine": 6 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 7, "hit": 1 }, "text": "j starts at 1. The first visit is (1, 1): a number with itself." },
+        { "at": { "line": 7, "hit": 5 }, "text": "(2, 1) is the same pair as (1, 2). It is counted a second time." },
+        { "at": { "line": 10, "hit": 1 }, "text": "16 visits: 4 x 4. The grid is a full square." }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: j starts at i",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "int count = 0;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = i; j <= n; j++) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 5, "innerLine": 6 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 7, "hit": 1 }, "text": "j starts at i. The first visit is (1, 1), a number with itself." },
+        { "at": { "line": 7, "hit": 5 }, "text": "(2, 2) is on the diagonal. No pair has two equal numbers." },
+        { "at": { "line": 10, "hit": 1 }, "text": "10 visits: the 6 pairs and the 4 diagonal cells. Too many." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "j = i + 1 visits each pair of numbers once, and never a number with itself.",
+    "With n numbers there are n x (n - 1) / 2 pairs.",
+    "Starting j at 1 counts every pair twice. Starting j at i also counts the diagonal."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = i + 1; j <= n; j++) {",
+          "        System.out.println(i + \" \" + j);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1 1\n1 2\n1 3\n2 2\n2 3\n3 3",
+          "why": "That is j = i. Here j starts at i + 1, so a number is never paired with itself.",
+          "replay": { "line": 5, "event": "Declare", "hit": 1 }
+        },
+        {
+          "answer": "1 1\n1 2\n1 3\n2 1\n2 2\n2 3\n3 1\n3 2\n3 3",
+          "why": "That is j = 1: nine pairs. Here j starts at i + 1, so it never goes back to a smaller number.",
+          "replay": { "line": 5, "event": "Declare", "hit": 2 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "int count = 0;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = i + 1; j <= n; j++) {",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "count" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "25",
+          "why": "25 is 5 x 5. That is j = 1. Here row i has only the numbers after i.",
+          "replay": { "line": 6, "event": "Declare", "hit": 2 }
+        },
+        {
+          "answer": "15",
+          "why": "15 is 5 + 4 + 3 + 2 + 1. That counts the diagonal. Row 5 has no j at all here.",
+          "replay": { "line": 6, "event": "Declare", "hit": 5 }
+        },
+        {
+          "answer": "20",
+          "why": "20 is 5 x 4: every pair counted twice. Here j is always bigger than i.",
+          "replay": { "line": 6, "event": "Declare", "hit": 3 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 5, "innerLine": 6 }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 6;",
+          "int count = 0;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = i; j <= n; j++) {",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "count" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "15",
+          "why": "15 is the number of pairs, with j = i + 1. This loop starts j at i, so it adds 6 more.",
+          "replay": { "line": 6, "event": "Declare", "hit": 1 }
+        },
+        {
+          "answer": "36",
+          "why": "36 is 6 x 6. That is j = 1. Here row i starts at j = i, so it is shorter.",
+          "replay": { "line": 6, "event": "Declare", "hit": 4 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 5, "innerLine": 6 }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write i, j and count right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "int count = 0;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = i + 1; j <= n; j++) {",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": { "line": 7 },
+      "columns": [ { "var": "i" }, { "var": "j" }, { "var": "count" } ],
+      "given": [ [0, 0], [0, 1], [0, 2] ],
+      "columnWhy": {
+        "i": "i stays the same until the inner loop is over.",
+        "j": "j starts at i + 1, so it is always bigger than i.",
+        "count": "count goes up by one for each pair."
+      },
+      "viz": [
+        { "type": "counterGrid", "outerLine": 5, "innerLine": 6 }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should count the pairs i < j up to n where j is a multiple of i. The count comes out too big.",
+    "mode": "body",
+    "code": [
+      "int count = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = i; j <= n; j++) {",
+      "        if (j % i == 0) {",
+      "            count++;",
+      "        }",
+      "    }",
+      "}",
+      "System.out.println(count);"
+    ],
+    "fixed": [
+      "int count = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = i + 1; j <= n; j++) {",
+      "        if (j % i == 0) {",
+      "            count++;",
+      "        }",
+      "    }",
+      "}",
+      "System.out.println(count);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int n = 6;"] },
+      { "id": "f2", "given": ["int n = 10;"] },
+      { "id": "f3", "given": ["int n = 1;"], "edge": "one number" }
+    ],
+    "bugWhy": "j started at i, so every number was paired with itself and counted. A pair needs j to start at i + 1.",
+    "viz": [
+      { "type": "counterGrid", "outerLine": 5, "innerLine": 6 }
+    ]
+  },
+
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is a whole number, 1 or more.",
+      "Count the pairs i and j with 1 <= i < j <= n",
+      "whose sum i + j is even.",
+      "Print the count."
+    ],
+    "tests": [
+      { "id": "t1", "given": ["int n = 4;"], "example": true },
+      { "id": "t2", "given": ["int n = 1;"], "edge": "no pair possible" },
+      { "id": "t3", "given": ["int n = 2;"], "edge": "one pair, odd sum" },
+      { "id": "t4", "given": ["int n = 3;"] },
+      { "id": "t5", "given": ["int n = 10;"] }
+    ],
+    "solution": [
+      "int count = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = i + 1; j <= n; j++) {",
+      "        if ((i + j) % 2 == 0) {",
+      "            count++;",
+      "        }",
+      "    }",
+      "}",
+      "System.out.println(count);"
+    ],
+    "mutants": [
+      {
+        "id": "j-starts-at-i",
+        "line": 3, "find": "j = i + 1", "replace": "j = i",
+        "why": "A number was paired with itself, and 1 + 1 is even. j must start at i + 1."
+      },
+      {
+        "id": "j-starts-at-1",
+        "line": 3, "find": "j = i + 1", "replace": "j = 1",
+        "why": "Every pair was counted twice, and so was every number with itself. j must start at i + 1."
+      },
+      {
+        "id": "counts-odd-sums",
+        "line": 4, "find": "== 0", "replace": "== 1",
+        "why": "This counts the pairs with an odd sum. The task asks for an even sum."
+      },
+      {
+        "id": "product-not-sum",
+        "line": 4, "find": "(i + j)", "replace": "(i * j)",
+        "why": "The product was tested. 1 x 2 is even, but the sum 1 + 2 is odd. Test the sum."
+      }
+    ],
+    "hints": [
+      "Start j at i + 1 so each pair is visited once. Count it when i + j has no remainder after dividing by 2.",
+      "set count to 0\nfor each i from 1 to n:\n    for each j from i + 1 to n:\n        if the sum of i and j is even:\n            add 1 to count\nprint count"
+    ],
+    "viz": [
+      { "type": "counterGrid", "outerLine": 5, "innerLine": 6 }
+    ]
+  }
+}

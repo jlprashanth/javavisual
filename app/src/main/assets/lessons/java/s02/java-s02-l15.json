@@ -271,7 +271,8 @@
     "mode": "body",
     "prompt": [
       "Print a number triangle with n rows.",
-      "Row i shows the numbers 1 to i, with one space between them."
+      "Row i shows the numbers 1 to i,",
+      "with one space between them."
     ],
     "tests": [
       { "id": "t1", "given": ["int n = 3;"], "example": true },

@@ -467,8 +467,9 @@
     "mode": "body",
     "prompt": [
       "n is a whole number, 0 or more.",
-      "Print the numbers from 1 to n that are not multiples of 3.",
-      "Put them on one line with a space between them. Then end the line."
+      "Print the numbers from 1 to n that are not",
+      "multiples of 3. Use one line, with a space",
+      "between the numbers. Then end the line."
     ],
     "tests": [
       {

@@ -427,8 +427,9 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "n is a whole number. Print the numbers from 1 to n on one line.",
-      "Put a space between the numbers, then end the line."
+      "n is a whole number.",
+      "Print the numbers from 1 to n on one line.",
+      "Put a space between them, then end the line."
     ],
     "tests": [
       {

@@ -424,7 +424,8 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "n is a whole number, 0 or more. Print how many digits n has."
+      "n is a whole number, 0 or more.",
+      "Print how many digits n has."
     ],
     "tests": [
       {

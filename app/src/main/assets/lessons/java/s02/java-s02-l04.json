@@ -399,8 +399,9 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "n is a whole number, 0 or more. Print n, then n - 1, and so on down to 0.",
-      "Print one number per line. Then print the word Liftoff."
+      "n is a whole number, 0 or more.",
+      "Print n, then n - 1, and so on down to 0.",
+      "One number per line. Then print the word Liftoff."
     ],
     "tests": [
       {

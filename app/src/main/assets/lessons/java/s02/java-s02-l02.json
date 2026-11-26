@@ -442,7 +442,8 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "n is a whole number. Print the sum of the even numbers from 1 to n."
+      "n is a whole number.",
+      "Print the sum of the even numbers from 1 to n."
     ],
     "tests": [
       {

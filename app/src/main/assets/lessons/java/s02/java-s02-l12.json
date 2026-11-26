@@ -274,8 +274,10 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print a rectangle of stars: rows lines, each with cols stars.",
-      "Put nothing between the stars. End every line with a line break."
+      "Print a rectangle of stars.",
+      "It has rows lines, each with cols stars.",
+      "Put nothing between the stars.",
+      "End every line with a line break."
     ],
     "tests": [
       { "id": "t1", "given": ["int rows = 3;", "int cols = 4;"], "example": true },

@@ -328,7 +328,7 @@
         }
       ],
       "review": "w3",
-      "warmupOk": false
+      "warmupOk": true
     }
   ],
   "trace": [
@@ -453,7 +453,9 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "n is a whole number, 2 or more. Print the smallest number above 1 that divides n exactly."
+      "n is a whole number, 2 or more.",
+      "Print the smallest number above 1",
+      "that divides n exactly."
     ],
     "tests": [
       {

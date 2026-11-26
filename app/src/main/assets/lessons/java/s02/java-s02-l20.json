@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "id": "java-s02-l20",
+  "language": "java",
+  "stage": 2,
+  "day": 32,
+  "title": "Stage 2 finale: primes up to n",
+  "goal": "Print the primes up to n: an outer loop picks a number, an inner loop tests it.",
+  "minutes": 30,
+  "warmup": { "lesson": "java-s02-l18", "item": "p1" },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Testing one number: 9",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int c = 9;",
+          "boolean prime = true;",
+          "for (int d = 2; d < c; d++) {",
+          "    if (c % d == 0) {",
+          "        prime = false;",
+          "        break;",
+          "    }",
+          "}",
+          "System.out.println(c + \" \" + prime);"
+        ]
+      },
+      "viz": [
+        { "type": "iterationTable", "loopLine": 5, "columns": ["d", "prime"] },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 6, "hit": 1 }, "text": "9 % 2 is 1. 2 does not divide 9, so the test goes on." },
+        { "at": { "line": 7, "hit": 1 }, "text": "9 % 3 is 0. 3 divides 9, so 9 is not prime. The flag falls." },
+        { "at": { "line": 8, "hit": 1 }, "text": "break: there is no need to test 4 to 8. The verdict is in the flag." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The same test for every number from 2 to 10",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 10;",
+          "for (int c = 2; c <= n; c++) {",
+          "    boolean prime = true;",
+          "    for (int d = 2; d < c; d++) {",
+          "        if (c % d == 0) {",
+          "            prime = false;",
+          "            break;",
+          "        }",
+          "    }",
+          "    System.out.println(c + \" \" + prime);",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "iterationTable", "loopLine": 4, "columns": ["c", "prime"] },
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 6 },
+        { "type": "charGrid" }
+      ],
+      "notes": [
+        { "at": { "line": 8, "hit": 1 }, "text": "4 % 2 is 0, so prime falls to false for 4." },
+        { "at": { "line": 5, "event": "Declare", "hit": 4 }, "text": "A new number, 5. prime starts at true again. The verdict for 4 is gone." },
+        { "at": { "line": 12, "hit": 9 }, "text": "2, 3, 5 and 7 are true. Each number got its own verdict." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "The outer loop picks a candidate. The inner loop tests it.",
+    "A flag carries the verdict out of the inner loop. Declare it inside the outer loop, so each candidate starts fresh.",
+    "break ends the test as soon as one divisor is found."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "How many times does the test c % d == 0 run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int c = 15;",
+          "boolean prime = true;",
+          "for (int d = 2; d < c; d++) {",
+          "    if (c % d == 0) {",
+          "        prime = false;",
+          "        break;",
+          "    }",
+          "}",
+          "System.out.println(prime);"
+        ]
+      },
+      "ask": { "kind": "count", "line": 6 },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "13",
+          "why": "13 is every d from 2 to 14. The break ends the loop at the first divisor.",
+          "replay": { "line": 8, "hit": 1 }
+        },
+        {
+          "answer": "1",
+          "why": "15 % 2 is 1, so 2 is not a divisor. The test goes on to d = 3.",
+          "replay": { "line": 6, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "iterationTable", "loopLine": 5, "columns": ["d", "prime"] }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does prime hold when the program ends?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 7;",
+          "boolean prime = true;",
+          "for (int c = 2; c <= n; c++) {",
+          "    for (int d = 2; d < c; d++) {",
+          "        if (c % d == 0) {",
+          "            prime = false;",
+          "            break;",
+          "        }",
+          "    }",
+          "    System.out.println(c + \" \" + prime);",
+          "}"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "prime" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "true",
+          "why": "7 is prime, but the flag was set once, above the loop. After 4 it stays false.",
+          "replay": { "line": 12, "hit": 4 }
+        }
+      ],
+      "viz": [
+        { "type": "iterationTable", "loopLine": 5, "columns": ["c", "prime"] },
+        { "type": "charGrid" }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "How many times does the line prime = false run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int c = 2; c <= n; c++) {",
+          "    boolean prime = true;",
+          "    for (int d = 2; d <= c; d++) {",
+          "        if (c % d == 0) {",
+          "            prime = false;",
+          "            break;",
+          "        }",
+          "    }",
+          "    System.out.println(c + \" \" + prime);",
+          "}"
+        ]
+      },
+      "ask": { "kind": "count", "line": 8 },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "1",
+          "why": "1 is only the number 4. Here d reaches c, and c % c is 0, so every number sets the flag.",
+          "replay": { "line": 8, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "iterationTable", "loopLine": 4, "columns": ["c", "prime"] },
+        { "type": "charGrid" }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 12 runs. Write c and prime right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 10;",
+          "for (int c = 2; c <= n; c++) {",
+          "    boolean prime = true;",
+          "    for (int d = 2; d < c; d++) {",
+          "        if (c % d == 0) {",
+          "            prime = false;",
+          "            break;",
+          "        }",
+          "    }",
+          "    System.out.println(c + \" \" + prime);",
+          "}"
+        ]
+      },
+      "rows": { "line": 12 },
+      "columns": [ { "var": "c" }, { "var": "prime" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "c": "c is the number being tested. It goes up by one each round.",
+        "prime": "prime is true only when no d divided c."
+      },
+      "viz": [
+        { "type": "iterationTable", "loopLine": 4, "columns": ["c", "prime"] }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "This should count the primes from 2 to n. For n = 10 it prints 2, and it should print 4.",
+    "mode": "body",
+    "code": [
+      "int count = 0;",
+      "boolean prime = true;",
+      "for (int c = 2; c <= n; c++) {",
+      "    for (int d = 2; d < c; d++) {",
+      "        if (c % d == 0) {",
+      "            prime = false;",
+      "            break;",
+      "        }",
+      "    }",
+      "    if (prime) {",
+      "        count++;",
+      "    }",
+      "}",
+      "System.out.println(count);"
+    ],
+    "fixed": [
+      "int count = 0;",
+      "for (int c = 2; c <= n; c++) {",
+      "    boolean prime = true;",
+      "    for (int d = 2; d < c; d++) {",
+      "        if (c % d == 0) {",
+      "            prime = false;",
+      "            break;",
+      "        }",
+      "    }",
+      "    if (prime) {",
+      "        count++;",
+      "    }",
+      "}",
+      "System.out.println(count);"
+    ],
+    "tests": [
+      { "id": "f1", "given": ["int n = 10;"] },
+      { "id": "f2", "given": ["int n = 30;"] },
+      { "id": "f3", "given": ["int n = 2;"], "edge": "one prime" }
+    ],
+    "bugWhy": "The flag was set to true once, before the outer loop. After the first non-prime it stayed false. Each number needs a fresh flag.",
+    "viz": [
+      { "type": "counterGrid", "outerLine": 6, "innerLine": 7 }
+    ]
+  },
+
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "Write the whole program.",
+      "main starts with a whole number named n.",
+      "Print every prime from 2 to n on one line,",
+      "with a space between them. Then end the line."
+    ],
+    "tests": [
+      { "id": "t1", "inputs": { "n": "10" }, "example": true },
+      { "id": "t2", "inputs": { "n": "1" }, "edge": "no primes" },
+      { "id": "t3", "inputs": { "n": "2" }, "edge": "smallest prime" },
+      { "id": "t4", "inputs": { "n": "3" } },
+      { "id": "t5", "inputs": { "n": "30" } }
+    ],
+    "solution": [
+      "public class Main {",
+      "    public static void main(String[] args) {",
+      "        int n = 10;",
+      "        for (int c = 2; c <= n; c++) {",
+      "            boolean prime = true;",
+      "            for (int d = 2; d < c; d++) {",
+      "                if (c % d == 0) {",
+      "                    prime = false;",
+      "                    break;",
+      "                }",
+      "            }",
+      "            if (prime) {",
+      "                System.out.print(c + \" \");",
+      "            }",
+      "        }",
+      "        System.out.println();",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "flag-never-reset",
+        "line": 5, "find": "boolean prime = true;", "replace": "",
+        "also": { "line": 2, "find": "args) {", "replace": "args) { boolean prime = true;" },
+        "why": "The flag was set to true once. After the first non-prime it stays false. Each number needs a fresh flag."
+      },
+      {
+        "id": "inner-reaches-c",
+        "line": 6, "find": "d < c", "replace": "d <= c",
+        "why": "d reached c, and c % c is 0, so every number looked divisible. Stop the test before d equals c."
+      },
+      {
+        "id": "starts-at-1",
+        "line": 4, "find": "c = 2", "replace": "c = 1",
+        "why": "1 was printed as a prime. 1 is not prime, so the first number to test is 2."
+      },
+      {
+        "id": "outer-stops-early",
+        "line": 4, "find": "c <= n", "replace": "c < n",
+        "why": "The last number is never tested. The loop must still run when c equals n."
+      }
+    ],
+    "hints": [
+      "For each c from 2 to n, assume it is prime, then try every d from 2 up to c - 1. If one divides c, it is not prime.",
+      "for each c from 2 to n:\n    assume c is prime\n    for each d from 2 up to c - 1:\n        if d divides c, c is not prime: stop testing\n    if c is still prime, print c and a space\nend the line once, after the loop"
+    ],
+    "viz": [
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 6 },
+      { "type": "charGrid" }
+    ]
+  }
+}

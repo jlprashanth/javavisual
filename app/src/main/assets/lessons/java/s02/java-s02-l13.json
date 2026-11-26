@@ -262,7 +262,8 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print rows lines. Each line shows the numbers 1 to cols,",
+      "Print rows lines.",
+      "Each line shows the numbers 1 to cols,",
       "with a space between the numbers."
     ],
     "tests": [
