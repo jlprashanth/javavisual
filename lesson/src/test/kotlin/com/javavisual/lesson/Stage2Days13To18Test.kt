@@ -66,14 +66,15 @@ class Stage2Days13To18Test {
         assertEquals(listOf("16", "1\n3\n6", "2"), answers[1])
         assertEquals(listOf("0\n1\n2", "4", "14"), answers[2])
         assertEquals(listOf("10\n7\n4\n1", "3", "4"), answers[3])
-        assertEquals(listOf("1", "3\n2\n1", "0"), answers[4])
-        assertEquals(listOf("1\n2", "3", "i = 4"), answers[5])
+        assertEquals(listOf("1", "3\n2\n1", "0", "13"), answers[4])
+        assertEquals(listOf("1\n2", "3", "i = 4", "28"), answers[5])
     }
 
     @Test
     fun theTraceTablesHoldTheValuesTheirColumnNotesTalkAbout() {
         fun cells(day: Int) = days[day - 13].trace[0].let { traceTable(it, TestLessons.trace(it.program)).cells.map { row -> row.map { cell -> cell.trim() } } }
-        assertEquals(listOf(listOf("2", "1"), listOf("3", "1 2"), listOf("4", "1 2 3"), listOf("5", "1 2 3 4")), cells(13))
+        // M18 part 2: the table prints the squares, so it is no longer the Write's program.
+        assertEquals(listOf(listOf("2", "1"), listOf("3", "1 4"), listOf("4", "1 4 9"), listOf("5", "1 4 9 16")), cells(13))
         assertEquals(listOf(listOf("2", "1"), listOf("3", "3"), listOf("4", "6"), listOf("5", "10"), listOf("6", "15")), cells(14))
         assertEquals(listOf(listOf("1", "3"), listOf("2", "3 6"), listOf("3", "3 6 9"), listOf("4", "3 6 9 12")), cells(15))
         assertEquals(listOf(listOf("1", "1"), listOf("3", "1 3"), listOf("5", "1 3 5"), listOf("7", "1 3 5 7"), listOf("9", "1 3 5 7 9")), cells(16))

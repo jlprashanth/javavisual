@@ -545,7 +545,7 @@
     ],
     "hints": [
       "Go through 1 to n. When i is divisible by 3 or by 5, add 1 to the count and add i to the sum.",
-      "set count to 0 and sum to 0\nfor i from 1 up to n:\n  if i divides by 3 or by 5:\n    add 1 to count\n    add i to sum\nprint count, a space, and sum"
+      "n is 10. 3, 5, 6, 9 and 10 divide by 3 or by 5: that is 5 numbers. Their sum is 3 + 5 + 6 + 9 + 10 = 33, so print 5 33. A number like 15 divides by both, but it counts once."
     ],
     "viz": [
       {

@@ -32,7 +32,7 @@ class Stage2Days19To23Test {
             listOf("java-s02-l06" to "p1", "java-s02-l02" to "p2", "java-s02-l02" to "p3", "java-s01-l05" to "p1", "java-s02-l06" to "p2"),
             days.map { d -> d.warmup!!.let { it.lesson to it.item } },
         )
-        assertEquals(listOf(4, 5, 5, 6, 5), days.map { it.write.tests.size })
+        assertEquals(listOf(4, 5, 5, 5, 5), days.map { it.write.tests.size })
         assertEquals(listOf(1, 1, 2, 1, 1), days.map { it.trace.size })
     }
 
@@ -63,7 +63,7 @@ class Stage2Days19To23Test {
         assertEquals(listOf("4", "2 true", "false 3"), answers[1])
         assertEquals(listOf("8 3", "8", "7 6"), answers[2])
         assertEquals(listOf("81", "120", "-2147483648"), answers[3])
-        assertEquals(listOf("27", "4", "4 10"), answers[4])
+        assertEquals(listOf("27", "4", "4 10", "7"), answers[4])
     }
 
     @Test

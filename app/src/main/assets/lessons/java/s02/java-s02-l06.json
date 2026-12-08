@@ -329,6 +329,61 @@
       ],
       "review": "w3",
       "warmupOk": true
+    },
+    {
+      "id": "p4",
+      "prompt": "The loop counts down. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int found = 0;",
+          "for (int i = 30; i >= 1; i--) {",
+          "    if (i % 7 == 0) {",
+          "        found = i;",
+          "        break;",
+          "    }",
+          "}",
+          "System.out.println(found);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7",
+          "why": "The loop counts down from 30, so the first multiple of 7 it meets is the largest, 28. break stops it there.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "30",
+          "why": "30 % 7 is 2, so 30 is not a multiple of 7. The loop goes on to 29, then 28.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "found"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
     }
   ],
   "trace": [
@@ -454,14 +509,14 @@
     "mode": "body",
     "prompt": [
       "n is a whole number, 2 or more.",
-      "Print the smallest number above 1",
+      "Print the largest number below n",
       "that divides n exactly."
     ],
     "tests": [
       {
         "id": "t1",
         "given": [
-          "int n = 9;"
+          "int n = 12;"
         ],
         "example": true
       },
@@ -475,7 +530,7 @@
       {
         "id": "t3",
         "given": [
-          "int n = 49;"
+          "int n = 15;"
         ]
       },
       {
@@ -488,13 +543,13 @@
       {
         "id": "t5",
         "given": [
-          "int n = 100;"
+          "int n = 49;"
         ]
       }
     ],
     "solution": [
-      "int divisor = n;",
-      "for (int i = 2; i <= n; i++) {",
+      "int divisor = 1;",
+      "for (int i = n - 1; i >= 1; i--) {",
       "    if (n % i == 0) {",
       "        divisor = i;",
       "        break;",
@@ -508,28 +563,43 @@
         "line": 5,
         "find": "break;",
         "replace": "",
-        "why": "The loop goes on after the first divisor, so the largest one wins. Stop the loop when a divisor is found."
+        "why": "The loop went on after the first divisor, so the last one found, 1, won. Stop the loop when a divisor is found."
       },
       {
-        "id": "starts-at-1",
+        "id": "starts-at-n",
         "line": 2,
-        "find": "int i = 2",
-        "replace": "int i = 1",
-        "why": "Every number is divisible by 1. The search must start at 2."
+        "find": "n - 1",
+        "replace": "n",
+        "why": "n divides itself, so the answer was n. The search must start below n."
+      },
+      {
+        "id": "counts-up",
+        "line": 2,
+        "find": "int i = n - 1; i >= 1; i--",
+        "replace": "int i = 2; i < n; i++",
+        "why": "The search went up from 2, so it found the smallest divisor. Count down from n - 1 to find the largest first."
       },
       {
         "id": "prints-in-loop",
         "line": 4,
         "find": "divisor = i;",
         "replace": "System.out.println(i);",
-        "why": "A number is printed inside the loop and divisor is never set. Keep the answer in divisor and print it after the loop."
+        "why": "A number was printed inside the loop, and divisor kept 1. Keep the answer in divisor and print it after the loop."
       }
     ],
     "hints": [
-      "Try 2, 3, 4 and so on. The first number that divides n is the answer, so stop there.",
-      "set divisor to n\nfor i from 2 up to n:\n  if i divides n:\n    set divisor to i\n    leave the loop\nprint divisor"
+      "Try n - 1, then n - 2, and so on down. The first number that divides n is the largest one, so stop there.",
+      "n is 12. Try 11: 12 % 11 is 1, so no. 10, 9, 8 and 7 leave a remainder too. 12 % 6 is 0, so 6 divides 12. Going down, it is the first one found, so it is the largest: print 6 and stop."
     ],
     "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "i",
+          "divisor"
+        ]
+      },
       {
         "type": "charGrid"
       }

@@ -538,7 +538,7 @@
     ],
     "hints": [
       "Go through 1 to n. When i is a multiple of 3, skip the round. Otherwise add i to the line.",
-      "start with an empty line of text\nfor i from 1 up to n:\n  if i is a multiple of 3, skip this round\n  if the line is not empty, add a space\n  add i to the line\nprint the line"
+      "n is 7. 1 and 2 are printed. 3 is a multiple of 3, so that round is skipped. 4 and 5 are printed, 6 is skipped, 7 is printed. The line is 1 2 4 5 7, and then it ends."
     ],
     "viz": [
       {

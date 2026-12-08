@@ -318,6 +318,60 @@
       ],
       "review": "w3",
       "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "What does sum hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 274;",
+          "int sum = 0;",
+          "do {",
+          "    sum += n % 10;",
+          "    n = n / 10;",
+          "} while (n > 0);"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "sum"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "That is only the first round. n is 27 then, and 27 > 0 is true, so 7 and then 2 are added too.",
+          "replay": {
+            "line": 8,
+            "event": "Condition",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "274",
+          "why": "n % 10 is only the last digit, 4. Each round adds one digit: 4 + 7 + 2.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "sum"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
     }
   ],
   "trace": [
@@ -425,13 +479,14 @@
     "mode": "body",
     "prompt": [
       "n is a whole number, 0 or more.",
-      "Print how many digits n has."
+      "Print the digits of n from the last to the first,",
+      "all on one line, then end the line."
     ],
     "tests": [
       {
         "id": "t1",
         "given": [
-          "int n = 99999;"
+          "int n = 407;"
         ],
         "example": true
       },
@@ -451,58 +506,76 @@
       {
         "id": "t4",
         "given": [
-          "int n = 10;"
+          "int n = 120;"
         ],
-        "edge": "power of ten"
+        "edge": "last digit is 0"
       },
       {
         "id": "t5",
         "given": [
-          "int n = 1000000;"
+          "int n = 98765;"
         ]
       }
     ],
     "solution": [
-      "int digits = 0;",
       "do {",
-      "    digits++;",
+      "    System.out.print(n % 10);",
       "    n = n / 10;",
       "} while (n > 0);",
-      "System.out.println(digits);"
+      "System.out.println();"
     ],
     "mutants": [
       {
         "id": "plain-while",
-        "line": 2,
+        "line": 1,
         "find": "do {",
         "replace": "while (n > 0) {",
         "also": {
-          "line": 5,
+          "line": 4,
           "find": "} while (n > 0);",
           "replace": "}"
         },
-        "why": "For 0 it prints 0. A while loop checks first, so the body never runs for 0."
+        "why": "For 0 nothing is printed. A while loop checks first, so the body never runs for 0."
+      },
+      {
+        "id": "divides-first",
+        "line": 2,
+        "find": "System.out.print(n % 10);",
+        "replace": "n = n / 10;",
+        "also": {
+          "line": 3,
+          "find": "n = n / 10;",
+          "replace": "System.out.print(n % 10);"
+        },
+        "why": "n lost its last digit before that digit was printed. Print n % 10 first, then cut the digit off."
+      },
+      {
+        "id": "prints-n",
+        "line": 2,
+        "find": "n % 10",
+        "replace": "n",
+        "why": "Whole numbers were printed, not single digits. The last digit of n is n % 10."
       },
       {
         "id": "stops-at-9",
-        "line": 5,
+        "line": 4,
         "find": "n > 0",
         "replace": "n > 9",
-        "why": "A number loses its last digit too early. The loop must go on while n is above 0."
-      },
-      {
-        "id": "counter-starts-at-1",
-        "line": 1,
-        "find": "int digits = 0",
-        "replace": "int digits = 1",
-        "why": "Every answer is one too big. The count starts at 0."
+        "why": "The first digit of n is missing. The loop must go on while n is above 0."
       }
     ],
     "hints": [
-      "Count one digit, cut it off with n / 10, and repeat while n is above 0. The body must run once even for 0.",
-      "set digits to 0\ndo this:\n  add 1 to digits\n  divide n by 10, dropping the remainder\nrepeat while n is above 0\nprint digits"
+      "Print the last digit, the remainder of n divided by 10, then cut it off with n / 10. Repeat while n is above 0. The body must run once even for 0.",
+      "n is 407. 407 % 10 is 7: print 7. 407 / 10 is 40. 40 % 10 is 0: print 0, and n becomes 4. Print 4, and n becomes 0, so the loop ends: 704. For 0 the body still runs once and prints 0."
     ],
     "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "n"
+        ]
+      },
       {
         "type": "charGrid"
       }

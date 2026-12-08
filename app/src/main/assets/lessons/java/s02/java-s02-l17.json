@@ -291,9 +291,9 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print a right-aligned triangle of stars, n lines.",
-      "Line i has n - i spaces, then i stars.",
-      "So the stars end in the same column."
+      "Print n lines, each n characters long.",
+      "Line i has i - 1 dots, then a star,",
+      "then n - i dots. The stars form a diagonal."
     ],
     "tests": [
       { "id": "t1", "given": ["int n = 3;"], "example": true },
@@ -303,43 +303,44 @@
     ],
     "solution": [
       "for (int i = 1; i <= n; i++) {",
-      "    for (int s = 1; s <= n - i; s++) {",
-      "        System.out.print(\" \");",
+      "    for (int s = 1; s <= i - 1; s++) {",
+      "        System.out.print(\".\");",
       "    }",
-      "    for (int j = 1; j <= i; j++) {",
-      "        System.out.print(\"*\");",
+      "    System.out.print(\"*\");",
+      "    for (int t = 1; t <= n - i; t++) {",
+      "        System.out.print(\".\");",
       "    }",
       "    System.out.println();",
       "}"
     ],
     "mutants": [
       {
-        "id": "spaces-to-i",
-        "line": 2, "find": "n - i", "replace": "i",
-        "why": "The spaces grow with the row, so the rows move right. Row 1 needs the most spaces."
+        "id": "before-uses-i",
+        "line": 2, "find": "s <= i - 1", "replace": "s <= i",
+        "why": "Every star is one place too far right. Line 1 has no dots before its star: i - 1 of them."
       },
       {
-        "id": "no-spaces",
-        "line": 2, "find": "s <= n - i", "replace": "s < 1",
-        "why": "No spaces were printed, so the triangle sits at the left. Print the spaces before the stars."
+        "id": "after-uses-i",
+        "line": 6, "find": "t <= n - i", "replace": "t <= i",
+        "why": "The dots after the star grow line by line. After the star, line i has n - i dots, fewer each time."
       },
       {
-        "id": "spaces-stop-early",
-        "line": 2, "find": "s <= n - i", "replace": "s < n - i",
-        "why": "Each row has one space too few. s must be allowed to reach n - i."
+        "id": "before-uses-n",
+        "line": 2, "find": "s <= i - 1", "replace": "s <= n - i",
+        "why": "The star moves left as the lines go down. The dots before it must grow: line i has i - 1."
       },
       {
-        "id": "stars-use-n",
-        "line": 5, "find": "j <= i", "replace": "j <= n",
-        "why": "Every row has n stars, so the triangle is a block. The stars of row i are i."
+        "id": "after-stops-early",
+        "line": 6, "find": "t <= n - i", "replace": "t < n - i",
+        "why": "Each line is one dot short at the end. t must be allowed to reach n - i."
       }
     ],
     "hints": [
-      "Each row has two parts. First a loop for the spaces, then a loop for the stars.",
-      "for each row i from 1 to n:\n    for each space from 1 to (spaces in this row):\n        print a space\n    for each star from 1 to (stars in this row):\n        print a star\n    end the line"
+      "Each line has three parts: the dots before the star, the star, and the dots after it. Use a loop for each run of dots.",
+      "n is 3. Line 1: 1 - 1 = 0 dots, the star, 3 - 1 = 2 dots: *.. Line 2: 1 dot, the star, 1 dot: .*. Line 3: 2 dots, the star, 0 dots: ..*"
     ],
     "viz": [
-      { "type": "counterGrid", "outerLine": 4, "innerLine": 8 },
+      { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
       { "type": "charGrid" }
     ]
   }

@@ -262,13 +262,13 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print rows lines.",
-      "Each line shows the numbers 1 to cols,",
-      "with a space between the numbers."
+      "Print rows lines. Each line has cols stars,",
+      "then a space and the line's number.",
+      "The lines are numbered from 1."
     ],
     "tests": [
       { "id": "t1", "given": ["int rows = 2;", "int cols = 3;"], "example": true },
-      { "id": "t2", "given": ["int rows = 1;", "int cols = 1;"], "edge": "single cell" },
+      { "id": "t2", "given": ["int rows = 1;", "int cols = 1;"], "edge": "single star" },
       { "id": "t3", "given": ["int rows = 3;", "int cols = 1;"], "edge": "one column" },
       { "id": "t4", "given": ["int rows = 0;", "int cols = 3;"], "edge": "no rows" },
       { "id": "t5", "given": ["int rows = 3;", "int cols = 4;"] }
@@ -276,38 +276,38 @@
     "solution": [
       "for (int i = 1; i <= rows; i++) {",
       "    for (int j = 1; j <= cols; j++) {",
-      "        System.out.print(j + \" \");",
+      "        System.out.print(\"*\");",
       "    }",
-      "    System.out.println();",
+      "    System.out.println(\" \" + i);",
       "}"
     ],
     "mutants": [
       {
-        "id": "prints-i",
-        "line": 3, "find": "print(j +", "replace": "print(i +",
-        "why": "You printed the row number. j is the counter that goes 1, 2, 3 along a row."
+        "id": "number-first",
+        "line": 1, "find": "{", "replace": "{ System.out.print(i + \" \");",
+        "also": { "line": 5, "find": "System.out.println(\" \" + i);", "replace": "System.out.println();" },
+        "why": "Each number came before its stars. Print the number after the inner loop, at the end of its line."
       },
       {
-        "id": "println-in-inner-loop",
-        "line": 5, "find": "System.out.println();", "replace": "",
-        "also": { "line": 3, "find": "System.out.print(j + \" \");", "replace": "System.out.print(j + \" \"); System.out.println();" },
-        "why": "The line ends after every number. End the line once, after the inner loop has finished."
+        "id": "number-in-inner-loop",
+        "line": 5, "find": "System.out.println(\" \" + i);", "replace": "",
+        "also": { "line": 3, "find": "System.out.print(\"*\");", "replace": "System.out.print(\"*\"); System.out.println(\" \" + i);" },
+        "why": "The number and the line break came after every star. They belong after the inner loop, once a line."
       },
       {
         "id": "no-line-break",
-        "line": 5, "find": "System.out.println();", "replace": "",
-        "why": "All the rows ran together on one line. Call println once after each inner loop."
+        "line": 5, "find": "println", "replace": "print",
+        "why": "All the lines ran together on one line. End the line after its number."
       },
       {
-        "id": "break-before-row",
-        "line": 5, "find": "System.out.println();", "replace": "",
-        "also": { "line": 2, "find": "for (int j = 1;", "replace": "System.out.println(); for (int j = 1;" },
-        "why": "Each line break comes before its row, so the output starts with an empty line. End a row after its numbers."
+        "id": "prints-cols",
+        "line": 5, "find": "\" \" + i", "replace": "\" \" + cols",
+        "why": "Every line shows the same number. The line's number is the row counter i."
       }
     ],
     "hints": [
-      "Let the inner loop print one row. End the line once, after the inner loop has finished.",
-      "for each row from 1 to rows:\n    for each column from 1 to cols:\n        print the column number and a space\n    end the line"
+      "The inner loop prints the stars of one line. After it, print a space and the line's number, and end the line.",
+      "rows is 2, cols is 3. Line 1: three stars, then a space and 1: *** 1. Line 2: three stars, then a space and 2: *** 2. Each line ends after its number."
     ],
     "viz": [
       { "type": "counterGrid", "outerLine": 5, "innerLine": 6 },

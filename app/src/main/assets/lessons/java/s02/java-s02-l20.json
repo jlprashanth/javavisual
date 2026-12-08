@@ -324,7 +324,7 @@
     ],
     "hints": [
       "For each c from 2 to n, assume it is prime, then try every d from 2 up to c - 1. If one divides c, it is not prime.",
-      "for each c from 2 to n:\n    assume c is prime\n    for each d from 2 up to c - 1:\n        if d divides c, c is not prime: stop testing\n    if c is still prime, print c and a space\nend the line once, after the loop"
+      "n is 10. For 2 there is no d to try: prime. 3 % 2 is 1: prime. 4 % 2 is 0: not prime. 5 and 7 are prime. 6, 8, 9 and 10 each have a divisor. Print 2 3 5 7 on one line."
     ],
     "viz": [
       { "type": "counterGrid", "outerLine": 4, "innerLine": 6 },

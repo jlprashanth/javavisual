@@ -334,7 +334,7 @@
         "code": [
           "int i = 1;",
           "while (i <= 4) {",
-          "    System.out.print(i + \" \");",
+          "    System.out.print(i * i + \" \");",
           "    i++;",
           "}",
           "System.out.println();"
@@ -362,7 +362,7 @@
         ]
       ],
       "columnWhy": {
-        "i": "i++ has just run, so i is one more than the number printed in this round.",
+        "i": "i++ has just run, so i is one more than the i whose square was printed.",
         "out": "The line holds every number printed so far, not only this round's."
       },
       "viz": [
@@ -493,7 +493,7 @@
     ],
     "hints": [
       "Start a counter at 1 and keep going while it is at most n. Print it, then add 1.",
-      "set i to 1\nwhile i is at most n:\n  print i and a space\n  add 1 to i\nend the line once, after the loop"
+      "n is 3. i starts at 1: 1 is at most 3, so print 1 and a space, and i becomes 2. Then 2, then 3. Now i is 4, more than 3, so the loop ends. End the line once: 1 2 3"
     ],
     "viz": [
       {

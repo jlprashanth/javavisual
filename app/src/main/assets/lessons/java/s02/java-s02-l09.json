@@ -558,7 +558,7 @@
     ],
     "hints": [
       "Keep halving n and count each halving. Stop as soon as n is 1.",
-      "set count to 0\nwhile n is more than 1:\n  halve n\n  add 1 to count\nprint count"
+      "n is 9. 9 / 2 is 4: one halving. 4 / 2 is 2: two halvings. 2 / 2 is 1: three. n is 1 now, so stop and print 3."
     ],
     "viz": [
       {

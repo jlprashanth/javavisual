@@ -75,7 +75,7 @@ class Stage2Days24To29Test {
         val answers = days.map { lesson -> lesson.predict.map { predictAnswer(it, TestLessons.trace(it.program)).trimEnd(Char(10)) } }
         assertEquals(listOf("-**\n-**\n-**", "4", "Row 1\n123\nRow 2\n123"), answers[1])
         assertEquals(listOf("11 12 13 \n21 22 23 ", "36", "#..\n.#.\n..#"), answers[2])
-        assertEquals(listOf("123\n12\n1", "15", "4444\n333\n22\n1"), answers[4])
+        assertEquals(listOf("123\n12\n1", "15", "4444\n333\n22\n1", "1\n21\n321"), answers[4])
         assertEquals(listOf("---*\n--**\n-***\n****", "10", "*--\n**-\n***"), answers[5])
     }
 

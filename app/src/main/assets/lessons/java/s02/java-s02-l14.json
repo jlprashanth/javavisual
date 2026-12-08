@@ -289,50 +289,53 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print an n by n multiplication table.",
-      "There are n rows, with n numbers in each row.",
-      "Row i shows i x 1, i x 2, up to i x n,",
-      "with a space between the numbers."
+      "Print an n by n board of # and . signs.",
+      "The cell in row i and column j is #",
+      "when i + j is even, and . when it is odd."
     ],
     "tests": [
       { "id": "t1", "given": ["int n = 3;"], "example": true },
       { "id": "t2", "given": ["int n = 1;"], "edge": "single cell" },
-      { "id": "t3", "given": ["int n = 0;"], "edge": "empty table" },
+      { "id": "t3", "given": ["int n = 0;"], "edge": "empty board" },
       { "id": "t4", "given": ["int n = 4;"] }
     ],
     "solution": [
       "for (int i = 1; i <= n; i++) {",
       "    for (int j = 1; j <= n; j++) {",
-      "        System.out.print(i * j + \" \");",
+      "        if ((i + j) % 2 == 0) {",
+      "            System.out.print(\"#\");",
+      "        } else {",
+      "            System.out.print(\".\");",
+      "        }",
       "    }",
       "    System.out.println();",
       "}"
     ],
     "mutants": [
       {
-        "id": "sum-not-product",
-        "line": 3, "find": "i * j", "replace": "i + j",
-        "why": "You added the counters. Each cell is the row times the column."
+        "id": "only-i",
+        "line": 3, "find": "(i + j) % 2", "replace": "i % 2",
+        "why": "Each row is all # or all dots, because only the row was used. The cell depends on i + j."
       },
       {
-        "id": "row-squared",
-        "line": 3, "find": "i * j", "replace": "i * i",
-        "why": "You used i twice, so a row repeats one value. The column counter is j."
+        "id": "only-j",
+        "line": 3, "find": "(i + j) % 2", "replace": "j % 2",
+        "why": "Every row is the same, because only the column was used. The cell depends on i + j."
       },
       {
-        "id": "inner-limit-10",
-        "line": 2, "find": "j <= n", "replace": "j <= 10",
-        "why": "Every row has 10 numbers. The number of columns is n."
+        "id": "signs-swapped",
+        "line": 3, "find": "== 0", "replace": "!= 0",
+        "why": "# and . are swapped. # goes where i + j is even, as in row 1, column 1."
       },
       {
-        "id": "outer-stops-early",
-        "line": 1, "find": "i <= n", "replace": "i < n",
-        "why": "The last row is missing. i must be allowed to reach n."
+        "id": "product-not-sum",
+        "line": 3, "find": "(i + j)", "replace": "(i * j)",
+        "why": "The product was tested, not the sum. In row 2 every product is even. Test i + j."
       }
     ],
     "hints": [
-      "The outer loop gives the row i and the inner loop gives the column j. Print i times j for each cell.",
-      "for each row i from 1 to n:\n    for each column j from 1 to n:\n        print i times j and a space\n    end the line"
+      "For each cell, work out i + j. Print # when it is even and . when it is odd. End the line after each row.",
+      "n is 3. Row 1: 1 + 1 = 2 is even, so #. 1 + 2 = 3 is odd, so a dot. 1 + 3 = 4 is even, so #. Row 1 is #.#. Row 2 starts with 2 + 1 = 3, odd, so it is .#. and row 3 is #.# again."
     ],
     "viz": [
       { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },

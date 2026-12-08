@@ -325,6 +325,58 @@
       ],
       "review": "w1",
       "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "The test uses i * 3. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 1;",
+          "while (i * 3 < 20) {",
+          "    i++;",
+          "}",
+          "System.out.println(i);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "6",
+          "why": "When i is 6, 6 x 3 = 18, and 18 < 20 is true. So i goes up once more, to 7.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 6
+          }
+        },
+        {
+          "answer": "21",
+          "why": "The loop tests i * 3, but the line prints i. The loop ends when i is 7.",
+          "replay": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
     }
   ],
   "trace": [
@@ -429,13 +481,14 @@
     "mode": "body",
     "prompt": [
       "n is a whole number, 1 or more.",
-      "Print the smallest power of 2 that is at least n."
+      "Print the smallest square number above n.",
+      "The squares are 1, 4, 9, 16, 25 and so on."
     ],
     "tests": [
       {
         "id": "t1",
         "given": [
-          "int n = 3;"
+          "int n = 10;"
         ],
         "example": true
       },
@@ -449,59 +502,65 @@
       {
         "id": "t3",
         "given": [
-          "int n = 2;"
+          "int n = 9;"
         ],
-        "edge": "already a power of 2"
+        "edge": "n is a square"
       },
       {
         "id": "t4",
         "given": [
-          "int n = 1024;"
-        ],
-        "edge": "already a power of 2"
+          "int n = 24;"
+        ]
       },
       {
         "id": "t5",
         "given": [
-          "int n = 1025;"
+          "int n = 1000;"
         ]
       }
     ],
     "solution": [
-      "int p = 1;",
-      "while (p < n) {",
-      "    p = p * 2;",
+      "int i = 1;",
+      "while (i * i <= n) {",
+      "    i++;",
       "}",
-      "System.out.println(p);"
+      "System.out.println(i * i);"
     ],
     "mutants": [
       {
-        "id": "less-or-equal",
+        "id": "less-than",
         "line": 2,
-        "find": "p < n",
-        "replace": "p <= n",
-        "why": "When n is a power of 2 the answer is one doubling too big. Stop when p reaches n."
+        "find": "i * i <= n",
+        "replace": "i * i < n",
+        "why": "The loop stopped when i x i equalled n, so a square n printed itself. The answer must be above n."
       },
       {
-        "id": "starts-at-2",
-        "line": 1,
-        "find": "int p = 1",
-        "replace": "int p = 2",
-        "why": "1 is a power of 2, so n = 1 must print 1. The search starts at 1."
+        "id": "compares-i",
+        "line": 2,
+        "find": "i * i <= n",
+        "replace": "i <= n",
+        "why": "The loop compared i with n, not i x i, so it went much too far. Test the square."
       },
       {
-        "id": "adds-2",
-        "line": 3,
-        "find": "p * 2",
-        "replace": "p + 2",
-        "why": "p goes up by 2 each round and is not a power of 2. Double it."
+        "id": "prints-i",
+        "line": 5,
+        "find": "i * i",
+        "replace": "i",
+        "why": "The counter was printed, not its square. Print i x i."
       }
     ],
     "hints": [
-      "Start at 1 and keep doubling while p is smaller than n. The p you stop at is the answer.",
-      "set p to 1\nwhile p is smaller than n:\n  double p\nprint p"
+      "Try i = 1, 2, 3 and so on while i times i is not above n. Then print i times i.",
+      "n is 10. 1 x 1 = 1, 2 x 2 = 4 and 3 x 3 = 9 are not above 10, so go on. 4 x 4 = 16 is above 10: stop and print 16. For n = 9, 3 x 3 = 9 is not above 9, so the answer is 16 again."
     ],
     "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "i"
+        ]
+      },
       {
         "type": "charGrid"
       }

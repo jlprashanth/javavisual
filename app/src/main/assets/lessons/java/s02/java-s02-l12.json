@@ -330,7 +330,7 @@
     ],
     "hints": [
       "Outer loop: one round for each line. Inner loop: print the stars of that line. Then end the line.",
-      "for each line from 1 to rows:\n    for each column from 1 to cols:\n        print one star\n    end the line"
+      "rows is 3, cols is 4. Line 1: four stars, ****, then the line ends. Lines 2 and 3 are the same. So the outer loop runs 3 times, and the inner loop 4 times in each: 12 stars."
     ],
     "viz": [
       { "type": "counterGrid", "outerLine": 5, "innerLine": 6 },

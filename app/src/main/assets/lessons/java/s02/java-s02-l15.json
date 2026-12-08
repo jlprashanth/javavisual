@@ -318,7 +318,7 @@
     ],
     "hints": [
       "Outer loop: which row am I on? Inner loop: print that row's numbers.",
-      "for each row i from 1 to n:\n    for each j from 1 to i:\n        print j and a space\n    end the line"
+      "n is 3. Row 1 shows 1 to 1: 1. Row 2 shows 1 to 2: 1 2. Row 3 shows 1 to 3: 1 2 3. So the inner loop stops at the row number, and each row ends its line."
     ],
     "viz": [
       { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },

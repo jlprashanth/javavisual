@@ -363,33 +363,39 @@
     }
   ],
   "fix": {
-    "story": "This should print the table of n: ten lines like 3 x 1 = 3. It prints only nine lines.",
+    "story": "This should print n lines like 4 x 4 = 16, for the numbers 1 to n. It prints one line too few.",
     "mode": "body",
     "code": [
-      "for (int i = 1; i < 10; i++) {",
-      "    System.out.println(n + \" x \" + i + \" = \" + n * i);",
+      "for (int i = 1; i < n; i++) {",
+      "    System.out.println(i + \" x \" + i + \" = \" + i * i);",
       "}"
     ],
     "fixed": [
-      "for (int i = 1; i <= 10; i++) {",
-      "    System.out.println(n + \" x \" + i + \" = \" + n * i);",
+      "for (int i = 1; i <= n; i++) {",
+      "    System.out.println(i + \" x \" + i + \" = \" + i * i);",
       "}"
     ],
     "tests": [
       {
         "id": "f1",
         "given": [
-          "int n = 3;"
+          "int n = 4;"
         ]
       },
       {
         "id": "f2",
         "given": [
+          "int n = 1;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
           "int n = 7;"
         ]
       }
     ],
-    "bugWhy": "The check i < 10 is false when i is 10, so the tenth line is never printed. Use <= to include 10.",
+    "bugWhy": "The check i < n is false when i is n, so the last line was never printed. Use <= to include n.",
     "viz": [
       {
         "type": "charGrid"
@@ -469,7 +475,7 @@
     ],
     "hints": [
       "Use a for loop with i from 1 to 10. In each round print n, i and their product on one line.",
-      "for i from 1 to 10:\n  print n, the text ' x ', i, the text ' = ' and n times i"
+      "n is 7. i goes 1, 2, up to 10, one line each. For i = 3 the line is 7 x 3 = 21: n, then x, then i, then =, then 7 times 3. The first line is 7 x 1 = 7 and the last is 7 x 10 = 70."
     ],
     "viz": [
       {

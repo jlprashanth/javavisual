@@ -283,7 +283,7 @@ The from-scratch problem. Passing every test here is the only thing that unlocks
   "mutants": [
     { "id": "inner-limit-n", "line": 2, "find": "j <= i", "replace": "j <= n", "why": "Every row shows all n numbers. The inner limit must be i." }
   ],
-  "hints": ["approach in one line", "pseudocode"],
+  "hints": ["approach in one line", "one example worked through with real numbers"],
   "viz": [ { "type": "charGrid" } ]
 }
 ```
@@ -295,7 +295,7 @@ The from-scratch problem. Passing every test here is the only thing that unlocks
 | `tests` | yes | 4 to 8 test cases, exactly one with `example: true`, at least two with `edge` |
 | `solution` | yes | the reference solution. Defines every expected output. Never shown before the lesson is passed |
 | `mutants` | yes | 3 to 6 (section 9.3) |
-| `hints` | yes | exactly two: `hints[0]` is the approach in one sentence; `hints[1]` is pseudocode in plain words, with `\n` line breaks. Each at most 240 characters. Neither contains Java code |
+| `hints` | yes | exactly two: `hints[0]` is the approach in one sentence; `hints[1]` works one example through with real numbers, in plain words (section 12, item 12); `\n` line breaks are allowed. Each at most 240 characters. Neither contains Java code |
 | `viz` | yes | visualizers for hint 3 (a run of `solution`). Line numbers refer to the assembled reference program |
 | `strictWhitespace` | no | default `false` |
 
@@ -454,6 +454,8 @@ A lesson is ready when all of these are true. The validator checks what it can; 
 8. **Edge cases are tested**: the smallest input, zero or empty if it makes sense, and a boundary of the idea (first row, last row, equal values).
 9. **Plain words.** Short sentences. No "simply", no "obviously", no jargon the course has not introduced. Nothing longer than two lines on screen.
 10. **Twenty to thirty minutes**: 2 to 4 segments, 2 to 4 predict items, 1 or 2 tables, one bug, one problem.
+11. **Practised before the Write.** Every idea the Write needs is practised in an earlier phase of the same lesson, in a different problem: the learner answers it in Predict, fills it in in Trace or fixes it in Fix (seeing it in Watch alone is not practice). An idea here is any step of the solution that is more than a plain use of what earlier lessons practised. For example, Day 4's Write needs `% 26` to go on from a after z, so wrapping around with `%` must be practised in Day 4 first, for example as a clock in the Fix. A gap is closed by adding practice before the Write (a predict item, a table or the Fix), never by making the Write easier.
+12. **Hint 2 works one example through.** It takes one input, usually the example test, and goes through it step by step with real numbers to the answer, in plain words and without code. For Day 4: "y is 24. 24 + 3 = 27, and 27 % 26 = 1, so the answer is b." Hint 1 stays the approach in one sentence.
 
 ---
 
@@ -793,7 +795,7 @@ What the derived answers are, for the reader of this document (the file does not
     ],
     "hints": [
       "Outer loop: which row am I on? Inner loop: print that row's numbers.",
-      "for each row i from 1 to n:\n    for each j from 1 to i:\n        print j and a space\n    end the line"
+      "n is 3. Row 1 shows 1 to 1: 1. Row 2 shows 1 to 2: 1 2. Row 3 shows 1 to 3: 1 2 3. So the inner loop stops at the row number, and each row ends its line."
     ],
     "viz": [
       { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },

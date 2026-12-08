@@ -355,31 +355,31 @@
     }
   ],
   "fix": {
-    "story": "This should print n, n - 1, down to 0, then Liftoff. It stops one number too soon.",
+    "story": "n is even. This should print n, n - 2, n - 4 and so on down to 0, then Go. It stops one number too soon.",
     "mode": "body",
     "code": [
-      "for (int i = n; i > 0; i--) {",
+      "for (int i = n; i > 0; i -= 2) {",
       "    System.out.println(i);",
       "}",
-      "System.out.println(\"Liftoff\");"
+      "System.out.println(\"Go\");"
     ],
     "fixed": [
-      "for (int i = n; i >= 0; i--) {",
+      "for (int i = n; i >= 0; i -= 2) {",
       "    System.out.println(i);",
       "}",
-      "System.out.println(\"Liftoff\");"
+      "System.out.println(\"Go\");"
     ],
     "tests": [
       {
         "id": "f1",
         "given": [
-          "int n = 3;"
+          "int n = 6;"
         ]
       },
       {
         "id": "f2",
         "given": [
-          "int n = 1;"
+          "int n = 2;"
         ]
       },
       {
@@ -389,7 +389,7 @@
         ]
       }
     ],
-    "bugWhy": "i > 0 is false when i is 0, so 0 is never printed. Use >= to include 0.",
+    "bugWhy": "i > 0 is false when i is 0, so 0 was never printed. Use >= to include 0.",
     "viz": [
       {
         "type": "charGrid"
@@ -468,7 +468,7 @@
     ],
     "hints": [
       "Start the counter at n and count down while it is at least 0. Print Liftoff after the loop.",
-      "for i from n down to 0:\n  print i\nafter the loop, print Liftoff"
+      "n is 3. Start at 3 and print it. Take 1 off: print 2, then 1, then 0. Taking 1 off again gives -1, which is below 0, so the loop ends. Then print Liftoff once."
     ],
     "viz": [
       {

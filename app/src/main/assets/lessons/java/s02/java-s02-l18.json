@@ -364,7 +364,7 @@
     ],
     "hints": [
       "Try i from 1 up, and for each i try j from i up. When i times j is target, keep the pair and stop both loops.",
-      "start with the answer none\nfor each i from 1 to n:\n    for each j from i to n:\n        if i times j equals target:\n            the answer is i, a space, j\n            stop both loops\nprint the answer"
+      "n is 5, target is 6. i = 1: j goes 1 to 5, and 1 x 5 = 5 is the most, so no pair. i = 2: 2 x 2 = 4, then 2 x 3 = 6. Keep 2 3, stop both loops and print 2 3. With no pair at all, print none."
     ],
     "viz": [
       { "type": "counterGrid", "outerLine": 6, "innerLine": 7 },
