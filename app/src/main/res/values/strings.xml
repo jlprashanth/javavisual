@@ -36,6 +36,7 @@
     <string name="lesson_go_on">Go on to %1$s</string>
     <string name="predict_question">Question %1$d of %2$d</string>
     <string name="predict_your_answer">Your answer</string>
+    <string name="predict_correct">Correct</string>
     <string name="trace_table">Table %1$d of %2$d</string>
     <string name="trace_row_head">row</string>
     <string name="trace_cell">Row %1$d, column %2$s</string>
@@ -83,6 +84,7 @@
     <string name="editor_cursor_right">Cursor right</string>
     <string name="editor_undo">Undo</string>
     <string name="editor_redo">Redo</string>
+    <string name="editor_snippet">Insert %1$s</string>
     <string name="diag_line">Line %1$d</string>
     <string name="diag_not_your_mistake">This is not a mistake in your code. JavaVisual cannot run this yet.</string>
     <string name="player_tab_variables">Variables</string>

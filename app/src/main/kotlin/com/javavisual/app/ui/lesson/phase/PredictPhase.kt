@@ -1,6 +1,19 @@
 package com.javavisual.app.ui.lesson.phase
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import com.javavisual.app.ui.theme.LocalCodeColors
+import com.javavisual.app.ui.viz.gridInputHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -49,8 +62,8 @@ private const val GRID_CODE_WEIGHT = 0.4f
 
 /**
  * Predict: the learner says what a program will do before seeing it run. One question at a
- * time; a right answer brings the next one, a wrong answer brings the explanation and a replay.
- * After the last question comes a closing page.
+ * time; a right answer is marked right and waits for Next, a wrong answer brings the
+ * explanation and a replay. After the last question comes a closing page.
  */
 @Composable
 fun PredictPhase(
@@ -58,6 +71,7 @@ fun PredictPhase(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onSubmit: (answer: String) -> Unit,
+    onNextQuestion: () -> Unit,
     onGoOn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -82,7 +96,10 @@ fun PredictPhase(
             )
             return@Column
         }
-        PredictQuestion(predict.itemId, predict.prompt, predict.code, predict.input, predict.options, enabled = true, onSubmit = onSubmit)
+        PredictQuestion(
+            predict.itemId, predict.prompt, predict.code, predict.input, predict.options,
+            enabled = true, onSubmit = onSubmit, solved = predict.solved, onNext = onNextQuestion,
+        )
     }
 }
 
@@ -90,7 +107,11 @@ fun PredictPhase(
  * One question: the prompt, the program, and the way to answer it (a choice, one typed line,
  * or the character grid) with Check. Shared with the warm-up, which asks a predict question
  * of an earlier lesson. With [enabled] false nothing can be checked.
+ *
+ * [solved] is the right answer just given (M18): it is shown marked right in green with a
+ * check mark, nothing can be changed, and Next ([onNext]) stands where Check was.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.PredictQuestion(
     itemId: String,
@@ -100,6 +121,8 @@ internal fun ColumnScope.PredictQuestion(
     options: List<String>,
     enabled: Boolean,
     onSubmit: (answer: String) -> Unit,
+    solved: String? = null,
+    onNext: () -> Unit = {},
 ) {
     val dotsDefault = LocalAppSettings.current.dotsDefault
     // What the learner has entered belongs to the question: a new question starts empty.
@@ -107,49 +130,142 @@ internal fun ColumnScope.PredictQuestion(
         var answer by rememberSaveable { mutableStateOf("") }
         val focus = LocalFocusManager.current
         val grid = input == InputKind.GRID
-        val canCheck = enabled && code != null && answer.isNotBlank()
+        val right = solved != null
+        // The answer that was marked right is what stays on screen.
+        val shown = solved ?: answer
+        val canCheck = enabled && !right && code != null && answer.isNotBlank()
         val check = {
             focus.clearFocus()
             onSubmit(answer)
         }
+        val green = LocalCodeColors.current.correct
+        val imeOpen = WindowInsets.isImeVisible
         Text(prompt, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-        StaticCode(code, Modifier.fillMaxWidth().weight(if (grid) GRID_CODE_WEIGHT else CODE_WEIGHT))
-        HorizontalDivider()
-        when (input) {
-            InputKind.CHOICE -> Choices(options, answer, onPick = { answer = it }, modifier = Modifier.fillMaxWidth().weight(1f - CODE_WEIGHT))
-            InputKind.TEXT -> OutlinedTextField(
-                value = answer,
-                onValueChange = { answer = it.replace("\n", "") },
-                singleLine = true,
-                textStyle = CodeTextStyle,
-                keyboardOptions = EditorKeyboardOptions,
-                label = { Text(stringResource(R.string.predict_your_answer)) },
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
-            )
-            // With the keyboard open there is little height: Check sits beside the dots switch.
-            InputKind.GRID -> CharGridInput(
-                answer,
+        if (grid) {
+            // With the keyboard open the grid takes the room every row of the answer needs (FEEDBACK.md).
+            GridQuestion(
+                code = code,
+                text = shown,
                 onTextChange = { answer = it },
-                modifier = Modifier.fillMaxWidth().weight(1f - GRID_CODE_WEIGHT).padding(vertical = 4.dp),
                 dotsDefault = dotsDefault,
+                right = right,
+                imeOpen = imeOpen,
                 action = {
-                    Button(onClick = check, enabled = canCheck) {
-                        Text(stringResource(R.string.lesson_check))
+                    if (right) {
+                        Button(onClick = onNext, modifier = Modifier.testTag(NEXT_TAG)) { Text(stringResource(R.string.watch_next)) }
+                    } else {
+                        Button(onClick = check, enabled = canCheck) { Text(stringResource(R.string.lesson_check)) }
                     }
                 },
             )
-        }
-        if (!grid) {
-            Button(onClick = check, enabled = canCheck, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.lesson_check))
+        } else {
+            StaticCode(code, Modifier.fillMaxWidth().weight(CODE_WEIGHT))
+            HorizontalDivider()
+            when (input) {
+                InputKind.CHOICE -> Choices(
+                    options, shown, right,
+                    onPick = { if (!right) answer = it },
+                    modifier = Modifier.fillMaxWidth().weight(1f - CODE_WEIGHT),
+                )
+                else -> OutlinedTextField(
+                    value = shown,
+                    onValueChange = { if (!right) answer = it.replace("\n", "") },
+                    readOnly = right,
+                    singleLine = true,
+                    textStyle = CodeTextStyle,
+                    keyboardOptions = EditorKeyboardOptions,
+                    label = { Text(stringResource(R.string.predict_your_answer)) },
+                    trailingIcon = if (right) ({ CheckMark(green) }) else null,
+                    colors = if (right) {
+                        OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = green, unfocusedBorderColor = green,
+                            focusedLabelColor = green, unfocusedLabelColor = green,
+                        )
+                    } else {
+                        OutlinedTextFieldDefaults.colors()
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                )
+            }
+            if (right) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    CheckMark(green)
+                    Text(stringResource(R.string.predict_correct), style = MaterialTheme.typography.titleSmall, color = green, modifier = Modifier.weight(1f))
+                    Button(onClick = onNext, modifier = Modifier.testTag(NEXT_TAG)) { Text(stringResource(R.string.watch_next)) }
+                }
+            } else {
+                Button(onClick = check, enabled = canCheck, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(stringResource(R.string.lesson_check))
+                }
             }
         }
     }
 }
 
-/** The options of a choice, two side by side. An output keeps its lines. */
+/** Test tag of the Next button under a question answered right. */
+internal const val NEXT_TAG = "predict-next"
+
+/** The least height the code keeps above a grid while the keyboard is open: about three lines. */
+private val MIN_CODE_HEIGHT = 72.dp
+
+/**
+ * The code and the character grid of a grid question. Without the keyboard they share the
+ * height as before. With it open, the grid first gets the room all rows of the answer need
+ * (plus one for the next line), the code keeps at least [MIN_CODE_HEIGHT] and scrolls; an
+ * answer too tall even then can be dragged within the grid.
+ */
 @Composable
-private fun Choices(options: List<String>, picked: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun ColumnScope.GridQuestion(
+    code: CodeView?,
+    text: String,
+    onTextChange: (String) -> Unit,
+    dotsDefault: Boolean,
+    right: Boolean,
+    imeOpen: Boolean,
+    action: @Composable () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        val total = maxHeight
+        val rows = text.count { it == '\n' } + 2
+        val wanted = gridInputHeight(rows)
+        val gridHeight = when {
+            !imeOpen -> total * (1f - GRID_CODE_WEIGHT)
+            else -> maxOf(total * (1f - GRID_CODE_WEIGHT), minOf(wanted, total - MIN_CODE_HEIGHT))
+        }
+        Column(Modifier.fillMaxSize()) {
+            StaticCode(code, Modifier.fillMaxWidth().weight(1f))
+            HorizontalDivider()
+            CharGridInput(
+                text,
+                onTextChange = onTextChange,
+                modifier = Modifier.fillMaxWidth().height(gridHeight).padding(vertical = 4.dp),
+                dotsDefault = dotsDefault,
+                correct = right,
+                action = action,
+            )
+        }
+    }
+}
+
+/** A green check mark. */
+@Composable
+private fun CheckMark(color: Color) {
+    Text(CHECK, style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
+}
+
+private const val CHECK = "\u2713"
+
+/**
+ * The options of a choice, two side by side. An output keeps its lines. With [right] the
+ * picked option is green with a check mark and the others are locked.
+ */
+@Composable
+private fun Choices(options: List<String>, picked: String, right: Boolean, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    val codeColors = LocalCodeColors.current
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.verticalScroll(rememberScrollState()).padding(12.dp),
@@ -158,15 +274,43 @@ private fun Choices(options: List<String>, picked: String, onPick: (String) -> U
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 for (option in pair) {
                     val selected = option == picked
+                    val marked = right && selected
                     val scheme = MaterialTheme.colorScheme
                     Surface(
-                        color = if (selected) scheme.primaryContainer else scheme.surface,
-                        contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
-                        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant),
+                        color = when {
+                            marked -> codeColors.correctContainer
+                            selected -> scheme.primaryContainer
+                            else -> scheme.surface
+                        },
+                        contentColor = when {
+                            marked -> codeColors.onCorrectContainer
+                            selected -> scheme.onPrimaryContainer
+                            right -> scheme.onSurface.copy(alpha = 0.38f)
+                            else -> scheme.onSurface
+                        },
+                        border = BorderStroke(
+                            if (selected) 2.dp else 1.dp,
+                            when {
+                                marked -> codeColors.correct
+                                selected -> scheme.primary
+                                else -> scheme.outlineVariant
+                            },
+                        ),
                         shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.weight(1f).selectable(selected = selected, role = Role.RadioButton, onClick = { onPick(option) }),
+                        modifier = Modifier.weight(1f).selectable(
+                            selected = selected,
+                            enabled = !right,
+                            role = Role.RadioButton,
+                            onClick = { onPick(option) },
+                        ),
                     ) {
-                        Text(option, style = CodeTextStyle, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            if (marked) {
+                                CheckMark(codeColors.correct)
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(option, style = CodeTextStyle)
+                        }
                     }
                 }
                 if (pair.size == 1) Column(Modifier.weight(1f)) {}

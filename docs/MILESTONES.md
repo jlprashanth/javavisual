@@ -53,9 +53,9 @@ Next: M4
 .\gradlew.bat :app:installDebug -PunlockAll=true             # the same separate app, every lesson open
 .\gradlew.bat :app:installDebug                              # the NORMAL app (the learner's progress): only the user installs it
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices   # confirm the Pixel 6 is connected
-adb shell svc power stayon usb                               # before every device check (adb = the adb.exe above): the screen must not lock
+adb shell svc power stayon usb                               # before the session's first device step of any kind (adb = the adb.exe above): the screen must not lock
 .\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true   # the on-device check (M14b): installs, runs, removes the CHECK app only
-adb shell svc power stayon false                             # after every device check
+adb shell svc power stayon false                             # after the session's last device step, not between steps
 adb shell am start -n com.javavisual.app.check/com.javavisual.app.MainActivity   # the check app
 ```
 

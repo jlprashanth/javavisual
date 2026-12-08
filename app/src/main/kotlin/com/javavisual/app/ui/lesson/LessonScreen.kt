@@ -100,6 +100,7 @@ private fun LessonBody(state: LessonUiState, viewModel: LessonViewModel, onBack:
                 onSubmit = viewModel::submitWarmup,
                 onReviewEnd = viewModel::onWarmupReviewEnd,
                 onGoOn = viewModel::finishWarmup,
+                onNext = viewModel::nextAfterWarmup,
                 modifier = Modifier.weight(1f),
             )
         } else if (watch != null) {
@@ -117,6 +118,7 @@ private fun LessonBody(state: LessonUiState, viewModel: LessonViewModel, onBack:
                 onPrevious = viewModel::previousPage,
                 onNext = viewModel::nextPage,
                 onSubmit = viewModel::submitPredict,
+                onNextQuestion = viewModel::nextQuestion,
                 onGoOn = { viewModel.selectPhase(Phase.TRACE) },
                 modifier = Modifier.weight(1f),
             )

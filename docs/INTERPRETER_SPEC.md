@@ -466,7 +466,7 @@ TC-X00 is the smallest example: `Start`, two `Declare`, `Print`, `Throw(Arithmet
 
 Every step has one narration line. Rules:
 
-- At most 110 characters. One or two short sentences. Present tense.
+- At most 110 characters. One or two short sentences. Present tense. A line that shows the working of a calculation step by step (N34) is at most 100 characters, so that it fits in the two lines of the narration bar on the Pixel 6 (measured in M18).
 - Concrete values, never "the value". Strings in double quotes, chars in single quotes.
 - No term the learner has not met. Say "round 3" for iteration 3. Say "frame" only from J5.
 - Say what happened and, for a decision, what happens next.
@@ -507,6 +507,8 @@ Templates (the implementation lives in `narrate/Narrator.kt`; these exact output
 | N30 | `Pipe` | `1 is dropped by filter.` / `2 passes filter.` / `map turns 2 into 20.` / `20 is collected.` |
 | N31 | `End` | `main is finished. The program ends.` |
 | N32 | library call (`Math`, wrapper and `String` methods) | `Math.max(a, b) is 7.` (the call with its result, not each argument filled in). A failing call: `Integer.parseInt("abc") is not allowed. Java throws NumberFormatException.` A null wrapper: `count is null, so it has no int value. Java throws NullPointerException.` |
+| N33 | `==` or `!=` between two objects (wrappers, `String`; neither side `null`) (M18) | `x == y is true: x and y are the same Integer object.` / `p == q is false: p and q are two different Integer objects.` / `p != q is true: p and q are two different Integer objects.` When a side is not a plain name: `the two sides are ...`. The class is named when both sides have the same one. An object against a primitive compares values and keeps N03/N10; a `null` side keeps them too. |
+| N34 | a calculation with two or more arithmetic (`+ - * / %`) or comparison (`< <= > >= == !=`) operators (M18) | The working, one operator at a time, in Java's order (left side, right side, then the operator), with Java's result at each step: `25 + (kg - 10) * 4 is 25 + (12 - 10) * 4 = 25 + 2 * 4 = 25 + 8 = 33. cost changes from 0 to 33.` A condition ends with its result after a colon: `a + b > c * 2 is 3 + 4 > 5 * 2 = 7 > 5 * 2 = 7 > 10: false. Skip the if block.` With nothing to fill in, the source is the first step: `2 + 3 * 4 = 2 + 12 = 14.` A cast or a minus sign shows the value it gave. Fitting: the whole line with the working must be at most 100 characters; if it is longer, the same without `<source> is` in front (`1250 * 17 + 1250 * 3 = 21250 + 1250 * 3 = ...`); if that is longer too, the one-line form of N03/N05/N10 as before. Expressions with `&&`, `\|\|`, `!`, `?:`, `++`, `--`, an assignment, a call, text joined with `+`, or `==` between two objects (N33) keep the one-line form. Compound assignment (N06) is unchanged. |
 
 When a template would exceed 110 characters (long expressions), drop the first sentence and keep the effect (`sum changes from 3 to 6.`).
 

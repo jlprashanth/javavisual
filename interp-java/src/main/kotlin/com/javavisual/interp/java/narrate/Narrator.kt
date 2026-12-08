@@ -9,11 +9,27 @@ import com.javavisual.interp.java.lib.Format
 internal class Calc(val text: String, val evaluated: String, val result: String)
 
 /**
+ * The first sentence of a narration, the one that explains a value or a condition.
+ *
+ * [working] holds longer forms that show the working step by step (`25 + 2 * 4 = 25 + 8 = 33`),
+ * best first. Each is used only when the whole line stays within [Narrator.WORKING_MAX]; when
+ * none fits, [plain] is used as before.
+ */
+internal class Explain(val plain: String, val working: List<String> = emptyList())
+
+/**
  * The one line that explains each step (INTERPRETER_SPEC section 5). Pure text in, text out:
  * every value arrives already in display form (`5`, `'a'`, `"hi"`).
  */
 internal object Narrator {
     const val MAX_LENGTH = 110
+
+    /**
+     * The longest line that shows the working of a calculation step by step (N34 of
+     * INTERPRETER_SPEC section 5). Lines this long were measured to fit in the two lines of
+     * the narration bar on the Pixel 6 (M18).
+     */
+    const val WORKING_MAX = 100
 
     /** Values longer than this are cut short so one long string cannot push the line over the limit. */
     private const val MAX_VALUE = 34
@@ -41,6 +57,30 @@ internal object Narrator {
         return if (c.evaluated == c.text || c.evaluated == c.result) "${c.text} is ${c.result}." else "${c.text} is ${c.evaluated}: ${c.result}."
     }
 
+    /**
+     * The working of a calculation, one operator at a time: [steps] are the expression after
+     * each step, the first with the values filled in. Best first: with the source text in front
+     * (`25 + (kg - 10) * 4 is 25 + (12 - 10) * 4 = 25 + 2 * 4 = 25 + 8 = 33.`), then without it.
+     * [test] ends a condition with `: true` as N10 does.
+     */
+    fun working(text: String, steps: List<String>, result: String, test: Boolean): List<String> {
+        val end = if (test) ": $result." else " = $result."
+        val chain = steps.joinToString(" = ") + end
+        return if (steps.first() == text) listOf(chain) else listOf("$text is $chain", chain)
+    }
+
+    /**
+     * `==` or `!=` between two objects compares which objects they are, not what they hold:
+     * `x == y is true: x and y are the same Integer object.` [className] is null when the two
+     * sides are of different classes. [names] are the two sides when both are plain names.
+     */
+    fun identity(text: String, result: Boolean, same: Boolean, className: String?, names: Pair<String, String>?): String {
+        val sides = if (names != null) "${names.first} and ${names.second}" else "the two sides"
+        val kind = className?.let { "$it " }.orEmpty()
+        val what = if (same) "are the same ${kind}object" else "are two different ${kind}objects"
+        return "$text is $result: $sides $what."
+    }
+
     /** A condition that is just `true` or `false`, as in `while (true)`. */
     fun constantTest(result: Boolean): String = "The condition is always $result."
 
@@ -53,16 +93,16 @@ internal object Narrator {
 
     // ---- N02 to N04 ----
 
-    fun declare(name: String, value: String, explain: String? = null): String =
-        fit(explain, "New variable $name holds ${clip(value, MAX_SINGLE_VALUE)}.")
+    fun declare(name: String, value: String, explain: Explain? = null): String =
+        fitExplained(explain, "New variable $name holds ${clip(value, MAX_SINGLE_VALUE)}.")
 
     fun declareUnset(name: String): String = "New variable $name has no value yet."
 
     // ---- N05 to N09 ----
 
     /** [old] is null when the variable had no value yet. */
-    fun assign(name: String, old: String?, new: String, explain: String? = null): String =
-        fit(explain, change(name, old, new))
+    fun assign(name: String, old: String?, new: String, explain: Explain? = null): String =
+        fitExplained(explain, change(name, old, new))
 
     /** `sum += i adds 3. sum changes from 3 to 6.` [text] is the whole statement without the semicolon. */
     fun compound(text: String, op: String, operand: String, name: String, old: String, new: String): String {
@@ -102,7 +142,7 @@ internal object Narrator {
     // ---- N10 to N14 ----
 
     /** [explain] is [test] or [shortCircuit] for the condition. */
-    fun ifCondition(explain: String, result: Boolean, hasElse: Boolean): String = fit(
+    fun ifCondition(explain: Explain, result: Boolean, hasElse: Boolean): String = fitExplained(
         explain,
         when {
             result -> "Go into the if block."
@@ -112,8 +152,8 @@ internal object Narrator {
     )
 
     /** [round] is the number of the round that starts when the check is true. */
-    fun loopCondition(explain: String, result: Boolean, round: Int): String =
-        fit(explain, if (result) "Run the loop body (round $round)." else "The loop ends.")
+    fun loopCondition(explain: Explain, result: Boolean, round: Int): String =
+        fitExplained(explain, if (result) "Run the loop body (round $round)." else "The loop ends.")
 
     // ---- N16 to N18 ----
 
@@ -144,10 +184,10 @@ internal object Narrator {
     // ---- N19, N20 ----
 
     /** [text] is what was printed, without the line end. */
-    fun print(text: String, newline: Boolean, explain: String? = null): String = when {
-        !newline -> fit(explain, "Print ${quoted(text)} and stay on the same line.")
+    fun print(text: String, newline: Boolean, explain: Explain? = null): String = when {
+        !newline -> fitExplained(explain, "Print ${quoted(text)} and stay on the same line.")
         text.isEmpty() -> "End the line."
-        else -> fit(explain, "Print ${quoted(text)} and end the line.")
+        else -> fitExplained(explain, "Print ${quoted(text)} and end the line.")
     }
 
     // ---- N26, N27 ----
@@ -166,9 +206,21 @@ internal object Narrator {
     // ---- Keeping the line short ----
 
     /**
-     * Joins the explanation and the effect. When that is too long the explanation goes and the
-     * effect stays. Nothing ever leaves here longer than [MAX_LENGTH] or on more than one line.
+     * Joins the explanation and the effect. A form that shows the working is used when the
+     * whole line stays within [WORKING_MAX]; otherwise the plain explanation, and when that is
+     * too long the explanation goes and the effect stays. Nothing ever leaves here longer than
+     * [MAX_LENGTH] or on more than one line.
      */
+    private fun fitExplained(first: Explain?, effect: String): String {
+        if (first != null) {
+            for (form in first.working) {
+                val whole = "$form $effect"
+                if (whole.length <= WORKING_MAX && whole.none { it < ' ' }) return whole
+            }
+        }
+        return fit(first?.plain, effect)
+    }
+
     private fun fit(first: String?, effect: String): String {
         val whole = if (first == null) effect else "$first $effect"
         val chosen = if (whole.length <= MAX_LENGTH) whole else effect

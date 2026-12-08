@@ -119,6 +119,73 @@ class EditorStateTest {
         assertNull(typed(TextFieldValue("abc", TextRange(1)), TextFieldValue("axbc", TextRange(1, 2))))
     }
 
+    // ---- M18 (e): the println and print keys ----
+
+    private fun snippet(label: String) = java.snippetKeys.single { it.label == label }
+
+    @Test
+    fun javaHasAPrintlnAndAPrintKey() {
+        assertEquals(listOf("println", "print"), java.snippetKeys.map { it.label })
+        assertEquals("System.out.println();", snippet("println").text)
+        assertEquals("System.out.print();", snippet("print").text)
+        // The cursor goes between the brackets.
+        for (key in java.snippetKeys) assertEquals("()", key.text.substring(key.cursor - 1, key.cursor + 1))
+    }
+
+    @Test
+    fun aSnippetKeyPutsTheCursorBetweenTheBrackets() {
+        val state = editor("    \n}", cursor = 4)
+        val key = snippet("println")
+        state.insertSnippet(key.text, key.cursor)
+        assertEquals("    System.out.println();\n}", state.text)
+        assertEquals("    System.out.println(".length, state.cursor)
+        assertTrue(state.value.selection.collapsed)
+        state.type("x + 1")
+        assertEquals("    System.out.println(x + 1);\n}", state.text)
+
+        val print = snippet("print")
+        val other = editor("int a = 1;\n", cursor = 11)
+        other.insertSnippet(print.text, print.cursor)
+        assertEquals("int a = 1;\nSystem.out.print();", other.text)
+        assertEquals("int a = 1;\nSystem.out.print(".length, other.cursor)
+    }
+
+    @Test
+    fun aSnippetKeyReplacesTheSelection() {
+        val state = editor("say(x);")
+        state.select(0, 7)
+        val key = snippet("println")
+        state.insertSnippet(key.text, key.cursor)
+        assertEquals("System.out.println();", state.text)
+        assertEquals(key.cursor, state.cursor)
+    }
+
+    @Test
+    fun aSnippetKeyIsUndoneInOneStepEvenInTheMiddleOfTyping() {
+        val state = editor("int a = 1;\n")
+        state.type("in")
+        time += 100
+        val key = snippet("println")
+        // Within the same burst of typing: the snippet is still a step of its own.
+        state.insertSnippet(key.text, key.cursor)
+        time += 100
+        state.type("a")
+        assertEquals("int a = 1;\ninSystem.out.println(a);", state.text)
+
+        state.undo()
+        assertEquals("int a = 1;\ninSystem.out.println();", state.text)
+        state.undo()
+        assertEquals("one undo takes the whole snippet away", "int a = 1;\nin", state.text)
+        assertEquals("int a = 1;\nin".length, state.cursor)
+        state.undo()
+        assertEquals("int a = 1;\n", state.text)
+
+        state.redo()
+        state.redo()
+        assertEquals("int a = 1;\ninSystem.out.println();", state.text)
+        assertEquals("int a = 1;\ninSystem.out.println(".length, state.cursor)
+    }
+
     @Test
     fun aMovedCursorIsNotAnEdit() {
         val state = editor("abc")

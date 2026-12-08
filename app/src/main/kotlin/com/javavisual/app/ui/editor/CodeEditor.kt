@@ -247,7 +247,7 @@ fun CodeEditor(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
-        SymbolRow(state, profile.symbolKeys)
+        SymbolRow(state, profile.symbolKeys, snippets = profile.snippetKeys)
     }
 }
 

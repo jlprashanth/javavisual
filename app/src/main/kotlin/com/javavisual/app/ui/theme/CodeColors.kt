@@ -38,6 +38,10 @@ data class CodeColors(
     /** The box around "Not supported yet" messages, and the text on it. */
     val unsupportedBanner: Color,
     val onUnsupportedBanner: Color,
+    /** A right answer (M18): the check mark and the outline, and the fill of the answer with its text. */
+    val correct: Color,
+    val correctContainer: Color,
+    val onCorrectContainer: Color,
 ) {
     fun of(kind: TokenKind): Color = when (kind) {
         TokenKind.KEYWORD -> keyword
@@ -74,6 +78,9 @@ val LightCodeColors = CodeColors(
     errorUnderline = Color(0xFFBA1A1A),
     unsupportedBanner = Color(0xFFE8DEF8),
     onUnsupportedBanner = Color(0xFF1D192B),
+    correct = Color(0xFF1E7B34),
+    correctContainer = Color(0xFFC4EFCB),
+    onCorrectContainer = Color(0xFF00210B),
 )
 
 val DarkCodeColors = CodeColors(
@@ -97,6 +104,9 @@ val DarkCodeColors = CodeColors(
     errorUnderline = Color(0xFFFFB4AB),
     unsupportedBanner = Color(0xFF4A4458),
     onUnsupportedBanner = Color(0xFFE8DEF8),
+    correct = Color(0xFF7DDB8D),
+    correctContainer = Color(0xFF145226),
+    onCorrectContainer = Color(0xFFC4EFCB),
 )
 
 /** Set by [JavaVisualTheme]. */

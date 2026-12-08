@@ -119,6 +119,11 @@ data class PredictUi(
     val complete: Boolean,
     /** The phase after this one may be opened. */
     val nextPhaseOpen: Boolean,
+    /**
+     * The right answer just given to the question on screen. The question stays, marked
+     * right, until the learner taps Next (M18). Null for a question not yet answered.
+     */
+    val solved: String? = null,
 ) {
     val onClosing: Boolean get() = page == count
 }
@@ -181,6 +186,8 @@ data class WarmupUi(
     val review: SegmentRun?,
     /** The segment has been stepped to its last step: the lesson may go on. */
     val reviewEnded: Boolean,
+    /** The answer was right: it stays on screen, marked right, until Next goes on to Watch (M18). */
+    val solved: String? = null,
 )
 
 /** The hints of the Write phase that failed runs have opened so far. */
@@ -352,6 +359,9 @@ class LessonViewModel(
     private var replay: ReplayUi? = null
     private var grading = false
 
+    /** The right answer just given to the predict question on screen; it waits for Next. Gone when the page changes. */
+    private var solved: String? = null
+
     // ---- Fix and Write ----
 
     /** The phase with the editor on screen, once it is ready. */
@@ -397,6 +407,9 @@ class LessonViewModel(
     private var warmupAnswered = false
     private var warmupReviewing = false
     private var warmupReviewEnded = false
+
+    /** The right answer to the warm-up question; it waits for Next. */
+    private var warmupSolved: String? = null
 
     private class DoneView(val yours: CodeView?, val solution: CodeView)
 
@@ -514,7 +527,7 @@ class LessonViewModel(
     /** The learner's answer to the question on screen: the option picked, the line typed, or the grid's text. */
     fun submitPredict(answer: String) {
         val view = item as? PredictView ?: return
-        if (shown != Phase.PREDICT || grading) return
+        if (shown != Phase.PREDICT || grading || solved != null) return
         grade(Phase.PREDICT, view.item.id, answer) { it.gradePredict(lesson, view.item, answer) }
     }
 
@@ -572,7 +585,8 @@ class LessonViewModel(
 
     /**
      * The learner's one answer to the warm-up question (ARCHITECTURE section 6.7). It is
-     * stored, right or wrong. Right: the lesson goes straight to Watch. Wrong: the explanation
+     * stored, right or wrong. Right: the answer stays on screen, marked right, and Next goes on
+     * to Watch (M18); a lesson left before Next opens on Watch. Wrong: the explanation
      * and its replay as in Predict, and when they are closed, the segment that teaches it.
      */
     fun submitWarmup(answer: String) {
@@ -598,7 +612,8 @@ class LessonViewModel(
                         replayStep = result?.replay?.stepIndex,
                     ),
                 )
-                if (result == null) leaveWarmup() else feedback = result
+                // Right: the answer stays on screen, marked right, until Next. It is already stored.
+                if (result == null) warmupSolved = answer else feedback = result
             } finally {
                 grading = false
             }
@@ -611,6 +626,15 @@ class LessonViewModel(
         if (shown != Phase.WARMUP || !warmupReviewing || warmupReviewEnded) return
         warmupReviewEnded = true
         publish()
+    }
+
+    /** Next, under a warm-up question answered right: on to Watch. */
+    fun nextAfterWarmup() {
+        if (shown != Phase.WARMUP || warmupSolved == null) return
+        viewModelScope.launch {
+            leaveWarmup()
+            publish()
+        }
     }
 
     /** After the review: on to Watch. */
@@ -660,6 +684,7 @@ class LessonViewModel(
         warmupAnswered = false
         warmupReviewing = false
         warmupReviewEnded = false
+        warmupSolved = null
         running = viewModelScope.launch {
             val source = lessons.lesson(ref.lesson)
             // LessonAssetsTest checks rule V05, so the item is there.
@@ -705,6 +730,7 @@ class LessonViewModel(
             reviewTitle = source?.watch?.firstOrNull { it.id == asked?.review }?.title.orEmpty(),
             review = run.takeIf { warmupReviewing },
             reviewEnded = warmupReviewEnded,
+            solved = warmupSolved,
         )
     }
 
@@ -726,7 +752,7 @@ class LessonViewModel(
                         replayStep = result?.replay?.stepIndex,
                     ),
                 )
-                if (result == null) onSolved(phase, itemId) else feedback = result
+                if (result == null) onSolved(phase, itemId, answer) else feedback = result
             } finally {
                 grading = false
             }
@@ -734,8 +760,12 @@ class LessonViewModel(
         }
     }
 
-    /** A right answer: the item is done and the next one that is not appears, or the closing page. */
-    private suspend fun onSolved(phase: Phase, itemId: String) {
+    /**
+     * A right answer: the item is done, stored at once. In Predict the question stays on
+     * screen, marked right, until [nextQuestion]; in Trace the next table that is not done
+     * appears at once, or the closing page.
+     */
+    private suspend fun onSolved(phase: Phase, itemId: String, answer: String) {
         progress.markItemDone(lessonId, phase, itemId)
         done = done + itemKey(phase.name, itemId)
         val ids = itemIds(phase)
@@ -744,8 +774,27 @@ class LessonViewModel(
         if (all && current() == phase) progress.setPhase(lessonId, phase.next())
         feedback = null
         if (shown != phase) return
-        page = if (all) ids.size else ids.indexOfFirst { itemKey(phase.name, it) !in done }
+        if (phase == Phase.PREDICT && ids.getOrNull(page) == itemId) {
+            solved = answer
+            return
+        }
+        goToFirstNotDone(phase)
+    }
+
+    /** The next item that is not done, or the closing page when all are. */
+    private fun goToFirstNotDone(phase: Phase) {
+        val ids = itemIds(phase)
+        val first = ids.indexOfFirst { itemKey(phase.name, it) !in done }
+        page = if (first < 0) ids.size else first
         loadPage()
+    }
+
+    /** Next, under a predict question answered right: the next question that is not done, or the closing page. */
+    fun nextQuestion() {
+        if (shown != Phase.PREDICT || solved == null) return
+        feedback = null
+        goToFirstNotDone(Phase.PREDICT)
+        publish()
     }
 
     private fun itemIds(phase: Phase): List<String> = when (phase) {
@@ -1146,6 +1195,8 @@ class LessonViewModel(
         run?.player?.playing = false
         run = null
         item = null
+        // A new page starts with nothing marked (the M14 bug).
+        solved = null
         session = null
         tested = null
         diagnostics = emptyList()
@@ -1260,6 +1311,7 @@ class LessonViewModel(
             canGoNext = page < lesson.predict.size && pageOpen(page + 1),
             complete = itemsComplete(Phase.PREDICT),
             nextPhaseOpen = enabled(Phase.TRACE),
+            solved = solved?.takeIf { view != null },
         )
     }
 

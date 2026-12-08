@@ -69,6 +69,19 @@ class EditorState(
         edit(TextFieldValue(text, TextRange(change.from + change.text.length)))
     }
 
+    /**
+     * A snippet key: puts [text] at the cursor, in place of the selection, with the cursor
+     * [cursor] characters into it. It is always one step of its own for undo, never joined to
+     * the typing before or after it.
+     */
+    fun insertSnippet(text: String, cursor: Int) {
+        val old = value
+        val from = old.selection.min
+        burstOpen = false
+        edit(TextFieldValue(old.text.replaceRange(from, old.selection.max, text), TextRange(from + cursor.coerceIn(0, text.length))))
+        burstOpen = false
+    }
+
     /** The Tab key: one indent unit. */
     fun tab() = insert(Indent.TAB)
 

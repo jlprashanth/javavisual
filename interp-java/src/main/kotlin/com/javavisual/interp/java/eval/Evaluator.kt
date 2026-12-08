@@ -8,6 +8,7 @@ import com.javavisual.interp.java.ast.Stmt
 import com.javavisual.interp.java.ast.SwitchLabel
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.interp.java.narrate.Explain
 import com.javavisual.interp.java.narrate.Narrator
 import com.javavisual.trace.Construct
 import com.javavisual.trace.Event
@@ -178,7 +179,7 @@ internal class Evaluator(
         }
         val arg = e.args.firstOrNull()
         var printed = ""
-        var explain: String? = null
+        var explain: Explain? = null
         if (arg != null) {
             val value = exprs.top(arg)
             printed = Format.text(value)

@@ -23,7 +23,7 @@ import com.javavisual.app.ui.player.PlayerScaffold
 
 /**
  * The warm-up: one question from an earlier lesson, asked once before Watch. A right answer
- * goes straight on. A wrong one is explained and replayed like any predict answer, and then
+ * is marked right and Next goes on to Watch. A wrong one is explained and replayed like any predict answer, and then
  * the part of the earlier lesson that teaches it is played again; after that the lesson goes
  * on. There is no second try and no timer, and nothing here can hold the lesson back.
  */
@@ -33,6 +33,7 @@ fun WarmupPhase(
     onSubmit: (answer: String) -> Unit,
     onReviewEnd: () -> Unit,
     onGoOn: () -> Unit,
+    onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -54,6 +55,8 @@ fun WarmupPhase(
                 // One answer: after it the question only waits for the explanation to be closed.
                 enabled = !warmup.answered,
                 onSubmit = onSubmit,
+                solved = warmup.solved,
+                onNext = onNext,
             )
             return@Column
         }

@@ -23,22 +23,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.javavisual.app.R
 import com.javavisual.app.ui.theme.CodeTextStyle
+import com.javavisual.trace.SnippetKey
 
 private val KEY_HEIGHT = 46.dp
 private val KEY_MIN_WIDTH = 40.dp
 private val SymbolStyle = CodeTextStyle.copy(fontSize = 18.sp)
 
 /**
- * The keys a phone keyboard hides: Tab, the language's symbols, cursor left and right, undo
- * and redo, in one row that scrolls sideways. It sits directly above the keyboard.
+ * The keys a phone keyboard hides: Tab, the language's snippet keys (for Java `println` and
+ * `print`), its symbols, cursor left and right, undo and redo, in one row that scrolls
+ * sideways. It sits directly above the keyboard.
  *
  * A key does not take the focus, so the keyboard stays open and the cursor stays in the code.
  */
 @Composable
-fun SymbolRow(state: EditorState, keys: List<String>, modifier: Modifier = Modifier) {
+fun SymbolRow(state: EditorState, keys: List<String>, modifier: Modifier = Modifier, snippets: List<SnippetKey> = emptyList()) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)) {
             Key(stringResource(R.string.editor_key_tab), MaterialTheme.typography.labelLarge, onClick = state::tab)
+            for (snippet in snippets) {
+                Key(
+                    snippet.label,
+                    MaterialTheme.typography.labelLarge,
+                    description = stringResource(R.string.editor_snippet, snippet.text),
+                    onClick = { state.insertSnippet(snippet.text, snippet.cursor) },
+                )
+            }
             for (key in keys) {
                 Key(key, SymbolStyle, onClick = { state.insert(key) })
             }

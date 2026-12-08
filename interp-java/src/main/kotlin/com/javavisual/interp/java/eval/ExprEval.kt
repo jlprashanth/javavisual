@@ -7,6 +7,7 @@ import com.javavisual.interp.java.lib.Format
 import com.javavisual.interp.java.lib.LibEnv
 import com.javavisual.interp.java.lib.LibError
 import com.javavisual.interp.java.narrate.Calc
+import com.javavisual.interp.java.narrate.Explain
 import com.javavisual.interp.java.narrate.Narrator
 import com.javavisual.trace.Event
 import com.javavisual.trace.Loc
@@ -91,7 +92,7 @@ internal class ExprEval(
             null -> RValue.NullV
             is RValue.StrV -> machine.intern(c.text)
             else -> c
-        }
+        }.also { seen[e] = it }
         is Expr.Name -> machine.read(e.symbol!!).also { seen[e] = it }
         is Expr.Paren -> eval(e.inner)
         is Expr.Unary -> {
@@ -100,9 +101,10 @@ internal class ExprEval(
                 Arith.unary(e.op, operand)
             } catch (nothing: NullUnbox) {
                 unboxFailed(e.operand)
-            }
+            }.also { seen[e] = it }
         }
-        is Expr.Binary -> binary(e)
+        // Kept for the narration's working, which shows what each operator gave.
+        is Expr.Binary -> binary(e).also { seen[e] = it }
         is Expr.Conditional -> {
             val taken = if (truth(eval(e.condition), e.condition)) e.whenTrue else e.whenFalse
             convert(eval(taken), e.jtype, taken).also { seen[e] = it }
@@ -284,15 +286,98 @@ internal class ExprEval(
     fun calc(e: Expr, result: RValue): Calc = Calc(source.text(e.span), render(e), Format.show(result))
 
     /** The first sentence for a value: a calculation, or a skipped right side (N15), or nothing. */
-    fun explainValue(e: Expr, result: RValue): String? =
-        shortCircuit(e) ?: if (isCalculation(e)) Narrator.calc(calc(e, result)) else null
+    fun explainValue(e: Expr, result: RValue): Explain? {
+        shortCircuit(e)?.let { return Explain(it) }
+        identity(e, result)?.let { return Explain(it) }
+        if (!isCalculation(e)) return null
+        val calc = calc(e, result)
+        return Explain(Narrator.calc(calc), working(e)?.let { Narrator.working(calc.text, it, calc.result, test = false) }.orEmpty())
+    }
 
     /** The first sentence for a condition. */
-    fun explainTest(e: Expr, result: RValue): String {
-        shortCircuit(e)?.let { return it }
+    fun explainTest(e: Expr, result: RValue): Explain {
+        shortCircuit(e)?.let { return Explain(it) }
         // `while (true)`: "true is true" would say nothing.
-        if (strip(e) is Expr.Literal && result is RValue.BoolV) return Narrator.constantTest(result.v)
-        return Narrator.test(calc(e, result))
+        if (strip(e) is Expr.Literal && result is RValue.BoolV) return Explain(Narrator.constantTest(result.v))
+        identity(e, result)?.let { return Explain(it) }
+        val calc = calc(e, result)
+        return Explain(Narrator.test(calc), working(e)?.let { Narrator.working(calc.text, it, calc.result, test = true) }.orEmpty())
+    }
+
+    /**
+     * `==` or `!=` between two objects (N33 of INTERPRETER_SPEC section 5): whether both sides are the same
+     * object. Null for any other expression, and when a side is `null`.
+     */
+    private fun identity(e: Expr, result: RValue): String? {
+        val core = strip(e)
+        if (core !is Expr.Binary || (core.op != "==" && core.op != "!=")) return null
+        if (!core.left.jtype.isReference || !core.right.jtype.isReference) return null
+        val left = valueOf(core.left) ?: return null
+        val right = valueOf(core.right) ?: return null
+        if (left === RValue.NullV || right === RValue.NullV || result !is RValue.BoolV) return null
+        val leftClass = left.jtype.display
+        val className = leftClass.takeIf { it == right.jtype.display }
+        val l = strip(core.left)
+        val r = strip(core.right)
+        val names = if (l is Expr.Name && r is Expr.Name) l.name to r.name else null
+        return Narrator.identity(source.text(core.span), result.v, same = left === right, className = className, names = names)
+    }
+
+    /** The value a part gave; a part in brackets gave the value of what it holds. */
+    private fun valueOf(e: Expr): RValue? = seen[strip(e)]
+
+    /**
+     * Java's working of an expression with two or more arithmetic or comparison operators
+     * (N34 of INTERPRETER_SPEC section 5): the expression with the values filled in, then again after each
+     * operator, in the order Java applies them (left side, right side, then the operator). The
+     * last step, the result, is not in the list. Null for an expression that has fewer such
+     * operators, or anything else in it: `&&`, `||`, `!`, `?:`, `++`, `--`, an assignment, a call,
+     * text joined with `+`, or `==` between two objects.
+     */
+    fun working(e: Expr): List<String>? {
+        val core = strip(e)
+        val order = ArrayList<Expr>()
+        if (!collectSteps(core, order)) return null
+        if (order.count { it is Expr.Binary } < 2) return null
+        val reduced = java.util.Collections.newSetFromMap(IdentityHashMap<Expr, Boolean>())
+        val steps = arrayListOf(renderStep(core, reduced))
+        for (op in order.dropLast(1)) {
+            reduced.add(op)
+            val step = renderStep(core, reduced)
+            // `-x` turns into the same text as before (`-3`): no new step.
+            if (step != steps.last()) steps.add(step)
+        }
+        return steps
+    }
+
+    /** Adds the operators of [e] to [order] in the order Java applies them. False when [e] has something the working does not show. */
+    private fun collectSteps(e: Expr, order: MutableList<Expr>): Boolean = when (e) {
+        is Expr.Literal, is Expr.Name, is Expr.Select -> seen.containsKey(e)
+        is Expr.Paren -> collectSteps(e.inner, order)
+        // A cast shows the value it gave; what is inside it is not worked out step by step.
+        is Expr.Cast -> seen.containsKey(e) && collectSteps(e.operand, ArrayList())
+        is Expr.Unary -> (e.op == "-" || e.op == "+") && seen.containsKey(e) && collectSteps(e.operand, order) && order.add(e)
+        is Expr.Binary -> e.op in WORKING_OPS && e.jtype != JType.STRING && seen.containsKey(e) &&
+            !(e.op in setOf("==", "!=") && e.left.jtype.isReference && e.right.jtype.isReference) &&
+            collectSteps(e.left, order) && collectSteps(e.right, order) && order.add(e)
+        else -> false
+    }
+
+    /** [e] written out with every part in [reduced] replaced by the value it gave. */
+    private fun renderStep(e: Expr, reduced: Set<Expr>): String = when {
+        e in reduced -> Format.show(seen[e]!!)
+        e is Expr.Paren -> {
+            val inner = renderStep(e.inner, reduced)
+            val core = strip(e.inner)
+            // Brackets go when what they hold has become one value.
+            if (core in reduced || (core !is Expr.Binary && core !is Expr.Unary)) inner else "($inner)"
+        }
+        e is Expr.Unary -> {
+            val operand = renderStep(e.operand, reduced)
+            if (operand.startsWith(e.op)) e.op + " " + operand else e.op + operand
+        }
+        e is Expr.Binary -> renderStep(e.left, reduced) + " " + e.op + " " + renderStep(e.right, reduced)
+        else -> render(e)
     }
 
     private fun shortCircuit(e: Expr): String? {
@@ -315,6 +400,11 @@ internal class ExprEval(
         is Expr.Binary -> render(e.left) + " " + e.op + " " + render(e.right)
         // Parts that are not plain names show the value they gave, or their source when they never ran.
         else -> seen[e]?.let { Format.show(it) } ?: source.text(e.span)
+    }
+
+    private companion object {
+        /** The operators whose working is shown step by step. */
+        val WORKING_OPS = setOf("+", "-", "*", "/", "%", "<", "<=", ">", ">=", "==", "!=")
     }
 
     private fun strip(e: Expr): Expr {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.javavisual.app.R
@@ -208,10 +210,22 @@ internal fun compareMarks(expected: CharGridIndex, actual: CharGridIndex, line: 
     return expected.cellOf(offset) to actual.cellOf(offset)
 }
 
+/** The line above the input grid: its label, the dots switch and the button beside them. */
+private val INPUT_HEADER_HEIGHT = 56.dp
+
+/**
+ * The height [CharGridInput] needs to show [rows] rows at once, with the line above the grid
+ * and its outer padding.
+ */
+fun gridInputHeight(rows: Int): Dp = INPUT_HEADER_HEIGHT + CELL_HEIGHT * rows + GRID_PADDING * 2 + 8.dp
+
 /**
  * Input mode: a grid the learner types the expected output into. Typing goes in at the outlined
  * cell; a tap on the grid moves that cell and opens the keyboard. The dots switch is the same
  * as in the other modes.
+ *
+ * With [correct] the text was a right answer (M18): it is outlined in green under a check
+ * mark, and can no longer be changed.
  */
 @Composable
 fun CharGridInput(
@@ -219,6 +233,7 @@ fun CharGridInput(
     onTextChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     dotsDefault: Boolean = false,
+    correct: Boolean = false,
     /** Shown at the end of the line above the grid, so that a button costs the grid no height. */
     action: @Composable () -> Unit = {},
 ) {
@@ -230,36 +245,52 @@ fun CharGridInput(
     val keyboard = LocalSoftwareKeyboardController.current
     val cursorAt = value.selection.start.coerceIn(0, text.length)
 
+    val green = LocalCodeColors.current.correct
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = INPUT_HEADER_HEIGHT - 8.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                stringResource(R.string.viz_chars_type_here),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (correct) "✓ " + stringResource(R.string.predict_correct) else stringResource(R.string.viz_chars_type_here),
+                style = if (correct) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                color = if (correct) green else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             DotsSwitch(dots, onChange = { dots = it })
             action()
         }
-        Box(Modifier.fillMaxWidth().weight(1f).border(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-            // The keyboard needs a text field to type into. It is not seen; the grid shows its text.
-            BasicTextField(
-                value = value,
-                onValueChange = { changed ->
-                    value = changed
-                    if (changed.text != text) onTextChange(changed.text)
-                },
-                keyboardOptions = GridKeyboardOptions,
-                modifier = Modifier.size(1.dp).alpha(0f).focusRequester(focus),
-            )
+        Box(
+            Modifier.fillMaxWidth().weight(1f).border(
+                if (correct) 2.dp else 1.dp,
+                if (correct) green else MaterialTheme.colorScheme.outlineVariant,
+            ),
+        ) {
+            if (!correct) {
+                // The keyboard needs a text field to type into. It is not seen; the grid shows its text.
+                BasicTextField(
+                    value = value,
+                    onValueChange = { changed ->
+                        value = changed
+                        if (changed.text != text) onTextChange(changed.text)
+                    },
+                    keyboardOptions = GridKeyboardOptions,
+                    modifier = Modifier.size(1.dp).alpha(0f).focusRequester(focus),
+                )
+            }
             CharGrid(
-                index, text.length, text.length, cursor = true, dots = dots, mark = null, focusKey = cursorAt,
+                index, text.length, text.length, cursor = !correct, dots = dots, mark = null, focusKey = cursorAt,
                 modifier = Modifier.fillMaxSize(),
                 cursorAt = cursorAt,
-                onTap = { cell ->
-                    value = value.copy(selection = TextRange(index.offsetAt(cell.row, cell.col)))
-                    focus.requestFocus()
-                    keyboard?.show()
+                onTap = if (correct) {
+                    null
+                } else {
+                    { cell ->
+                        value = value.copy(selection = TextRange(index.offsetAt(cell.row, cell.col)))
+                        focus.requestFocus()
+                        keyboard?.show()
+                    }
                 },
             )
         }

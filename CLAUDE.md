@@ -44,14 +44,14 @@ The documents make the decisions. Do not redesign. If a document is wrong, incom
 .\gradlew.bat :app:installDebug -PunlockAll=true           # the same separate app, all lessons open (implies deviceCheck)
 .\gradlew.bat :app:installDebug                            # the NORMAL app, the learner's own: only the user runs this, never a session
 & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices   # confirm the Pixel 6 is connected
-adb shell svc power stayon usb                             # BEFORE every device check: the screen must not lock
+adb shell svc power stayon usb                             # BEFORE a session's FIRST device step (install, test, check over adb): the screen must not lock
 .\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true   # the on-device check (below): installs, runs and removes the CHECK app only
-adb shell svc power stayon false                           # AFTER every device check: back to normal
+adb shell svc power stayon false                           # AFTER the session's LAST device step: back to normal
 .\gradlew.bat :lesson:generateDeviceCheckData              # only the desktop half of the on-device check: writes lesson\build\devicecheck\devicecheck.json
 ```
 Test device: my Pixel 6 over USB. The emulator is not used. (`adb` above is `$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe`.)
 
-**Screen lock.** Before any device check run `adb shell svc power stayon usb` so the screen does not lock, and when the checks are done run `adb shell svc power stayon false`.
+**Screen lock.** Run `adb shell svc power stayon usb` before the session's first device step of any kind (an install, the on-device check, a check over adb), not only around the on-device check, so the screen never locks in between; run `adb shell svc power stayon false` after the session's last device step. (The phone locked during M17's sweep, which came after the on-device check.)
 
 **The on-device check** (`InterpreterOnDeviceTest`, `app/src/androidTest`) runs every catalog program of the implemented levels and every program of every lesson file (Watch, Predict, Trace, Fix code and fixed code, Write solution and each mutant, each with each test) through the interpreter on the phone (ART) and compares output, how the run ended, and exception messages with the real JDK's, generated on the desktop and packaged in the test APK. It is never skipped. **A mismatch is fixed, not just listed:** fix the interpreter so the phone matches the JDK, add a test for it, and log it in `PROGRESS.md`. Never edit the JDK data, skip a program, or add an exception to make the check pass. If a fix would be bigger than the milestone, stop and report it instead.
 

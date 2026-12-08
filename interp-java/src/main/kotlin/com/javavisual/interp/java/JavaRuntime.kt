@@ -22,6 +22,7 @@ import com.javavisual.trace.LanguageId
 import com.javavisual.trace.LanguageRuntime
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
+import com.javavisual.trace.SnippetKey
 import com.javavisual.trace.Token
 import com.javavisual.trace.TokenKind
 import com.javavisual.trace.WriteMode
@@ -38,6 +39,11 @@ class JavaRuntime : LanguageRuntime {
         blockOpen = '{',
         blockClose = '}',
         starterFile = "public class Main {\n    public static void main(String[] args) {\n        \n    }\n}\n",
+        // The two lines every Fix and Write types (M18): the cursor lands between the brackets.
+        snippetKeys = listOf(
+            SnippetKey("println", "System.out.println();", cursor = "System.out.println(".length),
+            SnippetKey("print", "System.out.print();", cursor = "System.out.print(".length),
+        ),
     )
 
     override fun tokenize(source: String): List<Token> = try {

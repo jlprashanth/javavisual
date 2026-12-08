@@ -106,17 +106,22 @@ class LessonViewModelTest {
         assertEquals(1 to false, item.attempts to item.done)
     }
 
-    /** Acceptance 2. */
+    /** Acceptance 2, with M18: a right answer stays on screen, marked, until Next. */
     @Test
-    fun theRightAnswerMarksTheItemDoneAndBringsTheNextOne() {
+    fun theRightAnswerMarksTheItemDoneAndNextBringsTheNextOne() {
         val lesson = openOn(Phase.PREDICT)
         lesson.submitPredict("1\n22\n333")
         assertNull(lesson.state.value.feedback)
+        assertEquals(0, lesson.predict().page)
+        assertEquals("1\n22\n333", lesson.predict().solved)
+        // Stored the moment it was answered, before Next.
+        assertTrue(store.items.rows.value.single { it.itemId == "p1" }.done)
+        assertTrue(store.attempts.rows.value.single().correct)
+        lesson.nextQuestion()
         assertEquals(1, lesson.predict().page)
         assertEquals("p2", lesson.predict().itemId)
         assertEquals(InputKind.TEXT, lesson.predict().input)
-        assertTrue(store.items.rows.value.single { it.itemId == "p1" }.done)
-        assertTrue(store.attempts.rows.value.single().correct)
+        assertNull("a new question starts with nothing marked", lesson.predict().solved)
 
         // An answer the lesson did not foresee still gets a replay, without a reason.
         lesson.submitPredict("7")
@@ -128,8 +133,76 @@ class LessonViewModelTest {
         assertNull(lesson.state.value.feedback)
 
         lesson.submitPredict(" 10 ")
+        assertEquals(" 10 ", lesson.predict().solved)
+        lesson.nextQuestion()
         assertEquals("p3", lesson.predict().itemId)
         assertEquals(InputKind.GRID, lesson.predict().input)
+        assertNull(lesson.predict().solved)
+    }
+
+    /** M18 (a): the right answer is kept and locked; nothing more can be checked until Next. */
+    @Test
+    fun aQuestionAnsweredRightTakesNoOtherAnswer() {
+        val lesson = openOn(Phase.PREDICT)
+        lesson.submitPredict("1\n22\n333")
+        lesson.submitPredict("111\n222\n333")
+        assertNull(lesson.state.value.feedback)
+        assertEquals("1\n22\n333", lesson.predict().solved)
+        assertEquals(1, store.attempts.rows.value.size)
+        assertEquals(1 to true, store.items.rows.value.single().let { it.attempts to it.done })
+    }
+
+    /** M18 (a): a wrong answer is as before: explained, nothing marked, the question stays open. */
+    @Test
+    fun aWrongAnswerMarksNothing() {
+        val lesson = openOn(Phase.PREDICT)
+        lesson.submitPredict("111\n222\n333")
+        assertNotNull(lesson.state.value.feedback)
+        assertNull(lesson.predict().solved)
+        lesson.dismissFeedback()
+        assertNull(lesson.predict().solved)
+        lesson.submitPredict("1\n22\n333")
+        assertEquals("1\n22\n333", lesson.predict().solved)
+    }
+
+    /** M18 (a), the M14 bug: any other page, and the same page seen again, starts with nothing marked. */
+    @Test
+    fun leavingAQuestionAnsweredRightForgetsTheMark() {
+        val lesson = openOn(Phase.PREDICT)
+        lesson.submitPredict("1\n22\n333")
+        lesson.nextPage()
+        assertEquals("p2", lesson.predict().itemId)
+        assertNull(lesson.predict().solved)
+        lesson.previousPage()
+        assertEquals("p1", lesson.predict().itemId)
+        assertNull(lesson.predict().solved)
+        // Answered again, it is marked again.
+        lesson.submitPredict("1\n22\n333")
+        assertEquals("1\n22\n333", lesson.predict().solved)
+        lesson.selectPhase(Phase.WATCH)
+        lesson.selectPhase(Phase.PREDICT)
+        assertNull(lesson.predict().solved)
+    }
+
+    /** M18 (a): closing the lesson before Next loses nothing. */
+    @Test
+    fun closingTheLessonBeforeNextLosesNothing() = runBlocking {
+        val progress = store.repository()
+        progress.start(day24, Phase.WATCH)
+        progress.markPassed(day24)
+        progress.start(day27, Phase.WATCH)
+        progress.setPhase(day27, Phase.PREDICT)
+        val first = open(day27)
+        first.submitPredict("1\n22\n333")
+        // The learner leaves without tapping Next.
+        assertEquals("p2", open(day27).predict().itemId)
+        val second = open(day27)
+        second.submitPredict("10")
+        second.nextQuestion()
+        second.submitPredict("\n*\n**\n***")
+        // The last answer completes Predict at once.
+        assertEquals("TRACE", row(day27).currentPhase)
+        assertEquals(Phase.TRACE, open(day27).state.value.shown)
     }
 
     /** Acceptance 3. */
@@ -163,19 +236,22 @@ class LessonViewModelTest {
         assertEquals("the next question is closed", 0, lesson.predict().page)
 
         lesson.submitPredict("1\n22\n333")
-        lesson.previousPage()
         assertEquals("p1", lesson.predict().itemId)
         assertTrue(lesson.predict().canGoNext)
         lesson.nextPage()
         lesson.submitPredict("10")
         assertEquals("PREDICT", row(day27).currentPhase)
         assertEquals(listOf(Phase.WATCH, Phase.PREDICT), lesson.enabled())
+        lesson.nextQuestion()
 
         lesson.submitPredict("\n*\n**\n***")
         assertEquals("TRACE", row(day27).currentPhase)
         assertEquals(listOf(Phase.WATCH, Phase.PREDICT), lesson.complete())
         assertEquals(listOf(Phase.WATCH, Phase.PREDICT, Phase.TRACE), lesson.enabled())
-        // The learner is on the closing page, not moved into Trace.
+        // The last question stays, marked; Next brings the closing page, not Trace.
+        assertEquals("p3", lesson.predict().itemId)
+        assertNotNull(lesson.predict().solved)
+        lesson.nextQuestion()
         assertEquals(Phase.PREDICT, lesson.state.value.shown)
         assertTrue(lesson.predict().onClosing)
         assertTrue(lesson.predict().complete)
@@ -198,6 +274,7 @@ class LessonViewModelTest {
         first.submitPredict("1\n22\n333")
         val again = openOn(Phase.PREDICT)
         assertEquals("p2", again.predict().itemId)
+        assertNull(again.predict().solved)
     }
 
     // ---- Trace ----
@@ -1177,11 +1254,20 @@ class LessonViewModelTest {
         assertEquals("WATCH", row(day24).currentPhase)
     }
 
-    /** Acceptance 3: answered correctly. */
+    /** Acceptance 3: answered correctly. With M18 the answer stays, marked, until Next. */
     @Test
-    fun aRightWarmupAnswerGoesStraightToWatch() {
+    fun aRightWarmupAnswerIsMarkedAndNextGoesToWatch() {
         val lesson = openFresh()
         lesson.submitWarmup(warmupAnswer)
+        assertEquals(Phase.WARMUP, lesson.state.value.shown)
+        assertEquals(warmupAnswer, lesson.warmup().solved)
+        assertNull(lesson.state.value.feedback)
+        // Already stored.
+        assertTrue(store.warmups.rows.getValue(day27).correct)
+        // Nothing else can be answered.
+        lesson.submitWarmup(warmupItem.wrong.first().answer)
+        assertEquals(1, store.attempts.rows.value.size)
+        lesson.nextAfterWarmup()
         assertEquals(Phase.WATCH, lesson.state.value.shown)
         assertNull(lesson.state.value.warmup)
         assertNull(lesson.state.value.feedback)
@@ -1194,6 +1280,27 @@ class LessonViewModelTest {
         assertEquals(listOf("WARMUP", warmupRef.item, true), listOf(attempt.phase, attempt.itemId, attempt.correct))
         // It is not asked again.
         assertEquals(Phase.WATCH, open(day27).state.value.shown)
+    }
+
+    /** M18 (a): leaving after a right warm-up answer, before Next, loses nothing. */
+    @Test
+    fun aRightWarmupAnswerIsKeptWhenTheLessonIsLeftBeforeNext() {
+        val first = openFresh()
+        first.submitWarmup(warmupAnswer)
+        val again = open(day27)
+        assertEquals(Phase.WATCH, again.state.value.shown)
+        assertEquals("WATCH", row(day27).currentPhase)
+        assertTrue(store.warmups.rows.getValue(day27).correct)
+    }
+
+    /** M18 (a): a wrong warm-up answer is as before, with nothing marked. */
+    @Test
+    fun aWrongWarmupAnswerMarksNothing() {
+        val lesson = openFresh()
+        lesson.submitWarmup(warmupItem.wrong.first().answer)
+        assertNull(lesson.warmup().solved)
+        lesson.nextAfterWarmup()
+        assertEquals(Phase.WARMUP, lesson.state.value.shown)
     }
 
     /** Acceptance 3: answered wrongly. */

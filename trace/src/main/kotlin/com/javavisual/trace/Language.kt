@@ -80,7 +80,19 @@ data class EditorProfile(
     val blockClose: Char,
     /** What a new Lab snippet contains. */
     val starterFile: String,
+    /** Keys of the symbol row that insert a longer piece of code (added in M18). */
+    val snippetKeys: List<SnippetKey> = emptyList(),
 )
+
+/**
+ * A symbol-row key that inserts [text], like `System.out.println();`, and leaves the cursor
+ * [cursor] characters into it (between the brackets). [label] is what the key shows.
+ */
+data class SnippetKey(val label: String, val text: String, val cursor: Int) {
+    init {
+        require(cursor in 0..text.length) { "cursor $cursor is outside \"$text\"" }
+    }
+}
 
 /** Offsets into the source; `end` is exclusive. */
 data class Token(val kind: TokenKind, val start: Int, val end: Int)
