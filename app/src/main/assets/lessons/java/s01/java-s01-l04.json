@@ -5,8 +5,8 @@
   "stage": 1,
   "day": 4,
   "title": "Casting and char",
-  "goal": "Change a value's type on purpose with a cast, and calculate with letters.",
-  "minutes": 20,
+  "goal": "Change a type with a cast, calculate with letters, and go round with %.",
+  "minutes": 25,
   "warmup": { "lesson": "java-s01-l03", "item": "p1" },
 
   "watch": [
@@ -63,13 +63,33 @@
         { "at": { "line": 5, "event": "Declare" }, "text": "(char) turns the number 98 back into a letter: b." },
         { "at": { "line": 7 }, "text": "'d' - 'a' is 3. A letter minus a letter is its distance." }
       ]
+    },
+    {
+      "id": "w4",
+      "title": "A clock goes round: % brings 15 back to 3",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int hour = 10;",
+          "int later = hour + 5;",
+          "System.out.println(later);",
+          "System.out.println(later % 12);",
+          "System.out.println(4 % 12);"
+        ]
+      },
+      "viz": [ { "type": "charGrid" } ],
+      "notes": [
+        { "at": { "line": 5 }, "text": "10 + 5 is 15, but a clock stops at 12." },
+        { "at": { "line": 6 }, "text": "15 % 12 is 3. After 12 the clock starts again, so 15 becomes 3." },
+        { "at": { "line": 7 }, "text": "4 % 12 is 4. A number below 12 has not gone round yet, so % leaves it alone." }
+      ]
     }
   ],
 
   "takeaways": [
     "A cast changes a value's type on purpose. (int) cuts the fraction and does not round.",
     "A cast applies to what follows it. (double) a / b and (double) (a / b) are different.",
-    "A char is a small number. 'a' + 1 is 98. (char) ('a' + 1) is the letter b."
+    "A char is a small number: 'a' + 1 is 98. To go round the alphabet, use %: 27 % 26 is 1."
   ],
 
   "predict": [
@@ -159,6 +179,35 @@
       "viz": [ { "type": "charGrid" } ],
       "review": "w3",
       "warmupOk": true
+    },
+    {
+      "id": "p4",
+      "prompt": "The days of a week are numbered 0 to 6, then it starts again at 0. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int day = 5;",
+          "System.out.println((day + 4) % 7);",
+          "System.out.println((day + 1) % 7);"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "9\n6",
+          "why": "The week stops at day 6, so 5 + 4 = 9 goes round: 9 % 7 is 2. Only 5 + 1 = 6 stays as it is.",
+          "replay": { "line": 4 }
+        },
+        {
+          "answer": "2\n1",
+          "why": "6 % 7 is 6, not 1. A number below 7 has not gone round yet, so % 7 leaves it alone.",
+          "replay": { "line": 5 }
+        }
+      ],
+      "viz": [ { "type": "charGrid" } ],
+      "review": "w4",
+      "warmupOk": false
     }
   ],
 
@@ -211,7 +260,7 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "c is a lowercase letter and k is a number from 0 to 25.",
+      "c is a lowercase letter. k is from 0 to 25.",
       "Print the letter that is k places after c.",
       "After z, go on from a."
     ],
@@ -246,7 +295,7 @@
     ],
     "hints": [
       "Find the letter's place counted from a, add k, wrap around, and turn the place back into a letter.",
-      "place is the letter's distance from a, plus k, with the remainder of 26 taken\nthe answer is the letter that is place steps after a\nprint that letter"
+      "c is y, which is place 24 (a is place 0). k is 3. 24 + 3 = 27. The last place is 25, so go round: 27 % 26 = 1. Place 1 is b, so print b."
     ],
     "viz": [ { "type": "charGrid" } ]
   }

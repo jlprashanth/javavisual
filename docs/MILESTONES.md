@@ -280,7 +280,7 @@ Every player of learner code (the first run of the buggy code, a test's run, a r
 - Add each finished lesson to `course.json` in order.
 - `.\gradlew.bat :lesson:test` must pass: every validator rule, and the differential check against the JDK.
 - If a specified test or mutant turns out impossible (for example a mutant that passes every test), change the tests or the mutant, keep the idea, and list the change in `PROGRESS.md`.
-- Do not change engine code in a content milestone. If the engine cannot express something a lesson needs, stop and report.
+- Do not change engine code in a content milestone. If the engine cannot express something a lesson needs, stop and report. The one exception: fixing an on-device JDK mismatch under the standing rule (CLAUDE.md, "The on-device check": fix the interpreter so the phone matches the JDK, add a test, log it in `PROGRESS.md`) is the one engine change a content milestone may make. If that fix would be bigger than the milestone, stop and report instead.
 - Acceptance is always: (a) the Learn screen lists the new lessons in order with correct day numbers; (b) the user plays the first new lesson from start to pass on the locked check build (the check app, never the normal app); (c) with `-PunlockAll=true` (also the check app) the user opens two other new lessons and checks that Watch runs and Write accepts a correct solution; (d) the on-device check (M14b) reports 0 differences, with the new lessons included.
 
 ## M12: Stage 1, Days 1 to 6
@@ -350,6 +350,17 @@ Do not continue to M18 until at least seven lessons have been done on seven diff
 ## P milestones: the rules (P3 to P11)
 
 Documents only. Output: `docs/curriculum/stage-NN.md` with one entry per lesson in exactly the form of the Stage 1 and 2 entries in `CURRICULUM.md`: concept, watch segments, trace table, planted bug, from-scratch problem with mode, example test and edge tests, mutants, warm-up source. For Stage 5 onward, prompts name methods and classes and never give signatures. Every expected output is produced by writing the reference solution and running it with the JDK. Apply what Checkpoint A taught (lesson length, hint use). Also list any interpreter feature a lesson needs that `INTERPRETER_SPEC.md` section 6 does not include, so it can be added to the level before the lessons are written.
+
+Every spec also follows these rules, which M12 to M18 learned the slow way:
+
+- **The quality bar.** Every spec meets `LESSON_FORMAT.md` section 12, including item 11 (every idea the Write needs is practised in the same lesson, in a Predict item, a trace table or the Fix, in a different problem) and item 12 (hint 2 works one example through with real numbers and no code). For each lesson the spec lists the ideas the Write needs and the item that practises each, and gives hint 2's worked example.
+- **No repeated Write.** No Write repeats an earlier lesson's Write (see the table of Writes used so far at the end of Stage 2 in `CURRICULUM.md`; each P milestone adds its stage's Writes to it), and no Write takes a problem that `CURRICULUM.md` plans for a later stage. A Write is not new either when a Watch, Predict, Trace or Fix program of its own lesson solves it once the fixed numbers are replaced by the inputs (`QualityBarTest` checks the files).
+- **Mutants are run while planning.** Write the reference solution and every mutant to a file and compile and run each against every test with the JDK before putting it in the spec. A mutant must compile, must fail at least one test, must not give the same outputs as another mutant on every test, and must need at most two edits (two lines, `LESSON_FORMAT.md` section 9.3). M12 to M17 each had to change mutants for one of these reasons (for example "stored in an int first" does not compile, "counter starts at 1" gave the same outputs as another mutant, "rotates the other way" needed three edits).
+- **Trace columns are variables.** Every trace column is a variable that can be seen at every row of the table (rule V22), or the output line, and a table has 3 to 12 rows. "The condition's result" or "printed or skipped" is not a column: put it in a variable of the program (M14, M15 and M16 each had to).
+- **Watch segments stay within 200 steps**, except a segment marked `ends: "limit"` on purpose. Count the steps (an inner loop multiplies them) before choosing the numbers: M14 had to change a divisor search from 91 to 21.
+- **Warm-up sources are unused.** No two lessons of the course use the same warm-up item (`LessonAssetsTest`). Name an item no other lesson uses, and mark another item of the source lesson `warmupOk: true` if none is left (`LESSON_FORMAT.md` section 4).
+- **Length.** Aim at about 20 minutes a lesson (Checkpoint A, Pace): 2 or 3 Watch segments and 2 or 3 Predict items, and more only where item 11 needs the practice.
+- **Write prompt lines are at most 50 characters** and at most 4 lines (`QualityBarTest`), because a longer line runs to a second line on the phone.
 
 ## P3: Stage 3 specification (18 lessons) · P
 

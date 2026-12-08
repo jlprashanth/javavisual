@@ -317,6 +317,58 @@
       ],
       "review": "w3",
       "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "What does p hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "long p = 1;",
+          "for (int i = 1; i <= 9; i += 4) {",
+          "    p = p * i;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "p"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "15",
+          "why": "That is 1 + 5 + 9, a sum. p is multiplied by i each round: 1, 5, then 45.",
+          "replay": {
+            "line": 5,
+            "hit": 3
+          }
+        },
+        {
+          "answer": "5",
+          "why": "i is 9 in the last round, and 9 <= 9 is true. So p is multiplied by 9 as well.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "p"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
     }
   ],
   "trace": [

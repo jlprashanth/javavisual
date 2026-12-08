@@ -321,39 +321,39 @@
     },
     {
       "id": "p4",
-      "prompt": "What does sum hold at the end?",
+      "prompt": "What does k hold at the end?",
       "program": {
         "frame": "body",
         "code": [
-          "int n = 274;",
-          "int sum = 0;",
+          "int total = 0;",
+          "int k = 0;",
           "do {",
-          "    sum += n % 10;",
-          "    n = n / 10;",
-          "} while (n > 0);"
+          "    k++;",
+          "    total += k * 2;",
+          "} while (total < 15);"
         ]
       },
       "ask": {
         "kind": "variable",
-        "name": "sum"
+        "name": "k"
       },
       "input": "text",
       "wrong": [
         {
-          "answer": "4",
-          "why": "That is only the first round. n is 27 then, and 27 > 0 is true, so 7 and then 2 are added too.",
+          "answer": "3",
+          "why": "After 3 rounds total is 12, and 12 < 15 is true. A fourth round adds 8 more.",
           "replay": {
             "line": 8,
             "event": "Condition",
-            "hit": 1
+            "hit": 3
           }
         },
         {
-          "answer": "274",
-          "why": "n % 10 is only the last digit, 4. Each round adds one digit: 4 + 7 + 2.",
+          "answer": "20",
+          "why": "20 is total. k counts the rounds, and there were 4.",
           "replay": {
-            "line": 6,
-            "hit": 1
+            "line": 7,
+            "hit": 4
           }
         }
       ],
@@ -362,8 +362,8 @@
           "type": "iterationTable",
           "loopLine": 5,
           "columns": [
-            "n",
-            "sum"
+            "k",
+            "total"
           ]
         },
         {
@@ -479,14 +479,15 @@
     "mode": "body",
     "prompt": [
       "n is a whole number, 0 or more.",
-      "Print the digits of n from the last to the first,",
-      "all on one line, then end the line."
+      "Add 1, then 2, then 3, and so on, to a total.",
+      "Stop as soon as the total is n or more.",
+      "Always add the 1. Print how many you added."
     ],
     "tests": [
       {
         "id": "t1",
         "given": [
-          "int n = 407;"
+          "int n = 12;"
         ],
         "example": true
       },
@@ -495,85 +496,89 @@
         "given": [
           "int n = 0;"
         ],
-        "edge": "zero has one digit"
+        "edge": "zero: the 1 is still added"
       },
       {
         "id": "t3",
         "given": [
-          "int n = 7;"
-        ]
+          "int n = 1;"
+        ],
+        "edge": "one number is enough"
       },
       {
         "id": "t4",
         "given": [
-          "int n = 120;"
+          "int n = 10;"
         ],
-        "edge": "last digit is 0"
+        "edge": "the total equals n"
       },
       {
         "id": "t5",
         "given": [
-          "int n = 98765;"
+          "int n = 100;"
         ]
       }
     ],
     "solution": [
+      "int total = 0;",
+      "int count = 0;",
       "do {",
-      "    System.out.print(n % 10);",
-      "    n = n / 10;",
-      "} while (n > 0);",
-      "System.out.println();"
+      "    count++;",
+      "    total += count;",
+      "} while (total < n);",
+      "System.out.println(count);"
     ],
     "mutants": [
       {
         "id": "plain-while",
-        "line": 1,
+        "line": 3,
         "find": "do {",
-        "replace": "while (n > 0) {",
+        "replace": "while (total < n) {",
         "also": {
-          "line": 4,
-          "find": "} while (n > 0);",
+          "line": 6,
+          "find": "} while (total < n);",
           "replace": "}"
         },
-        "why": "For 0 nothing is printed. A while loop checks first, so the body never runs for 0."
+        "why": "For 0 nothing was added. A while loop checks first, so its body never runs when the total is already n or more."
       },
       {
-        "id": "divides-first",
-        "line": 2,
-        "find": "System.out.print(n % 10);",
-        "replace": "n = n / 10;",
-        "also": {
-          "line": 3,
-          "find": "n = n / 10;",
-          "replace": "System.out.print(n % 10);"
-        },
-        "why": "n lost its last digit before that digit was printed. Print n % 10 first, then cut the digit off."
+        "id": "one-too-many",
+        "line": 6,
+        "find": "total < n",
+        "replace": "total <= n",
+        "why": "A number too many was added when the total hit n exactly. Stop as soon as the total is n or more."
       },
       {
-        "id": "prints-n",
-        "line": 2,
-        "find": "n % 10",
-        "replace": "n",
-        "why": "Whole numbers were printed, not single digits. The last digit of n is n % 10."
-      },
-      {
-        "id": "stops-at-9",
+        "id": "adds-before-counting",
         "line": 4,
-        "find": "n > 0",
-        "replace": "n > 9",
-        "why": "The first digit of n is missing. The loop must go on while n is above 0."
+        "find": "count++;",
+        "replace": "total += count;",
+        "also": {
+          "line": 5,
+          "find": "total += count;",
+          "replace": "count++;"
+        },
+        "why": "The total grew before count did, so the first number added was 0. Count up first, then add it."
+      },
+      {
+        "id": "prints-total",
+        "line": 7,
+        "find": "count",
+        "replace": "total",
+        "why": "The total was printed. The question is how many numbers were added, which is count."
       }
     ],
     "hints": [
-      "Print the last digit, the remainder of n divided by 10, then cut it off with n / 10. Repeat while n is above 0. The body must run once even for 0.",
-      "n is 407. 407 % 10 is 7: print 7. 407 / 10 is 40. 40 % 10 is 0: print 0, and n becomes 4. Print 4, and n becomes 0, so the loop ends: 704. For 0 the body still runs once and prints 0."
+      "Add 1, then 2, then 3, and keep a count of the numbers added. Stop when the total is n or more. The body must run once even for 0.",
+      "n is 12. Add 1: the total is 1. Add 2: 3. Add 3: 6. Add 4: 10, which is below 12, so go on. Add 5: 15, which is 12 or more, so stop. 5 numbers were added: print 5. For n of 0 the 1 is still added: print 1."
     ],
     "viz": [
       {
         "type": "iterationTable",
-        "loopLine": 4,
+        "loopLine": 6,
         "columns": [
-          "n"
+          "count",
+          "total"
         ]
       },
       {

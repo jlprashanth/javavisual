@@ -201,12 +201,12 @@
     },
     {
       "id": "p4",
-      "prompt": "The inner loop counts down. What does this print?",
+      "prompt": "The inner loop starts at i. What does this print?",
       "program": {
         "frame": "body",
         "code": [
           "for (int i = 1; i <= 3; i++) {",
-          "    for (int j = i; j >= 1; j--) {",
+          "    for (int j = i; j <= 3; j++) {",
           "        System.out.print(j);",
           "    }",
           "    System.out.println();",
@@ -217,14 +217,14 @@
       "input": "choice",
       "wrong": [
         {
-          "answer": "1\n12\n123",
-          "why": "j starts at i and goes down with j--, so row 3 prints 3, then 2, then 1.",
+          "answer": "123\n123\n123",
+          "why": "j starts at i, not at 1. Row 2 starts at 2, and row 3 starts at 3.",
           "replay": { "line": 5, "event": "Print", "hit": 4 }
         },
         {
-          "answer": "321\n21\n1",
-          "why": "j starts at i, and i grows, so the rows grow. Row 1 starts at 1 and has one number.",
-          "replay": { "line": 4, "event": "Declare", "hit": 1 }
+          "answer": "123\n12\n1",
+          "why": "The limit stays 3. It is the start that moves up, so each row loses its first numbers: 23, then 3.",
+          "replay": { "line": 5, "event": "Print", "hit": 6 }
         }
       ],
       "viz": [
@@ -301,10 +301,8 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print n lines. Line 1 counts down from n to 1,",
-      "line 2 from n - 1 to 1, and so on, down to",
-      "a last line that shows only 1.",
-      "Put a space between the numbers."
+      "Print n lines. In line i, print i * j for each",
+      "j from i up to n, with a space after each."
     ],
     "tests": [
       { "id": "t1", "given": ["int n = 4;"], "example": true },
@@ -314,37 +312,37 @@
     ],
     "solution": [
       "for (int i = 1; i <= n; i++) {",
-      "    for (int j = n - i + 1; j >= 1; j--) {",
-      "        System.out.print(j + \" \");",
+      "    for (int j = i; j <= n; j++) {",
+      "        System.out.print(i * j + \" \");",
       "    }",
       "    System.out.println();",
       "}"
     ],
     "mutants": [
       {
+        "id": "starts-at-1",
+        "line": 2, "find": "int j = i", "replace": "int j = 1",
+        "why": "Every line starts at j = 1, so no line gets shorter. Line i must start at j = i."
+      },
+      {
+        "id": "stops-at-i",
+        "line": 2, "find": "j <= n", "replace": "j <= i",
+        "why": "Each line has only i * i. The start moves up with i, but the limit stays n."
+      },
+      {
+        "id": "sum-not-product",
+        "line": 3, "find": "i * j", "replace": "i + j",
+        "why": "The numbers were added. Each cell is the product i * j."
+      },
+      {
         "id": "one-short",
-        "line": 2, "find": "n - i + 1", "replace": "n - i",
-        "why": "Every line is one number short and the last line is empty. Test the formula on line 1: it must start at n."
-      },
-      {
-        "id": "grows",
-        "line": 2, "find": "n - i + 1", "replace": "i",
-        "why": "The lines grow instead of shrinking. The start must get smaller as i gets bigger."
-      },
-      {
-        "id": "counts-up",
-        "line": 2, "find": "int j = n - i + 1; j >= 1; j--", "replace": "int j = 1; j <= n - i + 1; j++",
-        "why": "Each line counts up from 1. It must count down to 1, from the line's highest number."
-      },
-      {
-        "id": "stops-at-2",
-        "line": 2, "find": "j >= 1", "replace": "j > 1",
-        "why": "No line reaches 1, and the last line is empty. j must be allowed to reach 1."
+        "line": 2, "find": "j <= n", "replace": "j < n",
+        "why": "Every line stops one cell early, and the last line is empty. j must be allowed to reach n."
       }
     ],
     "hints": [
-      "Write a table of line against first number: line 1 starts at n, line 2 at n - 1. Find the formula, then count down to 1.",
-      "n is 4. Line 1 starts at 4 - 1 + 1 = 4 and counts down: 4 3 2 1. Line 2 starts at 4 - 2 + 1 = 3: 3 2 1. Line 3: 2 1. Line 4: 1. Each line then ends."
+      "Write a table of line against first j: line 1 starts at 1, line 2 at 2. Every line stops at n. Print i times j.",
+      "n is 4. Line 1: j goes from 1 to 4, so 1 x 1, 1 x 2, 1 x 3, 1 x 4: 1 2 3 4. Line 2: j goes from 2 to 4: 4 6 8. Line 3: 9 12. Line 4: 16."
     ],
     "viz": [
       { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },

@@ -221,6 +221,43 @@
       ],
       "review": "w2",
       "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 4; i++) {",
+          "    for (int j = 1; j <= 4; j++) {",
+          "        if ((i + j) % 2 == 0) {",
+          "            count++;",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "variable", "name": "count" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "16",
+          "why": "The if is asked in every cell. Only the cells where i + j is even are counted, two in each row.",
+          "replay": { "line": 6, "event": "Condition", "hit": 2 }
+        },
+        {
+          "answer": "4",
+          "why": "Row 1 counts j = 1 and j = 3, because 1 + 1 and 1 + 3 are even. There are two in each row.",
+          "replay": { "line": 7, "hit": 2 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "review": "w2",
+      "warmupOk": false
     }
   ],
 

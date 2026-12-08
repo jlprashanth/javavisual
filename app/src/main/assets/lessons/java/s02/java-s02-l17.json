@@ -212,6 +212,43 @@
       ],
       "review": "w3",
       "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "One loop prints dashes, then one star. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= i - 1; s++) {",
+          "        System.out.print(\"-\");",
+          "    }",
+          "    System.out.print(\"*\");",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "-*\n--*\n---*\n----*",
+          "why": "The dashes loop stops at i - 1, not at i. Row 1 has 1 - 1 = 0 dashes, so it is only a star.",
+          "replay": { "line": 5, "event": "Condition", "hit": 1 }
+        },
+        {
+          "answer": "*\n*-\n*--\n*---",
+          "why": "The dashes loop comes before the star in the code, so every dash is printed before the star.",
+          "replay": { "line": 6, "hit": 1 }
+        }
+      ],
+      "viz": [
+        { "type": "counterGrid", "outerLine": 4, "innerLine": 5 },
+        { "type": "charGrid" }
+      ],
+      "review": "w1",
+      "warmupOk": false
     }
   ],
 

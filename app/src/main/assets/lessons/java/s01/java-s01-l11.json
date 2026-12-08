@@ -45,9 +45,10 @@
       },
       "viz": [ { "type": "charGrid" } ],
       "notes": [
-        { "at": { "line": 5, "event": "Print" }, "text": "127 is a small number that Java keeps ready. x and y are the same object: true." },
-        { "at": { "line": 8, "event": "Print" }, "text": "128 is too big for that. p and q are two separate objects, so == says false." },
-        { "at": { "line": 9, "event": "Print" }, "text": "equals compares what is inside the objects. 128 and 128: true." }
+        { "at": { "line": 3, "event": "Declare" }, "text": "An Integer variable points to an object that holds the number. x points to the object for 127." },
+        { "at": { "line": 5, "event": "Print" }, "text": "== asks if both variables point to one object. Java reuses one for each value from -128 to 127: true." },
+        { "at": { "line": 8, "event": "Print" }, "text": "128 is above 127, so each 128 makes a new object. p and q point to two objects: false." },
+        { "at": { "line": 9, "event": "Print" }, "text": "equals compares the values inside the objects: 128 and 128, true. Compare wrapper values with equals." }
       ]
     },
     {
@@ -229,7 +230,9 @@
     "mode": "body",
     "prompt": [
       "a and b are texts. Each holds a whole number.",
-      "Print the sum of the two numbers. On the next line print even or odd for that sum."
+      "Print the sum of the two numbers.",
+      "On the next line, print even or odd",
+      "for that sum."
     ],
     "tests": [
       { "id": "t1", "given": ["String a = \"40\";", "String b = \"2\";"], "example": true },

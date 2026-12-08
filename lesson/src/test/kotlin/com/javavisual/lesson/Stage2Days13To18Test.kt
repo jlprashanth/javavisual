@@ -66,7 +66,7 @@ class Stage2Days13To18Test {
         assertEquals(listOf("16", "1\n3\n6", "2"), answers[1])
         assertEquals(listOf("0\n1\n2", "4", "14"), answers[2])
         assertEquals(listOf("10\n7\n4\n1", "3", "4"), answers[3])
-        assertEquals(listOf("1", "3\n2\n1", "0", "13"), answers[4])
+        assertEquals(listOf("1", "3\n2\n1", "0", "4"), answers[4])
         assertEquals(listOf("1\n2", "3", "i = 4", "28"), answers[5])
     }
 

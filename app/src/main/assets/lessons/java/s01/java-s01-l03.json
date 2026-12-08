@@ -42,7 +42,7 @@
       },
       "viz": [ { "type": "charGrid" } ],
       "notes": [
-        { "at": { "line": 5, "event": "Declare" }, "text": "(a + b) / 2 is 7 / 2. Both int, so it is 3. Only then is 3 stored as 3.0." },
+        { "at": { "line": 5, "event": "Declare" }, "text": "Brackets first: a + b is 7. Then 7 / 2, both int, is 3. Only then is 3 stored as 3.0." },
         { "at": { "line": 6, "event": "Declare" }, "text": "7 / 2.0 has a double in it, so the answer is 3.5." },
         { "at": { "line": 8 }, "text": "y kept the .5. x lost it before it was stored." }
       ]
@@ -54,13 +54,15 @@
         "frame": "body",
         "code": [
           "System.out.println(1 / 2 * 4.0);",
-          "System.out.println(4.0 * 1 / 2);"
+          "System.out.println(4.0 * 1 / 2);",
+          "System.out.println(2 + 6 / 2);"
         ]
       },
       "viz": [ { "type": "charGrid" } ],
       "notes": [
         { "at": { "line": 3 }, "text": "1 / 2 runs first and is int / int: 0. Then 0 * 4.0 is 0.0." },
-        { "at": { "line": 4 }, "text": "4.0 * 1 runs first and is 4.0. Then 4.0 / 2 is 2.0." }
+        { "at": { "line": 4 }, "text": "4.0 * 1 runs first and is 4.0. Then 4.0 / 2 is 2.0." },
+        { "at": { "line": 5 }, "text": "/ runs before +, although + is written first. 6 / 2 is 3, then 2 + 3 is 5." }
       ]
     }
   ],
@@ -68,7 +70,7 @@
   "takeaways": [
     "An int / int is finished, with the fraction gone, before anything is stored.",
     "One double in an operation makes that operation a double.",
-    "Java works from left to right. The order decides which division is int / int."
+    "Brackets first, then * and / before + and -. Within one level, Java goes from left to right."
   ],
 
   "predict": [
@@ -213,7 +215,7 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print the average of a, b and c as a decimal number."
+      "Print the average of a, b and c as a decimal."
     ],
     "tests": [
       { "id": "t1", "given": ["int a = 1;", "int b = 2;", "int c = 3;"], "example": true },

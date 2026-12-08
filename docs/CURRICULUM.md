@@ -24,7 +24,9 @@ Stages 2, 3 and 5 are deliberately long: 58 of the 148 days.
 - **Write mode by stage.** Stages 1 to 4: `body`. Stages 5 to 7: `functions`. Stages 8 to 11: `types`. The last lesson of every stage: `file` (a whole program typed into an empty editor, inputs as variables in `main`, no Scanner).
 - **From Stage 5 on, the problem never gives a signature.** It names the method or class and describes inputs and outputs in words. Choosing parameters and return type is part of the exercise.
 - **Warm-up.** Every lesson after Day 1 reuses one predict item from an earlier lesson. The source listed with each lesson is the lesson whose idea this one builds on.
-- **The from-scratch problem is always a program the learner has not seen in the lesson.**
+- **The from-scratch problem is always a program the learner has not seen in the lesson**, and no Write repeats an earlier lesson's Write (the table at the end of Stage 2 lists every Write used so far).
+- **Practised before the Write, and a worked hint 2.** Every idea the Write needs is practised in the same lesson in a Predict item, a trace table or the Fix, in a different problem (`LESSON_FORMAT.md` section 12, item 11). Hint 2 works one example through with real numbers and no code (item 12). Every spec below that names a `p4` says which idea that item practises.
+- **A Write prompt line is at most 50 characters** (a longer line runs to a second line on the phone).
 - Stages 1 and 2 are specified in full below. Stages 3 to 11 are listed by day; each gets the same full specification in `docs/curriculum/stage-NN.md` before its lessons are written (milestones P3 to P11).
 
 Notation used below. Tests are written `input → expected output`. A `/` in an expected output is a line break. `[example]` is the test shown in the problem statement; `[edge: ...]` is an edge-case test. Every expected output was produced by running a reference solution with JDK 21.
@@ -67,7 +69,7 @@ Visualizers: the variables panel in every lesson; the character grid where outpu
 ### Day 3 · `java-s01-l03` · double and mixed arithmetic
 
 - **Concept.** A `double` keeps fractions. One `double` operand makes the operation `double`. An `int / int` is finished, fraction gone, before it is stored anywhere.
-- **Watch.** (1) `7 / 2` next to `7 / 2.0`. (2) `double avg = (a + b) / 2;` next to `/ 2.0`. (3) `1 / 2 * 4.0` next to `4.0 * 1 / 2`.
+- **Watch.** (1) `7 / 2` next to `7 / 2.0`. (2) `double avg = (a + b) / 2;` next to `/ 2.0` (the brackets are worked out first). (3) `1 / 2 * 4.0` next to `4.0 * 1 / 2`, then `2 + 6 / 2` (M18 part 3). This is the first lesson that mixes `/` with `+`, so it is where the order is taught: brackets first, then `*` and `/` before `+` and `-`, and left to right within one level. Predict `p2` (`1 / 4 + 0.5`) practises it.
 - **Trace table.** Program (3); one row per statement.
 - **Planted bug.** `double half = total / 2;` gives `3.0` for 7. It needs `2.0`.
 - **From scratch** (`body`, inputs `int a`, `int b`, `int c`). Print their average as a decimal number.
@@ -82,7 +84,8 @@ Visualizers: the variables panel in every lesson; the character grid where outpu
 ### Day 4 · `java-s01-l04` · Casting and char
 
 - **Concept.** A cast converts on purpose. `double` to `int` cuts off the fraction. A `char` is a small number, so letters can be calculated.
-- **Watch.** (1) `(int) 3.99` and `(int) -3.99`. (2) `(double) a / b` next to `(double) (a / b)`. (3) `'a' + 1` is 98; `(char) ('a' + 1)` is `b`; `c - 'a'` is a letter's position.
+- **Watch.** (1) `(int) 3.99` and `(int) -3.99`. (2) `(double) a / b` next to `(double) (a / b)`. (3) `'a' + 1` is 98; `(char) ('a' + 1)` is `b`; `c - 'a'` is a letter's position. (4) A clock (M18 part 3): `(10 + 5)` is 15, `15 % 12` is 3, and `4 % 12` stays 4.
+- **Predict.** `p4` (M18 part 3, practice of the Write's `% 26`): days of a week numbered 0 to 6, `(day + 4) % 7` and `(day + 1) % 7` for day 5 (2 and 6). A wrong answer shows that a number past 6 goes round, and that a number below 7 is left alone.
 - **Trace table.** Program (3).
 - **Planted bug.** `double pct = (double) (score / total) * 100;` gives `0.0` for 45 out of 60. The cast comes too late.
 - **From scratch** (`body`, inputs `char c` a lowercase letter, `int k` from 0 to 25). Print the letter k places after c. After z, continue from a.
@@ -92,6 +95,7 @@ Visualizers: the variables panel in every lesson; the character grid where outpu
   - `'m', 0` → `m` [edge: no shift]
   - `'a', 25` → `z`
 - **Mutants.** No wrap-around. Prints the number (cast missing). `% 25`.
+- **Hint 2.** Works `'y', 3` through: place 24, 24 + 3 = 27, 27 % 26 = 1, so `b`.
 - **Warm-up.** Day 3.
 
 ### Day 5 · `java-s01-l05` · Overflow and long
@@ -190,7 +194,7 @@ Visualizers: the variables panel in every lesson; the character grid where outpu
 ### Day 11 · `java-s01-l11` · Wrapper types and the ternary operator
 
 - **Concept.** `Integer` is an object around an `int`. `Integer.parseInt` turns text into a number. `==` on two wrappers compares the objects, not the numbers. `condition ? a : b` picks one of two values.
-- **Watch.** (1) `"40" + "2"` next to `Integer.parseInt("40") + Integer.parseInt("2")`. (2) `Integer` 127 == 127 is true, 128 == 128 is false, `equals` is true; heap graph with `showStrings`. (3) `n % 2 == 0 ? "even" : "odd"`.
+- **Watch.** (1) `"40" + "2"` next to `Integer.parseInt("40") + Integer.parseInt("2")`. (2) `Integer` 127 == 127 is true, 128 == 128 is false, `equals` is true. The notes say: an `Integer` variable points to an object; `==` asks whether two variables point to the same object; Java keeps one object for each value from -128 to 127, so 127 is shared and each 128 is a new object; `equals` compares the values inside, so wrapper values are compared with `equals`. (The variables panel shows `→ 127` for both `x` and `y`: it does not show which object each points to, so no note sends the learner there. The heap graph with `showStrings`, M39, will.) (3) `n % 2 == 0 ? "even" : "odd"`.
 - **Trace table.** Program (1).
 - **Planted bug.** `if (x == y)` on two `Integer` variables holding 128 prints "different". It needs `equals`.
 - **From scratch** (`body`, inputs `String a`, `String b`, each holding a whole number). Print their sum. On the next line print `even` or `odd` for that sum.
@@ -204,7 +208,7 @@ Visualizers: the variables panel in every lesson; the character grid where outpu
 ### Day 12 · `java-s01-l12` · Stage 1 finale: a whole program
 
 - **Concept.** Putting it together: the class, `main`, variables, decisions, output, typed from nothing.
-- **Watch.** (1) The skeleton: where a program starts and ends. (2) A tiered calculation (shipping cost by weight) followed for one input.
+- **Watch.** (1) The skeleton: where a program starts and ends. (2) A tiered calculation (shipping cost by weight) followed for one input. A note says why the working goes in that order: brackets first, then `*` and `/` before `+` and `-`, left to right within a level (taught first on Day 3).
 - **Trace table.** Program (2) for an input in the top tier.
 - **Planted bug.** The top tier charges every kilogram at the top rate instead of only the kilograms above the limit.
 - **From scratch** (`file`). `main` starts with a whole number named `units`. The first 100 units cost 5 each. The next 100 cost 7 each. Units above 200 cost 10 each. Print the total cost.
@@ -224,11 +228,13 @@ Visualizers: the variables panel in every lesson; the character grid where outpu
 
 Eleven lessons on single loops, then nine on nested loops. Visualizers: iteration table for single loops; two-counter grid and character grid for nested loops.
 
+Since M18 part 2 and part 3 the entries below describe the lessons as they are in `course.json`. Where an entry differs from what was specified in M14 to M17, it says so. Every hint 2 works one example through (item 12).
+
 ### Day 13 · `java-s02-l01` · while: repeat while a condition is true
 
 - **Concept.** Check the condition, run the body, go back to the check. Something in the body must move toward the end.
 - **Watch.** (1) Count 1 to 3 with the iteration table. (2) The same loop with `n = 0`: the body never runs. (3) The loop with `i++` removed: it never ends (`ends: "limit"`).
-- **Trace table.** One row per round; columns `i` and the output line so far.
+- **Trace table.** One row per round; columns `i` and the output line so far. The program prints the squares (`i * i` and a space), not the numbers 1 to n, so the table is not the Write's program (M18 part 2).
 - **Planted bug.** The update `i++` is missing, so the loop never ends. One line must be added.
 - **From scratch** (`body`, input `int n`). Print the numbers from 1 to n on one line with a space between them, then end the line.
   - `5` → `1 2 3 4 5` [example]
@@ -258,7 +264,7 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
 - **Concept.** The header holds start, condition and update. Order: start once, check, body, update, check. The counter exists only inside the loop.
 - **Watch.** (1) A `while` count. (2) The same as a `for`, step by step through the header. (3) A `for` whose condition is false at once: no body, no update.
 - **Trace table.** Program (2); columns `i` and the output so far.
-- **Planted bug.** `i < 10` prints only nine lines of a ten-line table.
+- **Planted bug.** (M18 part 2: the Fix was the Write, so it changed.) A table of squares, `i x i = i * i` for i from 1 to n, written with `i < n`: it prints one line too few. Tests n = 4, 1, 7.
 - **From scratch** (`body`, input `int n`). Print the multiplication table of n: ten lines of the form `n x i = product` for i from 1 to 10.
   - `7` → `7 x 1 = 7` ... `7 x 10 = 70` (ten lines) [example]
   - `1` → `1 x 1 = 1` ... `1 x 10 = 10`
@@ -273,7 +279,7 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
 - **Concept.** The update can be `i--` or `i += 2`. The condition must agree with the direction.
 - **Watch.** (1) A countdown from 5 to 1. (2) Every second number with `i += 2`. (3) A countdown that uses `i++` by mistake: it runs away (`ends: "limit"`).
 - **Trace table.** Program (2).
-- **Planted bug.** `i > 0` in a countdown that should include 0.
+- **Planted bug.** (M18 part 2: the Fix was the Write, so it changed.) A countdown by twos from an even n, `n, n - 2, ... 0`, then `Go`, written with `i > 0`: it stops before 0. Tests n = 6, 2, 0.
 - **From scratch** (`body`, input `int n`, 0 or more). Print n, then n - 1, down to 0, one number per line. Then print `Liftoff`.
   - `3` → `3` / `2` / `1` / `0` / `Liftoff` [example]
   - `0` → `0` / `Liftoff` [edge: starts at zero]
@@ -288,13 +294,14 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
 - **Watch.** (1) `while` and `do-while` with a condition that is false from the start. (2) Counting digits with `do-while`, for 0 and for 407.
 - **Trace table.** Digit counting for 407; columns `n`, `digits`.
 - **Planted bug.** Digits counted with `while (n > 0)`, so 0 has no digits. The loop must become a `do-while` (two lines change).
-- **From scratch** (`body`, input `int n`, 0 or more). Print how many digits n has.
-  - `99999` → `5` [example]
-  - `0` → `1` [edge: zero has one digit]
-  - `7` → `1`
-  - `10` → `2` [edge: power of ten]
-  - `1000000` → `7`
-- **Mutants.** A plain `while` loop. Condition `n > 9`. Counter starts at 1.
+- **Predict.** `p3` (`n = n / 10` twice) and `p4` (M18 part 3; practice of the Write): a `do-while` that adds `k * 2` to a total and stops when the total reaches 15 (k is 4).
+- **From scratch** (M18 parts 2 and 3: counting digits was Watch 2 and 3, the Trace and the Fix; digits backwards was replaced because `% 10` and `/ 10` are Stage 4's, Days 51 to 53). `body`, input `int n`, 0 or more. Add 1, then 2, then 3 and so on to a total. Stop as soon as the total is n or more. The 1 is always added. Print how many numbers were added.
+  - `12` → `5` [example]
+  - `0` → `1` [edge: zero, the 1 is still added]
+  - `1` → `1`
+  - `10` → `4` [edge: the total equals n]
+  - `100` → `14`
+- **Mutants.** A plain `while` loop (two lines). `total <= n`. `total` and `count` updated in the other order (two lines). Prints the total.
 - **Warm-up.** Day 13.
 
 ### Day 18 · `java-s02-l06` · break: leaving a loop early
@@ -303,13 +310,14 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
 - **Watch.** (1) Searching for the first divisor of 91, with `break`. (2) The same without `break`: the last divisor wins. (3) `while (true)` with a `break`.
 - **Trace table.** Program (1); columns `i`, `n % i`, `divisor`.
 - **Planted bug.** `break` sits after the `if` instead of inside it, so the loop stops in round 1.
-- **From scratch** (`body`, input `int n`, 2 or more). Print the smallest divisor of n that is greater than 1.
-  - `9` → `3` [example]
-  - `2` → `2` [edge: smallest input]
+- **Predict.** `p4` (M18 part 3 check; added in part 2, practice of the Write): a loop counting down from 30 that breaks at the first multiple of 7 (28).
+- **From scratch** (M18 part 2: the smallest divisor was Watch 1, the Trace and the Fix). `body`, input `int n`, 2 or more. Print the largest number below n that divides n exactly.
+  - `12` → `6` [example]
+  - `2` → `1` [edge: smallest input]
+  - `15` → `5`
+  - `97` → `1` [edge: prime]
   - `49` → `7`
-  - `97` → `97` [edge: prime]
-  - `100` → `2`
-- **Mutants.** No `break`. Starts dividing at 1. Prints inside the loop.
+- **Mutants.** No `break`. Starts at n. Counts up from 2. Prints inside the loop.
 - **Warm-up.** Day 15.
 
 ### Day 19 · `java-s02-l07` · continue: skipping one round
@@ -362,14 +370,14 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
 - **Watch.** (1) 2 to the power 5 by repeated multiplication. (2) The same starting from 0. (3) 2 to the power 40 in an `int` (it wraps to 0) and in a `long`.
 - **Trace table.** Program (1); columns `i`, `result`.
 - **Planted bug.** `long result = 0;`, so the answer is always 0.
-- **From scratch** (`body`, inputs `int b`, `int e` with e 0 or more). Print b to the power e as a `long`, using a loop.
-  - `2, 10` → `1024` [example]
-  - `5, 0` → `1` [edge: power zero]
-  - `0, 3` → `0` [edge: base zero]
-  - `1, 50` → `1`
-  - `2, 40` → `1099511627776` [edge: past the int range]
-  - `-2, 3` → `-8` [edge: negative base]
-- **Mutants.** Starts at 0. `int` result. One round too many. Multiplies by `e`.
+- **Predict.** `p4` (M18 part 3, practice of the Write's `i += 2`): `p = p * i` with `i += 4` from 1 to 9 (45).
+- **From scratch** (M18 part 2: 2 to the power 5 and 40 were Watch 1 to 3). `body`, input `int n`, 1 or more. Multiply all the odd numbers from 1 to n and print the product as a `long`.
+  - `7` → `105` [example]
+  - `1` → `1` [edge: smallest input]
+  - `10` → `945`
+  - `25` → `7905853580625` [edge: past the int range]
+  - `2` → `1`
+- **Mutants.** Starts at 0. `int` result. Steps by 1 (every number). `i < n`.
 - **Warm-up.** Day 5.
 
 ### Day 23 · `java-s02-l11` · Loops that stop on a value, not a count
@@ -377,14 +385,15 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
 - **Concept.** Sometimes the number of rounds is unknown. The loop runs until the value being built passes a test.
 - **Watch.** (1) Doubling until the value reaches 50. (2) The same when the target is itself a power of 2. (3) The `<=` version, which goes one round too far.
 - **Trace table.** Program (1); columns `p`, the condition's result.
-- **Planted bug.** `while (p <= n)` overshoots when n is a power of 2.
-- **From scratch** (`body`, input `int n`, 1 or more). Print the smallest power of 2 that is at least n.
-  - `3` → `4` [example]
-  - `1` → `1` [edge: smallest input]
-  - `2` → `2` [edge: already a power of 2]
-  - `1024` → `1024` [edge: already a power of 2]
-  - `1025` → `2048`
-- **Mutants.** `<=`. Starts at 2. Adds 2 instead of doubling.
+- **Planted bug.** `while (p <= n)` overshoots when n is a power of 3 (the Fix asks for the smallest power of 3 that is at least n).
+- **Predict.** `p3` (a running total stops the loop) and `p4` (M18 part 3 check; practice of the Write): `while (i * 3 < 20)` (7).
+- **From scratch** (M18 part 2, answering the FEEDBACK.md item: Watch 1 and 2, `p1` and the Fix were the doubling loop; Watch 2 was not changed, the problem was). `body`, input `int n`, 1 or more. Print the smallest square number above n.
+  - `10` → `16` [example]
+  - `1` → `4` [edge: smallest input]
+  - `9` → `16` [edge: n is a square]
+  - `24` → `25`
+  - `1000` → `1024`
+- **Mutants.** `i * i < n`. Compares `i` with n. Prints `i`.
 - **Warm-up.** Day 18.
 
 ### Day 24 · `java-s02-l12` · A loop inside a loop
@@ -409,12 +418,14 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
 - **Watch.** (1) A correct rectangle with dots on. (2) `println` moved into the inner loop. (3) `println` moved after both loops.
 - **Trace table.** Program (1); one row per `print`; columns `i`, `j`, current output line.
 - **Planted bug.** `println()` inside the inner loop's braces. It must move below the closing brace.
-- **From scratch** (`body`, inputs `int rows`, `int cols`). Print `rows` lines. Each line shows the numbers 1 to cols with a space between them.
-  - `2, 3` → `1 2 3` / `1 2 3` [example]
-  - `1, 1` → `1` [edge: single cell]
-  - `3, 1` → `1` / `1` / `1` [edge: one column]
+- **Predict.** `p1` (something printed once per row), `p3` (a heading with the row number), and the Fix (the line break after the inner loop) practise what the Write needs (M18 part 3 check, no change).
+- **From scratch** (M18 part 2: the rows of 1 to cols were Watch 1 and the Trace). `body`, inputs `int rows`, `int cols`. Print `rows` lines. Each line has `cols` stars, then a space and the line's number, from 1.
+  - `2, 3` → `*** 1` / `*** 2` [example]
+  - `1, 1` → `* 1` [edge: single star]
+  - `3, 1` → `* 1` / `* 2` / `* 3` [edge: one column]
   - `0, 3` → nothing [edge: no rows]
-- **Mutants.** Prints `i`. `println` in the inner loop. No `println` at all.
+  - `3, 4` → `**** 1` / `**** 2` / `**** 3`
+- **Mutants.** The number before the stars (two lines). The number and the line break after every star (two lines). No line break. Prints `cols` instead of the row.
 - **Warm-up.** Day 24.
 
 ### Day 26 · `java-s02-l14` · Using both counters
@@ -422,13 +433,14 @@ Eleven lessons on single loops, then nine on nested loops. Visualizers: iteratio
 - **Concept.** The body can use `i` and `j` together. Each cell of the grid is computed from its row and its column.
 - **Watch.** (1) A 3 by 3 grid of `i * j`. (2) The same grid of `i + j`. (3) Printing only `i`, then only `j`: rows alike, then columns alike.
 - **Trace table.** Program (1); columns `i`, `j`, `i * j`.
-- **Planted bug.** The body prints `i * i`.
-- **From scratch** (`body`, input `int n`). Print an n by n multiplication grid: row i shows i x 1 up to i x n with a space between the numbers.
-  - `3` → `1 2 3` / `2 4 6` / `3 6 9` [example]
-  - `1` → `1` [edge: single cell]
-  - `0` → nothing [edge: empty grid]
-  - `4` → `1 2 3 4` / `2 4 6 8` / `3 6 9 12` / `4 8 12 16`
-- **Mutants.** `i + j`. `i * i`. Inner limit fixed at 10.
+- **Planted bug.** The Fix is an addition table (the cell in row i and column j is `i + j`) whose body prints `i + i`.
+- **Predict.** `p3` (an `if` that compares the two counters) and `p4` (M18 part 3, practice of the Write): count the cells of a 4 by 4 grid where `(i + j) % 2 == 0` (8).
+- **From scratch** (M18 part 2: the multiplication grid was Watch 1). `body`, input `int n`. Print an n by n board of `#` and `.`: the cell in row i and column j is `#` when i + j is even and `.` when it is odd.
+  - `3` → `#.#` / `.#.` / `#.#` [example]
+  - `1` → `#` [edge: single cell]
+  - `0` → nothing [edge: empty board]
+  - `4` → `#.#.` / `.#.#` / `#.#.` / `.#.#`
+- **Mutants.** Tests only `i % 2`. Tests only `j % 2`. `#` and `.` swapped. Tests `i * j`.
 - **Warm-up.** Day 24.
 
 ### Day 27 · `java-s02-l15` · The inner limit can be the outer counter
@@ -450,13 +462,14 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 - **Concept.** The inner limit can be any formula of `i`. Find it by writing a table of row against count. `n - i + 1` shrinks as `i` grows.
 - **Watch.** (1) The row-to-stars table for n = 4, then the code with `j <= n - i + 1`. (2) The same with `n - i`: every row one short, the last row empty. (3) Another way: the outer loop counts down and the inner limit is `i`.
 - **Trace table.** Program (1); one row per outer round; columns `i`, `n - i + 1`, the output line.
-- **Planted bug.** `j <= n - i`.
-- **From scratch** (`body`, input `int n`). Print an upside-down triangle: n stars on the first line, then n - 1, down to 1.
-  - `4` → `****` / `***` / `**` / `*` [example]
-  - `1` → `*` [edge: one row]
+- **Planted bug.** `j <= n - i` in a Fix that prints n lines of the digit i, line 1 with n digits and one fewer each line.
+- **Predict.** `p1`, `p2` and `p3` (the limit as a formula, a count down from n) and `p4` (M18 part 3, practice of the Write): an inner loop that starts at `i` and counts up to 3 (`123` / `23` / `3`).
+- **From scratch** (M18 parts 2 and 3. The upside-down triangle of stars was Watch 1, and it is also the idea of Stage 3's Day 36; a number triangle that counts down was the part 2 replacement, and it is Day 36 and Day 45 again, so it was replaced in part 3). `body`, input `int n`. Print n lines. In line i, print `i * j` for each j from i up to n, each followed by a space.
+  - `4` → `1 2 3 4 ` / `4 6 8 ` / `9 12 ` / `16 ` [example]
+  - `1` → `1 ` [edge: one row]
   - `0` → nothing [edge: zero rows]
-  - `5` → `*****` / `****` / `***` / `**` / `*`
-- **Mutants.** `n - i`. `j <= i` (upright triangle). `j <= n` (square).
+  - `5` → `1 2 3 4 5 ` / `4 6 8 10 ` / `9 12 15 ` / `16 20 ` / `25 `
+- **Mutants.** `j` starts at 1. `j <= i`. `i + j` instead of `i * j`. `j < n`.
 - **Warm-up.** Day 27.
 
 ### Day 29 · `java-s02-l17` · Two inner loops in one row
@@ -465,12 +478,13 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 - **Watch.** (1) A right-aligned triangle for n = 3 with dots on. (2) The table of row against spaces and stars. (3) The spaces loop removed: the triangle falls back to the left.
 - **Trace table.** One row per outer round; columns `i`, spaces, stars.
 - **Planted bug.** The spaces loop runs to `i` instead of `n - i`.
-- **From scratch** (`body`, input `int n`). Print a right-aligned triangle: row i has n - i spaces and then i stars.
-  - `3` → `  *` / ` **` / `***` [example]
+- **Predict.** `p1` to `p3` (two inner loops with formulas of `i`) and `p4` (M18 part 3, practice of the Write): dashes up to `i - 1`, then one star (`*` / `-*` / `--*` / `---*`).
+- **From scratch** (M18 part 2: the right-aligned triangle was Watch 1 and the Trace, and it is Stage 3's Day 37). `body`, input `int n`. Print n lines of n characters. Line i has i - 1 dots, then a star, then n - i dots, so the stars form a diagonal.
+  - `3` → `*..` / `.*.` / `..*` [example]
   - `1` → `*` [edge: one row]
   - `0` → nothing [edge: zero rows]
-  - `5` → `    *` / `   **` / `  ***` / ` ****` / `*****`
-- **Mutants.** Spaces run to `i`. No spaces. Spaces after the stars.
+  - `5` → `*....` / `.*...` / `..*..` / `...*.` / `....*`
+- **Mutants.** The dots before the star run to `i`. The dots after the star run to `i`. The dots before the star run to `n - i`. The dots after the star stop one early (`<`).
 - **Warm-up.** Day 28.
 
 ### Day 30 · `java-s02-l18` · break and continue inside nested loops
@@ -518,6 +532,24 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
   - `30` → `2 3 5 7 11 13 17 19 23 29`
 - **Mutants.** Flag never reset. Inner loop starts at 1. Inner loop runs up to the number itself.
 - **Warm-up.** Day 30.
+
+### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
+
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files).
+
+| Days | Writes used |
+|---|---|
+| 1 to 6 | sum and product of two numbers; seconds as minutes and seconds; average of three; the letter k places after c; milliseconds in some days; rotate three values |
+| 7 to 12 | leap year; grade for marks; largest of three; days in a month; sum of two texts and even or odd; tiered price (`file`) |
+| 13 to 18 | 1 to n on one line; sum of the even numbers; a table of n; countdown with Liftoff; how many numbers 1, 2, 3 ... reach a total of n; the largest divisor below n |
+| 19 to 23 | numbers that are not multiples of 3; count and sum of multiples of 3 or 5; halvings of n; product of the odd numbers as a `long`; the smallest square above n |
+| 24 to 29 | a rectangle of stars; stars with the line number after each line; a `#` and `.` board by `i + j`; the number triangle `1 / 1 2 / 1 2 3`; products `i * j` for j from i to n; a diagonal of stars among dots |
+| 30 to 32 | the first pair with a product; pairs with an even sum; primes up to n (`file`) |
+
+Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
+
+- **Stage 3.** Day 24's Write is a solid rectangle, which is Day 34's idea: Day 34 needs another Write. Day 27's number triangle (`1 / 1 2 / 1 2 3`) is Day 45's. Day 28 Watch 1 and 3 are the upside-down left triangle of stars (Day 36), and Day 29 Watch 1 is the right-aligned triangle of stars (Day 37): P3 either gives Days 36 and 37 Writes that are new (for example other symbols or two shapes in one) or changes what they teach, and does not repeat these Watches as Writes. The Writes of Days 25, 26, 28 and 29 are not Stage 3 lessons and must not be reused there.
+- **Stage 4.** Day 17 counts digits with `n / 10` in Watch 2 and 3, the Trace and the Fix, so Day 52 does not repeat that as its Write. `% 10` and `/ 10` are not new in Stage 4 either: Day 2 (Watch 3, the Trace and `p3`) already shows the last digit and the rest, so Day 51 starts from that. Printing the digits backwards and adding the digits are Day 51 to 53's, and no Stage 2 Write uses them. Day 18's Write (the largest divisor below n) and Watch 1 (the first divisor) are divisor searches: Days 56 and 57 plan other Writes. Day 22's product of the odd numbers and Day 59's factorial share the `long` product; Day 59's Write is the factorial, not the odd product. Day 23's `i * i <= n` loop is the loop of Day 57's square-root test: Day 57's Write is not "the smallest square above n".
 
 ---
 

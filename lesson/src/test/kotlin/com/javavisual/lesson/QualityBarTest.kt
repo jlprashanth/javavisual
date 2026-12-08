@@ -9,16 +9,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * M18 part 2: the quality bar of LESSON_FORMAT section 12 for Days 13 to 32, where a test can
- * check it. Item 7 (the Write is new), item 12 (hint 2 works one example through, without code),
- * and the Writes that were replaced because an earlier phase already showed them.
+ * The quality bar of LESSON_FORMAT section 12 where a test can check it (M18 parts 2 and 3).
+ * Item 7 (the Write is new), item 12 (hint 2 works one example through, without code), the rule of
+ * the P milestones that no Write repeats another lesson's Write, the 50-character limit of a Write
+ * prompt line, and the Writes that were replaced because an earlier phase already showed them.
+ *
+ * Items 7 and 12 cover every lesson after Stage 1 (every stage that is ever added, as soon as its
+ * lessons are in `course.json`), and Day 4, the one Stage 1 lesson whose hint 2 was rewritten. The
+ * other Stage 1 hints are still pseudocode.
  */
-class Stage2QualityBarTest {
-    private val stage2 = LessonJson.parseCourse(TestLessons.courseText).lessonIds
-        .filter { it.startsWith("java-s02-") }
-        .map { TestLessons.lesson(it) }
+class QualityBarTest {
+    private val all = LessonJson.parseCourse(TestLessons.courseText).lessonIds.map { TestLessons.lesson(it) }
+    private val afterStage1 = all.filter { it.stage > 1 }
+    private val stage2 = afterStage1.filter { it.stage == 2 }
 
-    private fun day(number: Int) = stage2.single { it.day == number }
+    private fun day(number: Int) = all.single { it.day == number }
 
     /**
      * Item 7. A Write is not new when a program shown earlier in the lesson solves it once its
@@ -28,7 +33,7 @@ class Stage2QualityBarTest {
     @Test
     fun noWriteIsAProgramShownEarlierInItsLesson() {
         assertEquals(20, stage2.size)
-        for (lesson in stage2) {
+        for (lesson in afterStage1) {
             val inputs = inputNames(lesson)
             val solution = lesson.write.solution.let { if (lesson.write.mode == WriteMode.FILE) it.drop(2).dropLast(2) else it }
             val target = blanked(solution, inputs)
@@ -45,7 +50,7 @@ class Stage2QualityBarTest {
     /** Item 12: hint 2 goes through one example with real numbers and gives no code. */
     @Test
     fun hint2WorksOneExampleThroughWithoutCode() {
-        for (lesson in stage2) {
+        for (lesson in afterStage1 + day(4)) {
             val hint = lesson.write.hints[1]
             assertTrue("Day ${lesson.day}: hint 2 has no numbers: $hint", hint.any { it.isDigit() })
             for (code in CODE_MARKS) {
@@ -58,13 +63,13 @@ class Stage2QualityBarTest {
     @Test
     fun theNewWritesPrintWhatTheirHintsWorkOut() {
         val examples = mapOf(
-            17 to "704\n",
+            17 to "5\n",
             18 to "6\n",
             22 to "105\n",
             23 to "16\n",
             25 to "*** 1\n*** 2\n",
             26 to "#.#\n.#.\n#.#\n",
-            28 to "4 3 2 1 \n3 2 1 \n2 1 \n1 \n",
+            28 to "1 2 3 4 \n4 6 8 \n9 12 \n16 \n",
             29 to "*..\n.*.\n..*\n",
         )
         for ((number, expected) in examples) {
@@ -81,8 +86,8 @@ class Stage2QualityBarTest {
             val report = TestLessons.grader.runTests(lesson, write.mode, write.solution, write.tests, write.solution)
             return report.results.single { it.testId == test }.expected
         }
-        assertEquals("0\n", output(17, "t2"))
-        assertEquals("021\n", output(17, "t4"))
+        assertEquals("1\n", output(17, "t2"))
+        assertEquals("4\n", output(17, "t4"))
         assertEquals("1\n", output(18, "t4"))
         assertEquals("7905853580625\n", output(22, "t4"))
         assertEquals("16\n", output(23, "t3"))
@@ -106,6 +111,35 @@ class Stage2QualityBarTest {
         }
     }
 
+    /**
+     * The rule of the P milestones: no Write repeats an earlier lesson's Write. Two Writes are the
+     * same problem when their solutions are the same program once every number and input name is
+     * blanked out (Day 22's powers and a later lesson's powers would be).
+     */
+    @Test
+    fun noWriteRepeatsAnotherLessonsWrite() {
+        val seen = HashMap<String, Lesson>()
+        for (lesson in all) {
+            val solution = lesson.write.solution.let { if (lesson.write.mode == WriteMode.FILE) it.drop(2).dropLast(2) else it }
+            val key = blanked(solution, inputNames(lesson))
+            val earlier = seen.put(key, lesson)
+            assertTrue("Day ${lesson.day}'s Write is Day ${earlier?.day}'s Write", earlier == null)
+        }
+    }
+
+    /**
+     * A prompt line of 56 characters ran to a second line on the Pixel 6 (M17), so no line of any
+     * stage may be longer than 50: the limit is kept clearly under it, so wide letters still fit.
+     */
+    @Test
+    fun noWritePromptLineRunsToASecondLineOnThePhone() {
+        for (lesson in all) {
+            for (line in lesson.write.prompt) {
+                assertTrue("Day ${lesson.day}: a prompt line of ${line.length} characters: $line", line.length <= PROMPT_LINE_LIMIT)
+            }
+        }
+    }
+
     private fun inputNames(lesson: Lesson): Set<String> = lesson.write.tests.flatMap { test ->
         test.given.mapNotNull { DECLARATION.find(it)?.groupValues?.get(1) } + test.inputs.keys
     }.toSet()
@@ -121,6 +155,7 @@ class Stage2QualityBarTest {
         val NUMBER = Regex("""\b\d+\b""")
         val DECLARATION = Regex("""^\s*\w+\s+(\w+)\s*=""")
         val INPUT_DECLARATION = Regex("""(int|long) # = #;""")
+        const val PROMPT_LINE_LIMIT = 50
         val CODE_MARKS = listOf(";", "{", "}", "System", "==", "<=", ">=", "++", "--", "+=", "-=", "&&", "||", "!=")
     }
 }

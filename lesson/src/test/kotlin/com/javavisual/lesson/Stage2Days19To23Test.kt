@@ -62,7 +62,7 @@ class Stage2Days19To23Test {
         assertEquals(listOf("1\n2\n4\n5", "6", "1\n3\n4\n5"), answers[0])
         assertEquals(listOf("4", "2 true", "false 3"), answers[1])
         assertEquals(listOf("8 3", "8", "7 6"), answers[2])
-        assertEquals(listOf("81", "120", "-2147483648"), answers[3])
+        assertEquals(listOf("81", "120", "-2147483648", "45"), answers[3])
         assertEquals(listOf("27", "4", "4 10", "7"), answers[4])
     }
 

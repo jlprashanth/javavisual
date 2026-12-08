@@ -253,7 +253,8 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "a, b and c are whole numbers. Print the largest of the three."
+      "a, b and c are whole numbers.",
+      "Print the largest of the three."
     ],
     "tests": [
       { "id": "t1", "given": ["int a = 1;", "int b = 2;", "int c = 3;"], "example": true },

@@ -38,8 +38,8 @@ class Stage1LessonsTest {
         val outputs = days.map { lesson -> lesson.watch.map { TestLessons.trace(it.program).stdout } }
         assertEquals(listOf("5\n8\n", "9\n5\n", "abc\nd\n"), outputs[0])
         assertEquals(listOf("3\n1\n-3\n-1\n", "2 min 5 sec\n", "9\n481\n"), outputs[1])
-        assertEquals(listOf("3\n3.5\n", "3.0\n3.5\n", "0.0\n2.0\n"), outputs[2])
-        assertEquals(listOf("3\n-3\n", "3.5\n3.0\n", "98\nb\n3\n"), outputs[3])
+        assertEquals(listOf("3\n3.5\n", "3.0\n3.5\n", "0.0\n2.0\n5\n"), outputs[2])
+        assertEquals(listOf("3\n-3\n", "3.5\n3.0\n", "98\nb\n3\n", "15\n3\n4\n"), outputs[3])
         assertEquals(listOf("2147483647\n-2147483648\n", "1410065408\n10000000000\n", "6000000000\n2147483648\n"), outputs[4])
         assertEquals(listOf("21\n", "5 7 7\n", "2 1\n", "2 2\n"), outputs[5])
     }
@@ -50,7 +50,7 @@ class Stage1LessonsTest {
         assertEquals(listOf("5\n4", "10", "xyz\nw\nv"), answers[0])
         assertEquals(listOf("3\n2", "30", "0\n8"), answers[1])
         assertEquals(listOf("4.0", "0.5", "6.5"), answers[2])
-        assertEquals(listOf("9", "0.75\n0.0", "101"), answers[3])
+        assertEquals(listOf("9", "0.75\n0.0", "101", "2\n6"), answers[3])
         assertEquals(listOf("-2147483648", "-1794967296\n2500000000", "5000000000"), answers[4])
         assertEquals(listOf("14", "3 5", "5"), answers[5])
     }

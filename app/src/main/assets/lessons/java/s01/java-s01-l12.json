@@ -53,7 +53,8 @@
       "notes": [
         { "at": { "line": 5, "event": "Condition" }, "text": "12 <= 5 is false. The first tier is not enough." },
         { "at": { "line": 7, "event": "Condition" }, "text": "12 <= 10 is false too. Only the top tier is left." },
-        { "at": { "line": 10, "event": "Assign" }, "text": "The first 10 kg cost 25 in all. Only the 2 kg above 10 are charged at 4 each: 25 + 8 = 33." }
+        { "at": { "line": 10, "event": "Assign" }, "text": "Brackets first, then * and / before + and -. Within one level, go from left to right." },
+        { "at": { "line": 12, "event": "Print" }, "text": "The first 10 kg cost 25 in all. Only the 2 kg above 10 are charged at 4 each: 25 + 8 = 33." }
       ]
     }
   ],
@@ -229,9 +230,10 @@
   "write": {
     "mode": "file",
     "prompt": [
-      "Write the whole program. main starts with a whole number named units.",
-      "The first 100 units cost 5 each. The next 100 cost 7 each. Units above 200 cost 10 each.",
-      "Print the total cost."
+      "Write the whole program. main starts with",
+      "a whole number named units. The first 100",
+      "units cost 5 each, the next 100 cost 7 each,",
+      "and the rest cost 10 each. Print the total."
     ],
     "tests": [
       { "id": "t1", "inputs": { "units": "350" }, "example": true },

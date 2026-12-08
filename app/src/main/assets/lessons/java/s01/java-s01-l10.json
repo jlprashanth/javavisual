@@ -292,7 +292,9 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "month is a whole number. Print how many days that month has in a year that is not a leap year.",
+      "month is a whole number.",
+      "Print how many days the month has",
+      "in a year that is not a leap year.",
       "If month is not from 1 to 12, print Invalid."
     ],
     "tests": [

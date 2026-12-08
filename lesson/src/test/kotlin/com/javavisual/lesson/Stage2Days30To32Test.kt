@@ -181,23 +181,4 @@ class Stage2Days30To32Test {
             }
         }
     }
-
-    /**
-     * M17 sweep. On the phone (Pixel 6, Write phase) the first line of Day 25's prompt, 56 characters,
-     * ran to two lines. No prompt line of a Stage 2 lesson may be that long or longer; the limit is
-     * kept clearly under it, so a line of wide letters still fits.
-     */
-    @Test
-    fun noWritePromptLineOfStage2RunsToASecondLineOnThePhone() {
-        val course = LessonJson.parseCourse(TestLessons.courseText)
-        for (id in course.lessonIds.filter { it.startsWith("java-s02-") }) {
-            for (line in TestLessons.lesson(id).write.prompt) {
-                assertTrue("$id: a prompt line of ${line.length} characters: $line", line.length <= PROMPT_LINE_LIMIT)
-            }
-        }
-    }
-
-    private companion object {
-        const val PROMPT_LINE_LIMIT = 50
-    }
 }

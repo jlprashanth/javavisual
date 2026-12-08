@@ -245,8 +245,10 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Rotate the values: a gets b's value, b gets c's value, and c gets a's old value.",
-      "Then print a, b and c on one line, with one space between them."
+      "Rotate the values: a gets b's value,",
+      "b gets c's value, c gets a's old value.",
+      "Then print a, b and c on one line,",
+      "with one space between them."
     ],
     "tests": [
       { "id": "t1", "given": ["int a = 1;", "int b = 2;", "int c = 3;"], "example": true },

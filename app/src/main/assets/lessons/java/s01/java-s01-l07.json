@@ -247,8 +247,9 @@
   "write": {
     "mode": "body",
     "prompt": [
-      "Print true if the year is a leap year, otherwise print false.",
-      "A leap year is divisible by 4 and not by 100, or it is divisible by 400."
+      "Print true for a leap year, false if not.",
+      "A leap year is divisible by 4 but not by 100,",
+      "or it is divisible by 400."
     ],
     "tests": [
       { "id": "t1", "given": ["int year = 2024;"], "example": true },
