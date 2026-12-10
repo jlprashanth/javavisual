@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`).
 
 | Days | Writes used |
 |---|---|
@@ -557,6 +557,9 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 68 to 72 | the product of the digits; the first digit; happy numbers (the sum of the squares of the digits, repeated until 1 or 4); whether each digit is smaller than the next; the sum from a to b and from 1 to n, as two overloads |
 | 73 to 77 | a centred pyramid with a trunk of two rows, from `printRow`; `add` and `average` over two static fields; n, 2n, 4n ... up to a limit, by recursion; a times b with only `+`, by recursion; n in base 2, by recursion |
 | 78 to 82 | the steps that take n to 0 (halve if even, else take away 1), by recursion; the largest digit, by recursion; the ways from one corner of a grid to the other (r steps down, c right), by two recursive calls; whether n is a power of 2, by a loop and by recursion; the emirps from 2 to n (`file`) |
+| 83 to 87 | an array of n values `i % k` given back; the sum and the average of an array, printed; the largest minus the smallest; values above a limit changed to the limit in the caller's array, and the count given back; the box of the last x, or -1 |
+| 88 to 92 | a chart of the marks 1 to 5, a `*` per mark, from an array of counts; the boxes from `from` to `to` reversed in place; how many values two sorted arrays share; bubble sort that gives back its number of swaps; a value put into a sorted array, given back as a new array one box longer |
+| 93 to 96 | the first box of a sorted array whose value is x or more (or `a.length`); the sum of each column of a grid, given back; whether a square grid equals its transpose; an array turned right by k places (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -666,6 +669,8 @@ Main visualizer: indexed boxes with pointer markers.
 | 94 | s06-l12 | 2D arrays | Rows of arrays; nested traversal |
 | 95 | s06-l13 | Matrix operations | Transpose, diagonals, multiplication |
 | 96 | s06-l14 | Stage 6 finale: rotate an array by k | In `file` mode |
+
+Full specification: `docs/curriculum/stage-06.md` (P6). The titles and ideas below are kept. Several Writes take the day's idea to another problem, because the program the idea names is the lesson's own Watch, Trace or Fix, or a later stage's: Day 85 (the largest minus the smallest), Day 87 (the last x, searching down), Day 88 (a chart of marks), Day 89 (reversing part of an array), Day 90 (the values two sorted arrays share), Day 91 (counting the swaps), Day 92 (a value put into a sorted array), Day 93 (the first box at or above x), Day 94 (column sums), Day 95 (whether a grid equals its transpose). That file says why.
 
 ## Stage 7: Strings (Days 97 to 106)
 
