@@ -18,6 +18,8 @@ The lessons were written as lesson files in a scratch copy of the repository (no
 - Hint 2 works the example through with its real numbers and has none of the code marks `; { } System == <= >= ++ -- += -= && || !=`.
 - No two lessons use the same warm-up item, and none uses an item an earlier lesson already uses.
 
+**P4 review (2026-12-10).** An independent review changed some entries after P4 (listed in `PROGRESS.md`, "P4 review"). Every program it changed or added was run again on the interpreter at `8786b8d` and with OpenJDK 21.0.13.1: Day 56's new Write (the reference solution and its four mutants against its six tests), Day 59's Watch 2 and 3, Day 61's Watch 3 and `p2`. All 34 runs agree, every step a changed note or replay names exists, the new Watch segments take 99 steps each, and the largest reference run is now 1533 steps (Day 56, tests 1 and 6). The figures above (504 runs, largest reference run 1502) are P4's.
+
 Two rules were checked by hand, because no test reads them:
 
 - **Item 11.** Every idea a Write needs is practised in a Predict, the Trace or the Fix of the same lesson before the Write, not in a Watch alone. Each entry ends with the table of these ideas and where each is practised.
@@ -31,7 +33,7 @@ Two rules were checked by hand, because no test reads them:
 | Day | New use of `%` or `/` | Practised in (before the Write) |
 |---|---|---|
 | 51 | `n / 10 % 10` (a middle digit), `n / 100` (two digits off), and that `/` and `%` go from left to right | `p1`, `p2`, `p3`, the Trace, the Fix |
-| 52 | `% 10` and `/ 10` in a loop until n is 0; `d % 2` on a peeled digit | `p1`, `p2`, `p3`, the Trace, the Fix |
+| 52 | `% 10` and `/ 10` in a loop until n is 0 (`d % 2` on a peeled digit is Day 20's `% 2`, used again in `p2`) | `p1`, `p3`, the Trace, the Fix |
 | 53 | `rev * 10 + d`, the opposite of peeling | `p1`, `p2`, the Trace, the Fix |
 | 54, 55, 56 | none (the copy that keeps n, a power in the loop, every divisor) | |
 | 57 | `n / d` as the partner of a factor; `d * d <= n` as the limit | `p1`, `p2`, the Trace, the Fix |
@@ -42,7 +44,7 @@ Two rules were checked by hand, because no test reads them:
 - **Visualizers.** Digit peeling (`VISUALIZERS.md` section 7) wherever a number is taken apart digit by digit: Days 51 to 55 and Day 62. The iteration table on every loop whose rounds matter. The two-counter grid where one loop is inside another (Days 55, 58, 62). The character grid where the output is built up a piece at a time.
 - **Predict input.** Every answer in Stage 4 is one line: `text` input. Each lesson has one item with `warmupOk: true`, the warm-up source for a later lesson. Stage 4 has no `choice` or `grid` items.
 - **The ramp of the stage.** Days 51 to 53 take a number apart (one digit, every digit, every digit put back together). Days 54 and 55 do it twice (a copy, a count). Days 56 to 58 try divisors (all of them, up to the square root, for every number of a range). Days 59 and 60 build values from the one before. Day 61 is a loop of remainders. Day 62 is a whole program.
-- **Length.** About 20 minutes: Days 51, 52, 53, 56, 57, 59, 60; about 25 minutes: Days 54, 55, 58, 61; about 30 minutes: Day 62. No lesson has more than 3 Watch segments or 3 Predict items.
+- **Length.** About 20 minutes: Days 51, 52, 53, 57, 59, 60; about 25 minutes: Days 54, 55, 56, 58, 61; about 30 minutes: Day 62. No lesson has more than 3 Watch segments or 3 Predict items.
 - **No Math methods.** No program uses `Math.pow`, `Math.abs` or `Math.sqrt`: none has been taught. A power is a loop (Day 55); the square-root limit is `d * d <= n` (Day 57).
 
 ## Notation
@@ -55,6 +57,7 @@ The notation of `stage-03.md` is kept:
 - **Trace columns.** A variable name is `{ "var": "name" }`. Every table gives its first row and leaves the rest blank. Rows on several lines use `rows: { "lines": [...] }`.
 - **Outputs.** Blocks show each line on its own line. Trailing spaces are not shown, because the output check ignores them (`LESSON_FORMAT.md` section 9). "Nothing" is an empty output.
 - **Tests.** Fix and Write tests are numbered in the order they go in the lesson file. Mutants list the tests they fail by these numbers. A Fix test the planted bug passes says so: each Fix has at least one test it fails.
+- **Times in texts.** Notes, whys and hints write a product of numbers as `2 x 3`, as earlier stages do. Days 53 and 61 have a variable named `x`, so their notes, whys and titles write `*` there instead (`4 * 10 + 3`), and a formula of variables is always written with `*` (`rev * 10 + d`). Hint 2 never shows code, so it keeps `x`.
 - **Ideas table.** The last table of each entry lists every idea the Write needs and where it is practised (item 11). "Plain use" means an idea of an earlier stage used as before.
 
 ## Warm-ups
@@ -308,7 +311,7 @@ Ideas the Write needs, and where each is practised:
 
 - **Concept.** Peel until nothing is left: while n is above 0, take the last digit with `n % 10`, use it, then drop it with `n = n / 10`. One round per digit; the loop stops when n is 0. Adding the digits adds d each round; counting adds 1. Take the digit before dropping it.
 - **Length.** About 20 minutes: 2 Watch segments, 3 Predict items, 1 trace table, the Fix, the Write.
-- **`%` and `/`.** New: `% 10` and `/ 10` in a loop until n is 0, and `d % 2` on a peeled digit. Known: `n % 10`, `n / 10` (Days 2, 51), `/ 10` in a loop (Day 17), `% 2` (Day 20).
+- **`%` and `/`.** New: `% 10` and `/ 10` in a loop until n is 0. Known: `n % 10`, `n / 10` (Days 2, 51), `/ 10` in a loop (Day 17), `% 2` for even and odd (Day 20, and Stage 2's Writes of Days 14 and 31), here on a peeled digit (`p2`).
 - **Warm-up.** `java-s04-l01` item `p1` (Day 51: n / 10 % 10, the tens digit).
 
 **Watch**
@@ -517,7 +520,7 @@ Mutants (line numbers count the solution's lines from 1):
 
 Hint 1: "Peel the digits one by one. Add an even digit to one total and an odd digit to the other."
 
-Hint 2 (the worked example): "n is 2748. The digits from the right are 8, 4, 7 and 2. 8 is even: 8. 4 is even: 12. 7 is odd: 7. 2 is even: 14. Print 14 7."
+Hint 2 (the worked example): "n is 2748. Its digits from the right are 8, 4, 7 and 2. 8 is even, so the even sum is 8. 4 is even: 8 + 4 = 12. 7 is odd, so the odd sum is 7. 2 is even: 12 + 2 = 14. Print 14 7."
 
 Ideas the Write needs, and where each is practised:
 
@@ -525,7 +528,7 @@ Ideas the Write needs, and where each is practised:
 |---|---|
 | peel until n is 0 | p1, Trace, the Fix (`n > 9` misses the first digit) |
 | take the digit before dropping it | p3 |
-| an `if` on the peeled digit; `d % 2` for odd and even | p2, the Fix (an `if` on d) |
+| an `if` on the peeled digit; `d % 2` for odd and even | p2, the Fix (an `if` on d); `% 2` itself is Day 20's |
 | add the digit, not 1 | p1, Trace (w2 counts) |
 | two totals and an `if`/`else` | plain use (Days 8, 20) |
 
@@ -533,7 +536,7 @@ Ideas the Write needs, and where each is practised:
 
 ### Day 53 · `java-s04-l03` · Reversing a number
 
-- **Concept.** `x * 10 + d` puts the digit d on the right of x: 40 x 10 + 7 is 407. Peel n from the right and append each digit to rev with `rev = rev * 10 + d`: the last digit of n becomes the first of rev, so the order flips.
+- **Concept.** `x * 10 + d` puts the digit d on the right of x: 40 * 10 + 7 is 407. Peel n from the right and append each digit to rev with `rev = rev * 10 + d`: the last digit of n becomes the first of rev, so the order flips.
 - **Length.** About 20 minutes: 3 Watch segments, 2 Predict items, 1 trace table, the Fix, the Write.
 - **`%` and `/`.** New: `x * 10 + d`, the opposite of `% 10` and `/ 10`. Known: peeling (Day 52), `d % 2` on a digit (Day 52).
 - **Warm-up.** `java-s04-l02` item `p1` (Day 52: adding the digits of 9035).
@@ -557,9 +560,9 @@ Output:
 ```
 
 Notes:
-- line 2, hit 1: "0 x 10 + 4 = 4."
-- line 3, hit 1: "4 x 10 = 40 makes room on the right, and + 0 fills it."
-- line 4, hit 1: "40 x 10 + 7 = 407. Each digit goes on the right end."
+- line 2, hit 1: "0 * 10 + 4 = 4."
+- line 3, hit 1: "4 * 10 = 40 makes room on the right, and + 0 fills it."
+- line 4, hit 1: "40 * 10 + 7 = 407. Each digit goes on the right end."
 
 Watch 2 · `w2` · Peel n, append to rev: 1234 becomes 4321 (22 steps). Viz: digitPeel(n, d, result rev), iterationTable(line 3: n, d, rev).
 
@@ -582,7 +585,7 @@ Output:
 
 Notes:
 - line 5, hit 1: "The last digit of n, 4, becomes the first digit of rev."
-- line 5, hit 2: "4 x 10 + 3 = 43: the 3 goes on the right of the 4."
+- line 5, hit 2: "4 * 10 + 3 = 43: the 3 goes on the right of the 4."
 - line 8, hit 1: "Peeling takes digits from the right and appending puts them on the right, so the order flips."
 
 Watch 3 · `w3` · One change: zeros at the end of 1200 (22 steps). Viz: digitPeel(n, d, result rev), iterationTable(line 3: n, d, rev).
@@ -605,7 +608,7 @@ Output:
 ```
 
 Notes:
-- line 5, hit 2: "0 x 10 + 0 is still 0. A zero in front of a number is not shown."
+- line 5, hit 2: "0 * 10 + 0 is still 0. A zero in front of a number is not shown."
 - line 8, hit 1: "1200 reversed is 0021, which is the number 21."
 
 **Predict**
@@ -621,9 +624,9 @@ x = x * 10 + 0;
 
 Answer: `620`.
 
-Wrong answer 1: `8`. Why: "x * 10 + d does not add the digits up. 6 x 10 + 2 = 62 puts the 2 after the 6." Replay line 3, hit 1.
+Wrong answer 1: `8`. Why: "x * 10 + d does not add the digits up. 6 * 10 + 2 = 62 puts the 2 after the 6." Replay line 3, hit 1.
 
-Wrong answer 2: `62`. Why: "The last line runs too: 62 x 10 + 0 = 620." Replay line 4, hit 1.
+Wrong answer 2: `62`. Why: "The last line runs too: 62 * 10 + 0 = 620." Replay line 4, hit 1.
 
 `p2` · "What does rev hold at the end?" Asks the value of `rev` when the program ends; input `text`, review `w2`, `warmupOk: true`; 14 steps. Viz: digitPeel(n, result rev), iterationTable(line 3: n, rev). Practises: peeling from the right gives the digits last to first.
 
@@ -638,7 +641,7 @@ while (n > 0) {
 
 Answer: `509`.
 
-Wrong answer 1: `59`. Why: "The 0 is kept: 5 x 10 + 0 = 50, then 50 x 10 + 9 = 509." Replay line 4, hit 2.
+Wrong answer 1: `59`. Why: "The 0 is kept: 5 * 10 + 0 = 50, then 50 * 10 + 9 = 509." Replay line 4, hit 2.
 
 Wrong answer 2: `905`. Why: "rev gets the digits from the last one first, so 905 comes out the other way round." Replay line 4, hit 1.
 
@@ -663,7 +666,7 @@ while (n > 0) {
 | `0` | `80` |
 | `3` | `803` |
 
-Column why: `d`: "d is the last digit of n: 0, 8, 0, 3." `rev`: "rev x 10 + d. While rev is 0, adding a 0 keeps it 0."
+Column why: `d`: "d is the last digit of n: 0, 8, 0, 3." `rev`: "rev * 10 + d. While rev is 0, adding a 0 keeps it 0."
 
 **Planted bug (Fix)**
 
@@ -683,7 +686,7 @@ System.out.println(rev);
 
 Fixed: line 4: `rev = rev * 10 + d;`.
 
-bugWhy: "rev + d only adds the digits up. rev x 10 makes room on the right first, then d goes there."
+bugWhy: "rev + d only adds the digits up. rev * 10 makes room on the right first, then d goes there."
 
 Tests:
 Fix test 1: `n = 123`. Expected: `321`.
@@ -736,13 +739,13 @@ System.out.println(m);
 Mutants (line numbers count the solution's lines from 1):
 
 - `even-digits`: line 4: `d % 2 == 1` → `d % 2 == 0`. Fails tests 1, 2, 3, 4, 5, 6. Why: "These are the even digits. An odd digit leaves 1 when divided by 2."
-- `adds-digits`: line 5: `m * 10 + d` → `m + d`. Fails tests 1, 4, 5. Why: "The odd digits are added up into one sum. x 10 makes room on the right for the next digit."
+- `adds-digits`: line 5: `m * 10 + d` → `m + d`. Fails tests 1, 4, 5. Why: "The odd digits are added up into one sum. * 10 makes room on the right for the next digit."
 - `drops-first`: line 7: delete `n = n / 10;`; and line 3: `int d = n % 10;` → `n = n / 10; int d = n % 10;`. Fails tests 1, 3, 4, 5. Why: "The last digit is skipped and a 0 is looked at. Take the digit before you drop it."
 - `stops-at-one-digit`: line 2: `n > 0` → `n > 9`. Fails tests 1, 3, 4, 5. Why: "The first digit of n is never looked at. Peel until n is 0."
 
 Hint 1: "Peel the digits of n from the right. When a digit is odd, put it on the right end of a new number."
 
-Hint 2 (the worked example): "n is 12345. From the right: 5 is odd, so 5. 4 is even, skip it. 3 is odd: 5 x 10 + 3 = 53. 2 is even. 1 is odd: 53 x 10 + 1 = 531. Print 531."
+Hint 2 (the worked example): "n is 12345. From the right: 5 is odd, so 0 x 10 + 5 = 5. 4 is even, skip it. 3 is odd: 5 x 10 + 3 = 53. 2 is even. 1 is odd: 53 x 10 + 1 = 531. Print 531."
 
 Ideas the Write needs, and where each is practised:
 
@@ -1226,7 +1229,7 @@ Mutants (line numbers count the solution's lines from 1):
 - `p-outside`: line 11: delete `int p = 1;`; and line 7: `int sum = 0;` → `int sum = 0; int p = 1;`. Fails tests 1, 3, 4, 5, 6. Why: "Each power is multiplied onto the one before. p goes back to 1 for every digit."
 - `counts-on-n`: line 3: `k > 0` → `n > 0`; and line 5: `k = k / 10;` → `n = n / 10;`. Fails tests 1, 2, 3, 4, 5, 6. Why: "Nothing is added: counting the digits used up n. Count them on the copy k."
 
-Hint 1: "Count the digits first, on a copy. Then peel from the right: the last digit has the place digits, the one before it one less, and so on."
+Hint 1: "Count the digits first, on a copy. Then peel from the right: the last digit's place is the number of digits, the one before it is one less, and so on."
 
 Hint 2 (the worked example): "n is 135. It has 3 digits. From the right: 5 is digit 3, 5 x 5 x 5 = 125. 3 is digit 2, 3 x 3 = 9. 1 is digit 1, which gives 1. 125 + 9 + 1 = 135, so print 135."
 
@@ -1244,7 +1247,7 @@ Ideas the Write needs, and where each is practised:
 ### Day 56 · `java-s04-l06` · Factors and perfect numbers
 
 - **Concept.** i is a factor of n when `n % i == 0`. Try every i from 1 to n. The factors below n itself (i < n) are added for a perfect number: 6 = 1 + 2 + 3 and 28 = 1 + 2 + 4 + 7 + 14.
-- **Length.** About 20 minutes: 2 Watch segments, 2 Predict items, 1 trace table, the Fix, the Write.
+- **Length.** About 25 minutes (the P4 review's Write has two loops): 2 Watch segments, 2 Predict items, 1 trace table, the Fix, the Write.
 - **`%` and `/`.** Nothing new: `n % i == 0` over every i (Days 18, 20, 32).
 - **Warm-up.** `java-s02-l08` item `p1` (Day 20: counting the i where i % 2 == 0).
 
@@ -1394,60 +1397,59 @@ The planted bug prints `0`.
 Fix test 3: `n = 7` [edge: a prime]. Expected: `2`.
 The planted bug prints `1`.
 
-**From scratch** (`body`, input `int n`). Viz: iterationTable(line 2: i, sum).
+**From scratch** (`body`, inputs `int a`, `int b`). Viz: iterationTable(line 2: i, sumA), iterationTable(line 8: i, sumB). (Replaced by the P4 review: P4's Write, "perfect, abundant or deficient", was `p2`'s loop and Watch 2's `sum == n` with two more branches.)
 
 Prompt (one line each, at most 50 characters):
 
 ```text
-n is 1 or more. Add up the factors of n that
-are below n. Print perfect if the sum is n,
-abundant if it is more, deficient if less.
+Add up the factors of a that are below a, and
+the factors of b that are below b. Print both
+sums, then true if each sum is the other
+number: 284 220 true for a = 220, b = 284.
 ```
 
 Tests (expected outputs from the reference solution run with JDK 21; trailing spaces are not shown):
 
-Test 1: `n = 12` → `abundant` [example]
+Test 1: `a = 220, b = 284` → `284 220 true` [example]
 
-Test 2: `n = 28` → `perfect`
+Test 2: `a = 6, b = 6` → `6 6 true` [edge: a perfect number with itself]
 
-Test 3: `n = 6` → `perfect` [edge: the smallest perfect number]
+Test 3: `a = 1, b = 1` → `0 0 false` [edge: no factor below 1]
 
-Test 4: `n = 1` → `deficient` [edge: no factor below 1]
+Test 4: `a = 12, b = 16` → `16 15 false` [edge: one sum matches, the other does not]
 
-Test 5: `n = 13` → `deficient` [edge: a prime]
+Test 5: `a = 7, b = 8` → `1 7 false`
 
-Test 6: `n = 18` → `abundant`
-
-Test 7: `n = 496` → `perfect`
+Test 6: `a = 284, b = 220` → `220 284 true`
 
 Reference solution:
 
 ```java
-int sum = 0;
-for (int i = 1; i < n; i++) {
-    if (n % i == 0) {
-        sum = sum + i;
+int sumA = 0;
+for (int i = 1; i < a; i++) {
+    if (a % i == 0) {
+        sumA = sumA + i;
     }
 }
-if (sum == n) {
-    System.out.println("perfect");
-} else if (sum > n) {
-    System.out.println("abundant");
-} else {
-    System.out.println("deficient");
+int sumB = 0;
+for (int i = 1; i < b; i++) {
+    if (b % i == 0) {
+        sumB = sumB + i;
+    }
 }
+System.out.println(sumA + " " + sumB + " " + (sumA == b && sumB == a));
 ```
 
 Mutants (line numbers count the solution's lines from 1):
 
-- `includes-n`: line 2: `i < n` → `i <= n`. Fails tests 2, 3, 4, 5, 7. Why: "n itself is added, so the sum is always too big. Only the factors below n count."
-- `counts`: line 4: `sum = sum + i` → `sum = sum + 1`. Fails tests 1, 2, 3, 6, 7. Why: "The sum adds 1 for each factor, which counts them. Add the factor itself."
-- `starts-at-2`: line 2: `int i = 1` → `int i = 2`. Fails tests 2, 3, 7. Why: "1 is left out, so perfect numbers come out deficient. 1 divides every number."
-- `signs-swapped`: line 9: `sum > n` → `sum < n`. Fails tests 1, 4, 5, 6. Why: "Abundant and deficient are swapped. Abundant means the sum is more than n."
+- `includes-a`: line 2: `i < a` → `i <= a`. Fails tests 1, 2, 3, 4, 5, 6. Why: "The first sum is too big: a itself was added. Only the factors below a count, so i stops before a."
+- `counts`: line 4: `sumA = sumA + i` → `sumA = sumA + 1`. Fails tests 1, 2, 4, 6. Why: "The first number counts the factors of a. Add each factor itself."
+- `one-way`: line 13: `(sumA == b && sumB == a)` → `(sumA == b)`. Fails test 4. Why: "12 and 16 are called a pair, but 16's factors add up to 15, not 12. Both sums must match: check sumB == a too."
+- `factors-of-a`: line 9: `b % i == 0` → `a % i == 0`. Fails tests 1, 4, 5, 6. Why: "The second loop adds factors of a. It is the loop for b, so test b % i."
 
-Hint 1: "Add every i below n that divides n. Then compare the sum with n."
+Hint 1: "Add the factors of a below a in one loop. Add those of b below b in a second loop, with its own sum. Then compare each sum with the other number."
 
-Hint 2 (the worked example): "n is 12. 1, 2, 3, 4 and 6 divide 12, but 5 does not, since 12 % 5 is 2. 1 + 2 + 3 + 4 + 6 = 16. 16 is more than 12, so print abundant."
+Hint 2 (the worked example): "a is 220 and b is 284. The factors of 220 below 220 add up to 1 + 2 + 4 + 5 + 10 + 11 + 20 + 22 + 44 + 55 + 110 = 284, which is b. Those of 284 add up to 1 + 2 + 4 + 71 + 142 = 220, which is a. Print 284 220 true."
 
 Ideas the Write needs, and where each is practised:
 
@@ -1456,7 +1458,8 @@ Ideas the Write needs, and where each is practised:
 | try every i with `n % i == 0` | Trace, the Fix |
 | only the factors below n: `i < n`; 1 is a factor | p1, p2, Trace (r is 0 at i = 1) |
 | add the factors, not count them | p2 |
-| three answers from one comparison | plain use (Day 8) |
+| a second loop, on another number, with its own total | plain use (Day 54: the Trace and the Write reverse a second number in a second loop; Day 55's Write counts, then peels) |
+| two checks at once with `&&`, printed as true or false | plain use (Day 7's `&&`; Day 54 `p1` prints `(rev == copy)`) |
 
 ---
 
@@ -1642,7 +1645,7 @@ System.out.println(prime);
 
 Fixed: line 2: `for (int d = 2; d * d <= n; d++) {`.
 
-bugWhy: "d * d < n never tries the d where d x d is exactly n, so 25 = 5 x 5 slipped through. Test while d x d <= n."
+bugWhy: "d * d < n never tries the d where d * d is exactly n, so 25 = 5 x 5 slipped through. Test while d * d <= n."
 
 Tests:
 Fix test 1: `n = 25`. Expected: `false`.
@@ -2002,13 +2005,13 @@ Notes:
 - line 3, hit 3: "3! = 2! x 3 = 2 x 3 = 6. f keeps the product so far."
 - line 4, hit 6: "6! = 720. Each factorial is the one before times i."
 
-Watch 2 · `w2` · Where long runs out: 21! (92 steps). Viz: iterationTable(line 2: i, f), charGrid.
+Watch 2 · `w2` · Where long runs out: 21! (99 steps). Viz: iterationTable(line 2: i, f), charGrid.
 
 ```java
 long f = 1;
 for (int i = 1; i <= 21; i++) {
     f = f * i;
-    if (i >= 19) {
+    if (i >= 12) {
         System.out.println(i + "! = " + f);
     }
 }
@@ -2017,20 +2020,28 @@ for (int i = 1; i <= 21; i++) {
 Output:
 
 ```text
+12! = 479001600
+13! = 6227020800
+14! = 87178291200
+15! = 1307674368000
+16! = 20922789888000
+17! = 355687428096000
+18! = 6402373705728000
 19! = 121645100408832000
 20! = 2432902008176640000
 21! = -4249290049419214848
 ```
 
 Notes:
-- line 5, hit 2: "20! is about 2.4 billion billion. The largest long is about 9.2 billion billion: it fits."
-- line 5, hit 3: "21! is 21 times more, past the largest long, so it wraps around to a negative number."
+- line 5, hit 2: "13! = 6227020800 is too big for an int, but a long holds it."
+- line 5, hit 9: "20! is about 2.4 billion billion. The largest long is about 9.2 billion billion: it fits."
+- line 5, hit 10: "21! is 21 times more, past the largest long, so it wraps around to a negative number."
 
-Watch 3 · `w3` · One change: an int runs out at 13! (59 steps). Viz: iterationTable(line 2: i, f), charGrid.
+Watch 3 · `w3` · One change: an int instead of a long (99 steps). Viz: iterationTable(line 2: i, f), charGrid.
 
 ```java
 int f = 1;
-for (int i = 1; i <= 13; i++) {
+for (int i = 1; i <= 21; i++) {
     f = f * i;
     if (i >= 12) {
         System.out.println(i + "! = " + f);
@@ -2043,15 +2054,24 @@ Output:
 ```text
 12! = 479001600
 13! = 1932053504
+14! = 1278945280
+15! = 2004310016
+16! = 2004189184
+17! = -288522240
+18! = -898433024
+19! = 109641728
+20! = -2102132736
+21! = -1195114496
 ```
 
 Notes:
 - line 5, hit 1: "12! = 479001600 still fits in an int."
-- line 5, hit 2: "13! is 6227020800, past the int limit. The int keeps only part of it, with no minus sign."
+- line 5, hit 2: "13! is 6227020800, past the largest int. It wraps around to a wrong number, and this one is not negative."
+- line 5, hit 10: "Every line from 13! on is wrong, some positive, some negative. With a long, every line up to 20! was right."
 
 **Predict**
 
-`p1` · "Does 20! fit in a long? What does this print?" Asks the output; input `text`, review `w2`, `warmupOk: true`; 66 steps. Viz: iterationTable(line 2: i, f). Practises: a long holds the factorials up to 20!.
+`p1` · "The loop works out 1 x 2 x ... x 20 in a long. What does this print?" Asks the output; input `text`, review `w2`, `warmupOk: true`; 66 steps. Viz: iterationTable(line 2: i, f). Practises: a long holds the factorials up to 20!.
 
 ```java
 long f = 1;
@@ -2478,7 +2498,7 @@ Notes:
 - line 4, hit 1: "48 % 18 is 12. Any number that divides 48 and 18 also divides 12."
 - line 6, hit 1: "The pair moves on: (48, 18) becomes (18, 12)."
 - line 4, hit 3: "12 % 6 is 0: 6 divides 12 exactly."
-- line 8, hit 1: "b is 0, so a, 6, is the largest number that divides both 48 and 18."
+- line 8, hit 1: "b is 0, so a is the gcd: 6, the largest number that divides both 48 and 18."
 
 Watch 2 · `w2` · One change: the smaller number first (22 steps). Viz: iterationTable(line 3: a, b, r).
 
@@ -2504,7 +2524,7 @@ Notes:
 - line 6, hit 1: "So the first round only swaps them: (18, 48) becomes (48, 18)."
 - line 8, hit 1: "The same answer, 6, one round later."
 
-Watch 3 · `w3` · The lcm: work on copies, then a / gcd x b (20 steps). Viz: iterationTable(line 5: x, y, r).
+Watch 3 · `w3` · The lcm: work on copies, then a / gcd * b (20 steps). Viz: iterationTable(line 5: x, y, r).
 
 ```java
 int a = 4;
@@ -2526,8 +2546,8 @@ Output:
 ```
 
 Notes:
-- line 3, hit 1: "x and y are copies. Euclid uses them up, and a and b stay as they are."
-- line 10, hit 1: "The gcd is 2. 4 / 2 x 6 = 12: the smallest number that both 4 and 6 divide."
+- line 4, hit 1: "x and y are copies. Euclid uses them up, and a and b stay as they are."
+- line 10, hit 1: "The gcd is 2. 4 / 2 * 6 = 12, the lcm: the smallest number that both 4 and 6 divide."
 
 **Predict**
 
@@ -2549,7 +2569,7 @@ Wrong answer 1: `14`. Why: "35 % 21 = 14 is only the first remainder. Go on: 21 
 
 Wrong answer 2: `0`. Why: "b ends as 0. The answer is in a: 7." Replay line 6, hit 3.
 
-`p2` · "What does this print?" Asks the output; input `text`, review `w3`; 16 steps. Viz: iterationTable(line 5: x, y, r). Practises: Euclid on copies, so a and b stay.
+`p2` · "What does this print?" Asks the output; input `text`, review `w3`; 16 steps. Viz: iterationTable(line 5: x, y, r). Practises: Euclid on copies, so a and b stay; dividing a by the gcd, `a / x`. (P4 review: the print was `a + " " + b + " " + x`, which left `a / gcd` without a Predict.)
 
 ```java
 int a = 20;
@@ -2561,14 +2581,14 @@ while (y != 0) {
     x = y;
     y = r;
 }
-System.out.println(a + " " + b + " " + x);
+System.out.println(a + " " + b + " " + a / x);
 ```
 
-Answer: `20 8 4`.
+Answer: `20 8 5`.
 
-Wrong answer 1: `4 0 4`. Why: "The loop changes the copies x and y. a and b keep 20 and 8." Replay line 10, hit 1.
+Wrong answer 1: `4 0 1`. Why: "The loop changes the copies x and y. a and b keep 20 and 8, so a / x is 20 / 4 = 5." Replay line 10, hit 1.
 
-Wrong answer 2: `20 8 8`. Why: "x is not 8 at the end: 20 % 8 = 4, then 8 % 4 = 0, so x is 4." Replay line 8, hit 2.
+Wrong answer 2: `20 8 2`. Why: "x is not 8 at the end: 20 % 8 = 4, then 8 % 4 = 0, so x is 4 and 20 / 4 = 5." Replay line 8, hit 2.
 
 **Trace table**
 
@@ -2615,7 +2635,7 @@ System.out.println(a * b);
 
 Fixed: line 8: `System.out.println(a / x * b);`.
 
-bugWhy: "a x b is divided by both, but it is not the smallest. Dividing a by the gcd first gives the smallest one."
+bugWhy: "Both a and b divide a * b, but it is not always the smallest such number. Divide a by the gcd first: a / x * b."
 
 Tests:
 Fix test 1: `a = 4, b = 6`. Expected: `12`.
@@ -2673,7 +2693,7 @@ Mutants (line numbers count the solution's lines from 1):
 
 Hint 1: "Find the largest number that divides both with Euclid's method, on copies of a and b. Then divide a and b by it."
 
-Hint 2 (the worked example): "a is 12 and b is 18. 12 % 18 is 12, so the pair becomes 18 and 12. 18 % 12 = 6: 12 and 6. 12 % 6 = 0: 6 and 0. So 6 divides both. 12 / 6 = 2 and 18 / 6 = 3: print 2/3."
+Hint 2 (the worked example): "a is 12 and b is 18. 12 % 18 is 12, so the pair becomes 18 and 12. 18 % 12 = 6: 12 and 6. 12 % 6 = 0: 6 and 0. So 6 is the largest number that divides both. 12 / 6 = 2 and 18 / 6 = 3: print 2/3."
 
 Ideas the Write needs, and where each is practised:
 
@@ -2681,7 +2701,7 @@ Ideas the Write needs, and where each is practised:
 |---|---|
 | Euclid: the pair becomes (y, x % y) until y is 0 | p1, Trace, the Fix |
 | work on copies, so a and b are still there afterwards | p2 |
-| divide by the gcd | the Fix (a / gcd x b) |
+| divide by the gcd | p2 (`a / x`), the Fix (`a / x * b`) |
 | text between two numbers | plain use (Day 2) |
 
 ---
@@ -2877,10 +2897,12 @@ Prompt (one line each, at most 50 characters):
 
 ```text
 Write the whole program. main starts with
-whole numbers a and b. On one line, print
-each Armstrong number from a to b, then a
-space. 153 is one: 1 + 125 + 27 = 153.
+whole numbers a and b. Print the Armstrong
+numbers from a to b on one line, a space after
+each. 153 has 3 digits, and 1 + 125 + 27 = 153.
 ```
+
+(P4 review: P4's last line, "space. 153 is one: 1 + 125 + 27 = 153.", gave the example without saying that the power is the number of digits, which reads as "cube each digit"; the `power-3` mutant is that mistake.)
 
 Tests (expected outputs from the reference solution run with JDK 21; trailing spaces are not shown):
 
@@ -2960,7 +2982,7 @@ These are added to the table of Writes used at the end of Stage 2 in `CURRICULUM
 | Days | Writes used |
 |---|---|
 | 51 to 53 | the three digits of a three-digit number, first to last; the sum of the even digits and the sum of the odd digits; the odd digits, last to first, as one number |
-| 54 to 56 | a number plus its reverse, and whether that sum is a palindrome; the Disarium sum (each digit to the power of its place from the left); perfect, abundant or deficient |
+| 54 to 56 | a number plus its reverse, and whether that sum is a palindrome; the Disarium sum (each digit to the power of its place from the left); the sums of the factors of a and of b below each, and whether each sum is the other number (an amicable pair) |
 | 57 to 59 | the smallest factor pair (`7 x 13`) or `prime`; the n-th prime; 1! + 2! + ... + n! as a `long` |
 | 60 to 62 | the sum of the even Fibonacci numbers up to n; a fraction in lowest terms (`2/3`); the Armstrong numbers from a to b (`file`) |
 
@@ -2972,7 +2994,7 @@ The titles and ideas of the day list are kept. The Writes avoid every Write of S
 - Day 53 (reversing a number): only the odd digits, reversed. The plain reverse is Watch 2 and the Fix.
 - Day 54 (palindrome numbers): a number plus its reverse, then whether the sum is a palindrome. The plain check is Watch 1.
 - Day 55 (Armstrong numbers): the Disarium sum, where the power is the digit's place from the left. The Armstrong check is Watch 2 here and Day 62's Write.
-- Day 56 (factors and perfect numbers): perfect, abundant or deficient. The perfect check is Watch 2, and Day 18's Write is the largest divisor.
+- Day 56 (factors and perfect numbers): whether a and b are an amicable pair (each one's factors below it add up to the other). The perfect check is Watch 2, and Day 18's Write is the largest divisor. P4's Write here, "perfect, abundant or deficient", was replaced by the P4 review: it was `p2`'s loop and Watch 2's `sum == n` with two more branches, the closeness that `FEEDBACK.md` reported for Day 23.
 - Day 57 (is it prime?): the smallest factor pair, or `prime`. The plain test is Watch 2 and 3 and the Fix, and Stage 5's Day 71 makes it a method.
 - Day 58 (primes in a range): the n-th prime. Primes up to n is Day 32's Write and counting primes is Day 32's Fix.
 - Day 59 (factorial): 1! + 2! + ... + n! as a `long`. **This differs from `CURRICULUM.md`**, whose note for Stage 4 says "Day 59's Write is the factorial, not the odd product". The factorial is already Day 22's Fix (the product that starts at 0) and `p2` (5!), and here it is Watch 1 (1! to 6!), so as a Write it would repeat a Watch (the Day 23 complaint in `FEEDBACK.md`). The sum of factorials still needs the running product and the `long` the note asks for: its tests 4 and 5 go past `int` (the `int-product` mutant fails them).
@@ -2981,4 +3003,4 @@ The titles and ideas of the day list are kept. The Writes avoid every Write of S
 
 The Writes of Days 51 and 62 are the day's own idea: the digits of a number by `/` and `%`, and the Armstrong numbers of a range.
 
-**For P5.** Stage 5 meets several Stage 4 ideas again as methods and recursion: `isPrime` and `isPalindrome` (Day 71), factorial and sums by recursion (Day 76), digit sum, power and reverse by recursion (Day 79), the Fibonacci call tree (Day 80). Those are new as methods, but P5 must check its Writes against the Stage 4 Writes above (the n-th prime, the sum of factorials, the even Fibonacci sum, the Disarium sum) and not repeat them.
+**For P5.** Stage 5 meets several Stage 4 ideas again as methods and recursion: `isPrime` and `isPalindrome` (Day 71), factorial and sums by recursion (Day 76), digit sum, power and reverse by recursion (Day 79), the Fibonacci call tree (Day 80). Those are new as methods, but P5 must check its Writes against the Stage 4 Writes above (the n-th prime, the sum of factorials, the even Fibonacci sum, the Disarium sum, the amicable pair) and not repeat them. A method that adds the factors below a number, called for a and for b, would be Day 56's Write again.

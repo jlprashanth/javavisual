@@ -550,7 +550,7 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 42 to 44 | a hollow square with its main diagonal; a hollow upside-down triangle; a hollow upside-down pyramid |
 | 45 to 50 | the rows 1 to i, each followed by its sum (`1 2 = 3`); Floyd's numbering in an upside-down triangle; rows that count down from i and back up (`32123`); the first i letters backwards (`A / BA / CBA`); rows 0 to n - 1 of Pascal's triangle; a butterfly (`file`) |
 | 51 to 53 | the three digits of a three-digit number, first to last; the sum of the even digits and the sum of the odd digits; the odd digits, last to first, as one number |
-| 54 to 56 | a number plus its reverse, and whether that sum is a palindrome; the Disarium sum (each digit to the power of its place from the left); perfect, abundant or deficient |
+| 54 to 56 | a number plus its reverse, and whether that sum is a palindrome; the Disarium sum (each digit to the power of its place from the left); the sums of the factors of a and of b below each, and whether each sum is the other number (an amicable pair) |
 | 57 to 59 | the smallest factor pair (`7 x 13`) or `prime`; the n-th prime; 1! + 2! + ... + n! as a `long` |
 | 60 to 62 | the sum of the even Fibonacci numbers up to n; a fraction in lowest terms (`2/3`); the Armstrong numbers from a to b (`file`) |
 
