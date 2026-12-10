@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`).
 
 | Days | Writes used |
 |---|---|
@@ -553,6 +553,10 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 54 to 56 | a number plus its reverse, and whether that sum is a palindrome; the Disarium sum (each digit to the power of its place from the left); the sums of the factors of a and of b below each, and whether each sum is the other number (an amicable pair) |
 | 57 to 59 | the smallest factor pair (`7 x 13`) or `prime`; the n-th prime; 1! + 2! + ... + n! as a `long` |
 | 60 to 62 | the sum of the even Fibonacci numbers up to n; a fraction in lowest terms (`2/3`); the Armstrong numbers from a to b (`file`) |
+| 63 to 67 | a method that prints the odd numbers 1 to 15 on one line; the first `count` multiples of n on one line; 1 x 1 + 2 x 2 + ... + n x n given back; how many zeros a number ends with; a taxi fare with a night rate, as a `double` |
+| 68 to 72 | the product of the digits; the first digit; happy numbers (the sum of the squares of the digits, repeated until 1 or 4); whether each digit is smaller than the next; the sum from a to b and from 1 to n, as two overloads |
+| 73 to 77 | a centred pyramid with a trunk of two rows, from `printRow`; `add` and `average` over two static fields; n, 2n, 4n ... up to a limit, by recursion; a times b with only `+`, by recursion; n in base 2, by recursion |
+| 78 to 82 | the steps that take n to 0 (halve if even, else take away 1), by recursion; the largest digit, by recursion; the ways from one corner of a grid to the other (r steps down, c right), by two recursive calls; whether n is a power of 2, by a loop and by recursion; the emirps from 2 to n (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -616,6 +620,8 @@ Full specification: `docs/curriculum/stage-04.md` (P4). The titles and ideas bel
 ## Stage 5: Methods and recursion (Days 63 to 82)
 
 Main visualizers: stack frames, then the call tree. From here on the learner chooses every signature.
+
+Full specification: `docs/curriculum/stage-05.md` (P5). The titles and ideas below are kept. Several Writes take the day's idea to another problem, because the program the idea names is the lesson's own Watch, Trace or Fix: Day 71 (whether the digits increase), Day 76 (a product with only `+`), Day 79 (the largest digit), Day 80 (paths across a grid), Day 81 (a power of 2, both ways). That file says why.
 
 | Day | Lesson | Title | Idea |
 |---|---|---|---|
