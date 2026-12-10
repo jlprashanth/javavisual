@@ -41,7 +41,7 @@ object VizAutoSelect {
         }
         val pair = facts.busiestPair() // 9
         if (pair != null) out.add(VizSpec.CounterGrid(pair.first, pair.second))
-        facts.digitNumber()?.let { out.add(VizSpec.DigitPeel(it)) } // 10
+        facts.digitNumber()?.let { out.add(facts.digitPeel(it)) } // 10
         if (pair == null) { // 11
             facts.longestLoop()?.let { line ->
                 out.add(VizSpec.IterationTable(line, facts.assignedIn[line].orEmpty().take(MAX_TABLE_COLUMNS)))
@@ -81,6 +81,10 @@ object VizAutoSelect {
         /** Rule 10: names seen as `name % 10`, in order, and names divided by 10. */
         private val peeled = LinkedHashSet<String>()
         private val divided = HashSet<String>()
+
+        /** Rule 10: `d = n % 10` seen as (d, n), and `rev = rev * 10 + d` seen as (rev, d), in order. */
+        private val digitTakes = LinkedHashSet<Pair<String, String>>()
+        private val digitJoins = LinkedHashSet<Pair<String, String>>()
         private val lines: SourceLines? = if ('%' in trace.source) SourceLines(trace.source) else null
 
         init {
@@ -202,6 +206,12 @@ object VizAutoSelect {
             val text = lines?.text(step.span) ?: return
             if ('%' in text) {
                 for (match in MOD_TEN.findAll(text)) peeled.add(match.groupValues[1])
+                TAKE_DIGIT.matchEntire(text)?.let { if (it.groupValues[1] == target) digitTakes.add(target to it.groupValues[2]) }
+            }
+            if ('*' in text) {
+                JOIN_DIGIT.matchEntire(text)?.let {
+                    if (it.groupValues[1] == target && it.groupValues[2] == target) digitJoins.add(target to it.groupValues[3])
+                }
             }
             if (!isAssign || '/' !in text) return
             val shortForm = DIVIDE_ASSIGN.matchEntire(text)
@@ -220,6 +230,16 @@ object VizAutoSelect {
 
         fun digitNumber(): String? = peeled.firstOrNull { it in divided }
 
+        /**
+         * Rule 10: the number, with the variable that takes its last digit (`d = n % 10`) and the
+         * one that gathers digits (`rev = rev * 10 + d`), when the program has them.
+         */
+        fun digitPeel(number: String): VizSpec.DigitPeel {
+            val digit = digitTakes.firstOrNull { it.second == number }?.first
+            val result = digit?.let { d -> digitJoins.firstOrNull { it.second == d }?.first }
+            return VizSpec.DigitPeel(number, digit, result)
+        }
+
         /** Rule 11: the loop with the most rounds, all its runs together; the first one wins a tie. */
         fun longestLoop(): Int? = rounds.entries.maxByOrNull { it.value.values.sum() }?.key
 
@@ -234,6 +254,12 @@ object VizAutoSelect {
 
     /** `n % 10`, but not `n % 100` and not `n % 10.5`. */
     private val MOD_TEN = Regex("""($NAME)\s*%\s*10(?![\w.])""")
+
+    /** `d = n % 10`, with or without a type in front (`int d = n % 10`). */
+    private val TAKE_DIGIT = Regex("""\s*(?:\w+\s+)?($NAME)\s*=\s*($NAME)\s*%\s*10\s*""")
+
+    /** `rev = rev * 10 + d` */
+    private val JOIN_DIGIT = Regex("""\s*(?:\w+\s+)?($NAME)\s*=\s*($NAME)\s*\*\s*10\s*\+\s*($NAME)\s*""")
 
     /** `n /= 10` */
     private val DIVIDE_ASSIGN = Regex("""\s*($NAME)\s*/=\s*10\s*""")

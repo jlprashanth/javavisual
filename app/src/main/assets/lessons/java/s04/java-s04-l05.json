@@ -1,0 +1,560 @@
+{
+  "schema": 1,
+  "id": "java-s04-l05",
+  "language": "java",
+  "stage": 4,
+  "day": 55,
+  "title": "Armstrong numbers",
+  "goal": "Raise each digit to the power of the number of digits, and add the powers.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s04-l04",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "153: the power is the number of digits",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 153;",
+          "int digits = 0;",
+          "int k = n;",
+          "while (k > 0) {",
+          "    digits++;",
+          "    k = k / 10;",
+          "}",
+          "int sum = 0;",
+          "k = n;",
+          "while (k > 0) {",
+          "    int d = k % 10;",
+          "    int p = 1;",
+          "    for (int i = 1; i <= digits; i++) {",
+          "        p = p * d;",
+          "    }",
+          "    sum = sum + p;",
+          "    k = k / 10;",
+          "}",
+          "System.out.println(sum + \" \" + (sum == n));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 12,
+          "columns": [
+            "d",
+            "p",
+            "sum"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 12,
+          "innerLine": 15
+        },
+        {
+          "type": "digitPeel",
+          "numberVar": "k",
+          "digitVar": "d"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "digits is 3, so each digit is raised to the power 3. k = n starts the peeling again."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1
+          },
+          "text": "p starts at 1 for every digit."
+        },
+        {
+          "at": {
+            "line": 18,
+            "hit": 1
+          },
+          "text": "3 x 3 x 3 = 27."
+        },
+        {
+          "at": {
+            "line": 21,
+            "hit": 1
+          },
+          "text": "27 + 125 + 1 = 153. The sum equals the number: 153 is an Armstrong number."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: 1634 has four digits, so the power is 4",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 1634;",
+          "int digits = 0;",
+          "int k = n;",
+          "while (k > 0) {",
+          "    digits++;",
+          "    k = k / 10;",
+          "}",
+          "int sum = 0;",
+          "k = n;",
+          "while (k > 0) {",
+          "    int d = k % 10;",
+          "    int p = 1;",
+          "    for (int i = 1; i <= digits; i++) {",
+          "        p = p * d;",
+          "    }",
+          "    sum = sum + p;",
+          "    k = k / 10;",
+          "}",
+          "System.out.println(sum + \" \" + (sum == n));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 12,
+          "columns": [
+            "d",
+            "p",
+            "sum"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 12,
+          "innerLine": 15
+        },
+        {
+          "type": "digitPeel",
+          "numberVar": "k",
+          "digitVar": "d"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "One change, n = 1634: digits is 4, so each digit gets the power 4, not 3."
+        },
+        {
+          "at": {
+            "line": 18,
+            "hit": 1
+          },
+          "text": "4 x 4 x 4 x 4 = 256."
+        },
+        {
+          "at": {
+            "line": 21,
+            "hit": 1
+          },
+          "text": "256 + 81 + 1296 + 1 = 1634. The power follows the number of digits."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Count the digits first, on a copy, so n is still there to peel.",
+    "A power is an inner loop that multiplies p. p goes back to 1 for every digit.",
+    "In an Armstrong number the powers add up to the number itself: 153 = 1 + 125 + 27."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does sum hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 32;",
+          "int sum = 0;",
+          "while (n > 0) {",
+          "    int d = n % 10;",
+          "    int p = 1;",
+          "    for (int i = 1; i <= 3; i++) {",
+          "        p = p * d;",
+          "    }",
+          "    sum = sum + p;",
+          "    n = n / 10;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "sum"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "5",
+          "why": "5 is 3 + 2. Each digit is cubed first: 2 x 2 x 2 = 8, 3 x 3 x 3 = 27.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "15",
+          "why": "p multiplies by d three times: 2 x 2 x 2 = 8, not 2 x 3 = 6.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "d",
+            "p",
+            "sum"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 5,
+          "innerLine": 8
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 90210;",
+          "int digits = 0;",
+          "int k = n;",
+          "while (k > 0) {",
+          "    digits++;",
+          "    k = k / 10;",
+          "}",
+          "System.out.println(n + \" \" + digits);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "0 5",
+          "why": "The loop takes apart k, a copy. n still holds 90210.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "90210 4",
+          "why": "The zeros are digits too: 9, 0, 2, 1, 0 is 5 digits.",
+          "replay": {
+            "line": 6,
+            "event": "Condition",
+            "hit": 6
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "k"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "k",
+            "digits"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write d and place right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4072;",
+          "int place = 4;",
+          "while (n > 0) {",
+          "    int d = n % 10;",
+          "    System.out.println(d + \" is digit \" + place);",
+          "    place--;",
+          "    n = n / 10;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "d"
+        },
+        {
+          "var": "place"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "d": "Peeling gives the digits from the right: 2, 7, 0, 4.",
+        "place": "The last digit is digit 4 from the left; each peel moves one place to the left."
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "d",
+            "place"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should add up the squares of the digits of n: 14 for 123 (1 + 4 + 9). It prints too much.",
+    "mode": "body",
+    "code": [
+      "int sum = 0;",
+      "int p = 1;",
+      "while (n > 0) {",
+      "    int d = n % 10;",
+      "    for (int i = 1; i <= 2; i++) {",
+      "        p = p * d;",
+      "    }",
+      "    sum = sum + p;",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(sum);"
+    ],
+    "fixed": [
+      "int sum = 0;",
+      "while (n > 0) {",
+      "    int d = n % 10;",
+      "    int p = 1;",
+      "    for (int i = 1; i <= 2; i++) {",
+      "        p = p * d;",
+      "    }",
+      "    sum = sum + p;",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(sum);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 123;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 7;"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 30;"
+        ],
+        "edge": "a zero"
+      }
+    ],
+    "bugWhy": "p kept the power of the digit before, so each power grew on the last one. p goes back to 1 for each digit.",
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "d",
+          "p",
+          "sum"
+        ]
+      },
+      {
+        "type": "counterGrid",
+        "outerLine": 6,
+        "innerLine": 8
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Number the digits of n from the left: 1, 2 ...",
+      "Raise each digit to the power of its number",
+      "and print the sum: 135 gives 1 + 9 + 125."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 135;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 7;"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 10;"
+        ],
+        "edge": "a zero"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 89;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 2025;"
+        ]
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int n = 4321;"
+        ]
+      }
+    ],
+    "solution": [
+      "int digits = 0;",
+      "int k = n;",
+      "while (k > 0) {",
+      "    digits++;",
+      "    k = k / 10;",
+      "}",
+      "int sum = 0;",
+      "int place = digits;",
+      "while (n > 0) {",
+      "    int d = n % 10;",
+      "    int p = 1;",
+      "    for (int i = 1; i <= place; i++) {",
+      "        p = p * d;",
+      "    }",
+      "    sum = sum + p;",
+      "    place--;",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(sum);"
+    ],
+    "mutants": [
+      {
+        "id": "place-from-right",
+        "line": 8,
+        "find": "int place = digits;",
+        "replace": "int place = 1;",
+        "also": {
+          "line": 16,
+          "find": "place--;",
+          "replace": "place++;"
+        },
+        "why": "The last digit gets the power 1. The places count from the left, so the last digit gets the biggest power."
+      },
+      {
+        "id": "power-is-digits",
+        "line": 12,
+        "find": "i <= place",
+        "replace": "i <= digits",
+        "why": "Every digit gets the same power, the number of digits. Each digit gets its own place as its power."
+      },
+      {
+        "id": "p-outside",
+        "line": 11,
+        "find": "int p = 1;",
+        "replace": "",
+        "also": {
+          "line": 7,
+          "find": "int sum = 0;",
+          "replace": "int sum = 0; int p = 1;"
+        },
+        "why": "Each power is multiplied onto the one before. p goes back to 1 for every digit."
+      },
+      {
+        "id": "counts-on-n",
+        "line": 3,
+        "find": "k > 0",
+        "replace": "n > 0",
+        "also": {
+          "line": 5,
+          "find": "k = k / 10;",
+          "replace": "n = n / 10;"
+        },
+        "why": "Nothing is added: counting the digits used up n. Count them on the copy k."
+      }
+    ],
+    "hints": [
+      "Count the digits first, on a copy. Then peel from the right: the last digit's place is the number of digits, the one before it is one less, and so on.",
+      "n is 135. It has 3 digits. From the right: 5 is digit 3, 5 x 5 x 5 = 125. 3 is digit 2, 3 x 3 = 9. 1 is digit 1, which gives 1. 125 + 9 + 1 = 135, so print 135."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 12,
+        "columns": [
+          "d",
+          "place",
+          "p",
+          "sum"
+        ]
+      },
+      {
+        "type": "counterGrid",
+        "outerLine": 12,
+        "innerLine": 15
+      },
+      {
+        "type": "digitPeel",
+        "numberVar": "n",
+        "digitVar": "d"
+      }
+    ]
+  }
+}

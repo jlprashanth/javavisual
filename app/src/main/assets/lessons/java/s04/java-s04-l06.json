@@ -1,0 +1,463 @@
+{
+  "schema": 1,
+  "id": "java-s04-l06",
+  "language": "java",
+  "stage": 4,
+  "day": 56,
+  "title": "Factors and perfect numbers",
+  "goal": "Find the factors of a number by trying every i, and add them up.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l08",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The factors of 28 added up: i goes up to n",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 28;",
+          "int sum = 0;",
+          "for (int i = 1; i <= n; i++) {",
+          "    if (n % i == 0) {",
+          "        sum = sum + i;",
+          "    }",
+          "}",
+          "System.out.println(sum + \" \" + (sum == n));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "sum"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "28 % 1 is 0: 1 divides every number, so 1 is added."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 5
+          },
+          "text": "28 % 5 is 3, not 0: 5 is not a factor of 28, so it is not added."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "1 + 2 + 4 + 7 + 14 + 28 = 56, not 28: n itself was added too."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: i < n leaves out n itself",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 28;",
+          "int sum = 0;",
+          "for (int i = 1; i < n; i++) {",
+          "    if (n % i == 0) {",
+          "        sum = sum + i;",
+          "    }",
+          "}",
+          "System.out.println(sum + \" \" + (sum == n));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "sum"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": "last"
+          },
+          "text": "i is 28, and 28 < 28 is false: n itself is not added."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "1 + 2 + 4 + 7 + 14 = 28. The sum equals n: 28 is a perfect number."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "i is a factor of n when n % i == 0. Try every i from 1 up.",
+    "i <= n includes n itself. i < n leaves it out.",
+    "In a perfect number the factors below n add up to n: 28 = 1 + 2 + 4 + 7 + 14."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "How many times does line 7 run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 16;",
+          "int sum = 0;",
+          "for (int i = 1; i < n; i++) {",
+          "    if (n % i == 0) {",
+          "        sum = sum + i;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 7
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "5",
+          "why": "16 itself is not tried: i < n stops at 15. The factors below 16 are 1, 2, 4 and 8.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 16
+          }
+        },
+        {
+          "answer": "3",
+          "why": "1 is a factor too: 16 % 1 is 0.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "sum"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does sum hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 12;",
+          "int sum = 0;",
+          "for (int i = 1; i < n; i++) {",
+          "    if (n % i == 0) {",
+          "        sum = sum + i;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "sum"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "28",
+          "why": "28 adds 12 itself. The loop stops below 12: 1 + 2 + 3 + 4 + 6 = 16.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 12
+          }
+        },
+        {
+          "answer": "5",
+          "why": "5 is how many factors there are below 12. sum adds the factors themselves.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "sum"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, r and count right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 8;",
+          "int count = 0;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int r = n % i;",
+          "    if (r == 0) {",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "r"
+        },
+        {
+          "var": "count"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i tries every number from 1 to 8.",
+        "r": "r is the remainder of 8 / i. 0 means i is a factor.",
+        "count": "count goes up after the row where r is 0. It is still the old value at line 4."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "r",
+            "count"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print how many factors n has: 6 for 12 (1, 2, 3, 4, 6 and 12). It counts one too few.",
+    "mode": "body",
+    "code": [
+      "int count = 0;",
+      "for (int i = 1; i < n; i++) {",
+      "    if (n % i == 0) {",
+      "        count++;",
+      "    }",
+      "}",
+      "System.out.println(count);"
+    ],
+    "fixed": [
+      "int count = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    if (n % i == 0) {",
+      "        count++;",
+      "    }",
+      "}",
+      "System.out.println(count);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 12;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one has one factor"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 7;"
+        ],
+        "edge": "a prime"
+      }
+    ],
+    "bugWhy": "i < n stops before n, but n is a factor of itself. To count every factor, i goes up to n.",
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "i",
+          "count"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Add up the factors of a that are below a, and",
+      "the factors of b that are below b. Print both",
+      "sums, then true if each sum is the other",
+      "number: 284 220 true for a = 220, b = 284."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int a = 220;",
+          "int b = 284;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int a = 6;",
+          "int b = 6;"
+        ],
+        "edge": "a perfect number with itself"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int a = 1;",
+          "int b = 1;"
+        ],
+        "edge": "no factor below 1"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int a = 12;",
+          "int b = 16;"
+        ],
+        "edge": "one sum matches, the other does not"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int a = 7;",
+          "int b = 8;"
+        ]
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int a = 284;",
+          "int b = 220;"
+        ]
+      }
+    ],
+    "solution": [
+      "int sumA = 0;",
+      "for (int i = 1; i < a; i++) {",
+      "    if (a % i == 0) {",
+      "        sumA = sumA + i;",
+      "    }",
+      "}",
+      "int sumB = 0;",
+      "for (int i = 1; i < b; i++) {",
+      "    if (b % i == 0) {",
+      "        sumB = sumB + i;",
+      "    }",
+      "}",
+      "System.out.println(sumA + \" \" + sumB + \" \" + (sumA == b && sumB == a));"
+    ],
+    "mutants": [
+      {
+        "id": "includes-a",
+        "line": 2,
+        "find": "i < a",
+        "replace": "i <= a",
+        "why": "The first sum is too big: a itself was added. Only the factors below a count, so i stops before a."
+      },
+      {
+        "id": "counts",
+        "line": 4,
+        "find": "sumA = sumA + i",
+        "replace": "sumA = sumA + 1",
+        "why": "The first number counts the factors of a. Add each factor itself."
+      },
+      {
+        "id": "one-way",
+        "line": 13,
+        "find": "(sumA == b && sumB == a)",
+        "replace": "(sumA == b)",
+        "why": "12 and 16 are called a pair, but 16's factors add up to 15, not 12. Both sums must match: check sumB == a too."
+      },
+      {
+        "id": "factors-of-a",
+        "line": 9,
+        "find": "b % i == 0",
+        "replace": "a % i == 0",
+        "why": "The second loop adds factors of a. It is the loop for b, so test b % i."
+      }
+    ],
+    "hints": [
+      "Add the factors of a below a in one loop. Add those of b below b in a second loop, with its own sum. Then compare each sum with the other number.",
+      "a is 220 and b is 284. The factors of 220 below 220 add up to 1 + 2 + 4 + 5 + 10 + 11 + 20 + 22 + 44 + 55 + 110 = 284, which is b. Those of 284 add up to 1 + 2 + 4 + 71 + 142 = 220, which is a. Print 284 220 true."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "i",
+          "sumA"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 12,
+        "columns": [
+          "i",
+          "sumB"
+        ]
+      }
+    ]
+  }
+}

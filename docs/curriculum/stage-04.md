@@ -20,6 +20,8 @@ The lessons were written as lesson files in a scratch copy of the repository (no
 
 **P4 review (2026-12-10).** An independent review changed some entries after P4 (listed in `PROGRESS.md`, "P4 review"). Every program it changed or added was run again on the interpreter at `8786b8d` and with OpenJDK 21.0.13.1: Day 56's new Write (the reference solution and its four mutants against its six tests), Day 59's Watch 2 and 3, Day 61's Watch 3 and `p2`. All 34 runs agree, every step a changed note or replay names exists, the new Watch segments take 99 steps each, and the largest reference run is now 1533 steps (Day 56, tests 1 and 6). The figures above (504 runs, largest reference run 1502) are P4's.
 
+**M22 (2026-12-10).** Writing Days 51 to 56 as lesson files made two changes the user decided, both in this file now: (1) quality bar item 3, "one segment is the previous one with a single change", is met on Days 55 and 56 without adding a segment, by rebuilding one segment of each. **Day 55**: Watch 1 is now Watch 2's program with `n = 153` (it counts the digits, then raises each digit to the power with an inner loop; 67 steps, output `153 true`), and Watch 2 is the same program with only `n = 1634` (98 steps, `1634 true`), so what changes is the power: 3, then 4. The old Watch 1 (the digits of 153 cubed by `d * d * d`) is gone. **Day 56**: Watch 1 now adds the factors of 28 with `i <= n` (97 steps, output `56 false`, n itself is added too) and Watch 2 is the same program with `i < n` (93 steps, `28 true`); the old Watch 1 (printing the factors of 12) is gone. A test (`Stage4Days51To56Test`) checks that exactly one line differs between these segments. (2) **Day 56's trace table** uses `n = 8` (8 rows, 42 steps) instead of `n = 10` (10 rows): r is 0 at i = 1, 2, 4 and 8, and count still lags one row behind. Everything else in these entries is as P4 and the review left it; the converted lesson files, not these entries, are what the app reads, and the validator, `QualityBarTest` and the JDK differential pass for all six.
+
 Two rules were checked by hand, because no test reads them:
 
 - **Item 11.** Every idea a Write needs is practised in a Predict, the Trace or the Fix of the same lesson before the Write, not in a Watch alone. Each entry ends with the table of these ideas and where each is practised.
@@ -77,7 +79,7 @@ The notation of `stage-03.md` is kept:
 | 61 | `java-s02-l09` `p1` | Day 21: swapping a and b with a third variable |
 | 62 | `java-s04-l05` `p2` | Day 55: counting the digits of 90210 on a copy |
 
-Day 2's `p3` (`java-s01-l02`) is **not** marked `warmupOk: true` yet. It is the only earlier item about `/ 10` and `% 10`, so Day 51 uses it, and M22 marks it `warmupOk: true` in `java-s01-l02.json` (`LESSON_FORMAT.md` section 4 allows marking another item, and the change is listed in `PROGRESS.md`; it is a `choice` item with a `review`, `w3`, as `warmupOk` needs; its answer is `0` and `8` on two lines). The other earlier items named here are already marked and no lesson uses them yet. Each Stage 4 source item is marked `warmupOk: true` in its entry below. Of the Stage 4 items marked, Day 58 `p2`, Day 59 `p1`, Day 60 `p2`, Day 61 `p1` and Day 62 `p1` are left for later stages.
+Day 2's `p3` (`java-s01-l02`) was **not** marked `warmupOk: true` before M22. It is the only earlier item about `/ 10` and `% 10`, so Day 51 uses it, and M22 marked it `warmupOk: true` in `java-s01-l02.json` (`LESSON_FORMAT.md` section 4 allows marking another item, and the change is listed in `PROGRESS.md`; it is a `choice` item with a `review`, `w3`, as `warmupOk` needs; its answer is `0` and `8` on two lines). The other earlier items named here are already marked and no lesson uses them yet. Each Stage 4 source item is marked `warmupOk: true` in its entry below. Of the Stage 4 items marked, Day 58 `p2`, Day 59 `p1`, Day 60 `p2`, Day 61 `p1` and Day 62 `p1` are left for later stages.
 
 ## Interpreter features
 
@@ -998,18 +1000,28 @@ Ideas the Write needs, and where each is practised:
 
 **Watch**
 
-Watch 1 · `w1` · 153: each digit cubed and added (19 steps). Viz: digitPeel(n, d), iterationTable(line 4: d, sum).
+Watch 1 · `w1` · 153: the power is the number of digits (67 steps). Viz: iterationTable(line 10: d, p, sum), counterGrid(10, 13), digitPeel(k, d).
 
 ```java
 int n = 153;
-int copy = n;
-int sum = 0;
-while (n > 0) {
-    int d = n % 10;
-    sum = sum + d * d * d;
-    n = n / 10;
+int digits = 0;
+int k = n;
+while (k > 0) {
+    digits++;
+    k = k / 10;
 }
-System.out.println(sum + " " + (sum == copy));
+int sum = 0;
+k = n;
+while (k > 0) {
+    int d = k % 10;
+    int p = 1;
+    for (int i = 1; i <= digits; i++) {
+        p = p * d;
+    }
+    sum = sum + p;
+    k = k / 10;
+}
+System.out.println(sum + " " + (sum == n));
 ```
 
 Output:
@@ -1019,11 +1031,12 @@ Output:
 ```
 
 Notes:
-- line 6, hit 1: "3 x 3 x 3 = 27."
-- line 6, hit 3: "27 + 125 + 1 = 153."
-- line 9, hit 1: "The sum equals the number: 153 is an Armstrong number."
+- line 9, hit 1: "digits is 3, so each digit is raised to the power 3. k = n starts the peeling again."
+- line 12, hit 1: "p starts at 1 for every digit."
+- line 16, hit 1: "3 x 3 x 3 = 27."
+- line 19, hit 1: "27 + 125 + 1 = 153. The sum equals the number: 153 is an Armstrong number."
 
-Watch 2 · `w2` · 1634 has four digits: the power is the count (98 steps). Viz: iterationTable(line 10: d, p, sum), counterGrid(10, 13), digitPeel(k, d).
+Watch 2 · `w2` · One change: 1634 has four digits, so the power is 4 (98 steps). Viz: iterationTable(line 10: d, p, sum), counterGrid(10, 13), digitPeel(k, d).
 
 ```java
 int n = 1634;
@@ -1054,10 +1067,9 @@ Output:
 ```
 
 Notes:
-- line 9, hit 1: "digits is 4, so each digit is raised to the power 4. k = n starts the peeling again."
-- line 12, hit 1: "p starts at 1 for every digit."
+- line 9, hit 1: "One change, n = 1634: digits is 4, so each digit gets the power 4, not 3."
 - line 16, hit 1: "4 x 4 x 4 x 4 = 256."
-- line 19, hit 1: "256 + 81 + 1296 + 1 = 1634."
+- line 19, hit 1: "256 + 81 + 1296 + 1 = 1634. The power follows the number of digits."
 
 **Predict**
 
@@ -1253,30 +1265,31 @@ Ideas the Write needs, and where each is practised:
 
 **Watch**
 
-Watch 1 · `w1` · The factors of 12: try every number from 1 to 12 (48 steps). Viz: iterationTable(line 2: i), charGrid.
+Watch 1 · `w1` · The factors of 28 added up: i goes up to n (97 steps). Viz: iterationTable(line 3: i, sum).
 
 ```java
-int n = 12;
+int n = 28;
+int sum = 0;
 for (int i = 1; i <= n; i++) {
     if (n % i == 0) {
-        System.out.print(i + " ");
+        sum = sum + i;
     }
 }
-System.out.println();
+System.out.println(sum + " " + (sum == n));
 ```
 
 Output:
 
 ```text
-1 2 3 4 6 12
+56 false
 ```
 
 Notes:
-- line 3, hit 1: "12 % 1 is 0: 1 divides every number."
-- line 3, hit 5: "12 % 5 is 2, not 0: 5 is not a factor of 12."
-- line 7, hit 1: "12 is a factor of itself. 12 has 6 factors."
+- line 4, hit 1: "28 % 1 is 0: 1 divides every number, so 1 is added."
+- line 4, hit 5: "28 % 5 is 3, not 0: 5 is not a factor of 28, so it is not added."
+- line 8, hit 1: "1 + 2 + 4 + 7 + 14 + 28 = 56, not 28: n itself was added too."
 
-Watch 2 · `w2` · 28: add the factors below 28 (93 steps). Viz: iterationTable(line 3: i, sum).
+Watch 2 · `w2` · One change: i < n leaves out n itself (93 steps). Viz: iterationTable(line 3: i, sum).
 
 ```java
 int n = 28;
@@ -1339,10 +1352,10 @@ Wrong answer 2: `5`. Why: "5 is how many factors there are below 12. sum adds th
 
 **Trace table**
 
-`t1` · "One row each time line 4 runs. Write i, r and count right after it runs." Rows: each time line 4 runs (`line`) (10 rows, 50 steps). Columns: `i`, `r`, `count`. Given: the first row. Viz: iterationTable(line 3: i, r, count).
+`t1` · "One row each time line 4 runs. Write i, r and count right after it runs." Rows: each time line 4 runs (`line`) (8 rows, 42 steps). Columns: `i`, `r`, `count`. Given: the first row. Viz: iterationTable(line 3: i, r, count).
 
 ```java
-int n = 10;
+int n = 8;
 int count = 0;
 for (int i = 1; i <= n; i++) {
     int r = n % i;
@@ -1356,16 +1369,14 @@ for (int i = 1; i <= n; i++) {
 |---|---|---|
 | `1` | `0` | `0` |
 | `2` | `0` | `1` |
-| `3` | `1` | `2` |
-| `4` | `2` | `2` |
-| `5` | `0` | `2` |
-| `6` | `4` | `3` |
-| `7` | `3` | `3` |
-| `8` | `2` | `3` |
-| `9` | `1` | `3` |
-| `10` | `0` | `3` |
+| `3` | `2` | `2` |
+| `4` | `0` | `2` |
+| `5` | `3` | `3` |
+| `6` | `2` | `3` |
+| `7` | `1` | `3` |
+| `8` | `0` | `3` |
 
-Column why: `i`: "i tries every number from 1 to 10." `r`: "r is the remainder of 10 / i. 0 means i is a factor." `count`: "count goes up after the row where r is 0. It is still the old value at line 4."
+Column why: `i`: "i tries every number from 1 to 8." `r`: "r is the remainder of 8 / i. 0 means i is a factor." `count`: "count goes up after the row where r is 0. It is still the old value at line 4."
 
 **Planted bug (Fix)**
 

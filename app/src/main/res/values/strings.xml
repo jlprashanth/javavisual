@@ -116,6 +116,7 @@
     <string name="viz_tab_unwind">Unwind</string>
     <string name="viz_tab_pipeline">Pipeline</string>
     <string name="viz_tab_loop">Loop</string>
+    <string name="viz_digits_caption">Each box is one digit of a number.</string>
     <string name="viz_table_round">round</string>
     <string name="viz_table_empty">No rounds yet.</string>
     <string name="viz_grid_body_runs">inner body runs so far: %1$d</string>

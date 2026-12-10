@@ -187,14 +187,38 @@ class VizAutoSelectTest {
         val shortenM = step(assign("m", 50, 5, "/="), span = Span(3, 1, 3, 8))
         val modHundred = step(declare("e", 5), span = Span(4, 5, 4, 16))
         val addDigit = step(assign("sum", 0, 5, "+="), span = Span(5, 1, 5, 14))
+        val source2 = "sum += n % 10;\nn = n / 10;\n"
+        val addDigitOfN = step(assign("sum", 0, 4, "+="), span = Span(1, 1, 1, 14))
 
-        assertEquals(listOf(VizSpec.DigitPeel("n")), VizAutoSelect.select(trace(step(), takeDigit, shorten, source = source)))
+        // The digit is named when a variable is given `n % 10`.
+        assertEquals(listOf(VizSpec.DigitPeel("n", "d")), VizAutoSelect.select(trace(step(), takeDigit, shorten, source = source)))
+        // Without a variable for it, only the number is named.
+        assertEquals(listOf(VizSpec.DigitPeel("n")), VizAutoSelect.select(trace(step(), addDigitOfN, shorten, source = source2)))
         // One without the other is not digit peeling, and `% 100` is not `% 10`.
         assertEquals(emptyList<VizSpec>(), VizAutoSelect.select(trace(step(), takeDigit, source = source)))
         assertEquals(emptyList<VizSpec>(), VizAutoSelect.select(trace(step(), shorten, source = source)))
         assertEquals(emptyList<VizSpec>(), VizAutoSelect.select(trace(step(), modHundred, shortenM, source = source)))
         // `/=` divides too, and the digit may be used without a variable of its own.
         assertEquals(listOf(VizSpec.DigitPeel("m")), VizAutoSelect.select(trace(step(), shortenM, addDigit, source = source)))
+    }
+
+    @Test
+    fun rule10NamesTheDigitVariableAndTheVariableThatGathersTheDigits() {
+        val source = "int d = n % 10;\nrev = rev * 10 + d;\nn /= 10;\ntotal = total * 10 + e;\n"
+        val takeDigit = step(declare("d", 4), span = Span(1, 5, 1, 15))
+        val join = step(assign("rev", 0, 4), span = Span(2, 1, 2, 19))
+        val shorten = step(assign("n", 1234, 123, "/="), span = Span(3, 1, 3, 8))
+        val joinOther = step(assign("total", 0, 5), span = Span(4, 1, 4, 23))
+
+        assertEquals(
+            listOf(VizSpec.DigitPeel("n", "d", "rev")),
+            VizAutoSelect.select(trace(step(), takeDigit, join, shorten, source = source)),
+        )
+        // A result is only the one that gathers this digit.
+        assertEquals(
+            listOf(VizSpec.DigitPeel("n", "d")),
+            VizAutoSelect.select(trace(step(), takeDigit, joinOther, shorten, source = source)),
+        )
     }
 
     @Test

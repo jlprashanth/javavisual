@@ -190,7 +190,9 @@ class PlayerTest {
         assertEquals(1, initialTab(playerTabs(listOf(VizSpec.CharGrid))))
         // A view that is still a placeholder is not opened first.
         assertEquals(0, initialTab(playerTabs(listOf(VizSpec.ExceptionUnwind))))
-        assertEquals(2, initialTab(playerTabs(listOf(VizSpec.DigitPeel("n"), VizSpec.IterationTable(5, listOf("n"))))))
+        assertEquals(2, initialTab(playerTabs(listOf(VizSpec.ExceptionUnwind, VizSpec.IterationTable(5, listOf("n"))))))
+        // The Digits view is built: it opens first, ahead of the table.
+        assertEquals(1, initialTab(playerTabs(listOf(VizSpec.DigitPeel("n"), VizSpec.IterationTable(5, listOf("n"))))))
     }
 
     // ---- Variables panel ----

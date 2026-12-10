@@ -1,0 +1,508 @@
+{
+  "schema": 1,
+  "id": "java-s04-l03",
+  "language": "java",
+  "stage": 4,
+  "day": 53,
+  "title": "Reversing a number",
+  "goal": "Reverse a number by putting each peeled digit on the right end of a new one.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s04-l02",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Appending a digit: x * 10 + d",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 0;",
+          "x = x * 10 + 4;",
+          "x = x * 10 + 0;",
+          "x = x * 10 + 7;",
+          "System.out.println(x);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "x"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "0 * 10 + 4 = 4."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "4 * 10 = 40 makes room on the right, and + 0 fills it."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "40 * 10 + 7 = 407. Each digit goes on the right end."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Peel n, append to rev: 1234 becomes 4321",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 1234;",
+          "int rev = 0;",
+          "while (n > 0) {",
+          "    int d = n % 10;",
+          "    rev = rev * 10 + d;",
+          "    n = n / 10;",
+          "}",
+          "System.out.println(rev);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d",
+          "resultVar": "rev"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "d",
+            "rev"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "The last digit of n, 4, becomes the first digit of rev."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "4 * 10 + 3 = 43: the 3 goes on the right of the 4."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "Peeling takes digits from the right and appending puts them on the right, so the order flips."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: zeros at the end of 1200",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 1200;",
+          "int rev = 0;",
+          "while (n > 0) {",
+          "    int d = n % 10;",
+          "    rev = rev * 10 + d;",
+          "    n = n / 10;",
+          "}",
+          "System.out.println(rev);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d",
+          "resultVar": "rev"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "d",
+            "rev"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "0 * 10 + 0 is still 0. A zero in front of a number is not shown."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "1200 reversed is 0021, which is the number 21."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "rev * 10 + d puts the digit d on the right end of rev.",
+    "Peeling takes the digits from the right and appending puts them on the right, so the order flips.",
+    "A zero at the end of n becomes a zero at the front of rev, and it is not shown."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does x hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int x = 0;",
+          "x = x * 10 + 6;",
+          "x = x * 10 + 2;",
+          "x = x * 10 + 0;"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "x"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "x * 10 + d does not add the digits up. 6 * 10 + 2 = 62 puts the 2 after the 6.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "62",
+          "why": "The last line runs too: 62 * 10 + 0 = 620.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "x"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does rev hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 905;",
+          "int rev = 0;",
+          "while (n > 0) {",
+          "    rev = rev * 10 + n % 10;",
+          "    n = n / 10;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "rev"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "59",
+          "why": "The 0 is kept: 5 * 10 + 0 = 50, then 50 * 10 + 9 = 509.",
+          "replay": {
+            "line": 6,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "905",
+          "why": "rev gets the digits from the last one first, so 905 comes out the other way round.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "resultVar": "rev"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "rev"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write d and rev right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3080;",
+          "int rev = 0;",
+          "while (n > 0) {",
+          "    int d = n % 10;",
+          "    rev = rev * 10 + d;",
+          "    n = n / 10;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "d"
+        },
+        {
+          "var": "rev"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "d": "d is the last digit of n: 0, 8, 0, 3.",
+        "rev": "rev * 10 + d. While rev is 0, adding a 0 keeps it 0."
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d",
+          "resultVar": "rev"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "d",
+            "rev"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print n with its digits reversed: 321 for 123. It prints a much smaller number.",
+    "mode": "body",
+    "code": [
+      "int rev = 0;",
+      "while (n > 0) {",
+      "    int d = n % 10;",
+      "    rev = rev + d;",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(rev);"
+    ],
+    "fixed": [
+      "int rev = 0;",
+      "while (n > 0) {",
+      "    int d = n % 10;",
+      "    rev = rev * 10 + d;",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(rev);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 123;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 5;"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 4060;"
+        ]
+      }
+    ],
+    "bugWhy": "rev + d only adds the digits up. rev * 10 makes room on the right first, then d goes there.",
+    "viz": [
+      {
+        "type": "digitPeel",
+        "numberVar": "n",
+        "digitVar": "d",
+        "resultVar": "rev"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "n",
+          "d",
+          "rev"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Make a number from the odd digits of n,",
+      "taken from the last digit to the first.",
+      "12345 gives 531. If there are none, print 0."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 12345;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 2468;"
+        ],
+        "edge": "no odd digits"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 7;"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 1003;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 97531;"
+        ]
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int n = 210;"
+        ]
+      }
+    ],
+    "solution": [
+      "int m = 0;",
+      "while (n > 0) {",
+      "    int d = n % 10;",
+      "    if (d % 2 == 1) {",
+      "        m = m * 10 + d;",
+      "    }",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(m);"
+    ],
+    "mutants": [
+      {
+        "id": "even-digits",
+        "line": 4,
+        "find": "d % 2 == 1",
+        "replace": "d % 2 == 0",
+        "why": "These are the even digits. An odd digit leaves 1 when divided by 2."
+      },
+      {
+        "id": "adds-digits",
+        "line": 5,
+        "find": "m * 10 + d",
+        "replace": "m + d",
+        "why": "The odd digits are added up into one sum. * 10 makes room on the right for the next digit."
+      },
+      {
+        "id": "drops-first",
+        "line": 7,
+        "find": "n = n / 10;",
+        "replace": "",
+        "also": {
+          "line": 3,
+          "find": "int d = n % 10;",
+          "replace": "n = n / 10; int d = n % 10;"
+        },
+        "why": "The last digit is skipped and a 0 is looked at. Take the digit before you drop it."
+      },
+      {
+        "id": "stops-at-one-digit",
+        "line": 2,
+        "find": "n > 0",
+        "replace": "n > 9",
+        "why": "The first digit of n is never looked at. Peel until n is 0."
+      }
+    ],
+    "hints": [
+      "Peel the digits of n from the right. When a digit is odd, put it on the right end of a new number.",
+      "n is 12345. From the right: 5 is odd, so 0 x 10 + 5 = 5. 4 is even, skip it. 3 is odd: 5 x 10 + 3 = 53. 2 is even. 1 is odd: 53 x 10 + 1 = 531. Print 531."
+    ],
+    "viz": [
+      {
+        "type": "digitPeel",
+        "numberVar": "n",
+        "digitVar": "d",
+        "resultVar": "m"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "d",
+          "m"
+        ]
+      }
+    ]
+  }
+}

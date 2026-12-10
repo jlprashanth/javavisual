@@ -1,0 +1,500 @@
+{
+  "schema": 1,
+  "id": "java-s04-l04",
+  "language": "java",
+  "stage": 4,
+  "day": 54,
+  "title": "Palindrome numbers",
+  "goal": "Decide if a number is a palindrome by reversing a copy and comparing.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s04-l03",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "1221: reverse, then compare with a saved copy",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 1221;",
+          "int copy = n;",
+          "int rev = 0;",
+          "while (n > 0) {",
+          "    rev = rev * 10 + n % 10;",
+          "    n = n / 10;",
+          "}",
+          "System.out.println(rev == copy);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "resultVar": "rev"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "n",
+            "rev"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "copy keeps 1221, because the loop is going to use up n."
+        },
+        {
+          "at": {
+            "line": 6,
+            "event": "Condition",
+            "hit": 5
+          },
+          "text": "n is 0 now. Only copy still holds 1221."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "rev is 1221 and copy is 1221: it reads the same both ways."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: 120 ends in a zero",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 120;",
+          "int copy = n;",
+          "int rev = 0;",
+          "while (n > 0) {",
+          "    rev = rev * 10 + n % 10;",
+          "    n = n / 10;",
+          "}",
+          "System.out.println(rev == copy);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "resultVar": "rev"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "n",
+            "rev"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 3
+          },
+          "text": "rev is 21: the zero went to the front and is not shown."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "21 is not 120. A number that ends in 0 is never a palindrome."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Peeling uses up n and leaves 0. Save a copy first.",
+    "A palindrome is equal to its reverse: compare the reverse with the copy.",
+    "A number that ends in 0 is never a palindrome, because its reverse loses the zero."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 482;",
+          "int copy = n;",
+          "int rev = 0;",
+          "while (n > 0) {",
+          "    rev = rev * 10 + n % 10;",
+          "    n = n / 10;",
+          "}",
+          "System.out.println(n + \" \" + (rev == copy));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "482 false",
+          "why": "The loop divided n down to 0. copy is the one that still holds 482.",
+          "replay": {
+            "line": 6,
+            "event": "Condition",
+            "hit": 4
+          }
+        },
+        {
+          "answer": "0 true",
+          "why": "rev is 284 and copy is 482. They differ, so rev == copy is false.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "resultVar": "rev"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "n",
+            "rev"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 36;",
+          "int copy = n;",
+          "int rev = 0;",
+          "while (n > 0) {",
+          "    rev = rev * 10 + n % 10;",
+          "    n = n / 10;",
+          "}",
+          "System.out.println(copy + rev);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "63",
+          "why": "That would be n + rev, and n is 0 after the loop. copy kept 36: 36 + 63 = 99.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "3663",
+          "why": "+ between two numbers adds them. It does not write them side by side.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "resultVar": "rev"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "n",
+            "rev"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 or line 14 runs. Write k, r and back right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 380;",
+          "int r = 0;",
+          "int back = 0;",
+          "int k = n;",
+          "while (k > 0) {",
+          "    r = r * 10 + k % 10;",
+          "    k = k / 10;",
+          "}",
+          "k = r;",
+          "while (k > 0) {",
+          "    back = back * 10 + k % 10;",
+          "    k = k / 10;",
+          "}"
+        ]
+      },
+      "rows": {
+        "lines": [
+          9,
+          14
+        ]
+      },
+      "columns": [
+        {
+          "var": "k"
+        },
+        {
+          "var": "r"
+        },
+        {
+          "var": "back"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "k": "k is a copy that gets peeled: first of n, then of r.",
+        "r": "r is 380 reversed: 0, 8, 83. The zero is lost.",
+        "back": "The second loop reverses r: 3, 38."
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "k"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "k",
+            "r"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 12,
+          "columns": [
+            "k",
+            "back"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print n, a space and n reversed: 1234 4321. The first number is wrong.",
+    "mode": "body",
+    "code": [
+      "int rev = 0;",
+      "while (n > 0) {",
+      "    rev = rev * 10 + n % 10;",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(n + \" \" + rev);"
+    ],
+    "fixed": [
+      "int copy = n;",
+      "int rev = 0;",
+      "while (n > 0) {",
+      "    rev = rev * 10 + n % 10;",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(copy + \" \" + rev);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 1234;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 5;"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 100;"
+        ],
+        "edge": "zeros at the end"
+      }
+    ],
+    "bugWhy": "After the loop n is 0. A copy saved before the loop keeps the number for the print.",
+    "viz": [
+      {
+        "type": "digitPeel",
+        "numberVar": "n",
+        "resultVar": "rev"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "n",
+          "rev"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Add n and its reverse: 47 + 74 = 121.",
+      "Print the sum, a space, then true if the sum",
+      "reads the same both ways, false if not."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 47;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 57;"
+        ]
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 5;"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 10;"
+        ],
+        "edge": "a zero at the end"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 89;"
+        ]
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int n = 1234;"
+        ]
+      }
+    ],
+    "solution": [
+      "int k = n;",
+      "int rev = 0;",
+      "while (k > 0) {",
+      "    rev = rev * 10 + k % 10;",
+      "    k = k / 10;",
+      "}",
+      "int sum = n + rev;",
+      "k = sum;",
+      "int back = 0;",
+      "while (k > 0) {",
+      "    back = back * 10 + k % 10;",
+      "    k = k / 10;",
+      "}",
+      "System.out.println(sum + \" \" + (back == sum));"
+    ],
+    "mutants": [
+      {
+        "id": "adds-k",
+        "line": 7,
+        "find": "n + rev",
+        "replace": "k + rev",
+        "why": "The sum is only the reverse. After the first loop k is 0; add the reverse to n, which was kept."
+      },
+      {
+        "id": "compares-k",
+        "line": 14,
+        "find": "back == sum",
+        "replace": "back == k",
+        "why": "Every sum is called not a palindrome. After the second loop k is 0; compare with the sum itself."
+      },
+      {
+        "id": "checks-n",
+        "line": 14,
+        "find": "(back == sum)",
+        "replace": "(rev == n)",
+        "why": "The check is made on n, not on the sum. 5 reads the same both ways, but its sum, 10, does not."
+      },
+      {
+        "id": "drops-first",
+        "line": 5,
+        "find": "k = k / 10;",
+        "replace": "",
+        "also": {
+          "line": 4,
+          "find": "rev = rev * 10 + k % 10;",
+          "replace": "k = k / 10; rev = rev * 10 + k % 10;"
+        },
+        "why": "The reverse is wrong: a digit is dropped before it is used. Take the last digit first, then drop it."
+      }
+    ],
+    "hints": [
+      "Reverse a copy of n and add it to n. Then reverse a copy of the sum and compare it with the sum.",
+      "n is 47. Its digits from the right are 7 and 4, so the reverse is 74. 47 + 74 = 121. The digits of 121 from the right are 1, 2 and 1: the reverse is 121, the same as the sum. Print 121 true."
+    ],
+    "viz": [
+      {
+        "type": "digitPeel",
+        "numberVar": "k",
+        "resultVar": "back"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 13,
+        "columns": [
+          "k",
+          "back"
+        ]
+      }
+    ]
+  }
+}

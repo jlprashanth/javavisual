@@ -20,6 +20,12 @@
       "number": 3,
       "title": "Patterns",
       "lessons": ["java-s03-l01", "java-s03-l02", "java-s03-l03", "java-s03-l04", "java-s03-l05", "java-s03-l06", "java-s03-l07", "java-s03-l08", "java-s03-l09", "java-s03-l10", "java-s03-l11", "java-s03-l12", "java-s03-l13", "java-s03-l14", "java-s03-l15", "java-s03-l16", "java-s03-l17", "java-s03-l18"]
+    },
+    {
+      "id": "s04",
+      "number": 4,
+      "title": "Number logic",
+      "lessons": ["java-s04-l01", "java-s04-l02", "java-s04-l03", "java-s04-l04", "java-s04-l05", "java-s04-l06"]
     }
   ]
 }

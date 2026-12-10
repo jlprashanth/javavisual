@@ -1,0 +1,535 @@
+{
+  "schema": 1,
+  "id": "java-s04-l02",
+  "language": "java",
+  "stage": 4,
+  "day": 52,
+  "title": "Counting and adding digits",
+  "goal": "Peel a number digit by digit to add its digits or count them.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s04-l01",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Adding the digits of 2748",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 2748;",
+          "int sum = 0;",
+          "while (n > 0) {",
+          "    int d = n % 10;",
+          "    sum = sum + d;",
+          "    n = n / 10;",
+          "}",
+          "System.out.println(sum);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "d",
+            "sum"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Round 1: the last digit of 2748 is 8."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "n loses its last digit: 274. Each round handles one digit."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 5
+          },
+          "text": "n is 0: no digits are left, so the loop stops. 4 digits, 4 rounds."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "8 + 4 + 7 + 2 = 21."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: count the digits instead",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 2748;",
+          "int count = 0;",
+          "while (n > 0) {",
+          "    count = count + 1;",
+          "    n = n / 10;",
+          "}",
+          "System.out.println(count);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "count"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "The same peeling, but each round adds 1, not the digit."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "4 rounds, so 4 digits. Adding the digits gave 21; counting them gives 4."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "While n is above 0: take the last digit with n % 10, use it, then drop it with n / 10.",
+    "One round for each digit. The loop stops when n reaches 0.",
+    "To add the digits, add d each round. To count them, add 1."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does sum hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 9035;",
+          "int sum = 0;",
+          "while (n > 0) {",
+          "    sum = sum + n % 10;",
+          "    n = n / 10;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "sum"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "8 is 5 + 3 + 0. The loop goes on while n is above 0, so the 9 is added too.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 4
+          }
+        },
+        {
+          "answer": "4",
+          "why": "4 is how many digits 9035 has. sum adds each digit: 5 + 3 + 0 + 9.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "sum"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4721;",
+          "int count = 0;",
+          "while (n > 0) {",
+          "    int d = n % 10;",
+          "    if (d % 2 == 1) {",
+          "        count = count + 1;",
+          "    }",
+          "    n = n / 10;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "count"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "Only odd digits are counted: d % 2 is 1 for 1 and 7, and 0 for 2 and 4.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "1",
+          "why": "4721 is odd, but the test looks at each digit d: 1 and 7 are both odd.",
+          "replay": {
+            "line": 7,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "d",
+            "count"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "n is divided first here. What does sum hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 352;",
+          "int sum = 0;",
+          "while (n > 0) {",
+          "    n = n / 10;",
+          "    sum = sum + n % 10;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "sum"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "10",
+          "why": "n / 10 runs first, so the 2 is gone before anything is added: 5 + 3 + 0 = 8.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "sum"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write n, d and sum right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3604;",
+          "int sum = 0;",
+          "while (n > 0) {",
+          "    int d = n % 10;",
+          "    sum = sum + d;",
+          "    n = n / 10;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "d"
+        },
+        {
+          "var": "sum"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "n": "Each round drops the last digit: 3604, 360, 36, 3, 0.",
+        "d": "d is the last digit of n before it is dropped.",
+        "sum": "sum grows by d each round. A 0 digit adds nothing."
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "n",
+            "d",
+            "sum"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should count the digits of n that are 5 or more: 1 for 9031. It misses some.",
+    "mode": "body",
+    "code": [
+      "int count = 0;",
+      "while (n > 9) {",
+      "    int d = n % 10;",
+      "    if (d >= 5) {",
+      "        count = count + 1;",
+      "    }",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(count);"
+    ],
+    "fixed": [
+      "int count = 0;",
+      "while (n > 0) {",
+      "    int d = n % 10;",
+      "    if (d >= 5) {",
+      "        count = count + 1;",
+      "    }",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(count);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 9031;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 6;"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 2748;"
+        ]
+      }
+    ],
+    "bugWhy": "n > 9 stops while one digit is still left, so the first digit was never looked at. Peel until n is 0.",
+    "viz": [
+      {
+        "type": "digitPeel",
+        "numberVar": "n",
+        "digitVar": "d"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "n",
+          "d",
+          "count"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is 1 or more. Add up its even digits, and",
+      "add up its odd digits. Print both sums on",
+      "one line, the even sum first: 14 7 for 2748."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 2748;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 7;"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 2000;"
+        ],
+        "edge": "zeros"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 13579;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 123456;"
+        ]
+      }
+    ],
+    "solution": [
+      "int even = 0;",
+      "int odd = 0;",
+      "while (n > 0) {",
+      "    int d = n % 10;",
+      "    if (d % 2 == 0) {",
+      "        even = even + d;",
+      "    } else {",
+      "        odd = odd + d;",
+      "    }",
+      "    n = n / 10;",
+      "}",
+      "System.out.println(even + \" \" + odd);"
+    ],
+    "mutants": [
+      {
+        "id": "stops-at-one-digit",
+        "line": 3,
+        "find": "n > 0",
+        "replace": "n > 9",
+        "why": "The first digit of n is missing from the sums. The loop must go on until n is 0."
+      },
+      {
+        "id": "drops-first",
+        "line": 10,
+        "find": "n = n / 10;",
+        "replace": "",
+        "also": {
+          "line": 4,
+          "find": "int d = n % 10;",
+          "replace": "n = n / 10; int d = n % 10;"
+        },
+        "why": "The last digit is never added, and a 0 is. Take the digit before you drop it."
+      },
+      {
+        "id": "halves",
+        "line": 5,
+        "find": "d % 2 == 0",
+        "replace": "d / 2 == 0",
+        "why": "Only 0 and 1 count as even. d / 2 is how many 2s fit into d; a digit is even when the remainder d % 2 is 0."
+      },
+      {
+        "id": "odd-counts",
+        "line": 8,
+        "find": "odd = odd + d",
+        "replace": "odd = odd + 1",
+        "why": "The second number counts the odd digits. Add each odd digit itself."
+      }
+    ],
+    "hints": [
+      "Peel the digits one by one. Add an even digit to one total and an odd digit to the other.",
+      "n is 2748. Its digits from the right are 8, 4, 7 and 2. 8 is even, so the even sum is 8. 4 is even: 8 + 4 = 12. 7 is odd, so the odd sum is 7. 2 is even: 12 + 2 = 14. Print 14 7."
+    ],
+    "viz": [
+      {
+        "type": "digitPeel",
+        "numberVar": "n",
+        "digitVar": "d"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "d",
+          "even",
+          "odd"
+        ]
+      }
+    ]
+  }
+}

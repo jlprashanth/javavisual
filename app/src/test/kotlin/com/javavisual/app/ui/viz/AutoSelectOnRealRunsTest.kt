@@ -38,7 +38,7 @@ class AutoSelectOnRealRunsTest {
     @Test
     fun peelingDigitsIsRecognisedFromTheSourceOfTheSteps() {
         val reverse = "int n = 1234;\nint rev = 0;\nwhile (n > 0) {\n    int d = n % 10;\n    rev = rev * 10 + d;\n    n = n / 10;\n}"
-        assertEquals(listOf(VizSpec.DigitPeel("n"), VizSpec.IterationTable(5, listOf("d", "rev", "n"))), select(reverse))
+        assertEquals(listOf(VizSpec.DigitPeel("n", "d", "rev"), VizSpec.IterationTable(5, listOf("d", "rev", "n"))), select(reverse))
         val shortForm = "int n = 907;\nint sum = 0;\nwhile (n > 0) {\n    sum += n % 10;\n    n /= 10;\n}"
         assertEquals(listOf(VizSpec.DigitPeel("n"), VizSpec.IterationTable(5, listOf("sum", "n"))), select(shortForm))
     }
@@ -50,11 +50,11 @@ class AutoSelectOnRealRunsTest {
     }
 
     @Test
-    fun onlyTheThreeVisualizersOfThisMilestoneHaveAView() {
+    fun onlyTheFourVisualizersBuiltSoFarHaveAView() {
         assertTrue(hasView(VizSpec.IterationTable(1, emptyList())))
         assertTrue(hasView(VizSpec.CounterGrid(1, 2)))
         assertTrue(hasView(VizSpec.CharGrid))
-        assertFalse(hasView(VizSpec.DigitPeel("n")))
+        assertTrue(hasView(VizSpec.DigitPeel("n")))
         assertFalse(hasView(VizSpec.ExceptionUnwind))
         assertFalse(hasView(VizSpec.EventLoop))
     }

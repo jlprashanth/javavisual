@@ -1,0 +1,458 @@
+{
+  "schema": 1,
+  "id": "java-s04-l01",
+  "language": "java",
+  "stage": 4,
+  "day": 51,
+  "title": "The last digit, and the rest",
+  "goal": "Pick out any digit of a number with % 10 and / 10, in the right order.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s01-l02",
+    "item": "p3"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Take the last digit, drop it, take the next",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 2748;",
+          "int d = n % 10;",
+          "System.out.println(d);",
+          "n = n / 10;",
+          "d = n % 10;",
+          "System.out.println(d);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "2748 % 10 is 8: the remainder after dividing by 10 is the last digit."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "2748 / 10 is 274: the last digit is dropped, and 4 is now at the end."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "274 % 10 is 4. That is the tens digit of 2748."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: n / 10 % 10 leaves n as it is",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 2748;",
+          "int d = n % 10;",
+          "System.out.println(d);",
+          "d = n / 10 % 10;",
+          "System.out.println(d);",
+          "System.out.println(n);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "First 2748 / 10 = 274, then 274 % 10 = 4. / and % go from left to right."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "n is still 2748: line 4 only reads it. The tens digit came out without changing n."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Two digits off: n / 100",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 2748;",
+          "int rest = n / 100;",
+          "int d = n / 100 % 10;",
+          "System.out.println(rest + \" \" + d);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "Dividing by 100 drops two digits: 2748 / 100 is 27."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "27 % 10 is 7: the hundreds digit, the third from the right."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "n % 10 is the last digit. n / 10 is n without it.",
+    "n / 10 % 10 is the tens digit: drop one digit first, then keep the last. The order matters.",
+    "n / 100 drops two digits, so n / 100 % 10 is the hundreds digit."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does d hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 593;",
+          "int d = n / 10 % 10;"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "d"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3",
+          "why": "3 is 593 % 10, the last digit. Here 593 / 10 = 59 comes first, then 59 % 10 = 9.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "59",
+          "why": "59 is 593 / 10. Then % 10 keeps its last digit: 9.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "The order is swapped. What does d hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 593;",
+          "int d = n % 10 / 10;"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "d"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "9",
+          "why": "9 would be n / 10 % 10. Here % comes first: 593 % 10 = 3, and 3 / 10 = 0.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 8051;",
+          "int a = n / 100;",
+          "int b = n / 100 % 10;",
+          "System.out.println(a + \" \" + b);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8 0",
+          "why": "8051 / 100 drops two digits, 5 and 1. 80 is left, not 8.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "80 5",
+          "why": "5 is the tens digit. The hundreds digit is the last digit of 80: 0.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "b"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5, 5, 7 or 9 runs. Write place and d right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4072;",
+          "int place = 1;",
+          "int d = n / place % 10;",
+          "place = place * 10;",
+          "d = n / place % 10;",
+          "place = place * 10;",
+          "d = n / place % 10;",
+          "place = place * 10;",
+          "d = n / place % 10;"
+        ]
+      },
+      "rows": {
+        "lines": [
+          5,
+          7,
+          9,
+          11
+        ]
+      },
+      "columns": [
+        {
+          "var": "place"
+        },
+        {
+          "var": "d"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "place": "place is 1, then 10 times bigger each time: 1, 10, 100, 1000.",
+        "d": "n / place drops the digits after this place; % 10 keeps the last one."
+      },
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the hundreds digit of n, the third from the right: 7 for 2748. It prints too much.",
+    "mode": "body",
+    "code": [
+      "int hundreds = n / 100;",
+      "System.out.println(hundreds);"
+    ],
+    "fixed": [
+      "int hundreds = n / 100 % 10;",
+      "System.out.println(hundreds);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 2748;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 315;"
+        ],
+        "edge": "three digits"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 90412;"
+        ]
+      }
+    ],
+    "bugWhy": "n / 100 drops the last two digits but keeps every digit in front. % 10 then keeps only the last of them.",
+    "viz": [
+      {
+        "type": "digitPeel",
+        "numberVar": "n",
+        "digitVar": "hundreds"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n has three digits, such as 407. Print its",
+      "digits from first to last, with a space",
+      "between them: 4 0 7."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 407;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 100;"
+        ],
+        "edge": "zeros at the end"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 101;"
+        ],
+        "edge": "a zero in the middle"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 999;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 512;"
+        ]
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int n = 360;"
+        ]
+      }
+    ],
+    "solution": [
+      "int first = n / 100;",
+      "int middle = n / 10 % 10;",
+      "int last = n % 10;",
+      "System.out.println(first + \" \" + middle + \" \" + last);"
+    ],
+    "mutants": [
+      {
+        "id": "middle-no-mod",
+        "line": 2,
+        "find": "n / 10 % 10",
+        "replace": "n / 10",
+        "why": "The middle shows two digits, like 40. n / 10 keeps the first digit too; % 10 then keeps only the last."
+      },
+      {
+        "id": "middle-order",
+        "line": 2,
+        "find": "n / 10 % 10",
+        "replace": "n % 10 / 10",
+        "why": "The middle digit is always 0. % 10 first leaves one digit, and one digit / 10 is 0. Divide first, then take % 10."
+      },
+      {
+        "id": "first-mod",
+        "line": 1,
+        "find": "n / 100",
+        "replace": "n % 100",
+        "why": "The first number shows the last two digits. % 100 keeps the end of n; / 100 drops it."
+      },
+      {
+        "id": "reversed",
+        "line": 4,
+        "find": "first + \" \" + middle + \" \" + last",
+        "replace": "last + \" \" + middle + \" \" + first",
+        "why": "The digits come out from last to first. Print the hundreds digit first."
+      }
+    ],
+    "hints": [
+      "Drop two digits to get the first one. Drop one and keep the last to get the middle. The last is the remainder by 10.",
+      "n is 407. 407 / 100 = 4, the first digit. 407 / 10 = 40, and 40 % 10 = 0, the middle digit. 407 % 10 = 7, the last. Print 4 0 7."
+    ],
+    "viz": [
+      {
+        "type": "digitPeel",
+        "numberVar": "n",
+        "digitVar": "middle"
+      }
+    ]
+  }
+}
