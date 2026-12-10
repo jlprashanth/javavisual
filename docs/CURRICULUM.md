@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`).
 
 | Days | Writes used |
 |---|---|
@@ -545,6 +545,10 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 19 to 23 | numbers that are not multiples of 3; count and sum of multiples of 3 or 5; halvings of n; product of the odd numbers as a `long`; the smallest square above n |
 | 24 to 29 | a rectangle of stars; stars with the line number after each line; a `#` and `.` board by `i + j`; the number triangle `1 / 1 2 / 1 2 3`; products `i * j` for j from i to n; a diagonal of stars among dots |
 | 30 to 32 | the first pair with a product; pairs with an even sum; primes up to n (`file`) |
+| 33 to 36 | rows of 2 x i stars; h lines of w `#`, then h lines of w dots; a left triangle of alternating `*` and `-`; lines that count down from n - i + 1 to 1 |
+| 37 to 41 | a right-aligned staircase of 2 x i `#`; an upside-down right-aligned triangle of repeated digits (`4444 /  333`); a centred pyramid of the digits 1 to 2 x i - 1; an upside-down pyramid of `#` with dots on both sides; an arrow pointing left (1 to n stars and back, right-aligned) |
+| 42 to 44 | a hollow square with its main diagonal; a hollow upside-down triangle; a hollow upside-down pyramid |
+| 45 to 50 | the rows 1 to i, each followed by its sum (`1 2 = 3`); Floyd's numbering in an upside-down triangle; rows that count down from i and back up (`32123`); the first i letters backwards (`A / BA / CBA`); rows 0 to n - 1 of Pascal's triangle; a butterfly (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -560,6 +564,8 @@ Each line: day, lesson id suffix, title, and the idea in a few words. Full speci
 ## Stage 3: Patterns (Days 33 to 50)
 
 Every lesson uses the character grid with dots and the two-counter grid. Every lesson starts from a row table (row number against what the row contains) before any code.
+
+Full specification: `docs/curriculum/stage-03.md` (P3). The titles and ideas below are kept; where a Write is a variation on the day's shape, that file says why.
 
 | Day | Lesson | Title | Idea |
 |---|---|---|---|
