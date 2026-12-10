@@ -231,7 +231,7 @@ class LessonValidator(private val programs: Programs) {
         }
 
         private fun program(item: String, program: Program) {
-            val max = if (program.frame == ProgramFrame.BODY) 15 else 40
+            val max = if (program.frame == ProgramFrame.BODY) MAX_BODY_LINES else MAX_FILE_LINES
             count(item, "program lines", program.code.size, 1..max)
             val ends = program.ends
             val crash = ends.removePrefix(Program.ENDS_CRASH)
@@ -622,6 +622,9 @@ class LessonValidator(private val programs: Programs) {
 
     companion object {
         private const val COURSE_FILE = "course.json"
+        /** Program lines allowed (LESSON_FORMAT section 3). Raised from 15 to 30 for `body` in M20 (Stage 3 diamonds). */
+        internal const val MAX_BODY_LINES = 30
+        internal const val MAX_FILE_LINES = 40
         private val LESSON_ID = Regex("""([a-z]+)-(s\d{2})-l\d{2}""")
         private val PLACEHOLDER = Regex("""\{(\w+)\}""")
         private val CONTROL_WORDS = setOf("if", "else", "for", "while", "do", "switch", "try", "catch", "finally", "synchronized")

@@ -1,0 +1,510 @@
+{
+  "schema": 1,
+  "id": "java-s03-l10",
+  "language": "java",
+  "stage": 3,
+  "day": 42,
+  "title": "Hollow square",
+  "goal": "Print a hollow square: an if on i and j picks the border.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s03-l02",
+    "item": "p3"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A hollow square: four tests for the border",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n; j++) {",
+          "        if (i == 1 || i == n || j == 1 || j == n) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "Row 1: i == 1 is true, so every place of this row is on the border."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Row 2, place 2: none of the four tests is true. It is inside: a space."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 6
+          },
+          "text": "Row 2, place 4: j == n is true. The right side."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: only the first and last rows",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n; j++) {",
+          "        if (i == 1 || i == n) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 12,
+            "hit": 2
+          },
+          "text": "Row 2 is all spaces now. Only rows 1 and n pass the test."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 4
+          },
+          "text": "Two lines and no sides: the sides come from j == 1 and j == n."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A hollow shape asks at every place: is it on the border?",
+    "The border of a square is four tests joined with ||.",
+    "A place inside prints a space, so the row keeps its width."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "The test asks only about j. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n; j++) {",
+          "        if (j == 1 || j == n) {",
+          "            System.out.print(\"#\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "####\n#  #\n#  #\n####",
+          "why": "No test asks about i, so row 1 is like every other row: # only in places 1 and n.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "#\n#\n#\n#",
+          "why": "j == n is true at the last place, so each row also ends with #.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "The if has two tests. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n; j++) {",
+          "        if (i == 1 || i == j) {",
+          "            System.out.print(\"#\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "####\n#\n#\n#",
+          "why": "i == j is not the first column. In row 3 it is true at place 3.",
+          "replay": {
+            "line": 7,
+            "hit": 6
+          }
+        },
+        {
+          "answer": "####\n #\n  #\n    #",
+          "why": "Row 4 has the # at place 4, after 3 spaces.",
+          "replay": {
+            "line": 7,
+            "hit": 7
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "How many stars does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n; j++) {",
+          "        if (i == 1 || i == n || j == 1 || j == n) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 7
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "25",
+          "why": "25 is every place. The 9 places inside print a space.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "20",
+          "why": "4 sides of 5 counts each corner twice. A corner is printed once.",
+          "replay": {
+            "line": 7,
+            "hit": 5
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, j and edge right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n; j++) {",
+          "        boolean edge = i == 1 || i == n || j == 1 || j == n;",
+          "        if (edge) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "var": "edge"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row: 3 places in each.",
+        "j": "j goes 1, 2, 3 in every row.",
+        "edge": "edge is true when any one of the four tests is true."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print a hollow square of side n: stars on the border, spaces inside.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        if (i == 1 || i == n || j == 1) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\" \");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        if (i == 1 || i == n || j == 1 || j == n) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\" \");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one place"
+      }
+    ],
+    "bugWhy": "The right side was missing. The border has four parts: the last column is j == n.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print an n by n square. Put * on the border",
+      "and on the diagonal from the top left corner",
+      "to the bottom right corner. Spaces elsewhere."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 5;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one place"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 3;"
+        ],
+        "edge": "no place left inside"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 6;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n; j++) {",
+      "        if (i == 1 || i == n || j == 1 || j == n || i == j) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\" \");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-diagonal",
+        "line": 3,
+        "find": " || i == j",
+        "replace": "",
+        "why": "The square is hollow but has no diagonal. A place is also a star when its row equals its column."
+      },
+      {
+        "id": "other-diagonal",
+        "line": 3,
+        "find": "i == j",
+        "replace": "i + j == n + 1",
+        "why": "The diagonal goes from top right to bottom left. It must start at the top left: row 1, place 1."
+      },
+      {
+        "id": "no-right-side",
+        "line": 3,
+        "find": " || j == n",
+        "replace": "",
+        "why": "The right side is missing. The border has four parts; the last column is j == n."
+      },
+      {
+        "id": "nothing-inside",
+        "line": 6,
+        "find": "print(\" \")",
+        "replace": "print(\"\")",
+        "why": "The places inside print nothing, so the stars slide left. Each place inside prints one space."
+      }
+    ],
+    "hints": [
+      "One test per place: the four border tests and the diagonal test, joined with or.",
+      "n is 5. Rows 1 and 5 are full: 5 stars. Row 2: place 1 is the border, place 2 is on the diagonal, places 3 and 4 are spaces, place 5 is the border. Row 3: star, space, star, space, star."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

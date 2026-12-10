@@ -33,14 +33,14 @@ class LessonRepositoryTest {
     }
 
     @Test
-    fun theRealCourseListsStagesOneToThreeUpToDay38() = runBlocking {
+    fun theRealCourseListsStagesOneToThreeUpToDay44() = runBlocking {
         val real = LessonRepository({ path -> assetText(path, realCourse = true) })
         val course = real.course(LanguageId.JAVA)
         assertEquals(
-            (1..12).map { "java-s01-l%02d".format(it) } + (1..20).map { "java-s02-l%02d".format(it) } + (1..6).map { "java-s03-l%02d".format(it) },
+            (1..12).map { "java-s01-l%02d".format(it) } + (1..20).map { "java-s02-l%02d".format(it) } + (1..12).map { "java-s03-l%02d".format(it) },
             course.lessonIds,
         )
-        assertEquals((1..38).toList(), course.lessonIds.map { real.lesson(it).day })
+        assertEquals((1..44).toList(), course.lessonIds.map { real.lesson(it).day })
     }
 
     @Test

@@ -80,6 +80,21 @@ class LessonValidatorTest {
         assertTrue(problems.single().message, "24" in problems.single().message)
     }
 
+    /** A body program may have 30 lines (15 until M20) and no more; the first Watch program of the example is padded. */
+    @Test
+    fun v03ABodyProgramHasAtMostThirtyLines() {
+        fun padded(extra: Int): String {
+            val start = exampleText.indexOf("\"code\": [")
+            val end = exampleText.indexOf("]", start)
+            val pad = (1..extra).joinToString(",\n") { "          \"int pad$it = 0;\"" }
+            return exampleText.substring(0, end).trimEnd() + ",\n" + pad + "\n        " + exampleText.substring(end)
+        }
+        val seven = 7
+        assertEquals(emptyList<LessonValidator.Problem>(), validate(example = padded(30 - seven)))
+        val problems = validate(example = padded(31 - seven))
+        assertEquals(problems.joinToString("\n"), listOf("V03"), rules(problems))
+    }
+
     @Test
     fun v03CountsAndLengths() {
         exampleBreaks("V03", "\"minutes\": 25", "\"minutes\": 45")

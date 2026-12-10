@@ -72,7 +72,7 @@ Parsing is strict: an unknown key anywhere is an error.
 | Field | Required | Meaning |
 |---|---|---|
 | `frame` | yes | `"body"`: the code is the inside of `main` and the app adds the wrapper. `"file"`: the code is a complete file |
-| `code` | yes | list of lines, written without the wrapper's indentation. At most 15 lines for `body`, 40 for `file` |
+| `code` | yes | list of lines, written without the wrapper's indentation. At most 30 lines for `body`, 40 for `file` (the body limit was 15 until M20; the code pane scrolls to the current line) |
 | `ends` | no | how the run is expected to end. `"normal"` (default); `"crash:ArithmeticException"` for a program that is meant to stop with that uncaught exception; `"limit"` for a program that is meant to loop forever (it is run with a limit of 200 steps and must reach it) |
 
 A program takes at most 200 steps when run.

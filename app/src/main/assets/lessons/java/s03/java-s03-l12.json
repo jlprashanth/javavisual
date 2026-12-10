@@ -1,0 +1,494 @@
+{
+  "schema": 1,
+  "id": "java-s03-l12",
+  "language": "java",
+  "stage": 3,
+  "day": 44,
+  "title": "Hollow pyramid and hollow diamond",
+  "goal": "Print a hollow pyramid and a hollow diamond: the border tests use the row's own length.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s03-l11",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A hollow pyramid",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        if (j == 1 || j == 2 * i - 1 || i == n) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 8
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "hit": 3
+          },
+          "text": "Row 2 has 3 places. Place 3 is 2 x 2 - 1: the last place, a star."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1
+          },
+          "text": "Row 2, place 2: inside, a space."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 4
+          },
+          "text": "The last row is full because of i == n."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A hollow diamond: two halves, no bottom row",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        if (j == 1 || j == 2 * i - 1) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = n - 1; i >= 1; i--) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        if (j == 1 || j == 2 * i - 1) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 17,
+          "innerLine": 21
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 15,
+            "hit": 3
+          },
+          "text": "The widest row is hollow too: there is no last-row test."
+        },
+        {
+          "at": {
+            "line": 28,
+            "hit": 2
+          },
+          "text": "The bottom half has the same body. The diamond is an outline."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "In a pyramid row the last place is 2 x i - 1.",
+    "A hollow pyramid tests the first place, the last place and the last row.",
+    "A hollow diamond is two hollow halves, and the bottom row is tested once."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Rows shrink by 2. The if asks for the last place. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= i - 1; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * (n - i) + 1; j++) {",
+          "        if (j == 2 * (n - i) + 1) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\".\");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "*....\n *..\n  *",
+          "why": "The test is for the last place of the row, 2 x (n - i) + 1. Row 1 has 5 places.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "....*\n...*\n..*",
+          "why": "Each row starts with i - 1 spaces, so row 2 starts one place further right.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "How many stars does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        if (j == 1 || j == 2 * i - 1 || i == n) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 10
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "25",
+          "why": "25 is every place of the pyramid. The places inside print a space.",
+          "replay": {
+            "line": 12,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "10",
+          "why": "The last row is full: 9 stars. 1 + 2 + 2 + 2 + 9.",
+          "replay": {
+            "line": 10,
+            "hit": 16
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write i, j and edge right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        boolean edge = j == 1 || j == 2 * i - 1 || i == n;",
+          "        if (edge) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "var": "edge"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "Row i has 2 x i - 1 places.",
+        "j": "j goes from 1 to 2 x i - 1.",
+        "edge": "edge is true for place 1, place 2 x i - 1 and the whole last row."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 8
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print a hollow pyramid of n rows: stars on the two slanted sides and the whole bottom row, spaces inside.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        if (j == 1 || j == 2 * i || i == n) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\" \");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        if (j == 1 || j == 2 * i - 1 || i == n) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\" \");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 3;"
+        ]
+      }
+    ],
+    "bugWhy": "Row i has 2 x i - 1 places, so j never reached 2 x i and the right side was missing.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 8
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print a hollow upside-down pyramid of n lines.",
+      "Line i has i - 1 spaces, then 2 x (n - i) + 1",
+      "places. Line 1 is all stars; on the other",
+      "lines only the first and last place are stars."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one place"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 2;"
+        ],
+        "edge": "no place left inside"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 5;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= i - 1; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * (n - i) + 1; j++) {",
+      "        if (i == 1 || j == 1 || j == 2 * (n - i) + 1) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\" \");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "last-place-2i-1",
+        "line": 6,
+        "find": "j == 2 * (n - i) + 1",
+        "replace": "j == 2 * i - 1",
+        "why": "The right side is in the wrong places. That is the pyramid's last place; here line i has 2 x (n - i) + 1."
+      },
+      {
+        "id": "no-top",
+        "line": 6,
+        "find": "i == 1 || ",
+        "replace": "",
+        "why": "Line 1 is hollow too. It is all stars, so it needs its own test."
+      },
+      {
+        "id": "last-no-plus-1",
+        "line": 6,
+        "find": "j == 2 * (n - i) + 1",
+        "replace": "j == 2 * (n - i)",
+        "why": "The right side is one place too far left. The last place is 2 x (n - i) + 1."
+      },
+      {
+        "id": "spaces-shrink",
+        "line": 2,
+        "find": "s <= i - 1",
+        "replace": "s <= n - i",
+        "why": "The lines lean the wrong way. Each line starts one place further right: i - 1 spaces."
+      }
+    ],
+    "hints": [
+      "Spaces as for the upside-down pyramid, then one test per place: line 1, the first place or the last place.",
+      "n is 4, so line 1 has 2 x 3 + 1 = 7 places, all stars. Line 2: 1 space, then 5 places: star, 3 spaces, star. Line 3: 2 spaces, then star, space, star. Line 4: 3 spaces and 1 star."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 8
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

@@ -1,0 +1,555 @@
+{
+  "schema": 1,
+  "id": "java-s03-l09",
+  "language": "java",
+  "stage": 3,
+  "day": 41,
+  "title": "Diamond",
+  "goal": "Print a diamond: a pyramid, then a second outer loop that counts down.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s03-l08",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The top half: a pyramid",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 8
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Row 1 of the diamond: the tip."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 3
+          },
+          "text": "Row 3 is the widest. The top half ends here."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A second outer loop for the bottom half",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = n - 1; i >= 1; i--) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 13,
+          "innerLine": 17
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 13,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "The second loop starts at n - 1 = 2: the widest row is not printed again."
+        },
+        {
+          "at": {
+            "line": 20,
+            "hit": 1
+          },
+          "text": "The body is the same as the top half. Only i goes down."
+        },
+        {
+          "at": {
+            "line": 20,
+            "hit": 2
+          },
+          "text": "The bottom tip. 2 x n - 1 = 5 rows in all."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: the bottom half starts at n",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = n; i >= 1; i--) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 13,
+          "innerLine": 17
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 20,
+            "hit": 1
+          },
+          "text": "The widest row again: both halves printed it."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A diamond is two halves, and each half has its own outer loop.",
+    "The second loop counts down from n - 1, so the widest row is printed once.",
+    "Both halves have the same body: only i goes the other way."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Two halves without spaces. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = 2; i >= 1; i--) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "*\n**\n***\n***\n**\n*",
+          "why": "The second loop starts at 2, so the row of 3 is printed once.",
+          "replay": {
+            "line": 9,
+            "event": "Declare",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "*\n**\n***\n*\n**",
+          "why": "The second loop counts down: i is 2, then 1.",
+          "replay": {
+            "line": 13,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 9,
+          "innerLine": 10
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "How many times does line 20 run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = n - 1; i >= 1; i--) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 20
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "The bottom loop starts at n - 1 = 3, not at 4. It runs for 3, 2 and 1.",
+          "replay": {
+            "line": 13,
+            "event": "Declare",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "7",
+          "why": "7 is every row of the diamond. Line 18 is only in the bottom half.",
+          "replay": {
+            "line": 20,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 13,
+          "innerLine": 14
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 or line 17 runs. Write i, spaces and stars.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n - i;",
+          "    int stars = 2 * i - 1;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = n - 1; i >= 1; i--) {",
+          "    int spaces = n - i;",
+          "    int stars = 2 * i - 1;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "lines": [
+          6,
+          17
+        ]
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "spaces"
+        },
+        {
+          "var": "stars"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "The bottom half counts i down from n - 1.",
+        "spaces": "spaces is n - i in both halves.",
+        "stars": "stars is 2 x i - 1 in both halves."
+      },
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print a diamond: a pyramid of n rows, then the same rows upside down, the widest row once.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}",
+      "for (int i = 1; i <= n - 1; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}",
+      "for (int i = n - 1; i >= 1; i--) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      }
+    ],
+    "bugWhy": "The bottom half counted up, so it grew again. It must count down from n - 1 to 1.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 13,
+        "innerLine": 17
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print an arrow that points left: lines with",
+      "1, 2 ... n stars, then back down to 1 star.",
+      "All lines end in the same column."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 3;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one star"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "nothing"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}",
+      "for (int i = n - 1; i >= 1; i--) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "bottom-from-n",
+        "line": 10,
+        "find": "int i = n - 1",
+        "replace": "int i = n",
+        "why": "The longest line is printed twice. The second half starts one line shorter: n - 1."
+      },
+      {
+        "id": "bottom-counts-up",
+        "line": 10,
+        "find": "int i = n - 1; i >= 1; i--",
+        "replace": "int i = 1; i <= n - 1; i++",
+        "why": "After the longest line the arrow grows again. The second half goes down from n - 1 to 1."
+      },
+      {
+        "id": "bottom-stops-early",
+        "line": 10,
+        "find": "i >= 1",
+        "replace": "i > 1",
+        "why": "The last line, a single star, is missing. The second half goes down to 1."
+      },
+      {
+        "id": "top-stops-early",
+        "line": 1,
+        "find": "i <= n",
+        "replace": "i < n",
+        "why": "The longest line is missing. The first half goes up to n stars."
+      }
+    ],
+    "hints": [
+      "Write the top half as a right-aligned triangle. A second outer loop counts down from n - 1 with the same body.",
+      "n is 3. Top half, 1, 2, 3 stars: 2 spaces and *, 1 space and **, then ***. Bottom half, back down from 2 stars: 1 space and **, then 2 spaces and *. The 3 stars line is printed once."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 13,
+        "innerLine": 17
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

@@ -1,0 +1,467 @@
+{
+  "schema": 1,
+  "id": "java-s03-l07",
+  "language": "java",
+  "stage": 3,
+  "day": 39,
+  "title": "Pyramid",
+  "goal": "Print a centred pyramid: n - i spaces, then 2 x i - 1 stars.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s03-l06",
+    "item": "p3"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The table: n - i spaces, 2 x i - 1 stars",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n - i;",
+          "    int stars = 2 * i - 1;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Row 1: 3 spaces and 1 star, the tip."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 2
+          },
+          "text": "Row 2: 2 spaces and 3 stars. One star more on each side."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 4
+          },
+          "text": "The last row has 7 stars and starts at the left edge."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: 2 x i stars",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n - i;",
+          "    int stars = 2 * i;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "The tip has 2 stars, so it is flat. An even count has no middle star."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 4
+          },
+          "text": "Each row is centred, but there is no single top star. 2 x i - 1 gives one."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "In a pyramid, row i has n - i spaces and 2 x i - 1 stars.",
+    "The stars grow by 2 each row: one more on each side.",
+    "An odd count has a middle star. 2 x i has none."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "No spaces this time. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 2 * i - 1; j++) {",
+          "        System.out.print(j);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "1\n12\n123",
+          "why": "j runs to 2 x i - 1, not to i. Row 2 has 3 places: 123.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "1\n222\n33333",
+          "why": "The places print j, which counts across the row, not the row number i.",
+          "replay": {
+            "line": 5,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 4
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What is stars in row 4, right after line 6 runs?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n - i;",
+          "    int stars = 2 * i - 1;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "stars",
+        "at": {
+          "line": 6,
+          "hit": 4
+        }
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "2 x 4 is 8, then the rule takes 1 away: 7.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "4",
+          "why": "4 is i. stars is 2 x i - 1.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 7
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, spaces and stars right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n - i;",
+          "    int stars = 2 * i - 1;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\".\");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "spaces"
+        },
+        {
+          "var": "stars"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row number.",
+        "spaces": "spaces is n - i: one fewer each row.",
+        "stars": "stars is 2 x i - 1: 1, 3, 5, 7."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print a pyramid of n rows: row i has 2 x i - 1 stars, centred over the last row.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - 1; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      }
+    ],
+    "bugWhy": "Every row had n - 1 spaces, so all rows started in one column. Row i has n - i: one fewer each row.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print a pyramid of n lines, centred.",
+      "Line i shows the digits 1 up to 2 x i - 1.",
+      "The last line starts at the left edge."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 3;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one line"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no lines"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 5;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i - 1; j++) {",
+      "        System.out.print(j);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "prints-i",
+        "line": 6,
+        "find": "print(j)",
+        "replace": "print(i)",
+        "why": "Each line repeats its line number. The digits count across the line: 1, 2, 3 ..."
+      },
+      {
+        "id": "digits-to-i",
+        "line": 5,
+        "find": "j <= 2 * i - 1",
+        "replace": "j <= i",
+        "why": "Line i has only i digits. A pyramid line has 2 x i - 1: one more on each side each time."
+      },
+      {
+        "id": "digits-2i",
+        "line": 5,
+        "find": "2 * i - 1",
+        "replace": "2 * i",
+        "why": "Each line has one digit too many, so there is no middle digit. Line 1 is just 1."
+      },
+      {
+        "id": "spaces-same-every-line",
+        "line": 2,
+        "find": "s <= n - i",
+        "replace": "s <= n - 1",
+        "why": "Every line starts in the same column. The spaces get fewer: line i has n - i."
+      }
+    ],
+    "hints": [
+      "Each line is spaces, then digits. Make a table of line against spaces and digits first.",
+      "n is 3. Line 1: 3 - 1 = 2 spaces, then 2 x 1 - 1 = 1 digit: 1. Line 2: 1 space, then 3 digits: 123. Line 3: no spaces, then 5 digits: 12345."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 8
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

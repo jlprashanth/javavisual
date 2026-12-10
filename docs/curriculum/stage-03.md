@@ -5919,4 +5919,6 @@ The titles and ideas of the day list are kept. The Writes avoid every Stage 1 an
 - Day 47 (palindrome rows): rows that count down then up (`32123`), the mirror of the title's `12321`, which is Watch 1.
 - Day 48 (letter patterns): `A / BA / CBA`, the letters backwards; `A / AB / ABC` is Watch 1.
 
+**Found in M20: the 15-line limit.** `LESSON_FORMAT.md` section 3 allowed at most 15 lines in a `body` program (rule V03), but Day 41 (Watch 2 and 3, Predict `p2`: 19 lines; the trace table: 23) and Day 44 (Watch 2: 27) have longer programs, and the P3 check did not test this rule. The user chose (M20, 2026-12-10) to raise the `body` limit to 30 in `LESSON_FORMAT.md` and `LessonValidator`; the lessons are as specified. Day 50 is `file` mode (limit 40) and is not affected.
+
 The Writes of Days 33, 42, 43, 49 and 50 are the day's own idea: rows of 2 x i stars, a hollow square (with its diagonal), a hollow triangle (upside down), Pascal's triangle and the butterfly.

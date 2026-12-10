@@ -1,0 +1,496 @@
+{
+  "schema": 1,
+  "id": "java-s03-l11",
+  "language": "java",
+  "stage": 3,
+  "day": 43,
+  "title": "Hollow triangle",
+  "goal": "Print a hollow triangle: the last place of row i is j == i.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s03-l10",
+    "item": "p3"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A hollow triangle: first place, last place, last row",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        if (j == 1 || j == i || i == n) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 3
+          },
+          "text": "Row 2, place 2: j == i. The last place of a row is i, not n."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Row 3, place 2: not first, not last, not the last row. A space."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 5
+          },
+          "text": "The last row is full because of i == n."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: no test for the last row",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        if (j == 1 || j == i) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 12,
+            "hit": 5
+          },
+          "text": "The bottom is open: only its first and last places are stars."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "In a triangle the last place of row i is not n. It is i.",
+    "A hollow left triangle tests j == 1, j == i and the last row.",
+    "Test the last row with i == n, not with a number."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Rows shrink. The if asks for the last place. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n - i + 1; j++) {",
+          "        if (j == n - i + 1) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\".\");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "*...\n*..\n*.\n*",
+          "why": "n - i + 1 is the length of row i, so j == n - i + 1 is its last place, not its first.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "...*\n...*\n...*\n...*",
+          "why": "Row 2 has only 3 places, so its last place is 3: ..*",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "How many stars does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 6;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        if (j == 1 || j == i || i == n) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 7
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "21",
+          "why": "21 is every place. Rows 3 to 5 have places inside that print a space.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "12",
+          "why": "Row 1 has 1 star and the last row has 6: 1 + 2 + 2 + 2 + 2 + 6.",
+          "replay": {
+            "line": 7,
+            "hit": 10
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "Rows shrink. The if asks for the first row. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= n - i + 1; j++) {",
+          "        if (i == 1 || j == 1) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "*\n*\n*\n*",
+          "why": "i == 1 is true for every place of row 1, so the first row is full.",
+          "replay": {
+            "line": 7,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, j and edge right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        boolean edge = j == 1 || j == i || i == n;",
+          "        if (edge) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\" \");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "var": "edge"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "Row i has i places.",
+        "j": "j goes from 1 to i.",
+        "edge": "edge is true for the first place, the last place (j == i) and the whole last row."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Row i should have i places: the first and the last place of each row are *, the places between are dots.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        if (j == 1 || j == n) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\".\");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        if (j == 1 || j == i) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\".\");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 3;"
+        ]
+      }
+    ],
+    "bugWhy": "j == n is the last column of a square. In row i the last place is i, so the test is j == i.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n lines. Line i has n - i + 1 places.",
+      "Line 1 is all stars. In the other lines only",
+      "the first and the last place are stars;",
+      "the places between are spaces."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 5;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one place"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 3;"
+        ],
+        "edge": "no place left inside"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 6;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n - i + 1; j++) {",
+      "        if (i == 1 || j == 1 || j == n - i + 1) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\" \");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "last-is-i",
+        "line": 3,
+        "find": "j == n - i + 1",
+        "replace": "j == i",
+        "why": "The right side is in the wrong places. Line i has n - i + 1 places, so that is its last place."
+      },
+      {
+        "id": "last-is-n",
+        "line": 3,
+        "find": "j == n - i + 1",
+        "replace": "j == n",
+        "why": "The right side is missing below line 1. The last place of line i is n - i + 1, not n."
+      },
+      {
+        "id": "no-top",
+        "line": 3,
+        "find": "i == 1 || ",
+        "replace": "",
+        "why": "Line 1 is hollow too. Line 1 is all stars: it needs its own test."
+      },
+      {
+        "id": "stops-early",
+        "line": 2,
+        "find": "j <= n - i + 1",
+        "replace": "j < n - i + 1",
+        "why": "Each line is one place short, so the right side never prints. j must reach n - i + 1."
+      }
+    ],
+    "hints": [
+      "Each line has n - i + 1 places. A place is a star on line 1, in the first place, or in the last place.",
+      "n is 5. Line 1 has 5 places, all stars. Line 2 has 5 - 2 + 1 = 4 places: star, 2 spaces, star. Line 3 has 3 places: star, space, star. Line 4: 2 stars. Line 5: 1 star."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

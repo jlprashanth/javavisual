@@ -19,7 +19,7 @@
       "id": "s03",
       "number": 3,
       "title": "Patterns",
-      "lessons": ["java-s03-l01", "java-s03-l02", "java-s03-l03", "java-s03-l04", "java-s03-l05", "java-s03-l06"]
+      "lessons": ["java-s03-l01", "java-s03-l02", "java-s03-l03", "java-s03-l04", "java-s03-l05", "java-s03-l06", "java-s03-l07", "java-s03-l08", "java-s03-l09", "java-s03-l10", "java-s03-l11", "java-s03-l12"]
     }
   ]
 }
