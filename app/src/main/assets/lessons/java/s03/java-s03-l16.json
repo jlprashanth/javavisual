@@ -1,0 +1,397 @@
+{
+  "schema": 1,
+  "id": "java-s03-l16",
+  "language": "java",
+  "stage": 3,
+  "day": 48,
+  "title": "Letter patterns",
+  "goal": "Print letter patterns: a char is a number, and (char) turns it back into a letter.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s01-l04",
+    "item": "p3"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A / AB / ABC: letter j of the alphabet",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print((char) ('A' + j - 1));",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "j is 1: 'A' + 0 is 65, and (char) turns 65 into A."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "j is 2: 'A' + 1 is 66, which is B."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: no cast",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print('A' + j - 1);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "'A' + j - 1 is an int, so print shows 65, not A."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 2
+          },
+          "text": "Without the cast, every letter is a number."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "'A' + 2 is the number 67, not the letter C.",
+    "The cast (char) turns a number back into a letter: (char) ('A' + 2) is C.",
+    "Letter k of the alphabet is (char) ('A' + k - 1)."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "There is no - 1 this time. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print((char) ('A' + j));",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "A\nAB\nABC",
+          "why": "j starts at 1, and 'A' + 1 is B. Each row starts with B.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 4
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int k = 5;",
+          "System.out.println((char) ('A' + k - 1));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "F",
+          "why": "A is letter 1, so letter 5 is A + 4: E. 'A' + 5 would be F.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "69",
+          "why": "The cast (char) turns the number 69 back into a letter: E.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, j and c right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        char c = (char) ('A' + j - 1);",
+          "        System.out.print(c);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "var": "c"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row.",
+        "j": "j starts at 1 in every row.",
+        "c": "c is letter j: A for 1, B for 2."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Row i should show letter i of the alphabet, i times: A, then BB, then CCC.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print('A' + i - 1);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print((char) ('A' + i - 1));",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "bugWhy": "'A' + i - 1 is an int, so it printed numbers. The cast (char) makes it a letter again.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n lines. Line i shows the first i letters",
+      "of the alphabet backwards: line 3 is CBA."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one line"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no lines"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 26;"
+        ],
+        "edge": "the whole alphabet"
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = i; j >= 1; j--) {",
+      "        System.out.print((char) ('A' + j - 1));",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-minus-1",
+        "line": 3,
+        "find": "'A' + j - 1",
+        "replace": "'A' + j",
+        "why": "Every letter is one too far: line 1 shows B. Letter 1 is A + 0."
+      },
+      {
+        "id": "no-cast",
+        "line": 3,
+        "find": "(char) ('A' + j - 1)",
+        "replace": "('A' + j - 1)",
+        "why": "Numbers are printed, not letters. 'A' + j - 1 is an int; the cast makes it a char."
+      },
+      {
+        "id": "counts-up",
+        "line": 2,
+        "find": "int j = i; j >= 1; j--",
+        "replace": "int j = 1; j <= i; j++",
+        "why": "The letters go forwards: ABC. Each line starts with letter i and goes back to A."
+      },
+      {
+        "id": "uses-i",
+        "line": 3,
+        "find": "'A' + j - 1",
+        "replace": "'A' + i - 1",
+        "why": "Each line repeats one letter. The letter changes with j as the loop counts down."
+      }
+    ],
+    "hints": [
+      "Count j down from i to 1, and print letter j each time.",
+      "n is 3. Line 1: letter 1 is A. Line 2: letters 2 and 1, B then A, so BA. Line 3: letters 3, 2, 1, so CBA. Letter 3 is A + 2, which is C."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

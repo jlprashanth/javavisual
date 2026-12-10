@@ -1,0 +1,496 @@
+{
+  "schema": 1,
+  "id": "java-s03-l18",
+  "language": "java",
+  "stage": 3,
+  "day": 50,
+  "title": "Stage 3 finale: butterfly",
+  "goal": "Print a butterfly: two triangles with a gap, then the same rows in reverse.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s03-l09",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The top half: two triangles and a gap",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int gap = 2 * (n - i);",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    for (int s = 1; s <= gap; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "gap"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "Row 1: 1 star, a gap of 2 x 3 = 6, 1 star."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "Each row adds a star on each side, so the gap shrinks by 2."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 4
+          },
+          "text": "Row 4 has no gap: the two triangles meet."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the gap is n - i",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int gap = n - i;",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    for (int s = 1; s <= gap; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "gap"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 15,
+            "hit": 2
+          },
+          "text": "The right triangle no longer ends in one column."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 4
+          },
+          "text": "Two stars are added per row, so the gap must lose 2: 2 x (n - i)."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A row is i stars, a gap of 2 x (n - i) spaces, and i stars.",
+    "The bottom half is a second outer loop that counts down from n.",
+    "The middle row is printed twice: once in each half."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Two halves. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = 2; i >= 1; i--) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "*\n**\n*",
+          "why": "The second loop starts at 2, not 1, so the row of 2 is printed again.",
+          "replay": {
+            "line": 9,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 9,
+          "innerLine": 10
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What is gap in row 2, right after line 5 runs?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int gap = 2 * (n - i);",
+          "    System.out.println(i + \" \" + gap);",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "gap",
+        "at": {
+          "line": 5,
+          "hit": 2
+        }
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3",
+          "why": "n - i is 3, and the gap is twice that: 6.",
+          "replay": {
+            "line": 5,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "8",
+          "why": "8 is row 1. In row 2, n - i is 3: 2 x 3.",
+          "replay": {
+            "line": 5,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, stars and gap right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int stars = i;",
+          "    int gap = 2 * (n - i);",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    for (int s = 1; s <= gap; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "stars"
+        },
+        {
+          "var": "gap"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row.",
+        "stars": "Each side has i stars.",
+        "gap": "gap is 2 x (n - i): 4, 2, 0."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "stars",
+            "gap"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the top half of a butterfly: row i is i stars, a gap, i stars, and every row is 2 x n wide.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    for (int s = 1; s <= 2 * n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    for (int s = 1; s <= 2 * (n - i); s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "bugWhy": "2 * n - i takes i away once. The gap is 2 x (n - i): the brackets come first.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 8
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "Write the whole program. main starts with",
+      "a whole number n. Print 2 x n lines: line i",
+      "is i stars, 2 x (n - i) spaces, i stars, for i",
+      "from 1 to n, then the same lines in reverse."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "n": "3"
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "n": "1"
+        },
+        "edge": "one star a side"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "n": "0"
+        },
+        "edge": "nothing"
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "n": "2"
+        }
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "n": "4"
+        }
+      }
+    ],
+    "solution": [
+      "public class Main {",
+      "    public static void main(String[] args) {",
+      "        int n = 3;",
+      "        for (int i = 1; i <= n; i++) {",
+      "            for (int j = 1; j <= i; j++) {",
+      "                System.out.print(\"*\");",
+      "            }",
+      "            for (int s = 1; s <= 2 * (n - i); s++) {",
+      "                System.out.print(\" \");",
+      "            }",
+      "            for (int j = 1; j <= i; j++) {",
+      "                System.out.print(\"*\");",
+      "            }",
+      "            System.out.println();",
+      "        }",
+      "        for (int i = n; i >= 1; i--) {",
+      "            for (int j = 1; j <= i; j++) {",
+      "                System.out.print(\"*\");",
+      "            }",
+      "            for (int s = 1; s <= 2 * (n - i); s++) {",
+      "                System.out.print(\" \");",
+      "            }",
+      "            for (int j = 1; j <= i; j++) {",
+      "                System.out.print(\"*\");",
+      "            }",
+      "            System.out.println();",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "bottom-from-n-1",
+        "line": 16,
+        "find": "int i = n;",
+        "replace": "int i = n - 1;",
+        "why": "The middle line is printed once. In a butterfly the widest line is in both halves."
+      },
+      {
+        "id": "gap-not-doubled",
+        "line": 8,
+        "find": "s <= 2 * (n - i)",
+        "replace": "s <= n - i",
+        "also": {
+          "line": 20,
+          "find": "s <= 2 * (n - i)",
+          "replace": "s <= n - i"
+        },
+        "why": "The right wing does not end in one column. Each line adds 2 stars, so the gap loses 2: 2 x (n - i)."
+      },
+      {
+        "id": "bottom-counts-up",
+        "line": 16,
+        "find": "int i = n; i >= 1; i--",
+        "replace": "int i = 1; i <= n; i++",
+        "why": "The bottom half grows again. It is the top half in reverse: i goes down from n to 1."
+      },
+      {
+        "id": "gap-no-brackets",
+        "line": 8,
+        "find": "2 * (n - i)",
+        "replace": "2 * n - i",
+        "also": {
+          "line": 20,
+          "find": "2 * (n - i)",
+          "replace": "2 * n - i"
+        },
+        "why": "The gap is too wide and shrinks by 1 a line. Without brackets 2 x n - i takes i away once."
+      }
+    ],
+    "hints": [
+      "Write the top half: per line, i stars, the gap, i stars. Then a second outer loop counts down from n.",
+      "n is 3. Top: 1 star, 2 x 2 = 4 spaces, 1 star. Then 2 stars, 2 spaces, 2 stars. Then 3 stars, no spaces, 3 stars. The bottom half is the same 3 lines in the order 3, 2, 1."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

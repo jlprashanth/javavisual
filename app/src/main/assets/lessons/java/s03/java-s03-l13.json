@@ -1,0 +1,502 @@
+{
+  "schema": 1,
+  "id": "java-s03-l13",
+  "language": "java",
+  "stage": 3,
+  "day": 45,
+  "title": "Number triangles",
+  "goal": "Print number triangles: print j or i per place; a row's total goes inside the outer loop.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s03-l03",
+    "item": "p3"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Print j: every row counts from 1",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(j + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "Row 2, place 2 prints j, which is 2."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 4
+          },
+          "text": "Every row starts at 1 again: j starts at 1 in every row."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: print i",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(i + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "Row 2, place 2 prints i, which is 2 for the whole row."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 4
+          },
+          "text": "Row i repeats its own number, i times."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A total for each row",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int total = 0;",
+          "    for (int j = 1; j <= i; j++) {",
+          "        total += i;",
+          "    }",
+          "    System.out.println(total);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "total"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "Row 2 starts: total is declared again, at 0."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 2
+          },
+          "text": "After the inner loop, total holds row 2's sum: 2 + 2."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 4
+          },
+          "text": "Each row printed its own total: 1, 4, 9, 16."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Print j and every row counts from 1; print i and a row repeats its own number.",
+    "A total for one row is declared inside the outer loop, so it starts at 0 each row.",
+    "A total declared before the loops keeps growing from row to row."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Something is printed after the inner loop. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(i);",
+          "    }",
+          "    System.out.println(\"!\");",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "1!\n2!2!\n3!3!3!",
+          "why": "The ! is printed after the inner loop has finished: once per row, at its end.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "1\n22\n333\n!",
+          "why": "println(\"!\") is inside the outer loop, so every row ends with it.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 4
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does total hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int total = 0;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        total += j;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "total"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "6",
+          "why": "total is declared before both loops, so it never goes back to 0. It adds 1, then 1 + 2, then 1 + 2 + 3.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "3",
+          "why": "The inner loop adds j for every place of every row, not once per row.",
+          "replay": {
+            "line": 6,
+            "hit": 6
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write i, j and total right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int total = 0;",
+          "    for (int j = 1; j <= i; j++) {",
+          "        total += i * j;",
+          "    }",
+          "    System.out.println(total);",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row.",
+        "j": "j starts at 1 in every row.",
+        "total": "total starts at 0 in every row, then adds i x j."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "j",
+            "total"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "For each row i from 1 to n, print how many of the numbers 1 to i are even: 0, 1, 1, 2 and so on.",
+    "mode": "body",
+    "code": [
+      "int count = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        if (j % 2 == 0) {",
+      "            count++;",
+      "        }",
+      "    }",
+      "    System.out.println(count);",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    int count = 0;",
+      "    for (int j = 1; j <= i; j++) {",
+      "        if (j % 2 == 0) {",
+      "            count++;",
+      "        }",
+      "    }",
+      "    System.out.println(count);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 6;"
+        ]
+      }
+    ],
+    "bugWhy": "count was declared before the loops, so it kept the counts of earlier rows. Each row starts its count at 0.",
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "i",
+          "count"
+        ]
+      },
+      {
+        "type": "counterGrid",
+        "outerLine": 5,
+        "innerLine": 6
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n lines. Line i shows the numbers 1 to i,",
+      "each with a space after it, then = and",
+      "their sum. Line 3 is 1 2 3 = 6."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 3;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one line"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no lines"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 6;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    int total = 0;",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(j + \" \");",
+      "        total += j;",
+      "    }",
+      "    System.out.println(\"= \" + total);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "total-outside",
+        "line": 2,
+        "find": "int total = 0;",
+        "replace": "",
+        "also": {
+          "line": 1,
+          "find": "for (int i = 1",
+          "replace": "int total = 0; for (int i = 1"
+        },
+        "why": "The sums keep growing from line to line. Each line's total starts at 0: declare it in the outer loop."
+      },
+      {
+        "id": "adds-i",
+        "line": 5,
+        "find": "total += j",
+        "replace": "total += i",
+        "why": "Each line adds its line number i times. The sum adds the numbers shown: j."
+      },
+      {
+        "id": "limit-n",
+        "line": 3,
+        "find": "j <= i",
+        "replace": "j <= n",
+        "why": "Every line shows 1 to n. Line i shows only 1 to i."
+      },
+      {
+        "id": "print-not-println",
+        "line": 7,
+        "find": "println",
+        "replace": "print",
+        "why": "All lines run together. After the sum, the line must end."
+      }
+    ],
+    "hints": [
+      "For each line, start a total at 0, add each number as you print it, then print = and the total.",
+      "n is 3. Line 1: 1, and the sum is 1, so 1 = 1. Line 2: 1 2, and 1 + 2 = 3, so 1 2 = 3. Line 3: 1 2 3, and 1 + 2 + 3 = 6. The sum starts again at 0 on each line."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "i",
+          "total"
+        ]
+      },
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 6
+      }
+    ]
+  }
+}

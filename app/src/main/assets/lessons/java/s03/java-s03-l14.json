@@ -1,0 +1,461 @@
+{
+  "schema": 1,
+  "id": "java-s03-l14",
+  "language": "java",
+  "stage": 3,
+  "day": 46,
+  "title": "Floyd's triangle",
+  "goal": "Print Floyd's triangle: a counter declared before both loops keeps counting across rows.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s03-l13",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Floyd's triangle: k keeps counting",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "int k = 1;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(k + \" \");",
+          "        k++;",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 5,
+          "innerLine": 6
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "j",
+            "k"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "Row 2 starts with 2: k was not set back when the row changed."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 4
+          },
+          "text": "Row 3 goes on from 4. k only counts up."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 4
+          },
+          "text": "The last number is 10, the number of places in all."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: k declared inside the outer loop",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int k = 1;",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(k + \" \");",
+          "        k++;",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "j",
+            "k"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "A new row: k is declared again, at 1."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 4
+          },
+          "text": "Every row counts from 1 again. Where k is declared decides it."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A counter declared before both loops keeps its value from row to row.",
+    "Declared inside the outer loop, it starts again in every row.",
+    "In a triangle the counter goes up once per place, not once per row."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "k is declared before both loops. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int k = 1;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(k + \" \");",
+          "        k++;",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "1 2 3\n1 2 3\n1 2 3",
+          "why": "k is declared before the loops, so it is never set back to 1. Row 2 goes on from 4.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "1 2 3\n2 3 4\n3 4 5",
+          "why": "k goes up by one at every place, not once per row.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What is k when the program ends?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "int k = 1;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(k + \" \");",
+          "        k++;",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "k"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "15",
+          "why": "15 is the last number printed. After printing it, k++ runs once more.",
+          "replay": {
+            "line": 8,
+            "hit": 15
+          }
+        },
+        {
+          "answer": "5",
+          "why": "k goes up at every place, not every row: 15 places.",
+          "replay": {
+            "line": 8,
+            "hit": 15
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 5,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write i, j and k right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "int k = 1;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(k + \" \");",
+          "        k++;",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "var": "k"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row.",
+        "j": "j starts at 1 in every row.",
+        "k": "k is printed, then goes up by 1. It never starts again."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 5,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Row i should have i numbers. The numbers go on from row to row, counting by twos: 2 / 4 6 / 8 10 12.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    int k = 2;",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(k + \" \");",
+      "        k += 2;",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "int k = 2;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(k + \" \");",
+      "        k += 2;",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "bugWhy": "k was declared inside the outer loop, so every row started at 2 again. Declared before the loops, it keeps going.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 6
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n lines. Line 1 has n numbers, each next",
+      "line one fewer. Count 1, 2, 3 ... across all",
+      "lines, with a space after each number."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one line"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no lines"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 5;"
+        ]
+      }
+    ],
+    "solution": [
+      "int k = 1;",
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= n - i + 1; j++) {",
+      "        System.out.print(k + \" \");",
+      "        k++;",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "k-inside",
+        "line": 1,
+        "find": "int k = 1;",
+        "replace": "",
+        "also": {
+          "line": 2,
+          "find": "{",
+          "replace": "{ int k = 1;"
+        },
+        "why": "Every line counts from 1 again. The count goes on across lines: declare it before both loops."
+      },
+      {
+        "id": "grows",
+        "line": 3,
+        "find": "j <= n - i + 1",
+        "replace": "j <= i",
+        "why": "The lines grow. Line 1 has n numbers and each next line one fewer: n - i + 1."
+      },
+      {
+        "id": "one-short",
+        "line": 3,
+        "find": "n - i + 1",
+        "replace": "n - i",
+        "why": "Each line is one number short. Line 1 has n numbers: n - 1 + 1."
+      },
+      {
+        "id": "starts-at-0",
+        "line": 1,
+        "find": "int k = 1",
+        "replace": "int k = 0",
+        "why": "The count starts at 0. The first number printed is 1."
+      }
+    ],
+    "hints": [
+      "Declare the count before both loops. Line i has n - i + 1 places; each place prints the count and adds 1.",
+      "n is 4. Line 1 has 4 numbers: 1 2 3 4. Line 2 has 3 and goes on from 5: 5 6 7. Line 3 has 2: 8 9. Line 4 has 1: 10."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 5,
+        "innerLine": 6
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

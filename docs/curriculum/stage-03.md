@@ -4285,7 +4285,7 @@ Column why: `i`: "i is the row." `j`: "j starts at 1 in every row." `total`: "to
 
 **Planted bug (Fix)**
 
-Story: "For each row i from 1 to n, print how many of the numbers 1 to i are even: 0, 1, 1, 2 and so on." Viz: iterationTable(line 2: i, count), counterGrid(1, 2).
+Story: "For each row i from 1 to n, print how many of the numbers 1 to i are even: 0, 1, 1, 2 and so on." Viz: iterationTable(line 2: i, count), counterGrid(2, 3).
 
 Code given (inputs: n):
 
@@ -5920,5 +5920,9 @@ The titles and ideas of the day list are kept. The Writes avoid every Stage 1 an
 - Day 48 (letter patterns): `A / BA / CBA`, the letters backwards; `A / AB / ABC` is Watch 1.
 
 **Found in M20: the 15-line limit.** `LESSON_FORMAT.md` section 3 allowed at most 15 lines in a `body` program (rule V03), but Day 41 (Watch 2 and 3, Predict `p2`: 19 lines; the trace table: 23) and Day 44 (Watch 2: 27) have longer programs, and the P3 check did not test this rule. The user chose (M20, 2026-12-10) to raise the `body` limit to 30 in `LESSON_FORMAT.md` and `LessonValidator`; the lessons are as specified. Day 50 is `file` mode (limit 40) and is not affected.
+
+**Found in M21: Day 50's Write stays at 29 lines (user decision, 2026-12-10).** The Write is a whole `file` program: 5 lines of wrapper, two halves of 12 lines each (an outer loop, three braced inner loops, a `println`). The user asked for about 20 lines, then chose to keep the butterfly as specified, with braces. Every way to shorten it dropped an idea (one test per place instead of the three parts; body mode instead of `file`) or needed single-statement loops the course has never shown, and the editor's `print` and `println` keys cut most of the typing. Day 50's entry is unchanged.
+
+**Found in M21: Day 45's Fix visualizer.** The Fix of Day 45 said `counterGrid(1, 2)`. Line 1 of its code is `int count = 0;`, so the loops are on lines 2 and 3 and `LessonValidator` (V21) refused it. The entry now says `counterGrid(2, 3)`.
 
 The Writes of Days 33, 42, 43, 49 and 50 are the day's own idea: rows of 2 x i stars, a hollow square (with its diagonal), a hollow triangle (upside down), Pascal's triangle and the butterfly.

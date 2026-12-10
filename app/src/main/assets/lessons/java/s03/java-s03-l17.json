@@ -1,0 +1,489 @@
+{
+  "schema": 1,
+  "id": "java-s03-l17",
+  "language": "java",
+  "stage": 3,
+  "day": 49,
+  "title": "Pascal's triangle",
+  "goal": "Print Pascal's triangle: each value comes from the one before it.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l10",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Each value from the one before: doubling",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int v = 1;",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(v + \" \");",
+          "        v = v * 2;",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "j",
+            "v"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "v is worked out from the v before it: 1, then 2."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "A new row: v starts at 1 again."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 4
+          },
+          "text": "Row 4: 1, 2, 4, 8."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One row of Pascal's triangle",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int r = 5;",
+          "int v = 1;",
+          "for (int k = 0; k <= r; k++) {",
+          "    System.out.print(v + \" \");",
+          "    v = v * (r - k) / (k + 1);",
+          "}",
+          "System.out.println();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "k",
+            "v"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "k is 0: v becomes 1 x 5 / 1 = 5."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "k is 1: v becomes 5 x 4 / 2 = 10."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Row 5 has 6 values: 1 5 10 10 5 1."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: divide first",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int r = 5;",
+          "int v = 1;",
+          "for (int k = 0; k <= r; k++) {",
+          "    System.out.print(v + \" \");",
+          "    v = v / (k + 1) * (r - k);",
+          "}",
+          "System.out.println();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "k",
+            "v"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "5 / 2 is 2 in int division, then x 4 gives 8, not 10."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Every value after that is wrong. Multiply first, then divide."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Each value of a row is worked out from the one before.",
+    "Multiply first, then divide, so the division is exact.",
+    "The value starts again at 1 in every row, so declare it in the outer loop."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "v is declared before both loops. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int v = 1;",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(v + \" \");",
+          "        v = v * 2;",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "1\n1 2\n1 2 4",
+          "why": "v is declared before the outer loop, so it is not set back to 1 for a new row.",
+          "replay": {
+            "line": 6,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int r = 6;",
+          "int k = 2;",
+          "int v = 15;",
+          "v = v * (r - k) / (k + 1);",
+          "System.out.println(v);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "60",
+          "why": "15 x 4 is 60, and then it is divided by k + 1 = 3.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "15",
+          "why": "Line 4 changes v: 15 x (6 - 2) / (2 + 1).",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write k and v right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int r = 4;",
+          "int v = 1;",
+          "for (int k = 0; k <= r; k++) {",
+          "    System.out.print(v + \" \");",
+          "    v = v * (r - k) / (k + 1);",
+          "}",
+          "System.out.println();"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "k"
+        },
+        {
+          "var": "v"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "k": "k goes from 0 to r.",
+        "v": "v is printed first, then becomes v x (r - k) / (k + 1)."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "k",
+            "v"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print row r of Pascal's triangle: r + 1 numbers, the first is 1, each next is the one before x (r - k) / (k + 1).",
+    "mode": "body",
+    "code": [
+      "int v = 1;",
+      "for (int k = 0; k < r; k++) {",
+      "    System.out.print(v + \" \");",
+      "    v = v * (r - k) / (k + 1);",
+      "}",
+      "System.out.println();"
+    ],
+    "fixed": [
+      "int v = 1;",
+      "for (int k = 0; k <= r; k++) {",
+      "    System.out.print(v + \" \");",
+      "    v = v * (r - k) / (k + 1);",
+      "}",
+      "System.out.println();"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int r = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int r = 0;"
+        ],
+        "edge": "row 0"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int r = 6;"
+        ]
+      }
+    ],
+    "bugWhy": "k < r stopped one short, so the last 1 was missing. Row r has r + 1 numbers: k goes from 0 to r.",
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "k",
+          "v"
+        ]
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print rows 0 to n - 1 of Pascal's triangle.",
+      "Row r has r + 1 numbers, each with a space after.",
+      "The first is 1. For k = 0, 1 ... the next one",
+      "is the one before x (r - k) / (k + 1)."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no rows"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 6;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 10;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int r = 0; r < n; r++) {",
+      "    int v = 1;",
+      "    for (int k = 0; k <= r; k++) {",
+      "        System.out.print(v + \" \");",
+      "        v = v * (r - k) / (k + 1);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "v-outside",
+        "line": 2,
+        "find": "int v = 1;",
+        "replace": "",
+        "also": {
+          "line": 1,
+          "find": "for (int r = 0",
+          "replace": "int v = 1; for (int r = 0"
+        },
+        "why": "The rows after row 0 are all 0. v starts again at 1 in every row: declare it in the outer loop."
+      },
+      {
+        "id": "divide-first",
+        "line": 5,
+        "find": "v * (r - k) / (k + 1)",
+        "replace": "v / (k + 1) * (r - k)",
+        "why": "Some values are too small. Dividing first cuts off the remainder; multiply first, then divide."
+      },
+      {
+        "id": "one-row-too-many",
+        "line": 1,
+        "find": "r < n",
+        "replace": "r <= n",
+        "why": "There is one row too many. The rows are 0 to n - 1: n rows."
+      },
+      {
+        "id": "row-one-short",
+        "line": 3,
+        "find": "k <= r",
+        "replace": "k < r",
+        "why": "The 1 at the end of each row is missing. Row r has r + 1 numbers: k goes up to r."
+      }
+    ],
+    "hints": [
+      "An outer loop for the rows. In each row, v starts at 1; print it, then work out the next one.",
+      "n is 4. Row 0: 1. Row 1: 1, then 1 x 1 / 1 = 1. Row 2: 1, then 1 x 2 / 1 = 2, then 2 x 1 / 2 = 1. Row 3: 1, 3, then 3 x 2 / 2 = 3, then 3 x 1 / 3 = 1."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "r",
+          "k",
+          "v"
+        ]
+      },
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 6
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

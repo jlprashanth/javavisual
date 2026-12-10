@@ -1,0 +1,427 @@
+{
+  "schema": 1,
+  "id": "java-s03-l15",
+  "language": "java",
+  "stage": 3,
+  "day": 47,
+  "title": "Palindrome rows",
+  "goal": "Print palindrome rows: count up from 1 to i, then down from i - 1 to 1.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s03-l14",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Up to i, then down from i - 1",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(j);",
+          "    }",
+          "    for (int j = i - 1; j >= 1; j--) {",
+          "        System.out.print(j);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "Row 2 counts up: 1, 2."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Then down from i - 1 = 1. The 2 in the middle is printed once."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 4
+          },
+          "text": "Each row reads the same from both ends."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Spaces in front: a pyramid of numbers",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= n - i; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(j);",
+          "    }",
+          "    for (int j = i - 1; j >= 1; j--) {",
+          "        System.out.print(j);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 8
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 14,
+            "hit": 1
+          },
+          "text": "Row i has 2 x i - 1 digits, like a pyramid row, so n - i spaces centre it."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 4
+          },
+          "text": "Three loops in a row: spaces, up, down."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A row that reads the same both ways has two parts: up, then down.",
+    "The way down starts at i - 1, so the middle is printed once.",
+    "A row of i has 2 x i - 1 digits."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "The inner loop starts at 2. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 4; i++) {",
+          "    System.out.print(i + \":\");",
+          "    for (int j = 2; j <= i; j++) {",
+          "        System.out.print(j);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "1:1\n2:12\n3:123\n4:1234",
+          "why": "j starts at 2, so no line has a 1 after the colon.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "1:2\n2:2\n3:23\n4:234",
+          "why": "In line 1, 2 <= 1 is false, so the inner loop does not run: nothing after the colon.",
+          "replay": {
+            "line": 8,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What is len at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 5;",
+          "int len = 0;",
+          "for (int j = 1; j <= i; j++) {",
+          "    len++;",
+          "}",
+          "for (int j = i - 1; j >= 1; j--) {",
+          "    len++;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "len"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "10",
+          "why": "The second loop starts at i - 1 = 4, so it runs 4 times, not 5. 5 + 4.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "5",
+          "why": "Both loops add to len: 5 up and 4 down.",
+          "replay": {
+            "line": 9,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 or line 8 runs. Write j and the output line so far.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int i = 3;",
+          "for (int j = 1; j <= i; j++) {",
+          "    System.out.print(j);",
+          "}",
+          "for (int j = i - 1; j >= 1; j--) {",
+          "    System.out.print(j);",
+          "}",
+          "System.out.println();"
+        ]
+      },
+      "rows": {
+        "lines": [
+          5,
+          8
+        ]
+      },
+      "columns": [
+        {
+          "var": "j"
+        },
+        {
+          "out": "line"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "j": "j goes up to i, then a new j starts at i - 1 and goes down.",
+        "out": "Each print adds one digit to the same line."
+      },
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Row i should count up from 1 to i and back down to 1, with i in the middle once: 1, 121, 12321.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(j);",
+      "    }",
+      "    for (int j = i; j >= 1; j--) {",
+      "        System.out.print(j);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(j);",
+      "    }",
+      "    for (int j = i - 1; j >= 1; j--) {",
+      "        System.out.print(j);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "bugWhy": "The way down started at i, so the middle was printed twice. It starts one below: i - 1.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n lines. Line i counts down from i to 1,",
+      "then up again from 2 to i. Line 3 is 32123."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one line"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no lines"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 6;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = i; j >= 1; j--) {",
+      "        System.out.print(j);",
+      "    }",
+      "    for (int j = 2; j <= i; j++) {",
+      "        System.out.print(j);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "up-from-1",
+        "line": 5,
+        "find": "int j = 2",
+        "replace": "int j = 1",
+        "why": "Each line has two 1s in the middle. The way up starts at 2, because the 1 is already printed."
+      },
+      {
+        "id": "down-stops-at-2",
+        "line": 2,
+        "find": "j >= 1",
+        "replace": "j > 1",
+        "why": "The 1 in the middle is missing. The way down goes all the way to 1."
+      },
+      {
+        "id": "both-count-up",
+        "line": 2,
+        "find": "int j = i; j >= 1; j--",
+        "replace": "int j = 1; j <= i; j++",
+        "why": "The first part counts up. Each line starts with its biggest number, i, and goes down."
+      },
+      {
+        "id": "up-stops-early",
+        "line": 5,
+        "find": "j <= i",
+        "replace": "j < i",
+        "why": "Each line ends one short. The way up goes back to i."
+      }
+    ],
+    "hints": [
+      "Two loops in each line: one counts down from i to 1, the next counts up from 2 to i.",
+      "n is 3. Line 1: down from 1 is just 1, and up from 2 to 1 prints nothing. Line 2: 2 1, then 2, so 212. Line 3: 3 2 1, then 2 3, so 32123."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}
