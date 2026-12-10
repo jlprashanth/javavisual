@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`).
 
 | Days | Writes used |
 |---|---|
@@ -560,6 +560,8 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 83 to 87 | an array of n values `i % k` given back; the sum and the average of an array, printed; the largest minus the smallest; values above a limit changed to the limit in the caller's array, and the count given back; the box of the last x, or -1 |
 | 88 to 92 | a chart of the marks 1 to 5, a `*` per mark, from an array of counts; the boxes from `from` to `to` reversed in place; how many values two sorted arrays share; bubble sort that gives back its number of swaps; a value put into a sorted array, given back as a new array one box longer |
 | 93 to 96 | the first box of a sorted array whose value is x or more (or `a.length`); the sum of each column of a grid, given back; whether a square grid equals its transpose; an array turned right by k places (`file`) |
+| 97 to 101 | at how many places two words of the same length differ; how many words of an array are the same as the word just before them; the part after the first `-`, a `-`, then the part before (`ice-cream` → `cream-ice`); a text with every character but the last k turned into `*`; how many letters must change to make a word a palindrome |
+| 102 to 106 | the letters a to z that are not in a text; the whole number made by the digits of a text (`a1b2c3` → 123); each word of a text backwards, in the same order; the first letter met a second time, or `-`; a text compressed to its runs (`aaabb` → `a3b2`, `file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -688,6 +690,8 @@ Main visualizers: indexed boxes for characters; heap graph with `showStrings` fo
 | 104 | s07-l08 | Words | `split`, reversing word order, capitalizing |
 | 105 | s07-l09 | Classic problems | Anagrams, first character that does not repeat |
 | 106 | s07-l10 | Stage 7 finale: compress a String | `aaabb` becomes `a3b2`, in `file` mode |
+
+Full specification: `docs/curriculum/stage-07.md` (P7). The titles and ideas above are kept. Every Write but Day 106's takes the day's idea to another problem, because the program the idea names is the lesson's own Watch, Trace or Fix, or a later stage's: Day 97 (at how many places two words differ), Day 98 (words equal to the one before), Day 99 (the parts around a dash swapped), Day 100 (all but the last k characters hidden), Day 101 (letters to change for a palindrome), Day 102 (the missing letters), Day 103 (the number made by the digits), Day 104 (each word backwards), Day 105 (the first letter met again). That file says why.
 
 ## Stage 8: OOP (Days 107 to 120)
 
