@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`).
 
 | Days | Writes used |
 |---|---|
@@ -549,6 +549,10 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 37 to 41 | a right-aligned staircase of 2 x i `#`; an upside-down right-aligned triangle of repeated digits (`4444 /  333`); a centred pyramid of the digits 1 to 2 x i - 1; an upside-down pyramid of `#` with dots on both sides; an arrow pointing left (1 to n stars and back, right-aligned) |
 | 42 to 44 | a hollow square with its main diagonal; a hollow upside-down triangle; a hollow upside-down pyramid |
 | 45 to 50 | the rows 1 to i, each followed by its sum (`1 2 = 3`); Floyd's numbering in an upside-down triangle; rows that count down from i and back up (`32123`); the first i letters backwards (`A / BA / CBA`); rows 0 to n - 1 of Pascal's triangle; a butterfly (`file`) |
+| 51 to 53 | the three digits of a three-digit number, first to last; the sum of the even digits and the sum of the odd digits; the odd digits, last to first, as one number |
+| 54 to 56 | a number plus its reverse, and whether that sum is a palindrome; the Disarium sum (each digit to the power of its place from the left); perfect, abundant or deficient |
+| 57 to 59 | the smallest factor pair (`7 x 13`) or `prime`; the n-th prime; 1! + 2! + ... + n! as a `long` |
+| 60 to 62 | the sum of the even Fibonacci numbers up to n; a fraction in lowest terms (`2/3`); the Armstrong numbers from a to b (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -591,6 +595,8 @@ Full specification: `docs/curriculum/stage-03.md` (P3). The titles and ideas bel
 ## Stage 4: Number logic (Days 51 to 62)
 
 Main visualizer: digit peeling, with the iteration table.
+
+Full specification: `docs/curriculum/stage-04.md` (P4). The titles and ideas below are kept; where a Write is a variation on the day's idea, that file says why. Day 59's Write is the sum 1! + ... + n!, not the factorial itself (see the note for Stage 4 above and `stage-04.md`).
 
 | Day | Lesson | Title | Idea |
 |---|---|---|---|
