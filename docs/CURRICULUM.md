@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`), P8 the Stage 8 Writes (Days 107 to 120, `docs/curriculum/stage-08.md`).
 
 | Days | Writes used |
 |---|---|
@@ -562,6 +562,9 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 93 to 96 | the first box of a sorted array whose value is x or more (or `a.length`); the sum of each column of a grid, given back; whether a square grid equals its transpose; an array turned right by k places (`file`) |
 | 97 to 101 | at how many places two words of the same length differ; how many words of an array are the same as the word just before them; the part after the first `-`, a `-`, then the part before (`ice-cream` → `cream-ice`); a text with every character but the last k turned into `*`; how many letters must change to make a word a palindrome |
 | 102 to 106 | the letters a to z that are not in a text; the whole number made by the digits of a text (`a1b2c3` → 123); each word of a text backwards, in the same order; the first letter met a second time, or `-`; a text compressed to its runs (`aaabb` → `a3b2`, `file`) |
+| 107 to 111 | a Range made from two numbers, the smaller in `lo` (`Range.make(8, 3)` → `3 8`); a Score's points now and its best, with a reset; an Order from a name and a count, or a name alone (`3 x tea`); of two Players, the one with the higher score, the first on a tie, `null` never winning; how many Lights are on, as a static count |
+| 112 to 116 | an Age kept from 0 to 130, with a birthday; a Time printed as `9:05`, equal when the hour and minute match; a Sale that extends Item and gives back the money saved by a percent; a Boss whose pay is a Worker's pay plus 100; `Shape.kind`: `square`, `2x3` or `shape`, with `instanceof` |
+| 117 to 120 | an abstract Pass: 3 plus a price a day for an Adult and a Kid; an interface Priced, with a Book priced by its full hundreds of pages and a Pen; a Cart of up to 10 Items and their total; parking fees of cars and bikes from a text of letters, then the total (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -713,6 +716,8 @@ Main visualizer: heap graph.
 | 118 | s08-l12 | Interfaces | A promise of methods; implementing several |
 | 119 | s08-l13 | Objects working together | Has-a, arrays of objects, one loop over many types |
 | 120 | s08-l14 | Stage 8 finale: a small model | A hierarchy and a program that uses it, in `file` mode |
+
+Full specification: `docs/curriculum/stage-08.md` (P8). The titles and ideas above are kept. Each Write is a small class, or two, that the day's idea needs, and Day 120 is the car park that the finale names: Day 107 (a Range made by a `static` method, as constructors come on Day 109), Day 108 (a Score with a best), Day 109 (an Order with two constructors), Day 110 (the winner of two Players), Day 111 (how many Lights are on), Day 112 (an Age kept in a range), Day 113 (a Time with `toString` and `equals`, without the `hashCode` of Day 128), Day 114 (a Sale that extends Item), Day 115 (a Boss's pay), Day 116 (`Shape.kind`), Day 117 (an abstract Pass), Day 118 (an interface Priced), Day 119 (a Cart of Items). Day 113 uses `instanceof` and a cast as the fixed first lines of `equals`, before Day 116 explains them. That file says why, and what each lesson needs from J8a, J8b and M39.
 
 ## Stage 9: Collections and hashing (Days 121 to 132)
 
