@@ -1,0 +1,472 @@
+{
+  "schema": 1,
+  "id": "java-s03-l01",
+  "language": "java",
+  "stage": 3,
+  "day": 33,
+  "title": "Reading a pattern",
+  "goal": "Turn a picture into a row table, then into the inner limit.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s02-l16",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The row table first: row i has i + 1 stars",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int stars = i + 1;",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "stars"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "Row 1 of the picture has 2 stars, row 2 has 3. The table says: row i has i + 1."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Row 1 is done. println ends it, so row 2 starts on a new line."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 4
+          },
+          "text": "Row 4: 4 + 1 = 5 stars. The rule gives the right count on the last row too."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the rule is i",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int stars = i;",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "Check the rule on row 1: the picture has 2 stars, but i gives 1."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 4
+          },
+          "text": "Every row is one star short. A wrong rule shows up on row 1 already."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A rule that counts down: 6 - i",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int stars = 6 - i;",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "This picture shrinks: 5, 4, 3, 2. Row 1 has 5, and 6 - 1 is 5."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 4
+          },
+          "text": "Last row: 6 - 4 = 2. The table and the rule agree on the first and the last row."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Number the rows from 1 and write a row table: the row number against what the row holds.",
+    "The rule that turns i into the count is the inner limit.",
+    "Check the rule on row 1 and on the last row."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Each row has stars = i * i. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int stars = i * i;",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "#\n##\n###",
+          "why": "stars is i * i, not i. Row 2 has 2 x 2 = 4 and row 3 has 3 x 3 = 9.",
+          "replay": {
+            "line": 5,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "#\n####\n######",
+          "why": "Row 3 has 3 x 3 = 9 stars. 3 + 3 = 6 would be i + i.",
+          "replay": {
+            "line": 5,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What is stars in row 4, right after line 5 runs?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int stars = 3 * i - 1;",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "stars",
+        "at": {
+          "line": 5,
+          "hit": 4
+        }
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "12",
+          "why": "3 x 4 = 12, and then the rule takes 1 away: 11.",
+          "replay": {
+            "line": 5,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "4",
+          "why": "4 is i, the row number. stars is 3 x i - 1.",
+          "replay": {
+            "line": 5,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write i and stars right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int stars = i + 2;",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "stars"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row number: 1, 2, 3, 4.",
+        "stars": "stars is i + 2. Row 1 has 1 + 2 = 3."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Row 1 should have 1 star, and each row 3 more than the row above: 1, 4, 7 and so on. It prints other rows.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i + 3; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "for (int j = 1; j <= 3 * i - 2; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "bugWhy": "i + 3 adds 3 only once: 4, 5, 6. 3 more each row is 3 x i, and row 1 must have 1, so 3 x i - 2.",
+    "viz": [
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n rows of stars. Row 1 has 2 stars,",
+      "and each row has 2 more than the row above."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 3;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no rows"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 5;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= 2 * i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "rule-i",
+        "line": 2,
+        "find": "j <= 2 * i",
+        "replace": "j <= i",
+        "why": "Each row has i stars, half of what it needs. Row 1 has 2 stars and row 3 has 6."
+      },
+      {
+        "id": "rule-plus-2",
+        "line": 2,
+        "find": "j <= 2 * i",
+        "replace": "j <= i + 2",
+        "why": "Row 1 is right, but each row has only 1 more star. 2 more each row means 2 x the row number."
+      },
+      {
+        "id": "every-row-2n",
+        "line": 2,
+        "find": "j <= 2 * i",
+        "replace": "j <= 2 * n",
+        "why": "Every row is as long as the last one. The count must change with the row number i."
+      },
+      {
+        "id": "stops-early",
+        "line": 2,
+        "find": "j <= 2 * i",
+        "replace": "j < 2 * i",
+        "why": "Each row is one star short: 1, 3, 5. j must be allowed to reach 2 x i."
+      }
+    ],
+    "hints": [
+      "Make a row table first: row 1 has 2 stars, row 2 has 4, row 3 has 6. That rule is the inner limit.",
+      "n is 3. Row 1: 2 x 1 = 2 stars, then a new line. Row 2: 2 x 2 = 4 stars. Row 3: 2 x 3 = 6 stars. So the rows are **, **** and ******."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

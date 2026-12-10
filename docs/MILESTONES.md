@@ -281,7 +281,8 @@ Every player of learner code (the first run of the buggy code, a test's run, a r
 - `.\gradlew.bat :lesson:test` must pass: every validator rule, and the differential check against the JDK.
 - If a specified test or mutant turns out impossible (for example a mutant that passes every test), change the tests or the mutant, keep the idea, and list the change in `PROGRESS.md`.
 - Do not change engine code in a content milestone. If the engine cannot express something a lesson needs, stop and report. The one exception: fixing an on-device JDK mismatch under the standing rule (CLAUDE.md, "The on-device check": fix the interpreter so the phone matches the JDK, add a test, log it in `PROGRESS.md`) is the one engine change a content milestone may make. If that fix would be bigger than the milestone, stop and report instead.
-- Acceptance is always: (a) the Learn screen lists the new lessons in order with correct day numbers; (b) the user plays the first new lesson from start to pass on the locked check build (the check app, never the normal app); (c) with `-PunlockAll=true` (also the check app) the user opens two other new lessons and checks that Watch runs and Write accepts a correct solution; (d) the on-device check (M14b) reports 0 differences, with the new lessons included.
+- Acceptance is always: (a) the Learn screen lists the new lessons in order with correct day numbers; (b) the on-device check (M14b) reports 0 differences, with the new lessons included; (c) any extra device checks named in the milestone's own entry, each made in the check app without changing code (a session reports every check it did not make).
+- **A content milestone does not play lessons through on the phone** (user decision, 2026-12-10; this replaces the earlier acceptance (b) "the user plays the first new lesson from start to pass on the locked check build" and (c) "with `-PunlockAll=true` the user opens two other new lessons"). The lesson files are checked by the validator (V01 to V40), the JDK differential (V13), the lesson tests (`QualityBarTest` and the stage's own test) and the on-device check; the user meets each lesson as a learner, in the normal app, and reports problems in `docs/FEEDBACK.md`. The Learn list check (a) and the on-device check (b) are the only checks every content milestone must make on the phone. Wherever an entry above (M12 to M17) still says "play Day N to Lesson passed", read it with this rule.
 
 ## M12: Stage 1, Days 1 to 6
 
@@ -368,7 +369,7 @@ Every spec also follows these rules, which M12 to M18 learned the slow way:
 ## M20: Stage 3, Days 39 to 44 · HIGH
 ## M21: Stage 3, Days 45 to 50 · HIGH
 
-Content rules apply. No new interpreter features. Extra acceptance for each: in Watch, the character grid with dots on shows every leading space; predict items for patterns use grid input.
+Content rules apply. No new interpreter features. Extra acceptance for each: in Watch, the character grid with dots on shows every leading space; predict items for patterns use grid input. The session checks this on the Pixel 6, in the check app only and without changing code: one Watch segment with leading spaces (dots on, every leading space shown) and one grid-input Predict item with the keyboard open (the grid shows every row of the answer). It reports which segment and item it used, and everything it did not check. It does not play the lessons through (content-milestone rules above).
 
 ## P4: Stage 4 specification (12 lessons) · P
 

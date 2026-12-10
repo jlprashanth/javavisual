@@ -14,6 +14,12 @@
       "number": 2,
       "title": "Loops",
       "lessons": ["java-s02-l01", "java-s02-l02", "java-s02-l03", "java-s02-l04", "java-s02-l05", "java-s02-l06", "java-s02-l07", "java-s02-l08", "java-s02-l09", "java-s02-l10", "java-s02-l11", "java-s02-l12", "java-s02-l13", "java-s02-l14", "java-s02-l15", "java-s02-l16", "java-s02-l17", "java-s02-l18", "java-s02-l19", "java-s02-l20"]
+    },
+    {
+      "id": "s03",
+      "number": 3,
+      "title": "Patterns",
+      "lessons": ["java-s03-l01", "java-s03-l02", "java-s03-l03", "java-s03-l04", "java-s03-l05", "java-s03-l06"]
     }
   ]
 }

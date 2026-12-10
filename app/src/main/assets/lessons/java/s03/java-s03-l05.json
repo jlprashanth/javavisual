@@ -1,0 +1,462 @@
+{
+  "schema": 1,
+  "id": "java-s03-l05",
+  "language": "java",
+  "stage": 3,
+  "day": 37,
+  "title": "Right-aligned triangle",
+  "goal": "Print a right-aligned triangle: the spaces first, then the stars.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s02-l17",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Two columns in the table: spaces and stars",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n - i;",
+          "    int stars = i;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Row 1: 3 spaces and 1 star. Turn the dots on to see the spaces."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "The star is in column 4, the last column."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 4
+          },
+          "text": "Row 4: 0 spaces and 4 stars. spaces + stars is 4 in every row."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the width is n + 2",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = n + 2 - i;",
+          "    int stars = i;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Row 1 now has 5 spaces. Every row has 2 more."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 4
+          },
+          "text": "The triangle moved 2 places right. It still ends in one column: spaces + stars is 6."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A right-aligned row has two parts: spaces, then stars. The row table has two columns.",
+    "The rows end in the same column, so spaces + stars is the same in every row.",
+    "The spaces are the full width minus the stars."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "The spaces loop runs to 2 * (n - i). What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= 2 * (n - i); s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "  *\n **\n***",
+          "why": "Row 1 has 2 x (3 - 1) = 4 spaces, not 2.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "    *\n  **\n  ***",
+          "why": "Row 3 has 2 x (3 - 3) = 0 spaces, so it starts at the left edge.",
+          "replay": {
+            "line": 9,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "How many # signs does this print in total?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= 2 * i; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 6
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "6",
+          "why": "Each row has 2 x i signs: 2, 4 and 6. 6 is only the last row.",
+          "replay": {
+            "line": 6,
+            "hit": 12
+          }
+        },
+        {
+          "answer": "9",
+          "why": "Row i has 2 x i signs: 2 + 4 + 6.",
+          "replay": {
+            "line": 6,
+            "hit": 12
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, spaces and stars right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = 2 * (n - i);",
+          "    int stars = i;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "spaces"
+        },
+        {
+          "var": "stars"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row number.",
+        "spaces": "spaces is 2 x (n - i): 2 x 3 = 6 in row 1.",
+        "stars": "stars is i."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print a right-aligned triangle: row i ends with i stars, and all rows end in the same column.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s < n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "for (int s = 1; s <= n - i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      }
+    ],
+    "bugWhy": "s < n - i gave one space too few, so the upper rows slid left. Row i needs n - i spaces.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n lines. Line i has 2 x i # signs.",
+      "Spaces in front push the lines right,",
+      "so all lines end in the same column."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 3;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one line"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no lines"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= 2 * (n - i); s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= 2 * i; j++) {",
+      "        System.out.print(\"#\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "spaces-not-doubled",
+        "line": 2,
+        "find": "s <= 2 * (n - i)",
+        "replace": "s <= n - i",
+        "why": "The right edge is not straight. Each line grows by 2 signs, so the spaces shrink by 2."
+      },
+      {
+        "id": "signs-not-doubled",
+        "line": 5,
+        "find": "j <= 2 * i",
+        "replace": "j <= i",
+        "why": "Each line has i signs, half of what it needs. Line i has 2 x i # signs."
+      },
+      {
+        "id": "spaces-grow",
+        "line": 2,
+        "find": "s <= 2 * (n - i)",
+        "replace": "s <= 2 * i",
+        "why": "The spaces grow as the lines go down. The longest line, the last one, has none in front."
+      },
+      {
+        "id": "spaces-one-short",
+        "line": 2,
+        "find": "s <= 2 * (n - i)",
+        "replace": "s < 2 * (n - i)",
+        "why": "The upper lines are one place too far left. s must be allowed to reach 2 x (n - i)."
+      }
+    ],
+    "hints": [
+      "Work out the width first: the last line is 2 x n wide. Line i has 2 x i signs; spaces fill the rest in front.",
+      "n is 3, so the last line is 6 wide. Line 1 has 2 signs, so 6 - 2 = 4 spaces first. Line 2: 4 signs and 2 spaces. Line 3: 6 signs and no spaces."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

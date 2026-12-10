@@ -1,0 +1,531 @@
+{
+  "schema": 1,
+  "id": "java-s03-l03",
+  "language": "java",
+  "stage": 3,
+  "day": 35,
+  "title": "Left triangle",
+  "goal": "Print a triangle whose rows grow, and pick each place with an if on j.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s02-l14",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The row table: row i has i stars",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int stars = i;",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "stars"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "Row 1 has 1 star, row 2 has 2. Row i has i stars."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 4
+          },
+          "text": "The grid of runs is a triangle too: row i ran the inner body i times."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: print j instead of a star",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(j);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "Row 2, place 2 prints 2. j is the place in the row."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 4
+          },
+          "text": "Every row starts at place 1. Each place shows its own j."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "An if on j chooses what a place shows",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        if (j == 1) {",
+          "            System.out.print(\"#\");",
+          "        } else {",
+          "            System.out.print(\"*\");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Place 1 of row 1: j == 1 is true, so #."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Row 2, place 2: j == 1 is false, so the else prints a star."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Row i holds i places, so the inner limit is i.",
+    "j is the place in the row. An if on j can choose what the place shows.",
+    "j % 2 tells the odd places from the even places."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Each place prints j % 2. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(j % 2);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "1\n01\n101\n0101",
+          "why": "j starts at 1 in every row, and 1 % 2 is 1. So every row starts with 1.",
+          "replay": {
+            "line": 6,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "1\n00\n111\n0000",
+          "why": "j % 2 uses the place j, not the row i. In row 2 the places are 1 and 2: 1 % 2 is 1, 2 % 2 is 0.",
+          "replay": {
+            "line": 6,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "The if compares j with i. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        if (j == i) {",
+          "            System.out.print(\"*\");",
+          "        } else {",
+          "            System.out.print(\".\");",
+          "        }",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "*\n*.\n*..\n*...",
+          "why": "j == i is true at the last place of a row, not the first. Row 2 is a dot, then a star.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "*\n**\n***\n****",
+          "why": "Only one place in each row has j == i. The other places print a dot.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int i = 1; i <= 4; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        if (j % 2 == 0) {",
+          "            count++;",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "count"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2",
+          "why": "Every row is checked, not only row 4. Rows 2, 3 and 4 have even places: 1 + 1 + 2.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "5",
+          "why": "Only places 2 and 4 are even. Row 4 has two of them, rows 2 and 3 one each, row 1 none.",
+          "replay": {
+            "line": 7,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write i, j and cell right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        int cell = j % 2;",
+          "        System.out.print(cell);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "var": "cell"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row: row i has i places.",
+        "j": "j starts at 1 in every row and stops at i.",
+        "cell": "cell is j % 2: 1 for an odd place, 0 for an even one."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Row i should have i stars, then the row number: *1, then **2, then ***3.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j < i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println(i);",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "for (int j = 1; j <= i; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println(i);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "bugWhy": "j < i stops one star early, so row 1 had no star. Row i has i stars: j runs up to i.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n rows. Row i has i signs.",
+      "Places 1, 3, 5 ... of a row are *,",
+      "places 2, 4, 6 ... are -."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no rows"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 6;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int j = 1; j <= i; j++) {",
+      "        if (j % 2 == 1) {",
+      "            System.out.print(\"*\");",
+      "        } else {",
+      "            System.out.print(\"-\");",
+      "        }",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "tests-i",
+        "line": 3,
+        "find": "j % 2",
+        "replace": "i % 2",
+        "why": "Whole rows are * or -. The sign depends on the place j in the row, not on the row i."
+      },
+      {
+        "id": "odd-even-swapped",
+        "line": 3,
+        "find": "== 1",
+        "replace": "== 0",
+        "why": "Every row starts with -. Place 1 is odd, and odd places are *."
+      },
+      {
+        "id": "limit-n",
+        "line": 2,
+        "find": "j <= i",
+        "replace": "j <= n",
+        "why": "Every row has n signs. Row i has i signs, so the inner loop stops at i."
+      },
+      {
+        "id": "stops-early",
+        "line": 2,
+        "find": "j <= i",
+        "replace": "j < i",
+        "why": "Each row is one sign short, and row 1 is empty. j must reach i."
+      }
+    ],
+    "hints": [
+      "Make a triangle: row i has i places. In each place, an if on j decides between * and -.",
+      "n is 3. Row 1 has 1 place: place 1 is odd, so *. Row 2: place 1 gives *, place 2 is even, so -. That is *-. Row 3: *, -, then place 3 is odd: *-*."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

@@ -30,7 +30,7 @@ A script then checked each lesson against the rules of `LESSON_FORMAT.md` and th
 
 ## Notation
 
-- **Line numbers** count the lines of the program shown, from 1. A `body` lesson file adds the frame above the code, so code line 1 is file line 3: add 2 to every line number of a Watch, Predict, Trace or Fix program in this file when writing the lesson file. That covers note positions, replays, trace rows, `ask` positions, visualizer lines, **and the words "line N" in Predict and Trace prompts**. Mutant line numbers count the solution's lines from 1, as `LESSON_FORMAT.md` section 9.3 does, and need no change.
+- **Line numbers** count the lines of the program shown, from 1. A `body` lesson file adds the frame above the code, so code line 1 is file line 3: add 2 to every line number of a Watch, Predict, Trace or Fix program in this file when writing the lesson file. That covers note positions, replays, trace rows, `ask` positions, visualizer lines, **and the words "line N" in Predict and Trace prompts**. Mutant line numbers count the solution's lines from 1, as `LESSON_FORMAT.md` section 9.3 does, and need no change. **Fix and Write visualizer lines** (`counterGrid`, `iterationTable`) are in the assembled program, which has one declaration line per input above the code: add 2 plus the number of inputs (3 for one input, 4 for `h` and `w` or `rows` and `cols`). Found in M19 (V21).
 - **"line L, hit H"** is a step reference `{ "line": L, "hit": H }`: the H-th step on that line. "event Declare" adds `"event": "Declare"`.
 - **Visualizers.** `counterGrid(a, b)` is the two-counter grid with outer loop line a and inner loop line b. `iterationTable(line L: x, y)` is the iteration table on line L with columns x and y. `charGrid (dots on)` is the character grid with dots shown from the start.
 - **Trace columns.** A variable name is `{ "var": "name" }`; `out:line` is `{ "out": "line" }`, whose `columnWhy` key is `out`. Every table gives its first row and leaves the rest blank. Rows on two lines use `rows: { "lines": [...] }`.
@@ -633,7 +633,7 @@ The planted bug prints `***`.
 Fix test 3: `rows = 1, cols = 1` [edge: one star]. Expected: `*`.
 The planted bug prints the same (this test passes).
 
-**From scratch** (`body`, input `int h`, input `int w`). Viz: counterGrid(3, 4), charGrid.
+**From scratch** (`body`, input `int h`, input `int w`). Viz: counterGrid(1, 2), charGrid. (M19: the spec said counterGrid(3, 4), Watch 1's numbers; the solution's first nest is lines 1 and 2.)
 
 Prompt (one line each, at most 50 characters):
 

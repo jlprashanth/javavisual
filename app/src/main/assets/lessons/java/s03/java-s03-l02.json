@@ -1,0 +1,553 @@
+{
+  "schema": 1,
+  "id": "java-s03-l02",
+  "language": "java",
+  "stage": 3,
+  "day": 34,
+  "title": "Solid square and rectangle",
+  "goal": "Print a rectangle with two fixed limits: the rows outside, the width inside.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s02-l13",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A rectangle: every row of the table is 5",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int rows = 3;",
+          "int cols = 5;",
+          "for (int i = 1; i <= rows; i++) {",
+          "    for (int j = 1; j <= cols; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 5,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "Row 1, place 1. The table says every row has 5 places, so the inner limit is cols."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Row 1 is 5 wide. Row 2 will be 5 wide too: the limit does not use i."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 3
+          },
+          "text": "Three rows: the outer limit is the number of rows."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the two limits swapped",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int rows = 3;",
+          "int cols = 5;",
+          "for (int i = 1; i <= cols; i++) {",
+          "    for (int j = 1; j <= rows; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 5,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Now each row is 3 wide: the inner limit makes the width."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 5
+          },
+          "text": "Five rows of 3. The outer limit makes the rows, whatever it is called."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Two nests, one after the other",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = 1; i <= 3; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 9,
+          "innerLine": 10
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "The first nest is finished: two rows of 3."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "The second nest starts. Its i is new and starts at 1 again."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 3
+          },
+          "text": "Its rows come below the first nest, because each row ended with println."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "When every row holds the same count, the inner limit is a fixed number.",
+    "The outer limit is the number of rows. The inner limit is the width.",
+    "Two shapes one under the other are two nests, one after the other."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Which limit makes the rows? What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 4; i++) {",
+          "    for (int j = 1; j <= 2; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "####\n####",
+          "why": "The outer loop makes the rows: 4 of them. The inner loop makes each row 2 wide.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 4
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "Two nests, one after the other. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 3; j++) {",
+          "        System.out.print(\"-\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "*---\n**---",
+          "why": "The second nest starts after the first has finished. Its rows come below, on new lines.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "*\n**\n---",
+          "why": "The second nest runs its outer loop 2 times, so it prints 2 rows of dashes.",
+          "replay": {
+            "line": 13,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 4
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "How many times does line 7 run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int rows = 2;",
+          "int cols = 6;",
+          "for (int i = 1; i <= rows; i++) {",
+          "    for (int j = 1; j <= cols; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 7
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "2 + 6 adds the limits. There are 2 rows of 6 stars: 2 x 6.",
+          "replay": {
+            "line": 7,
+            "hit": 7
+          }
+        },
+        {
+          "answer": "6",
+          "why": "That is one row. The outer loop runs the whole inner loop again for row 2.",
+          "replay": {
+            "line": 7,
+            "hit": 7
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 5,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 or line 11 runs. Write i, j and the output line so far.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= 2; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}",
+          "for (int i = 1; i <= 2; i++) {",
+          "    for (int j = 1; j <= i; j++) {",
+          "        System.out.print(\".\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "lines": [
+          5,
+          11
+        ]
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "out": "line"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "The second nest has its own i. It starts at 1 again.",
+        "j": "j starts at 1 in every row.",
+        "out": "Each row starts on a new line, also in the second nest."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 9,
+          "innerLine": 10
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print a rectangle: rows lines, each cols stars wide.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= cols; i++) {",
+      "    for (int j = 1; j <= rows; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= rows; i++) {",
+      "for (int j = 1; j <= cols; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int rows = 2;",
+          "int cols = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int rows = 3;",
+          "int cols = 1;"
+        ],
+        "edge": "one column"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int rows = 1;",
+          "int cols = 1;"
+        ],
+        "edge": "one star"
+      }
+    ],
+    "bugWhy": "The outer loop makes the rows, so its limit is rows. The inner loop makes the width: cols.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 5,
+        "innerLine": 6
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print h lines of w # signs.",
+      "Under them, print h lines of w dots."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int h = 2;",
+          "int w = 3;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int h = 1;",
+          "int w = 1;"
+        ],
+        "edge": "one line of each"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int h = 0;",
+          "int w = 4;"
+        ],
+        "edge": "no lines"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int h = 3;",
+          "int w = 2;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int h = 2;",
+          "int w = 5;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= h; i++) {",
+      "    for (int j = 1; j <= w; j++) {",
+      "        System.out.print(\"#\");",
+      "    }",
+      "    System.out.println();",
+      "}",
+      "for (int i = 1; i <= h; i++) {",
+      "    for (int j = 1; j <= w; j++) {",
+      "        System.out.print(\".\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "first-limits-swapped",
+        "line": 1,
+        "find": "i <= h",
+        "replace": "i <= w",
+        "also": {
+          "line": 2,
+          "find": "j <= w",
+          "replace": "j <= h"
+        },
+        "why": "The # block is w lines of h. The outer loop makes the lines: h of them, each w wide."
+      },
+      {
+        "id": "dots-same-sign",
+        "line": 9,
+        "find": "\".\"",
+        "replace": "\"#\"",
+        "why": "The second block prints # signs too. Under the # block come h lines of dots."
+      },
+      {
+        "id": "dots-one-short",
+        "line": 7,
+        "find": "i <= h",
+        "replace": "i < h",
+        "why": "One line of dots is missing. The dots block has h lines, as many as the # block."
+      },
+      {
+        "id": "dots-no-line-break",
+        "line": 11,
+        "find": "System.out.println();",
+        "replace": "",
+        "why": "The dots run on in one long line. Each line of dots needs its own line break."
+      }
+    ],
+    "hints": [
+      "Write one nest for the # block, then a second nest under it for the dots.",
+      "h is 2 and w is 3. First nest: line 1 is ###, line 2 is ###. It is done after 2 lines. Second nest: line 1 is three dots, line 2 is three dots. That is 4 lines in all."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 5,
+        "innerLine": 6
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

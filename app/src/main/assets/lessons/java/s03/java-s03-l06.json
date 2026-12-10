@@ -1,0 +1,523 @@
+{
+  "schema": 1,
+  "id": "java-s03-l06",
+  "language": "java",
+  "stage": 3,
+  "day": 38,
+  "title": "Upside-down right-aligned triangle",
+  "goal": "Print an upside-down right-aligned triangle: the spaces grow, the stars shrink.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s03-l04",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The table: spaces grow, stars shrink",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = i - 1;",
+          "    int stars = n - i + 1;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Row 1: no spaces and 4 stars."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 2
+          },
+          "text": "Row 2: 1 space and 3 stars. Each row moves one place right and loses one star."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 4
+          },
+          "text": "Every row ends in column 4: spaces + stars is n."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the stars grow too",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = i - 1;",
+          "    int stars = i;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 13,
+            "hit": 2
+          },
+          "text": "Row 2 starts one place right and has 2 stars. The right edge moves too."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 4
+          },
+          "text": "A slanted shape, not a triangle. For the triangle the stars must shrink."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Turn a right-aligned triangle upside down: the spaces grow and the stars shrink.",
+    "Row i has i - 1 spaces and n - i + 1 stars. Together they are n.",
+    "A place can show a number from the row table, such as the row's count."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "Dashes first, then stars. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 3;",
+          "for (int i = 1; i <= n; i++) {",
+          "    for (int s = 1; s <= i - 1; s++) {",
+          "        System.out.print(\"-\");",
+          "    }",
+          "    for (int j = 1; j <= n - i + 1; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "-***\n--**\n---*",
+          "why": "Row 1 has i - 1 = 0 dashes. The dashes loop does not run at all in row 1.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "***\n-**\n--***",
+          "why": "The stars loop stops at n - i + 1, which shrinks: row 3 has 1 star.",
+          "replay": {
+            "line": 9,
+            "hit": 6
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "Each place prints k. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int i = 1; i <= 3; i++) {",
+          "    int k = 4 - i;",
+          "    for (int j = 1; j <= k; j++) {",
+          "        System.out.print(k);",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "grid",
+      "wrong": [
+        {
+          "answer": "111\n22\n3",
+          "why": "The places print k, not i. k is 4 - i: 3 in row 1.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "123\n12\n1",
+          "why": "The places print k, not j. Every place of a row prints the same k.",
+          "replay": {
+            "line": 6,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What is width in row 4, right after line 7 runs?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 5;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = i - 1;",
+          "    int stars = n - i + 1;",
+          "    int width = spaces + stars;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\" \");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"*\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "width",
+        "at": {
+          "line": 7,
+          "hit": 4
+        }
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "Row 4 has 3 spaces and 2 stars. Together they are 5, as in every row.",
+          "replay": {
+            "line": 7,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "2",
+          "why": "2 is the stars only. width adds the spaces: 3 + 2.",
+          "replay": {
+            "line": 7,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 8
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, spaces and stars right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 4;",
+          "for (int i = 1; i <= n; i++) {",
+          "    int spaces = i - 1;",
+          "    int stars = n - i + 1;",
+          "    for (int s = 1; s <= spaces; s++) {",
+          "        System.out.print(\".\");",
+          "    }",
+          "    for (int j = 1; j <= stars; j++) {",
+          "        System.out.print(\"#\");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "spaces"
+        },
+        {
+          "var": "stars"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the row number.",
+        "spaces": "spaces is i - 1: row 1 has none.",
+        "stars": "stars is n - i + 1: row 1 has n."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "spaces",
+            "stars"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Row 1 should start at the left edge with n stars. Each next row starts one place further right, with one star fewer.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    for (int s = 1; s <= i; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= n - i + 1; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "for (int i = 1; i <= n; i++) {",
+      "for (int s = 1; s <= i - 1; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= n - i + 1; j++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 4;"
+        ]
+      }
+    ],
+    "bugWhy": "Row 1 started with a space. Row i has i - 1 spaces, so row 1 has none.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 5
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print n lines. Line 1 is n written n times,",
+      "line 2 is n - 1 written n - 1 times, and so on.",
+      "Each line starts one space further right."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one line"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 0;"
+        ],
+        "edge": "no lines"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 3;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 5;"
+        ]
+      }
+    ],
+    "solution": [
+      "for (int i = 1; i <= n; i++) {",
+      "    int k = n - i + 1;",
+      "    for (int s = 1; s <= i - 1; s++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int j = 1; j <= k; j++) {",
+      "        System.out.print(k);",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "spaces-to-i",
+        "line": 3,
+        "find": "s <= i - 1",
+        "replace": "s <= i",
+        "why": "Line 1 starts with a space. Line i has i - 1 spaces, so line 1 has none."
+      },
+      {
+        "id": "prints-i",
+        "line": 7,
+        "find": "print(k)",
+        "replace": "print(i)",
+        "why": "Line 1 shows 1s. Each line shows its count, n - i + 1: line 1 shows n."
+      },
+      {
+        "id": "prints-j",
+        "line": 7,
+        "find": "print(k)",
+        "replace": "print(j)",
+        "why": "The lines count 1, 2, 3. Every place of a line shows the same number, the line's count."
+      },
+      {
+        "id": "spaces-shrink",
+        "line": 3,
+        "find": "s <= i - 1",
+        "replace": "s <= n - i",
+        "why": "The spaces shrink, so the lines lean the wrong way. Each line starts one place further right: i - 1."
+      }
+    ],
+    "hints": [
+      "Work out k = n - i + 1 for line i. Print i - 1 spaces, then k written k times.",
+      "n is 4. Line 1: 0 spaces, then 4 written 4 times: 4444. Line 2: 1 space, then 333. Line 3: 2 spaces, then 22. Line 4: 3 spaces, then 1."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 9
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}
