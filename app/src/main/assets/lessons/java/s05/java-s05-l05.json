@@ -1,0 +1,458 @@
+{
+  "schema": 1,
+  "id": "java-s05-l05",
+  "language": "java",
+  "stage": 5,
+  "day": 67,
+  "title": "Choosing a signature",
+  "goal": "Choose the return type and the parameter types of a method.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s05-l04",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "double: an answer with a fraction",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static double average(int a, int b) {",
+          "        return (a + b) / 2.0;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(average(3, 4));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "double before average: it gives back a number that can have a fraction."
+        },
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "(3 + 4) / 2.0 is 3.5. Dividing by 2.0 keeps the fraction."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: / 2 instead of / 2.0",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static double average(int a, int b) {",
+          "        return (a + b) / 2;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(average(3, 4));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "(3 + 4) / 2 is int division: 3. The double return type cannot bring the .5 back."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "It prints 3.0: the right type, but the fraction was lost before it."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "boolean for yes or no, String for text",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static boolean isEven(int n) {",
+          "        return n % 2 == 0;",
+          "    }",
+          "",
+          "    static String size(int n) {",
+          "        if (n < 10) {",
+          "            return \"small\";",
+          "        }",
+          "        return \"big\";",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(isEven(6) + \" \" + isEven(7));",
+          "        System.out.println(size(4) + \" \" + size(40));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "boolean: the answer is true or false. 6 % 2 == 0 is true."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "String: the answer is a piece of text, \"small\" or \"big\"."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "The return type comes from the answer: int, double, boolean or String. void is for a method that only prints.",
+    "The parameter types come from what goes in.",
+    "A double return type does not bring back a fraction that int division already dropped."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static double half(int n) {",
+          "        return n / 2.0;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        double h = half(7);",
+          "        System.out.println(h + half(1));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3.0",
+          "why": "n / 2.0 keeps the fraction: 3.5 and 0.5, so the sum is 4.0.",
+          "replay": {
+            "line": 3,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "4",
+          "why": "Adding two doubles gives a double, and a double prints with .0: 4.0.",
+          "replay": {
+            "line": 8,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int price(int n, boolean member) {",
+          "        if (member) {",
+          "            return n * 8;",
+          "        }",
+          "        return n * 10;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(price(3, true) + \" \" + price(3, false));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "30 24",
+          "why": "true goes to member in the first call, so it takes the member price: 3 x 8 = 24.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "24 24",
+          "why": "In the second call member is false, so the if is skipped and it gives back 3 x 10.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 4 runs. Write km, days and avg just before avg is given back.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static double perDay(int km, int days) {",
+          "        double avg = km * 1.0 / days;",
+          "        return avg;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        double total = perDay(10, 4) + perDay(9, 3) + perDay(7, 2);",
+          "        System.out.println(total);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 4
+      },
+      "columns": [
+        {
+          "var": "km"
+        },
+        {
+          "var": "days"
+        },
+        {
+          "var": "avg"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "km": "km gets the first value of each call: 10, 9, 7.",
+        "days": "days gets the second: 4, 3, 2.",
+        "avg": "km * 1.0 is a double first, so the division keeps the fraction: 10 / 4 gives 2.5."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "average(a, b, c) should give back the average of three whole numbers, with its fraction. For 1, 1 and 2 it gives back 1.0.",
+    "mode": "functions",
+    "code": [
+      "static double average(int a, int b, int c) {",
+      "    double avg = (a + b + c) / 3;",
+      "    return avg;",
+      "}"
+    ],
+    "fixed": [
+      "static double average(int a, int b, int c) {",
+      "    double avg = (a + b + c) / 3.0;",
+      "    return avg;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(average(1, 1, 2));"
+        ],
+        "show": "average(1, 1, 2)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(average(2, 4, 6));"
+        ],
+        "show": "average(2, 4, 6)",
+        "edge": "a whole average"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(average(1, 2, 4));"
+        ],
+        "show": "average(1, 2, 4)"
+      }
+    ],
+    "bugWhy": "a + b + c and 3 are both int, so / dropped the fraction before it was stored in the double. Divide by 3.0.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named fare. It is given a",
+      "distance in whole km and whether it is night,",
+      "and gives back the taxi fare: 2.5 per km, and",
+      "1.5 times that at night."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(fare(10, true));"
+        ],
+        "show": "fare(10, true)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(fare(10, false));"
+        ],
+        "show": "fare(10, false)"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(fare(0, true));"
+        ],
+        "show": "fare(0, true)",
+        "edge": "no distance"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(fare(3, false));"
+        ],
+        "show": "fare(3, false)",
+        "edge": "an odd number of km"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(fare(1, true));"
+        ],
+        "show": "fare(1, true)"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "double day = fare(4, false);",
+          "double night = fare(4, true);",
+          "System.out.println(day + night);"
+        ],
+        "show": "fare(4, false) + fare(4, true)"
+      }
+    ],
+    "solution": [
+      "static double fare(int km, boolean night) {",
+      "    double cost = km * 2.5;",
+      "    if (night) {",
+      "        cost = cost * 1.5;",
+      "    }",
+      "    return cost;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "int-division",
+        "line": 2,
+        "find": "km * 2.5",
+        "replace": "km * 5 / 2",
+        "why": "Odd distances lose their half: 3 km gave 7.0. km * 5 / 2 is int division; multiply by 2.5."
+      },
+      {
+        "id": "night-adds",
+        "line": 4,
+        "find": "cost * 1.5",
+        "replace": "cost + 1.5",
+        "why": "At night the fare is 1.5 times as much, not 1.5 more."
+      },
+      {
+        "id": "night-inverted",
+        "line": 3,
+        "find": "if (night)",
+        "replace": "if (!night)",
+        "why": "The higher fare came out by day. It is for the calls where night is true."
+      },
+      {
+        "id": "night-per-km",
+        "line": 4,
+        "find": "cost * 1.5",
+        "replace": "km * 1.5",
+        "why": "At night the fare became 1.5 per km. It is the day fare, km x 2.5, times 1.5."
+      }
+    ],
+    "hints": [
+      "The answer can have a fraction, so the method gives back a double; the night input is true or false. Work out km x 2.5, and at night multiply that by 1.5.",
+      "The distance is 10 and it is night. 10 x 2.5 = 25.0. At night that is 25.0 x 1.5 = 37.5, so give back 37.5."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

@@ -1,0 +1,492 @@
+{
+  "schema": 1,
+  "id": "java-s05-l03",
+  "language": "java",
+  "stage": 5,
+  "day": 65,
+  "title": "Return values",
+  "goal": "Give a value back from a method with return.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s05-l02",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "square gives back a value",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int square(int x) {",
+          "        int result = x * x;",
+          "        return result;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int a = 3;",
+          "        int b = square(a);",
+          "        System.out.println(b);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "square(a) starts square with x = 3. int before square means it gives back a whole number."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "return hands 9 back to main, and square's frame is removed."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "The call is replaced by the value that came back: b = 9."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: two calls in one line",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int square(int x) {",
+          "        int result = x * x;",
+          "        return result;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int a = 3;",
+          "        int b = square(a) + square(2);",
+          "        System.out.println(b);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 2
+          },
+          "text": "square(2) starts only after square(3) has given back 9."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "b = 9 + 4 = 13: each call is replaced by its value."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "return ends the method",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int bigger(int a, int b) {",
+          "        if (a > b) {",
+          "            return a;",
+          "        }",
+          "        return b;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(bigger(7, 3));",
+          "        System.out.println(bigger(2, 8));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "7 > 3, so return a gives back 7. The method ends here: return b never runs."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "2 > 8 is false, so it goes on to return b and gives back 8."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "return hands a value to the line that called the method. The call is replaced by it.",
+    "return ends the method at once, even inside a loop.",
+    "The type before the method's name says what kind of value comes back."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int twice(int n) {",
+          "        return n * 2;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int x = twice(3);",
+          "        int y = twice(x);",
+          "        System.out.println(x + y);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "12",
+          "why": "y = twice(x) is given x, which is 6 by then. So y is 12, and 6 + 12 = 18.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "6",
+          "why": "6 is x alone. y = twice(6) is 12, and x + y adds both.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int first(int n) {",
+          "        for (int d = 2; d <= n; d++) {",
+          "            if (n % d == 0) {",
+          "                return d;",
+          "            }",
+          "        }",
+          "        return n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(first(15));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "5",
+          "why": "return ends the method at the first d that divides 15. That is 3; the loop never gets to 5.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "15",
+          "why": "The last line runs only if no d divides n. 3 divides 15, so return d ends the method first.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 4 runs. Write price and tax just before it gives back price + tax.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int addTax(int price) {",
+          "        int tax = price / 10;",
+          "        return price + tax;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int p = 100;",
+          "        p = addTax(p);",
+          "        p = addTax(p);",
+          "        p = addTax(p);",
+          "        p = addTax(p);",
+          "        System.out.println(p);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 4
+      },
+      "columns": [
+        {
+          "var": "price"
+        },
+        {
+          "var": "tax"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "price": "price is what main passed: the value the last call gave back, stored in p.",
+        "tax": "tax is price / 10 without the fraction: 121 / 10 is 12."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "countEven(n) should give back how many of the numbers 1 to n are even: 3 for 6. It gives back 1.",
+    "mode": "functions",
+    "code": [
+      "static int countEven(int n) {",
+      "    int count = 0;",
+      "    for (int i = 1; i <= n; i++) {",
+      "        if (i % 2 == 0) {",
+      "            count = count + 1;",
+      "            return count;",
+      "        }",
+      "    }",
+      "    return count;",
+      "}"
+    ],
+    "fixed": [
+      "static int countEven(int n) {",
+      "    int count = 0;",
+      "    for (int i = 1; i <= n; i++) {",
+      "        if (i % 2 == 0) {",
+      "            count = count + 1;",
+      "        }",
+      "    }",
+      "    return count;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(countEven(6));"
+        ],
+        "show": "countEven(6)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(countEven(1));"
+        ],
+        "show": "countEven(1)",
+        "edge": "no even number"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(countEven(9) + countEven(4));"
+        ],
+        "show": "countEven(9) + countEven(4)"
+      }
+    ],
+    "bugWhy": "return ends the method at once, so it stopped at the first even number. Give the count back once, after the loop.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "i",
+          "count"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named sumOfSquares. It is given",
+      "a whole number n and gives back",
+      "1 x 1 + 2 x 2 + ... + n x n, so 14 for 3.",
+      "It prints nothing."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(sumOfSquares(3));"
+        ],
+        "show": "sumOfSquares(3)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(sumOfSquares(1));"
+        ],
+        "show": "sumOfSquares(1)",
+        "edge": "n is 1"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(sumOfSquares(0));"
+        ],
+        "show": "sumOfSquares(0)",
+        "edge": "n is 0"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(sumOfSquares(5));"
+        ],
+        "show": "sumOfSquares(5)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(sumOfSquares(2) + sumOfSquares(3));"
+        ],
+        "show": "sumOfSquares(2) + sumOfSquares(3)"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int s = sumOfSquares(4);",
+          "System.out.println(s * 2);"
+        ],
+        "show": "sumOfSquares(4) x 2"
+      }
+    ],
+    "solution": [
+      "static int sumOfSquares(int n) {",
+      "    int sum = 0;",
+      "    for (int i = 1; i <= n; i++) {",
+      "        sum = sum + i * i;",
+      "    }",
+      "    return sum;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "return-in-loop",
+        "line": 4,
+        "find": "i * i;",
+        "replace": "i * i; return sum;",
+        "why": "It gives back 1 for every n above 0. return ends the method in the first round: give the sum back after the loop."
+      },
+      {
+        "id": "no-square",
+        "line": 4,
+        "find": "i * i",
+        "replace": "i",
+        "why": "It gives back 1 + 2 + 3 for 3. Add the square of each number, i times i."
+      },
+      {
+        "id": "assign",
+        "line": 4,
+        "find": "sum = sum + i * i",
+        "replace": "sum = i * i",
+        "why": "Only the last square comes back. Add each square to the sum; do not replace it."
+      },
+      {
+        "id": "one-short",
+        "line": 3,
+        "find": "i <= n",
+        "replace": "i < n",
+        "why": "The last square is missing: 3 gives back 5. Go up to and including n."
+      }
+    ],
+    "hints": [
+      "Start a sum at 0, add the square of each number from 1 to n in a loop, and give the sum back after the loop.",
+      "n is 3. The sum starts at 0. Add 1 x 1 to get 1, then 2 x 2 to get 5, then 3 x 3 to get 14. The loop is over, so give back 14."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "i",
+          "sum"
+        ]
+      }
+    ]
+  }
+}

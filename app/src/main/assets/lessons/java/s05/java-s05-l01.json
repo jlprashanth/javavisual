@@ -1,0 +1,483 @@
+{
+  "schema": 1,
+  "id": "java-s05-l01",
+  "language": "java",
+  "stage": 5,
+  "day": 63,
+  "title": "Calling a method",
+  "goal": "Call a method and watch its frame come and go.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s04-l12",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "main calls greet, then goes on",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void greet() {",
+          "        System.out.println(\"Hello\");",
+          "        System.out.println(\"Welcome\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(\"Start\");",
+          "        greet();",
+          "        System.out.println(\"End\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "The program starts in main. greet is written above it, but it waits until it is called."
+        },
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "greet(); calls greet: a new frame for greet goes on the stack, and its first line runs."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "greet is finished. Its frame is removed, and main goes on after the call."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "main carries on with the line after greet();."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: greet is called twice",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void greet() {",
+          "        System.out.println(\"Hello\");",
+          "        System.out.println(\"Welcome\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(\"Start\");",
+          "        greet();",
+          "        greet();",
+          "        System.out.println(\"End\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 2
+          },
+          "text": "The second call runs greet again from its first line, in a new frame."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "Written once, run twice: each call runs the whole method."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: no call, so greet never runs",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void greet() {",
+          "        System.out.println(\"Hello\");",
+          "        System.out.println(\"Welcome\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(\"Start\");",
+          "        System.out.println(\"End\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Only Start and End. greet is declared but never called, so its lines never run."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A method is written once and runs each time it is called.",
+    "A call puts a new frame on the stack. The frame goes when the method ends.",
+    "Nothing in a method runs until main calls it."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void line() {",
+          "        System.out.println(\"---\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(\"A\");",
+          "        line();",
+          "        System.out.println(\"B\");",
+          "        line();",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "---\nA\nB",
+          "why": "line is written first, but nothing in it runs until main calls it. Each call prints --- where the call is.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "A\nB\n---\n---",
+          "why": "A call runs the method right away, then main goes on. The first --- comes before B.",
+          "replay": {
+            "line": 3,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void dots() {",
+          "        System.out.print(\"..\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        dots();",
+          "        dots();",
+          "        System.out.println(\"!\");",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "..!",
+          "why": "dots is called twice, so .. is printed twice before the !.",
+          "replay": {
+            "line": 3,
+            "hit": 2
+          }
+        },
+        {
+          "answer": ".. ..!",
+          "why": "print adds no space and no line end: the second .. follows the first directly.",
+          "replay": {
+            "line": 3,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write i and total right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void tally() {",
+          "        int total = 0;",
+          "        for (int i = 1; i <= 3; i++) {",
+          "            total = total + i;",
+          "        }",
+          "        System.out.println(total);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        tally();",
+          "        tally();",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i goes 1, 2, 3, then starts at 1 again: the second call has its own i.",
+        "total": "total starts at 0 in each call, so both calls end with 6."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "total"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "hr() should print a rule of four dashes on its own line. Called between headings, the next heading lands on the rule.",
+    "mode": "functions",
+    "code": [
+      "static void hr() {",
+      "    System.out.print(\"----\");",
+      "}"
+    ],
+    "fixed": [
+      "static void hr() {",
+      "    System.out.println(\"----\");",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(\"Name\");",
+          "hr();",
+          "System.out.println(\"Age\");",
+          "hr();"
+        ],
+        "show": "Name, hr(), Age, hr()"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "hr();"
+        ],
+        "show": "hr()",
+        "edge": "one call"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "hr();",
+          "hr();",
+          "hr();"
+        ],
+        "show": "hr() three times"
+      }
+    ],
+    "bugWhy": "print does not end the line, so whatever came next went on the same line. The method must end its own line.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named odds. Each time it is",
+      "called, it prints the odd numbers from 1 to 15",
+      "on one line, with a space between them, and",
+      "then ends the line."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "odds();"
+        ],
+        "show": "odds()",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "odds();",
+          "odds();"
+        ],
+        "show": "odds() twice",
+        "edge": "called twice"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.print(\"Odd: \");",
+          "odds();"
+        ],
+        "show": "text, then odds()",
+        "edge": "text before the call"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "odds();",
+          "System.out.println(\"done\");"
+        ],
+        "show": "odds(), then text"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(\"go\");",
+          "odds();",
+          "odds();",
+          "odds();"
+        ],
+        "show": "text, then odds() three times"
+      }
+    ],
+    "solution": [
+      "static void odds() {",
+      "    for (int i = 1; i <= 15; i += 2) {",
+      "        System.out.print(i + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-line-end",
+        "line": 5,
+        "find": "System.out.println();",
+        "replace": "",
+        "why": "The calls run together on one line. print never ends the line: end it once, after the loop."
+      },
+      {
+        "id": "println-each",
+        "line": 3,
+        "find": "print(",
+        "replace": "println(",
+        "why": "Each number is on its own line. Print the numbers with print, then end the line once."
+      },
+      {
+        "id": "stops-at-13",
+        "line": 2,
+        "find": "i <= 15",
+        "replace": "i < 15",
+        "why": "15 is missing. i < 15 stops before 15, and 15 is odd too."
+      },
+      {
+        "id": "every-number",
+        "line": 2,
+        "find": "i += 2",
+        "replace": "i++",
+        "why": "The even numbers appear too. Count up by 2 from 1 to get only the odd ones."
+      },
+      {
+        "id": "starts-at-0",
+        "line": 2,
+        "find": "int i = 1",
+        "replace": "int i = 0",
+        "why": "The numbers are 0 2 4 and so on: starting at 0 and adding 2 gives the even ones."
+      }
+    ],
+    "hints": [
+      "Write the header, then a loop from 1 to 15 that goes up by 2 and prints each number with print. End the line after the loop.",
+      "The test calls odds twice. The first call prints 1, then 3, 5 and so on up to 15, all on one line, and then ends the line. The second call starts again at 1, on the next line."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 3,
+        "columns": [
+          "i"
+        ]
+      }
+    ]
+  }
+}

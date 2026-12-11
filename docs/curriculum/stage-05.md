@@ -22,6 +22,13 @@ The counted run printed exactly what the plain run printed in all 875 runs that 
 
 These counts follow the specification's rules; the interpreter has not produced them. M26 to M29 check every count and every step reference again on the interpreter's traces.
 
+**M26 (Days 63 to 67) did that recount.** All 30 Watch, Predict and Trace programs of these five days take exactly the number of steps given here on the interpreter's real traces (the counter's rules and the interpreter's agree, including `Call` on the declaration line, `Return` on the `return` line or on a `void` method's closing brace, and no step for a statement that is only a call). Every note, replay and trace row was read against the step it lands on; `Stage5Days63To67Test` pins each landing. Two changes came out of it:
+
+- Day 67, Watch 3, first note: it said "6 % 2 == 0 is true" on the `Call` step of `isEven(6)`, before the check is worked out. It is on the `Return` step now (line 3, hit 1, was line 2, hit 1); the text is the same.
+- Day 67, Write test 6: its driver stores the two fares in `double` variables (`double day = fare(4, false);` and `double night = fare(4, true);`, then prints their sum) instead of printing the sum of the two calls. A driver that only prints takes any kind of value, so a method that returns a `String` (`return "" + cost;`) passed every test; the typed lines make the run tell the learner the return type is wrong (`wrong-return-type`). Days 65 and 66 already had such a line (`int s = ...`, `int z = ...`); Days 63 and 64 are `void`. The expected output is the same, `25.0`, and so are the tests each mutant fails.
+
+Days 68 to 82 are still counted by the counter only.
+
 The script that ran the programs also checked the rules that `stage-03.md` lists:
 
 - **Counts and lengths.**
@@ -1511,7 +1518,7 @@ small big
 ```
 
 Notes:
-- line 2, hit 1: "boolean: the answer is true or false. 6 % 2 == 0 is true."
+- line 3, hit 1: "boolean: the answer is true or false. 6 % 2 == 0 is true."
 - line 6, hit 1: "String: the answer is a piece of text, "small" or "big"."
 
 **Predict**
@@ -1645,7 +1652,15 @@ Test 4: `fare(3, false)` [edge: an odd number of km]. Driver: `System.out.printl
 
 Test 5: `fare(1, true)`. Driver: `System.out.println(fare(1, true));` → `3.75`
 
-Test 6: `fare(4, false) + fare(4, true)`. Driver: `System.out.println(fare(4, false) + fare(4, true));` → `25.0`
+Test 6: `fare(4, false) + fare(4, true)`. Driver:
+
+```java
+double day = fare(4, false);
+double night = fare(4, true);
+System.out.println(day + night);
+```
+
+Expected: `25.0`.
 
 Reference solution (the largest run is 12 steps):
 

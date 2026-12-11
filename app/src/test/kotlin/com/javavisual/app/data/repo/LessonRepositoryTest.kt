@@ -33,25 +33,25 @@ class LessonRepositoryTest {
     }
 
     @Test
-    fun theRealCourseListsStagesOneToFourUpToDay62() = runBlocking {
+    fun theRealCourseListsStagesOneToFiveUpToDay67() = runBlocking {
         val real = LessonRepository({ path -> assetText(path, realCourse = true) })
         val course = real.course(LanguageId.JAVA)
         assertEquals(
             (1..12).map { "java-s01-l%02d".format(it) } + (1..20).map { "java-s02-l%02d".format(it) } + (1..18).map { "java-s03-l%02d".format(it) } +
-                (1..12).map { "java-s04-l%02d".format(it) },
+                (1..12).map { "java-s04-l%02d".format(it) } + (1..5).map { "java-s05-l%02d".format(it) },
             course.lessonIds,
         )
-        assertEquals((1..62).toList(), course.lessonIds.map { real.lesson(it).day })
+        assertEquals((1..67).toList(), course.lessonIds.map { real.lesson(it).day })
     }
 
     @Test
     fun theDevelopmentStageIsAddedToTheCourseOnlyWhenAskedFor() = runBlocking {
         val plain = LessonRepository({ path -> assetText(path, realCourse = true) })
-        assertEquals(listOf("s01", "s02", "s03", "s04"), plain.course(LanguageId.JAVA).stages.map { it.id })
+        assertEquals(listOf("s01", "s02", "s03", "s04", "s05"), plain.course(LanguageId.JAVA).stages.map { it.id })
         val development = LessonRepository({ path -> assetText(path, realCourse = true) }, withDevelopment = true)
         val course = development.course(LanguageId.JAVA)
         // After the stages of the course, never before them, and not part of the course file.
-        assertEquals(listOf("s01", "s02", "s03", "s04", "s00"), course.stages.map { it.id })
+        assertEquals(listOf("s01", "s02", "s03", "s04", "s05", "s00"), course.stages.map { it.id })
         assertEquals(listOf("java-s00-l01"), course.stages.last().lessons)
         assertEquals("A method gives a value back", development.lesson("java-s00-l01").title)
         assertEquals("lessons/java/course-dev.json", LessonRepository.developmentCoursePath(LanguageId.JAVA))

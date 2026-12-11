@@ -1,0 +1,486 @@
+{
+  "schema": 1,
+  "id": "java-s05-l02",
+  "language": "java",
+  "stage": 5,
+  "day": 64,
+  "title": "Parameters",
+  "goal": "Pass values to a method through its parameters.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s05-l01",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A parameter takes its value from the call",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void stars(int n) {",
+          "        for (int i = 0; i < n; i++) {",
+          "            System.out.print(\"*\");",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        stars(3);",
+          "        stars(5);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "stars(3) starts stars with n = 3. The parameter n is a variable in the new frame."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "The loop ran n = 3 times. Then the line ends."
+        },
+        {
+          "at": {
+            "line": 2,
+            "hit": 2
+          },
+          "text": "stars(5): the same code, now with n = 5 in a new frame."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Two parameters: the first value goes first",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void gap(int a, int b) {",
+          "        int d = a - b;",
+          "        System.out.println(a + \" - \" + b + \" = \" + d);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int x = 9;",
+          "        int y = 4;",
+          "        gap(x, y);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "The first value goes to the first parameter: a = 9, b = 4."
+        },
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "d is gap's own variable: 9 - 4 = 5."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: the arguments swapped",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void gap(int a, int b) {",
+          "        int d = a - b;",
+          "        System.out.println(a + \" - \" + b + \" = \" + d);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int x = 9;",
+          "        int y = 4;",
+          "        gap(y, x);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "Now y comes first, so a = 4 and b = 9. Values go by position, not by name."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "4 - 9 = -5: swapping the arguments changed the answer."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A parameter is a variable of the method. The call gives it its value.",
+    "Values go to the parameters by position, not by name.",
+    "An argument such as 2 + 1 is worked out before the call."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void show(int a, int b) {",
+          "        System.out.println(a - b);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int a = 2;",
+          "        int b = 10;",
+          "        show(b, a);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "-8",
+          "why": "Values go by position, not by name: show(b, a) puts 10 into a and 2 into b.",
+          "replay": {
+            "line": 2,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void count(int n) {",
+          "        for (int i = 1; i <= n; i++) {",
+          "            System.out.print(i);",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        count(2);",
+          "        count(2 + 1);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "12\n12",
+          "why": "2 + 1 is worked out before the call, so n is 3 in the second call.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "12123",
+          "why": "count ends its line after the loop, so each call prints its own line.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time area starts (line 2). Write w and h as that call gives them.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void area(int w, int h) {",
+          "        System.out.println(w * h);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        area(2, 3);",
+          "        area(4, 1);",
+          "        int s = 5;",
+          "        area(s, s - 1);",
+          "        area(1 + 2, 2);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 2
+      },
+      "columns": [
+        {
+          "var": "w"
+        },
+        {
+          "var": "h"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "w": "w gets the first value of each call: 2, 4, then s = 5, then 1 + 2 = 3.",
+        "h": "h gets the second value. s - 1 is worked out first, so it is 4."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "dashes(n) should print a line of n dashes. Every call prints 5, whatever n is.",
+    "mode": "functions",
+    "code": [
+      "static void dashes(int n) {",
+      "    for (int i = 0; i < 5; i++) {",
+      "        System.out.print(\"-\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "static void dashes(int n) {",
+      "    for (int i = 0; i < n; i++) {",
+      "        System.out.print(\"-\");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "dashes(3);"
+        ],
+        "show": "dashes(3)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "dashes(5);"
+        ],
+        "show": "dashes(5)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "dashes(1);",
+          "dashes(2);"
+        ],
+        "show": "dashes(1), dashes(2)",
+        "edge": "one dash"
+      }
+    ],
+    "bugWhy": "The loop counted to 5, not to n, so the value passed in was never used. Use the parameter where the number changes.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 3,
+        "columns": [
+          "i"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named multiples. It is given a",
+      "number n and a count, and prints the first",
+      "count multiples of n on one line. For 3 and 4",
+      "it prints 3 6 9 12."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "multiples(3, 4);"
+        ],
+        "show": "multiples(3, 4)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "multiples(5, 1);"
+        ],
+        "show": "multiples(5, 1)",
+        "edge": "one multiple"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "multiples(7, 0);"
+        ],
+        "show": "multiples(7, 0)",
+        "edge": "a count of 0"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "multiples(4, 3);"
+        ],
+        "show": "multiples(4, 3)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "multiples(1, 6);"
+        ],
+        "show": "multiples(1, 6)"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "multiples(2, 3);",
+          "multiples(10, 2);"
+        ],
+        "show": "multiples(2, 3), multiples(10, 2)"
+      }
+    ],
+    "solution": [
+      "static void multiples(int n, int count) {",
+      "    for (int i = 1; i <= count; i++) {",
+      "        System.out.print(n * i + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "swapped",
+        "line": 1,
+        "find": "int n, int count",
+        "replace": "int count, int n",
+        "why": "multiples(3, 4) printed 4 8 12. The first value is n and the second the count: keep the parameters in that order."
+      },
+      {
+        "id": "one-short",
+        "line": 2,
+        "find": "i <= count",
+        "replace": "i < count",
+        "why": "One multiple is missing. Count from 1 up to and including count."
+      },
+      {
+        "id": "adds",
+        "line": 3,
+        "find": "n * i",
+        "replace": "n + i",
+        "why": "The numbers go up by 1. A multiple of n is n times 1, n times 2, and so on."
+      },
+      {
+        "id": "from-zero",
+        "line": 2,
+        "find": "int i = 1",
+        "replace": "int i = 0",
+        "why": "The list starts with 0 and has one number too many. The first multiple is n itself, n times 1."
+      },
+      {
+        "id": "no-line-end",
+        "line": 5,
+        "find": "System.out.println();",
+        "replace": "",
+        "why": "Two calls ran together on one line. End the line once, after the loop."
+      }
+    ],
+    "hints": [
+      "The header has two parameters, n first and the count second. A loop runs count times and prints n times the round number.",
+      "n is 3 and the count is 4. Round 1 prints 3 x 1 = 3, round 2 prints 6, round 3 prints 9 and round 4 prints 12. Then the line ends: 3 6 9 12."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 3,
+        "columns": [
+          "i"
+        ]
+      }
+    ]
+  }
+}
