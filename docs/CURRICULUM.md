@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`), P8 the Stage 8 Writes (Days 107 to 120, `docs/curriculum/stage-08.md`), P9 the Stage 9 Writes (Days 121 to 132, `docs/curriculum/stage-09.md`), P10 the Stage 10 Writes (Days 133 to 138, `docs/curriculum/stage-10.md`).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`), P8 the Stage 8 Writes (Days 107 to 120, `docs/curriculum/stage-08.md`), P9 the Stage 9 Writes (Days 121 to 132, `docs/curriculum/stage-09.md`), P10 the Stage 10 Writes (Days 133 to 138, `docs/curriculum/stage-10.md`), P11 the Stage 11 Writes (Days 139 to 148, `docs/curriculum/stage-11.md`).
 
 | Days | Writes used |
 |---|---|
@@ -570,6 +570,9 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 130 to 132 | Teams sorted by points, most first, then by name (`Comparable`); the total points of each name, names A to Z (`TreeMap`); the boxes `i j` of the first pair of an array that adds up to a target, by one pass with a map, or `none` (`file`) |
 | 133 to 135 | how many trips have km / hours of 50 or more, a trip of 0 hours left out by a check before the division; the dish whose number (from 1) is given as a text, `bad` for a text that is not a number and `none` for no such dish (two catches); a Pump that prints on, the number of a text, then off in `finally`, and gives the number back, letting the exception go on |
 | 136 to 138 | a Disk: the size in box k or an `IOException` `no file k` (`throws`), and the total of the wanted boxes, each miss printed; a Tank with a capacity whose `fill` throws the learner's own checked `Spill` (`spill k`) and then changes nothing; marks from 0 to 100 read from texts, each bad one printed as not a number or out of range (an exception of the learner's own), then the count and the total (`file`) |
+| 139 to 141 | an interface Deal (a price to a new price) and a Till whose `best` gives back the lower of two Deals' new prices; a Digits whose `endsIn(d)` gives back a Predicate (ends in d) and whose `first` gives back the first number of a list it accepts, or -1; a Nums whose `byLast` gives back a new list sorted by last digit, then smaller first (`comparing(Nums::last)`, `thenComparing`) |
+| 142 to 144 | the words of 3 letters or more as `#` and capitals (`cat` → `#CAT`), with a stream; the k highest different scores, highest first (`distinct`, `sorted`, `limit`); the longest word of a list, the first on a tie, `""` for none, with `reduce` |
+| 145 to 148 | how many marks of 40 or more in each band of ten (`groupingBy`, `counting`); `best 92` or `no scores` (`max`, `Optional.map`, `orElse`); the places of a list whose count is below min (`IntStream.range`); a report on a list of Orders: the total cost and the names of those costing 20 or more, A to Z (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -776,6 +779,8 @@ Main visualizers: stack frames for lambdas; stream pipeline.
 | 146 | s11-l08 | Optional | A box that may be empty |
 | 147 | s11-l09 | Loops rewritten as streams | Earlier problems, both ways |
 | 148 | s11-l10 | Stage 11 finale: a report from a list of objects | In `file` mode |
+
+Full specification: `docs/curriculum/stage-11.md` (P11). The titles and ideas above are kept. Every Write takes the day's idea to a problem no earlier Write used: Day 139 (a Till that keeps the lower of two Deals' prices), Day 140 (a Predicate made from a digit, and the first number it accepts), Day 141 (numbers sorted by their last digit with `comparing`, the given list unchanged), Day 142 (`#` tags from words of 3 letters or more), Day 143 (the k highest different scores), Day 144 (the longest word, with `reduce`), Day 145 (marks counted by band with `groupingBy`), Day 146 (`best 92` or `no scores`, with `Optional`), Day 147 (the places of the counts below a limit, with `IntStream.range`). Day 148 is the report from a list of objects, as named: the total cost and the big orders. Day 141's Write is nearest to Day 130's (two sort keys); Day 147 shows earlier problems both ways in Watch 1 and 2 and the Fix, not as its Write, which would repeat a Write. That file says why, and what each lesson needs from J11a, J11b and M50 to M52.
 
 ---
 
