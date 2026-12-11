@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`), P8 the Stage 8 Writes (Days 107 to 120, `docs/curriculum/stage-08.md`).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`), P8 the Stage 8 Writes (Days 107 to 120, `docs/curriculum/stage-08.md`), P9 the Stage 9 Writes (Days 121 to 132, `docs/curriculum/stage-09.md`).
 
 | Days | Writes used |
 |---|---|
@@ -565,6 +565,9 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 107 to 111 | a Range made from two numbers, the smaller in `lo` (`Range.make(8, 3)` → `3 8`); a Score's points now and its best, with a reset; an Order from a name and a count, or a name alone (`3 x tea`); of two Players, the one with the higher score, the first on a tie, `null` never winning; how many Lights are on, as a static count |
 | 112 to 116 | an Age kept from 0 to 130, with a birthday; a Time printed as `9:05`, equal when the hour and minute match; a Sale that extends Item and gives back the money saved by a percent; a Boss whose pay is a Worker's pay plus 100; `Shape.kind`: `square`, `2x3` or `shape`, with `instanceof` |
 | 117 to 120 | an abstract Pass: 3 plus a price a day for an Adult and a Kid; an interface Priced, with a Book priced by its full hundreds of pages and a Pen; a Cart of up to 10 Items and their total; parking fees of cars and bikes from a text of letters, then the total (`file`) |
+| 121 to 125 | x moved to box 0 of a list, if the list holds it; the multiples of k taken out of a list with an Iterator and given back in a new list; whether the brackets `( ) [ ]` of a text are each closed by their own kind in order, with a stack; how many different values of a list come more than once; a list of words translated by a map, a word that is not a key kept |
+| 126 to 129 | the keys printed bucket by bucket for n buckets (`k % n`), as a HashSet would; how many keys the fullest of n buckets holds; a Seat key class (a row letter and a number) with `equals` and `hashCode`; the most common word of a list, the first met on a tie |
+| 130 to 132 | Teams sorted by points, most first, then by name (`Comparable`); the total points of each name, names A to Z (`TreeMap`); the boxes `i j` of the first pair of an array that adds up to a target, by one pass with a map, or `none` (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -737,6 +740,8 @@ Main visualizers: indexed boxes for lists; HashMap buckets.
 | 130 | s09-l10 | Comparable and Comparator | Telling a sort how to order objects |
 | 131 | s09-l11 | Ordered maps and sets | TreeMap, LinkedHashMap; choosing a collection |
 | 132 | s09-l12 | Stage 9 finale: two numbers that add up | One pass with a map, in `file` mode |
+
+Full specification: `docs/curriculum/stage-09.md` (P9). The titles and ideas above are kept. Every Write but Day 132's takes the day's idea to another problem, because the program the idea names is the lesson's own Watch, Trace or Fix, or a later stage's: Day 121 (x moved to box 0), Day 122 (the multiples of k taken out and given back), Day 123 (brackets of two kinds; one kind is the Fix), Day 124 (how many values come more than once), Day 125 (words translated by a map), Day 126 (the keys printed bucket by bucket), Day 127 (the fullest bucket's count), Day 128 (a Seat key class, not Day 113's Card), Day 129 (the most common word, the first on a tie), Day 130 (Teams by points, then by name), Day 131 (the total points of each name, A to Z). Day 132 is the pair that adds up, as named. Days 130 and 131 come close to Days 141 (`thenComparing`) and 145 (`groupingBy`), which must not take them as their Writes. That file says why, and what each lesson needs from J9a, J9b and M45.
 
 ## Stage 10: Exceptions (Days 133 to 138)
 
