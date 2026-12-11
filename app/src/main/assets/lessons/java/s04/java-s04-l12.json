@@ -1,0 +1,502 @@
+{
+  "schema": 1,
+  "id": "java-s04-l12",
+  "language": "java",
+  "stage": 4,
+  "day": 62,
+  "title": "Stage 4 finale: Armstrong numbers in a range",
+  "goal": "Combine digit loops and a range loop: find every Armstrong number from a to b.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s04-l05",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "18 to 22: a digit loop inside a range loop",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int c = 18; c <= 22; c++) {",
+          "    int k = c;",
+          "    int sum = 0;",
+          "    while (k > 0) {",
+          "        sum = sum + k % 10;",
+          "        k = k / 10;",
+          "    }",
+          "    System.out.println(c + \" \" + sum);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 6
+        },
+        {
+          "type": "digitPeel",
+          "numberVar": "k"
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "k is a copy of c. The digit loop takes k apart; c stays for the range loop."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "18: 8 + 1 = 9."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "c is 19: a fresh copy goes into k, and sum starts at 0 again."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: peeling c itself never ends",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int c = 18; c <= 22; c++) {",
+          "    int sum = 0;",
+          "    while (c > 0) {",
+          "        sum = sum + c % 10;",
+          "        c = c / 10;",
+          "    }",
+          "    System.out.println(c + \" \" + sum);",
+          "}"
+        ],
+        "ends": "limit"
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 5
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "c is 0 after the digit loop: the range loop's counter is used up."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 2
+          },
+          "text": "c++ turned 0 into 1, and 1 was peeled to 0 again. c never reaches 22."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Peel a copy k of c, never c itself: c is the range loop's counter.",
+    "Every total starts again for each c, so declare it inside the range loop.",
+    "A digit loop uses up k. To go through the digits again, copy c into k again."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int c = 472;",
+          "int k = c;",
+          "int count = 0;",
+          "while (k > 0) {",
+          "    count++;",
+          "    k = k / 10;",
+          "}",
+          "int sum = 0;",
+          "k = c;",
+          "while (k > 0) {",
+          "    sum = sum + k % 10;",
+          "    k = k / 10;",
+          "}",
+          "System.out.println(count + \" \" + sum);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3 0",
+          "why": "k = c starts the second loop again from 472. Without it k would be 0 and nothing is added.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "4 13",
+          "why": "472 has 3 digits: the first loop runs 3 times.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "digitPeel",
+          "numberVar": "k"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 12,
+          "columns": [
+            "k",
+            "sum"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "sum is declared before the range loop. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int sum = 0;",
+          "for (int c = 11; c <= 13; c++) {",
+          "    int k = c;",
+          "    while (k > 0) {",
+          "        sum = sum + k % 10;",
+          "        k = k / 10;",
+          "    }",
+          "    System.out.print(sum + \" \");",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2 3 4",
+          "why": "sum is set to 0 once, before the range loop, so it keeps adding: 2, then 2 + 3 = 5, then 5 + 4 = 9.",
+          "replay": {
+            "line": 10,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write c, k and sum right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int c = 9; c <= 11; c++) {",
+          "    int k = c;",
+          "    int sum = 0;",
+          "    while (k > 0) {",
+          "        sum = sum + k % 10;",
+          "        k = k / 10;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "c"
+        },
+        {
+          "var": "k"
+        },
+        {
+          "var": "sum"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "c": "c stays the same while its copy k is taken apart.",
+        "k": "k is a copy of c and loses one digit per row.",
+        "sum": "sum starts at 0 for each c and adds the digits of that c only."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 6
+        },
+        {
+          "type": "digitPeel",
+          "numberVar": "k"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the numbers from a to b whose digits add up to 10: 19 28 37 for 15 to 40. It prints almost nothing.",
+    "mode": "body",
+    "code": [
+      "int k = a;",
+      "for (int c = a; c <= b; c++) {",
+      "    int sum = 0;",
+      "    while (k > 0) {",
+      "        sum = sum + k % 10;",
+      "        k = k / 10;",
+      "    }",
+      "    if (sum == 10) {",
+      "        System.out.print(c + \" \");",
+      "    }",
+      "}",
+      "System.out.println();"
+    ],
+    "fixed": [
+      "for (int c = a; c <= b; c++) {",
+      "    int k = c;",
+      "    int sum = 0;",
+      "    while (k > 0) {",
+      "        sum = sum + k % 10;",
+      "        k = k / 10;",
+      "    }",
+      "    if (sum == 10) {",
+      "        System.out.print(c + \" \");",
+      "    }",
+      "}",
+      "System.out.println();"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int a = 15;",
+          "int b = 40;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int a = 19;",
+          "int b = 19;"
+        ],
+        "edge": "one number"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int a = 1;",
+          "int b = 30;"
+        ]
+      }
+    ],
+    "bugWhy": "k was copied once, from a, and stayed 0 after the first number. Each c needs its own copy, made inside the loop.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 6,
+        "innerLine": 8
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "Write the whole program. main starts with",
+      "whole numbers a and b. Print the Armstrong",
+      "numbers from a to b on one line, a space after",
+      "each. 153 has 3 digits, and 1 + 125 + 27 = 153."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "a": "150",
+          "b": "160"
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "a": "1",
+          "b": "9"
+        },
+        "edge": "every one-digit number"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "a": "10",
+          "b": "20"
+        },
+        "edge": "none in the range"
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "a": "365",
+          "b": "375"
+        }
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "a": "400",
+          "b": "410"
+        }
+      },
+      {
+        "id": "t6",
+        "inputs": {
+          "a": "1630",
+          "b": "1640"
+        }
+      }
+    ],
+    "solution": [
+      "public class Main {",
+      "    public static void main(String[] args) {",
+      "        int a = 150;",
+      "        int b = 160;",
+      "        for (int c = a; c <= b; c++) {",
+      "            int digits = 0;",
+      "            int k = c;",
+      "            while (k > 0) {",
+      "                digits++;",
+      "                k = k / 10;",
+      "            }",
+      "            int sum = 0;",
+      "            k = c;",
+      "            while (k > 0) {",
+      "                int d = k % 10;",
+      "                int p = 1;",
+      "                for (int i = 1; i <= digits; i++) {",
+      "                    p = p * d;",
+      "                }",
+      "                sum = sum + p;",
+      "                k = k / 10;",
+      "            }",
+      "            if (sum == c) {",
+      "                System.out.print(c + \" \");",
+      "            }",
+      "        }",
+      "        System.out.println();",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-reset",
+        "line": 13,
+        "find": "k = c;",
+        "replace": "",
+        "why": "Nothing is found: after counting, k is 0. Start the second digit loop from c again."
+      },
+      {
+        "id": "power-3",
+        "line": 17,
+        "find": "i <= digits",
+        "replace": "i <= 3",
+        "why": "Only numbers with 3 digits are found. The power is the number of digits of c."
+      },
+      {
+        "id": "digits-outside",
+        "line": 6,
+        "find": "int digits = 0;",
+        "replace": "",
+        "also": {
+          "line": 5,
+          "find": "for (int c = a; c <= b; c++) {",
+          "replace": "int digits = 0; for (int c = a; c <= b; c++) {"
+        },
+        "why": "The digit count keeps growing from one c to the next. It starts at 0 for each c."
+      },
+      {
+        "id": "prints-lines",
+        "line": 24,
+        "find": "System.out.print(c + \" \");",
+        "replace": "System.out.println(c);",
+        "why": "Each number is on its own line. Print them on one line with a space after each, then end the line once."
+      }
+    ],
+    "hints": [
+      "For each c from a to b: count its digits on a copy, add each digit raised to that count, and compare the sum with c.",
+      "a is 150 and b is 160. 150 has 3 digits: 1 + 125 + 0 = 126, not 150. 151 gives 127 and 152 gives 134. 153 gives 1 + 125 + 27 = 153, itself, so print it. 154 to 160 are not. Print 153."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 5,
+        "innerLine": 14
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 14,
+        "columns": [
+          "d",
+          "p",
+          "sum"
+        ]
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

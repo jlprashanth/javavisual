@@ -1,0 +1,529 @@
+{
+  "schema": 1,
+  "id": "java-s04-l08",
+  "language": "java",
+  "stage": 4,
+  "day": 58,
+  "title": "Primes in a range",
+  "goal": "Test every number of a range for being prime, and count the primes found.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s04-l07",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Primes from 20 to 30: the test inside a loop",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (int c = 20; c <= 30; c++) {",
+          "    boolean prime = true;",
+          "    for (int d = 2; d * d <= c; d++) {",
+          "        if (c % d == 0) {",
+          "            prime = false;",
+          "            break;",
+          "        }",
+          "    }",
+          "    if (prime) {",
+          "        System.out.print(c + \" \");",
+          "    }",
+          "}",
+          "System.out.println();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 3,
+          "innerLine": 5
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "c",
+            "prime"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "Each c starts with prime true. Only a factor makes it false."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 5
+          },
+          "text": "c is 25: only d = 5 finds a factor, since 5 x 5 = 25."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 2
+          },
+          "text": "29 is prime: no d from 2 to 5 divides it."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: prime is set once, before the loop",
+      "program": {
+        "frame": "body",
+        "code": [
+          "boolean prime = true;",
+          "for (int c = 20; c <= 30; c++) {",
+          "    for (int d = 2; d * d <= c; d++) {",
+          "        if (c % d == 0) {",
+          "            prime = false;",
+          "            break;",
+          "        }",
+          "    }",
+          "    if (prime) {",
+          "        System.out.print(c + \" \");",
+          "    }",
+          "}",
+          "System.out.println();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "c",
+            "prime"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "20 % 2 is 0, so prime becomes false."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 4
+          },
+          "text": "c is 23, a prime, but prime is still false from 20. Nothing makes it true again."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1
+          },
+          "text": "Nothing was printed. Each c needs its own prime = true."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Put the prime test inside a loop over c, and set prime = true again for every c.",
+    "prime = true before the outer loop is set only once: after the first factor it stays false.",
+    "To stop at the n-th prime, count the primes and end the loop when the count reaches n."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does count hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int c = 50; c <= 60; c++) {",
+          "    boolean prime = true;",
+          "    for (int d = 2; d * d <= c; d++) {",
+          "        if (c % d == 0) {",
+          "            prime = false;",
+          "            break;",
+          "        }",
+          "    }",
+          "    if (prime) {",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "count"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3",
+          "why": "57 is not prime: 57 = 3 x 19, so d = 3 finds a factor.",
+          "replay": {
+            "line": 8,
+            "hit": 7
+          }
+        },
+        {
+          "answer": "11",
+          "why": "count only goes up when prime is still true: for 53 and 59.",
+          "replay": {
+            "line": 13,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "c",
+            "prime",
+            "count"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "int c = 10;",
+          "while (count < 3) {",
+          "    c++;",
+          "    if (c % 2 == 1) {",
+          "        count++;",
+          "    }",
+          "}",
+          "System.out.println(c);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "13",
+          "why": "The loop goes on until count is 3: 11, 13, and then 15 is the third odd number.",
+          "replay": {
+            "line": 8,
+            "hit": 3
+          }
+        },
+        {
+          "answer": "16",
+          "why": "The loop stops as soon as count reaches 3, right after 15 is counted.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "c",
+            "count"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 12 runs. Write c, prime and count right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int count = 0;",
+          "for (int c = 10; c <= 17; c++) {",
+          "    boolean prime = true;",
+          "    for (int d = 2; d * d <= c; d++) {",
+          "        if (c % d == 0) {",
+          "            prime = false;",
+          "            break;",
+          "        }",
+          "    }",
+          "    if (prime) {",
+          "        count++;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 12
+      },
+      "columns": [
+        {
+          "var": "c"
+        },
+        {
+          "var": "prime"
+        },
+        {
+          "var": "count"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "c": "c tries every number from 10 to 17.",
+        "prime": "prime starts true for each c and turns false at its first factor.",
+        "count": "count goes up after a row where prime is true. At line 10 it is still the old count."
+      },
+      "viz": [
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 6
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "c",
+            "prime",
+            "count"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the first prime above n: 11 for 7. For 7 it prints 7.",
+    "mode": "body",
+    "code": [
+      "int c = n;",
+      "while (true) {",
+      "    boolean prime = true;",
+      "    for (int d = 2; d * d <= c; d++) {",
+      "        if (c % d == 0) {",
+      "            prime = false;",
+      "            break;",
+      "        }",
+      "    }",
+      "    if (prime) {",
+      "        break;",
+      "    }",
+      "    c++;",
+      "}",
+      "System.out.println(c);"
+    ],
+    "fixed": [
+      "int c = n + 1;",
+      "while (true) {",
+      "    boolean prime = true;",
+      "    for (int d = 2; d * d <= c; d++) {",
+      "        if (c % d == 0) {",
+      "            prime = false;",
+      "            break;",
+      "        }",
+      "    }",
+      "    if (prime) {",
+      "        break;",
+      "    }",
+      "    c++;",
+      "}",
+      "System.out.println(c);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 7;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 8;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "below the first prime"
+      }
+    ],
+    "bugWhy": "The search started at n itself, so a prime n was found at once. Above n means starting at n + 1.",
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 5,
+        "innerLine": 7
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "c",
+          "prime"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is 1 or more. The primes are 2, 3, 5, 7,",
+      "11 and so on. Print the n-th prime:",
+      "for n = 5 print 11."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 5;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "the first prime"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 2;"
+        ],
+        "edge": "right after 2"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 10;"
+        ]
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int n = 25;"
+        ]
+      }
+    ],
+    "solution": [
+      "int count = 0;",
+      "int c = 1;",
+      "while (count < n) {",
+      "    c++;",
+      "    boolean prime = true;",
+      "    for (int d = 2; d * d <= c; d++) {",
+      "        if (c % d == 0) {",
+      "            prime = false;",
+      "            break;",
+      "        }",
+      "    }",
+      "    if (prime) {",
+      "        count++;",
+      "    }",
+      "}",
+      "System.out.println(c);"
+    ],
+    "mutants": [
+      {
+        "id": "starts-at-2",
+        "line": 2,
+        "find": "int c = 1;",
+        "replace": "int c = 2;",
+        "why": "2 is skipped: c goes up before it is tested, so the search must start one below 2."
+      },
+      {
+        "id": "square-boundary",
+        "line": 6,
+        "find": "d * d <= c",
+        "replace": "d * d < c",
+        "why": "Squares like 4 and 9 are counted as primes. d must also be tried when d x d is exactly c."
+      },
+      {
+        "id": "counts-composites",
+        "line": 12,
+        "find": "if (prime) {",
+        "replace": "if (!prime) {",
+        "why": "This finds the numbers that are not prime. Count c only when prime is still true."
+      },
+      {
+        "id": "prints-count",
+        "line": 16,
+        "find": "System.out.println(c);",
+        "replace": "System.out.println(count);",
+        "why": "This prints how many primes were found, which is n. Print the last number found, c."
+      }
+    ],
+    "hints": [
+      "Go up from 2, test each number for being prime, and count the primes. Stop when the count reaches n.",
+      "n is 5. 2 is prime: count 1. 3: count 2. 4 = 2 x 2 is not. 5: count 3. 6 is not. 7: count 4. 8, 9 and 10 are not. 11: count 5, which is n, so stop and print 11."
+    ],
+    "viz": [
+      {
+        "type": "counterGrid",
+        "outerLine": 6,
+        "innerLine": 9
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "c",
+          "prime",
+          "count"
+        ]
+      }
+    ]
+  }
+}

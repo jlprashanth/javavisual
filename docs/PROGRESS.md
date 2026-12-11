@@ -966,6 +966,30 @@ Known issues:
 - Open questions from P4 still stand: the long Writes of Days 55, 58 and 62; Day 51's warm-up needs Day 2's `p3` marked `warmupOk` (M22); FEEDBACK question 4.
 Next: M22 (digit peeling visualizer, and Stage 4, Days 51 to 56).
 
+## M22: Digit peeling visualizer, and Stage 4, Days 51 to 56 (2026-12-10; entry written 2026-12-11)
+Result: done with notes (the session was cut short by a usage limit and committed as `51a917a` without this entry; the entry is written from that commit, and its phone checks were finished in the M23 session)
+Built:
+- `ui/viz/DigitPeelViz.kt` (the **Digits** tab, `VISUALIZERS.md` section 7) and `DigitPeelVizTest` (9 tests on TC-C22's program, 22 steps: the digit is taken, joined to the result, the number loses its last digit; the number leaving 0; a name out of scope has no value; rows as wide as the longest number held; the state of a step does not depend on how the learner got there; a spec with only the number; an unknown name ignored; a negative number keeps its sign). `VizHost` draws it (`hasView` is true for `DigitPeel`), one string, `viz_digits_caption`.
+- `VizAutoSelect` (in `:trace`, `viz` package) rule 10 now fills `digitVar` and `resultVar` of `VizSpec.DigitPeel` from `d = n % 10` and `rev = rev * 10 + d` (`VizSpec.DigitPeel` already had them as optional fields; the trace model is unchanged). `VizAutoSelectTest`, `PlayerTest` and `AutoSelectOnRealRunsTest` were updated: the Digits tab opens first, ahead of the table.
+- Six lesson files, `java-s04-l01.json` to `l06.json` (Day 51 The last digit, and the rest; Day 52 Counting and adding digits; Day 53 Reversing a number; Day 54 Palindrome numbers; Day 55 Armstrong numbers; Day 56 Factors and perfect numbers), from `docs/curriculum/stage-04.md`; `course.json` has a Stage 4 "Number logic". `Stage4Days51To56Test` (9 tests): titles, days, warm-ups, counts and modes; Predict answers and trace-table cells of the spec; Stage 4's input rule (every item `text`, one `warmupOk` item per lesson); the Fix fails and the fixed code passes; every mutant is recognised; every solution passes its tests. `LessonAssetsTest` and `LessonRepositoryTest` expect Days 1 to 56.
+- `java-s01-l02.json`: `p3` is now `warmupOk: true`, as the spec asked (Day 51's warm-up source; `LESSON_FORMAT.md` section 4 allows it).
+- **The Day 55 and Day 56 changes the user asked for were made** (they are in the commit, in `stage-04.md` under "M22 (2026-12-10)" and in `Stage4Days51To56Test`): Day 55's Watch 1 is Watch 2's program with `n = 153` and Watch 2 the same with only `n = 1634` (67 and 98 steps), so the power is what changes; Day 56's Watch 1 adds the factors of 28 with `i <= n` (`56 false`) and Watch 2 is the same with `i < n` (`28 true`); a test checks that exactly one line differs between each pair; Day 56's trace table uses `n = 8` (8 rows, 42 steps) instead of 10 rows.
+Tests: not recorded by the interrupted session. The gate at the end of M23 (`check :app:assembleDebug`, which includes all of the above) passes with 678 tests.
+On the Pixel 6, check app (`com.javavisual.app.check`, unlock-all, reinstalled), no code changed during the checks, done in the M23 session (2026-12-11):
+- **TC-C22 in the Lab**: the Digits tab opens with the run. At step 7 of 22 n shows `1 2 3` and d `4`, rev `4`; at step 11 n shows `1 2`, d `3`, rev `4 3`; at step 22 n shows `0`, rev `4 3 2 1`, d `?` (out of scope). n loses its last digit each round and rev grows. Passed.
+- **A Watch segment of Days 51 to 56 with the Digits tab**: Day 53 Watch part 1 ("Appending a digit: x * 10 + d"), Digits tab: x shows `4`, then `4 0`, then `4 0 7` at step 6 of 7. Passed.
+- **A hollow-shape grid Predict item with spaces inside a row**: Day 42 Predict question 1 (a hollow square, `n = 4`; the answer is four rows of `#  #`). Typed `#`, two spaces, `#` on each of four rows with the keyboard open: the grid showed all four rows, and Check gave "Correct". Passed.
+- **Day 50's whole-program Write editor with the keyboard open, code longer than the screen**: typed the 29-line butterfly into the empty editor with the keyboard open. While typing the editor scrolled to keep the cursor line visible (line 28 above the keyboard); dragging it back showed line 1. The Run button stays on screen above the editor. Passed. (Run was not pressed.)
+- Seen, not investigated: in the Write prompt of Day 50 the example output box ("It must print:") showed 5 of its 6 rows on screen before scrolling, the sixth cut off at the box's lower edge; the text of all six rows is in the accessibility tree. It may be the page's scroll position, not a clip.
+Deviations from the documents:
+1. The two changes of `stage-04.md` listed above (Days 55 and 56) differ from P4's entries, by the user's decision; the file records them.
+2. The `VizAutoSelect` change is in `:trace`, outside the frozen trace model (an additive change to the viz package); the model itself is unchanged.
+Trace model changes: none
+Known issues:
+- Day 44 Watch 2 was checked on the phone earlier (passed, per the user); nothing else of Days 51 to 56 was played: no lesson of the six was played through, by the content-milestone rule.
+- Open from earlier: FEEDBACK question 4.
+Next: M23
+
 ## P5: Stage 5 specification (2026-12-10)
 Result: done with notes (documents only: no code, lesson file or phone changed)
 Built:
@@ -1126,3 +1150,28 @@ Known issues:
 - The scripts that ran the checks are not in the repository.
 - Open from earlier: FEEDBACK question 4.
 Next: M23 (Stage 4, Days 57 to 62).
+
+## M23: Stage 4, Days 57 to 62 (2026-12-11)
+Result: done with notes (lessons were not played through on the phone, by the content-milestone rule)
+Built:
+- Six lesson files, `app/src/main/assets/lessons/java/s04/java-s04-l07.json` to `l12.json` (Day 57 Is it prime?, Day 58 Primes in a range, Day 59 Factorial, Day 60 Fibonacci, Day 61 GCD and LCM, Day 62 Stage 4 finale: Armstrong numbers in a range), from `docs/curriculum/stage-04.md`; `course.json` lists them after Day 56, so Stage 4 has 12 lessons and the course Days 1 to 62. Watch 3 / 2 / 3 / 2 / 3 / 2 segments, Predict 3 / 2 / 2 / 2 / 2 / 2 items, one trace table each, Write tests 7 / 6 / 6 / 6 / 6 / 6, four mutants each; Day 62's Write is `file` mode, the others `body`. Every program, note, replay, answer, wrong answer, trace row, fix, test, mutant and hint is the spec's; nothing was decided again except the one change below.
+- How they were made: a scratch converter (outside the repository, not kept) read the spec entries and wrote the JSON with the notation rules of the spec (+2 on lines of Watch, Predict and Trace programs, including "line N" in prompts; +2 plus the number of inputs on Fix and body-Write visualizer lines; Day 62's file-mode Write lines as given). The two mutants of two edits (Day 59 `adds-before`, Day 62 `digits-outside`) were entered by hand as `find`/`replace` with `also`. `goal` and `takeaways` are not in the spec; written from its Concept line (three short takeaways each).
+- **The user's decision on Day 58's trace table:** the range 10 to 17 instead of 10 to 19, so it has 8 rows (95 steps) instead of 10 (120): `for (int c = 10; c <= 17; c++)`, the column note says "from 10 to 17", rows `10 false 0`, `11 true 0`, `12 false 1`, `13 true 1`, `14 false 2`, `15 false 2`, `16 false 2`, `17 true 2`. It keeps three primes, a composite found at once, one found later (15), a square (16) and the lag of `count`. `stage-04.md` is updated to match (the table, its step count, the code line, the column note, and an "M23" paragraph in its header).
+- `Stage4Days57To62Test` (new, 8 tests): titles, days, warm-ups, counts and modes; the Predict answers and trace-table cells of the spec (JDK-made), and that Day 58's table has at most 8 rows; Stage 4's input rule; one changed line between Day 57's Watch 2 and 3 and Day 59's Watch 2 and 3; Day 62's Watch 2 ends at the step limit; the Fix fails and the fixed code passes; every mutant is recognised and returns its own `why`; every solution passes its tests. `LessonAssetsTest` and `LessonRepositoryTest` now expect Days 1 to 62.
+- The step count of every Watch, Predict and Trace program of Days 57 to 62 was read from a run of the interpreter (a temporary test, removed) and equals the spec's, except Day 58's changed table.
+Tests: `gradlew check :app:assembleDebug`: 678 passed (trace 37, interp-java 198, lesson 245, app 198), build successful. Validator V01 to V40 and the JDK differential (V13) pass for all 62 lessons; `QualityBarTest` (new-Write, hint 2, no repeated Write, 50-character prompt lines) covers the six new lessons.
+On-device JDK check, Pixel 6, Android 17, `connectedDebugAndroidTest -PdeviceCheck=true` (screen kept on, restored afterwards): 2 tests passed, **0 failures** (2336 programs plus 34 rejected cases; expectations from the JDK, generated on the desktop). The test removed the check app. The normal app was not touched (its last update is still 2026-12-10 16:57:37, not by a session). No engine code changed.
+On the Pixel 6, check app (unlock-all, installed again after the on-device check), no code changed during the check:
+- Learn: Stage 4 "Number logic" lists Days 51 to 62 in order, the six new titles right.
+- **Day 62 Watch part 1** ("18 to 22: a digit loop inside a range loop", 64 steps), Digits tab (Day 62's warm-up, from Day 55, was answered first: `90210 5`, "Correct"): at step 14 `k` is `?` (the line `int k = c;` has not run for 19); at step 17 `1 9`; at step 20 `1`; at step 23 `0`; at step 26 `?` again; at step 29 `2 0`; at step 32 `2`. Stepping back from step 32 to 26 shows `?` again. The tab is the third of four (Variables, Grid, Digits, Output); the Grid tab opens first.
+Deviations from the documents:
+1. Day 58's trace table (above): by the user's decision; `stage-04.md` records it.
+2. As M19 to M22: the spec gives no `viz` for Predict items beyond the lines named; each has the visualizers its `Viz:` line lists. `stage-04.md` writes `charGrid` plain, as the files do.
+3. `goal` and `takeaways` are not in the spec, so they were written for M23 (as in M19 to M22).
+Trace model changes: none
+Known issues:
+- NOT checked on the phone (by the content-milestone rule or time): no new lesson was played through; Days 57 to 61 were not opened; of Day 62 only the warm-up and Watch part 1 (to step 32 of 64); Watch part 2 (it ends at the 200-step limit) was not opened; no Watch note was measured for the two-line limit; no Write prompt was looked at on screen (lines are 50 characters or fewer, `QualityBarTest`); Day 62's file-mode Write was not typed; Day 58's 8-row trace table was not filled in on the phone; the locked build; the light theme.
+- The check app (`com.javavisual.app.check`, unlock-all build) is still installed; in its data Day 62's warm-up is answered, and the earlier checks' Days 42 (Predict question 1) is answered. The normal app was not installed, opened or changed.
+- Open questions: FEEDBACK question 4 (are 20 loop lessons right?), and from P4 the long Writes (Day 62's file is 26 lines, with the ten lines of Armstrong logic the Write must type), and the Day 50 example box seen cut off (M22 entry).
+- Unchanged: the M9 to M22 notes, lint warnings.
+Next: M24 (J5 interpreter level), or P milestones that remain under the order decided earlier (all of P5 to P11 are written).

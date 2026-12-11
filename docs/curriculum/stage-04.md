@@ -22,6 +22,8 @@ The lessons were written as lesson files in a scratch copy of the repository (no
 
 **M22 (2026-12-10).** Writing Days 51 to 56 as lesson files made two changes the user decided, both in this file now: (1) quality bar item 3, "one segment is the previous one with a single change", is met on Days 55 and 56 without adding a segment, by rebuilding one segment of each. **Day 55**: Watch 1 is now Watch 2's program with `n = 153` (it counts the digits, then raises each digit to the power with an inner loop; 67 steps, output `153 true`), and Watch 2 is the same program with only `n = 1634` (98 steps, `1634 true`), so what changes is the power: 3, then 4. The old Watch 1 (the digits of 153 cubed by `d * d * d`) is gone. **Day 56**: Watch 1 now adds the factors of 28 with `i <= n` (97 steps, output `56 false`, n itself is added too) and Watch 2 is the same program with `i < n` (93 steps, `28 true`); the old Watch 1 (printing the factors of 12) is gone. A test (`Stage4Days51To56Test`) checks that exactly one line differs between these segments. (2) **Day 56's trace table** uses `n = 8` (8 rows, 42 steps) instead of `n = 10` (10 rows): r is 0 at i = 1, 2, 4 and 8, and count still lags one row behind. Everything else in these entries is as P4 and the review left it; the converted lesson files, not these entries, are what the app reads, and the validator, `QualityBarTest` and the JDK differential pass for all six.
 
+**M23 (2026-12-11).** Writing Days 57 to 62 as lesson files made one change, decided by the user: **Day 58's trace table** uses the range 10 to 17 (8 rows, 95 steps) instead of 10 to 19 (10 rows, 120 steps). It still has three primes (11, 13, 17), the composites with a factor found early (10, 12, 14), with a late one (15) and a square (16), and `count` still lags one row behind `prime`. Its code line is `for (int c = 10; c <= 17; c++) {`, and the column note for `c` says "from 10 to 17". Everything else in the entries of Days 57 to 62 is as written: every Watch, Predict and Trace program was run by the interpreter in M23 and takes the number of steps this file gives, and the converted lesson files, not these entries, are what the app reads.
+
 Two rules were checked by hand, because no test reads them:
 
 - **Item 11.** Every idea a Write needs is practised in a Predict, the Trace or the Fix of the same lesson before the Write, not in a Watch alone. Each entry ends with the table of these ideas and where each is practised.
@@ -1844,11 +1846,11 @@ Wrong answer 2: `16`. Why: "The loop stops as soon as count reaches 3, right aft
 
 **Trace table**
 
-`t1` · "One row each time line 10 runs. Write c, prime and count right after it runs." Rows: each time line 10 runs (`line`) (10 rows, 120 steps). Columns: `c`, `prime`, `count`. Given: the first row. Viz: counterGrid(2, 4), iterationTable(line 2: c, prime, count).
+`t1` · "One row each time line 10 runs. Write c, prime and count right after it runs." Rows: each time line 10 runs (`line`) (8 rows, 95 steps). Columns: `c`, `prime`, `count`. Given: the first row. Viz: counterGrid(2, 4), iterationTable(line 2: c, prime, count).
 
 ```java
 int count = 0;
-for (int c = 10; c <= 19; c++) {
+for (int c = 10; c <= 17; c++) {
     boolean prime = true;
     for (int d = 2; d * d <= c; d++) {
         if (c % d == 0) {
@@ -1872,10 +1874,8 @@ for (int c = 10; c <= 19; c++) {
 | `15` | `false` | `2` |
 | `16` | `false` | `2` |
 | `17` | `true` | `2` |
-| `18` | `false` | `3` |
-| `19` | `true` | `3` |
 
-Column why: `c`: "c tries every number from 10 to 19." `prime`: "prime starts true for each c and turns false at its first factor." `count`: "count goes up after a row where prime is true. At line 10 it is still the old count."
+Column why: `c`: "c tries every number from 10 to 17." `prime`: "prime starts true for each c and turns false at its first factor." `count`: "count goes up after a row where prime is true. At line 10 it is still the old count."
 
 **Planted bug (Fix)**
 

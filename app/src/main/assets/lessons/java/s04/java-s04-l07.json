@@ -1,0 +1,533 @@
+{
+  "schema": 1,
+  "id": "java-s04-l07",
+  "language": "java",
+  "stage": 4,
+  "day": 57,
+  "title": "Is it prime?",
+  "goal": "Test whether a number is prime by trying d while d * d <= n.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s04-l06",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The factors of 36 come in pairs",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 36;",
+          "for (int d = 1; d * d <= n; d++) {",
+          "    if (n % d == 0) {",
+          "        System.out.println(d + \" x \" + n / d);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "d"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 2
+          },
+          "text": "36 / 2 = 18: the other factor of the pair."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 5
+          },
+          "text": "6 x 6: the two factors of the pair meet at 6."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 7
+          },
+          "text": "d is 7: 7 x 7 = 49 is above 36. Every pair has been found."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Is 97 prime? d only goes up to 9",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 97;",
+          "boolean prime = true;",
+          "for (int d = 2; d * d <= n; d++) {",
+          "    if (n % d == 0) {",
+          "        prime = false;",
+          "        break;",
+          "    }",
+          "}",
+          "System.out.println(prime);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "d",
+            "prime"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 9
+          },
+          "text": "d is 10: 10 x 10 = 100 is above 97. A pair for 97 would need a factor of 9 or less."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "8 tests instead of 95: no d divides 97, so 97 is prime."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: 91 is 7 x 13",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 91;",
+          "boolean prime = true;",
+          "for (int d = 2; d * d <= n; d++) {",
+          "    if (n % d == 0) {",
+          "        prime = false;",
+          "        break;",
+          "    }",
+          "}",
+          "System.out.println(prime);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "d",
+            "prime"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "91 % 7 is 0: 7 is a factor, so 91 is not prime. break ends the search."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "The other factor, 91 / 7 = 13, is above the square root and never needed a test."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A factor d has a partner n / d. The smaller of the two is never above the square root.",
+    "Try d = 2, 3, 4 ... while d * d <= n, and stop at the first d that divides n.",
+    "d * d <= n, with <=, tries the d that is exactly the square root: 25 = 5 x 5."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "How many times does line 6 run?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 53;",
+          "boolean prime = true;",
+          "for (int d = 2; d * d <= n; d++) {",
+          "    if (n % d == 0) {",
+          "        prime = false;",
+          "        break;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 6
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "51",
+          "why": "d * d <= n stops the loop at 7, since 8 x 8 = 64 is above 53. d < n would try 51 numbers.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 7
+          }
+        },
+        {
+          "answer": "7",
+          "why": "d starts at 2: 2, 3, 4, 5, 6 and 7 are 6 numbers.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "d",
+            "prime"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 45;",
+          "for (int d = 2; d * d <= n; d++) {",
+          "    if (n % d == 0) {",
+          "        System.out.println(d + \" x \" + n / d);",
+          "        break;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "5 x 9",
+          "why": "The loop goes up from 2 and stops at the first factor: 45 % 3 is 0.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "3 x 3",
+          "why": "The second number is n / d: 45 / 3 = 15.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "d"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 2;",
+          "boolean prime = true;",
+          "for (int d = 2; d * d <= n; d++) {",
+          "    if (n % d == 0) {",
+          "        prime = false;",
+          "    }",
+          "}",
+          "System.out.println(prime);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "false",
+          "why": "d starts at 2, and 2 x 2 = 4 is above 2, so the loop never runs. prime stays true.",
+          "replay": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "d",
+            "prime"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write d and other right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int n = 100;",
+          "for (int d = 1; d * d <= n; d++) {",
+          "    if (n % d == 0) {",
+          "        int other = n / d;",
+          "        System.out.println(d + \" x \" + other);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "d"
+        },
+        {
+          "var": "other"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "d": "d goes up while d x d is at most 100, so it stops after 10. 3 does not divide 100.",
+        "other": "other is n / d, the partner: 100 / 4 = 25."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "d"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print true if n is prime and false if not. It says 25 is prime.",
+    "mode": "body",
+    "code": [
+      "boolean prime = true;",
+      "for (int d = 2; d * d < n; d++) {",
+      "    if (n % d == 0) {",
+      "        prime = false;",
+      "        break;",
+      "    }",
+      "}",
+      "System.out.println(prime);"
+    ],
+    "fixed": [
+      "boolean prime = true;",
+      "for (int d = 2; d * d <= n; d++) {",
+      "    if (n % d == 0) {",
+      "        prime = false;",
+      "        break;",
+      "    }",
+      "}",
+      "System.out.println(prime);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 25;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 23;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 49;"
+        ],
+        "edge": "a prime times itself"
+      }
+    ],
+    "bugWhy": "d * d < n never tries the d where d * d is exactly n, so 25 = 5 x 5 slipped through. Test while d * d <= n.",
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "d",
+          "prime"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is 2 or more. If n is prime, print prime.",
+      "If not, print its smallest factor above 1",
+      "and the factor that goes with it: 7 x 13."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 91;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 97;"
+        ]
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 2;"
+        ],
+        "edge": "the smallest prime"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 49;"
+        ],
+        "edge": "a prime times itself"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int n = 221;"
+        ]
+      },
+      {
+        "id": "t7",
+        "given": [
+          "int n = 1000;"
+        ]
+      }
+    ],
+    "solution": [
+      "int found = 0;",
+      "for (int d = 2; d * d <= n; d++) {",
+      "    if (n % d == 0) {",
+      "        found = d;",
+      "        break;",
+      "    }",
+      "}",
+      "if (found == 0) {",
+      "    System.out.println(\"prime\");",
+      "} else {",
+      "    System.out.println(found + \" x \" + n / found);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "below-square",
+        "line": 2,
+        "find": "d * d <= n",
+        "replace": "d * d < n",
+        "why": "49 is called prime. 7 x 7 = 49, so d must also be tried when d x d is exactly n."
+      },
+      {
+        "id": "no-break",
+        "line": 5,
+        "find": "break;",
+        "replace": "",
+        "why": "The pair shown is not the smallest one. Stop at the first factor found."
+      },
+      {
+        "id": "partner-remainder",
+        "line": 11,
+        "find": "n / found",
+        "replace": "n % found",
+        "why": "The second number is the remainder, 0. The other factor is n divided by the first."
+      },
+      {
+        "id": "starts-at-1",
+        "line": 2,
+        "find": "int d = 2",
+        "replace": "int d = 1",
+        "why": "Every number shows 1 x n. 1 divides every number, so the search starts at 2."
+      }
+    ],
+    "hints": [
+      "Try d = 2, 3, 4 and so on while d x d is not above n. The first d that divides n gives the pair. If none does, n is prime.",
+      "n is 91. 91 % 2 is 1, 91 % 3 is 1, 91 % 4 is 3, 91 % 5 is 1, 91 % 6 is 1. 91 % 7 is 0, so 7 is the smallest factor. 91 / 7 = 13: print 7 x 13."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "d",
+          "found"
+        ]
+      }
+    ]
+  }
+}

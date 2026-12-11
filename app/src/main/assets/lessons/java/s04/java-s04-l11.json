@@ -1,0 +1,519 @@
+{
+  "schema": 1,
+  "id": "java-s04-l11",
+  "language": "java",
+  "stage": 4,
+  "day": 61,
+  "title": "GCD and LCM",
+  "goal": "Find the gcd with Euclid's method, and use it for the lcm and for fractions.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l09",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The gcd of 48 and 18, by remainders",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 48;",
+          "int b = 18;",
+          "while (b != 0) {",
+          "    int r = a % b;",
+          "    a = b;",
+          "    b = r;",
+          "}",
+          "System.out.println(a);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "a",
+            "b",
+            "r"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "48 % 18 is 12. Any number that divides 48 and 18 also divides 12."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "The pair moves on: (48, 18) becomes (18, 12)."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "12 % 6 is 0: 6 divides 12 exactly."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "b is 0, so a is the gcd: 6, the largest number that divides both 48 and 18."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the smaller number first",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 18;",
+          "int b = 48;",
+          "while (b != 0) {",
+          "    int r = a % b;",
+          "    a = b;",
+          "    b = r;",
+          "}",
+          "System.out.println(a);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "a",
+            "b",
+            "r"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "18 % 48 is 18: 48 does not fit into 18 at all."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "So the first round only swaps them: (18, 48) becomes (48, 18)."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "The same answer, 6, one round later."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The lcm: work on copies, then a / gcd * b",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 4;",
+          "int b = 6;",
+          "int x = a;",
+          "int y = b;",
+          "while (y != 0) {",
+          "    int r = x % y;",
+          "    x = y;",
+          "    y = r;",
+          "}",
+          "System.out.println(x + \" \" + a / x * b);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "x",
+            "y",
+            "r"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "x and y are copies. Euclid uses them up, and a and b stay as they are."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1
+          },
+          "text": "The gcd is 2. 4 / 2 * 6 = 12, the lcm: the smallest number that both 4 and 6 divide."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Replace the pair (a, b) by (b, a % b) until b is 0. Then a is the gcd.",
+    "Work on copies, so the original a and b are still there afterwards.",
+    "The lcm is a / gcd * b. Divide first, and the number stays smaller."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does a hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 35;",
+          "int b = 21;",
+          "while (b != 0) {",
+          "    int r = a % b;",
+          "    a = b;",
+          "    b = r;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "a"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "14",
+          "why": "35 % 21 = 14 is only the first remainder. Go on: 21 % 14 = 7, then 14 % 7 = 0.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "0",
+          "why": "b ends as 0. The answer is in a: 7.",
+          "replay": {
+            "line": 8,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "a",
+            "b",
+            "r"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 20;",
+          "int b = 8;",
+          "int x = a;",
+          "int y = b;",
+          "while (y != 0) {",
+          "    int r = x % y;",
+          "    x = y;",
+          "    y = r;",
+          "}",
+          "System.out.println(a + \" \" + b + \" \" + a / x);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4 0 1",
+          "why": "The loop changes the copies x and y. a and b keep 20 and 8, so a / x is 20 / 4 = 5.",
+          "replay": {
+            "line": 12,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "20 8 2",
+          "why": "x is not 8 at the end: 20 % 8 = 4, then 8 % 4 = 0, so x is 4 and 20 / 4 = 5.",
+          "replay": {
+            "line": 10,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "x",
+            "y",
+            "r"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 10 runs. Write x, y and r right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int a = 105;",
+          "int b = 40;",
+          "int x = a;",
+          "int y = b;",
+          "while (y != 0) {",
+          "    int r = x % y;",
+          "    x = y;",
+          "    y = r;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 10
+      },
+      "columns": [
+        {
+          "var": "x"
+        },
+        {
+          "var": "y"
+        },
+        {
+          "var": "r"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "x": "x takes the old y.",
+        "y": "y takes the remainder r.",
+        "r": "r is x % y before they move: 105 % 40 = 25."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "x",
+            "y",
+            "r"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the smallest number that both a and b divide: 12 for 4 and 6. It prints 24.",
+    "mode": "body",
+    "code": [
+      "int x = a;",
+      "int y = b;",
+      "while (y != 0) {",
+      "    int r = x % y;",
+      "    x = y;",
+      "    y = r;",
+      "}",
+      "System.out.println(a * b);"
+    ],
+    "fixed": [
+      "int x = a;",
+      "int y = b;",
+      "while (y != 0) {",
+      "    int r = x % y;",
+      "    x = y;",
+      "    y = r;",
+      "}",
+      "System.out.println(a / x * b);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int a = 4;",
+          "int b = 6;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int a = 3;",
+          "int b = 5;"
+        ],
+        "edge": "nothing in common"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int a = 6;",
+          "int b = 6;"
+        ],
+        "edge": "equal numbers"
+      }
+    ],
+    "bugWhy": "Both a and b divide a * b, but it is not always the smallest such number. Divide a by the gcd first: a / x * b.",
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 7,
+        "columns": [
+          "x",
+          "y",
+          "r"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "a and b are 1 or more. Print the fraction a/b",
+      "in lowest terms, such as 2/3: divide a and b",
+      "by the largest number that divides both."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int a = 12;",
+          "int b = 18;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int a = 7;",
+          "int b = 7;"
+        ],
+        "edge": "equal numbers"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int a = 9;",
+          "int b = 4;"
+        ],
+        "edge": "nothing to cancel"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int a = 5;",
+          "int b = 10;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int a = 100;",
+          "int b = 75;"
+        ]
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int a = 84;",
+          "int b = 36;"
+        ]
+      }
+    ],
+    "solution": [
+      "int x = a;",
+      "int y = b;",
+      "while (y != 0) {",
+      "    int r = x % y;",
+      "    x = y;",
+      "    y = r;",
+      "}",
+      "System.out.println(a / x + \"/\" + b / x);"
+    ],
+    "mutants": [
+      {
+        "id": "divides-copies",
+        "line": 8,
+        "find": "a / x + \"/\" + b / x",
+        "replace": "x / x + \"/\" + y / x",
+        "why": "This prints 1/0: after the loop the copies hold the gcd and 0. Divide the numbers you were given."
+      },
+      {
+        "id": "stops-at-1",
+        "line": 3,
+        "find": "y != 0",
+        "replace": "y > 1",
+        "why": "For 9 and 4 the loop stops early, when y is 1. Go on until y is 0; then x divides both."
+      },
+      {
+        "id": "divides-only-a",
+        "line": 8,
+        "find": "b / x",
+        "replace": "b",
+        "why": "Only a was divided. Divide a and b by the same number."
+      },
+      {
+        "id": "no-temp",
+        "line": 6,
+        "find": "y = r;",
+        "replace": "y = x % y;",
+        "why": "x has already changed when y is worked out, so y is always 0. Use r, saved before x changed."
+      }
+    ],
+    "hints": [
+      "Find the largest number that divides both with Euclid's method, on copies of a and b. Then divide a and b by it.",
+      "a is 12 and b is 18. 12 % 18 is 12, so the pair becomes 18 and 12. 18 % 12 = 6: 12 and 6. 12 % 6 = 0: 6 and 0. So 6 is the largest number that divides both. 12 / 6 = 2 and 18 / 6 = 3: print 2/3."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 7,
+        "columns": [
+          "x",
+          "y",
+          "r"
+        ]
+      }
+    ]
+  }
+}

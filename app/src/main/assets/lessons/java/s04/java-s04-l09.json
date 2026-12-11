@@ -1,0 +1,483 @@
+{
+  "schema": 1,
+  "id": "java-s04-l09",
+  "language": "java",
+  "stage": 4,
+  "day": 59,
+  "title": "Factorial",
+  "goal": "Build factorials with a running product, and see where a long runs out.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s01-l05",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "1! to 6!: each one from the one before",
+      "program": {
+        "frame": "body",
+        "code": [
+          "long f = 1;",
+          "for (int i = 1; i <= 6; i++) {",
+          "    f = f * i;",
+          "    System.out.println(i + \"! = \" + f);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "f"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 3
+          },
+          "text": "3! = 2! x 3 = 2 x 3 = 6. f keeps the product so far."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 6
+          },
+          "text": "6! = 720. Each factorial is the one before times i."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Where long runs out: 21!",
+      "program": {
+        "frame": "body",
+        "code": [
+          "long f = 1;",
+          "for (int i = 1; i <= 21; i++) {",
+          "    f = f * i;",
+          "    if (i >= 12) {",
+          "        System.out.println(i + \"! = \" + f);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "f"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "13! = 6227020800 is too big for an int, but a long holds it."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 9
+          },
+          "text": "20! is about 2.4 billion billion. The largest long is about 9.2 billion billion: it fits."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 10
+          },
+          "text": "21! is 21 times more, past the largest long, so it wraps around to a negative number."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: an int instead of a long",
+      "program": {
+        "frame": "body",
+        "code": [
+          "int f = 1;",
+          "for (int i = 1; i <= 21; i++) {",
+          "    f = f * i;",
+          "    if (i >= 12) {",
+          "        System.out.println(i + \"! = \" + f);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "f"
+          ]
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "12! = 479001600 still fits in an int."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "13! is 6227020800, past the largest int. It wraps around to a wrong number, and this one is not negative."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 10
+          },
+          "text": "Every line from 13! on is wrong, some positive, some negative. With a long, every line up to 20! was right."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "i! is (i - 1)! * i: keep the product across rounds, and set it to 1 once, before the loop.",
+    "An int wraps around after 12!. A long holds up to 20!, and 21! wraps around too.",
+    "Multiply first, then add the new product to a total: the order of the two lines matters."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "The loop works out 1 x 2 x ... x 20 in a long. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "long f = 1;",
+          "for (int i = 1; i <= 20; i++) {",
+          "    f = f * i;",
+          "}",
+          "System.out.println(f > 0);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "false",
+          "why": "20! is 2432902008176640000, below the largest long. 21! is the first that does not fit.",
+          "replay": {
+            "line": 5,
+            "hit": 20
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "f"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "The total is added first. What does sum hold at the end?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "long f = 1;",
+          "long sum = 0;",
+          "for (int i = 1; i <= 4; i++) {",
+          "    sum = sum + f;",
+          "    f = f * i;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "sum"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "33",
+          "why": "sum adds f before f is multiplied by i, so it adds 1, 1, 2 and 6: 0! to 3!.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "24",
+          "why": "24 is the last f. sum adds each f on the way: 1 + 1 + 2 + 6.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "f",
+            "sum"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write i, p and sum right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "long p = 1;",
+          "long sum = 0;",
+          "for (int i = 1; i <= 4; i++) {",
+          "    p = p * 3;",
+          "    sum = sum + p;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "p"
+        },
+        {
+          "var": "sum"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "One row per round: 1 to 4.",
+        "p": "p is multiplied by 3 each round: 3, 9, 27, 81.",
+        "sum": "sum adds the new p each round: 3, 3 + 9 = 12, and so on."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "p",
+            "sum"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print 1!, 2! and so on up to n!, one per line: 1, 2, 6, 24 for 4. It prints 1, 2, 3, 4.",
+    "mode": "body",
+    "code": [
+      "for (int i = 1; i <= n; i++) {",
+      "    long f = 1;",
+      "    f = f * i;",
+      "    System.out.println(f);",
+      "}"
+    ],
+    "fixed": [
+      "long f = 1;",
+      "for (int i = 1; i <= n; i++) {",
+      "    f = f * i;",
+      "    System.out.println(f);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "int n = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one line"
+      },
+      {
+        "id": "f3",
+        "given": [
+          "int n = 6;"
+        ]
+      }
+    ],
+    "bugWhy": "f was set back to 1 every round, so it only held i. Set it to 1 once, before the loop, and it keeps the product.",
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "i",
+          "f"
+        ]
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "n is 1 or more. n! is 1 x 2 x ... x n.",
+      "Print 1! + 2! + ... + n!. Use a long."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "int n = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "int n = 1;"
+        ],
+        "edge": "one term"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "int n = 2;"
+        ]
+      },
+      {
+        "id": "t4",
+        "given": [
+          "int n = 13;"
+        ],
+        "edge": "13! is past the int range"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "int n = 20;"
+        ],
+        "edge": "20! is the last to fit a long"
+      },
+      {
+        "id": "t6",
+        "given": [
+          "int n = 10;"
+        ]
+      }
+    ],
+    "solution": [
+      "long f = 1;",
+      "long sum = 0;",
+      "for (int i = 1; i <= n; i++) {",
+      "    f = f * i;",
+      "    sum = sum + f;",
+      "}",
+      "System.out.println(sum);"
+    ],
+    "mutants": [
+      {
+        "id": "int-product",
+        "line": 1,
+        "find": "long f = 1;",
+        "replace": "int f = 1;",
+        "why": "From 13 on the total is wrong: 13! does not fit in an int and wraps around. The product needs a long."
+      },
+      {
+        "id": "adds-before",
+        "line": 5,
+        "find": "sum = sum + f;",
+        "replace": "",
+        "also": {
+          "line": 4,
+          "find": "f = f * i;",
+          "replace": "sum = sum + f; f = f * i;"
+        },
+        "why": "Each term is one factorial behind: 0!, 1!, 2! ... Multiply by i first, then add."
+      },
+      {
+        "id": "product-from-0",
+        "line": 1,
+        "find": "long f = 1;",
+        "replace": "long f = 0;",
+        "why": "Every term is 0: 0 times anything stays 0. A product starts at 1."
+      },
+      {
+        "id": "prints-f",
+        "line": 7,
+        "find": "System.out.println(sum);",
+        "replace": "System.out.println(f);",
+        "why": "This prints n! alone. The answer is the total of all the factorials."
+      }
+    ],
+    "hints": [
+      "Keep a running product: each round multiply it by i to get i!, then add it to the total.",
+      "n is 4. 1! = 1, total 1. 2! = 1 x 2 = 2, total 3. 3! = 2 x 3 = 6, total 9. 4! = 6 x 4 = 24, total 33. Print 33."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "i",
+          "f",
+          "sum"
+        ]
+      }
+    ]
+  }
+}
