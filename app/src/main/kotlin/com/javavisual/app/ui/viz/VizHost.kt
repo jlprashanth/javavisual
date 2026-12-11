@@ -58,6 +58,8 @@ fun VizHost(spec: VizSpec, trace: Trace, stepIndex: Int, modifier: Modifier = Mo
         is VizSpec.CounterGrid -> CounterGridViz(trace, stepIndex, spec, modifier)
         is VizSpec.CharGrid -> CharGridViz(trace, stepIndex, spec, modifier, dotsDefault)
         is VizSpec.DigitPeel -> DigitPeelViz(trace, stepIndex, spec, modifier)
+        is VizSpec.StackFrames -> StackFramesViz(trace, stepIndex, spec, modifier)
+        is VizSpec.CallTree -> CallTreeViz(trace, stepIndex, spec, modifier)
         else -> Box(modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text(
                 stringResource(R.string.viz_not_available),
@@ -70,7 +72,8 @@ fun VizHost(spec: VizSpec, trace: Trace, stepIndex: Int, modifier: Modifier = Mo
 
 /** True when [VizHost] has a real view for the spec, not the placeholder. */
 fun hasView(spec: VizSpec): Boolean = when (spec) {
-    is VizSpec.IterationTable, is VizSpec.CounterGrid, is VizSpec.CharGrid, is VizSpec.DigitPeel -> true
+    is VizSpec.IterationTable, is VizSpec.CounterGrid, is VizSpec.CharGrid, is VizSpec.DigitPeel,
+    is VizSpec.StackFrames, is VizSpec.CallTree -> true
     else -> false
 }
 

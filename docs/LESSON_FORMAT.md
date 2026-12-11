@@ -35,6 +35,8 @@ Lesson id: `<language>-s<stage, 2 digits>-l<lesson number in the stage, 2 digits
 
 The order of `stages` and `lessons` is the unlock order. Only lessons listed here exist for the app and for the validator. A lesson file that is not listed is ignored.
 
+**Development lessons (since M25).** `lessons/<language>/course-dev.json` has the same shape and lists lessons that exist to try the app's own features, kept out of `course.json`. The one lesson in it, `java-s00-l01` (stage 0, day 0: the first lesson in `functions` mode), is validated by `FunctionsModeLessonTest` against the same rules, and the learner never sees it: `LessonRepository` appends the stage only in a verification build (`-PunlockAll=true`, the check app), after the stages of the course.
+
 Parsing is strict: an unknown key anywhere is an error.
 
 ---
@@ -306,7 +308,7 @@ Hint 3 is not written in the file: the app runs `solution` on the test the learn
 | `mode` | The learner types | Used for | A test supplies |
 |---|---|---|---|
 | `body` | the statements inside `main`; the wrapper and the input variables are shown read-only | daily lessons of stages 1 to 4 | `given`: declaration lines for the inputs |
-| `functions` | one or more complete methods, including their signatures | daily lessons of stages 5 to 7 | `driver`: the body of `main` that calls them |
+| `functions` | one or more complete methods, including their signatures, and the `static` fields they use (before, between or after the methods: Day 74's code starts with two) | daily lessons of stages 5 to 7 | `driver`: the body of `main` that calls them |
 | `types` | one or more complete classes | daily lessons of stages 8 to 11 | `driver`: the body of `main` |
 | `file` | the whole file, from an empty editor | the last lesson of every stage | `inputs`: values for variables the learner declares in `main` |
 

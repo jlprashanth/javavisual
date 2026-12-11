@@ -18,6 +18,18 @@ internal object VizTestPrograms {
         }
     }
 
+    /** Runs a whole file. */
+    fun runFile(source: String): Trace = when (val result = runtime.run(RunRequest(source))) {
+        is RunResult.Ran -> result.trace
+        is RunResult.Rejected -> throw AssertionError("rejected: ${result.diagnostics}")
+    }
+
+    /**
+     * Runs a program of `docs/catalog`, by its id. The catalog is read where it stands, so no
+     * catalog program is typed again in a test.
+     */
+    fun runCatalog(id: String): Trace = runFile(CatalogPrograms.java(id))
+
     /** Line 5 is the `while`. Adds 1, 2 and 3. */
     const val WHILE_SUM = "int i = 1;\nint sum = 0;\nwhile (i <= 3) {\n    sum += i;\n    i++;\n}\nSystem.out.println(sum);"
 

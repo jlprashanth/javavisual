@@ -893,6 +893,8 @@ Two cases need special limits and say so in their commentary: TC-C15 runs with `
 
 In `FUNCTIONS` mode the learner's methods must be `static` because the generated `main` is; forgetting it gives `E011`, which is the teaching point.
 
+Built in M25: `FUNCTIONS` code is not checked for its shape. It may start with `static` fields (Day 74's code does) and may hold fields before, between and after the methods; the interpreter reads fields before bodies, so their order does not matter. The code starts on line 2 (`editableFromLine` = 2), every non-empty code line is moved 4 to the right, and the driver's lines are moved 8 to the right, as they are inside `main`. `given` must be empty (`IllegalArgumentException`, as in `FILE` mode). An error on a driver line is the learner's code not fitting the test: `E008` (a `void` method used as a value), `E009`, `E010`, `E011`, `E002`/`E003` (the value is of another type). `TYPES` is built in M39.
+
 `RunRequest.inputOverrides` (used with `FILE` mode): for each entry `name -> text`, the initializer of the first local variable declaration named `name` directly in the body of `main` is replaced by the expression `text` (parsed in place, at the AST level, before checking). If `main` has no such declaration with an initializer, the result is `Rejected` with `H001`.
 
 ### 10.2 Differential testing

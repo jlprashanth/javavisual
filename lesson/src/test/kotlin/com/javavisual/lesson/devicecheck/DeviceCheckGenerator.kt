@@ -106,10 +106,18 @@ object DeviceCheckGenerator {
         check(problems.isEmpty()) { problems.joinToString("\n", prefix = "the lessons break validator rules:\n") }
         check(LessonJson.parseCourse(TestLessons.courseText).lessonIds.isNotEmpty()) { "the course lists no lesson" }
 
-        for (program in course.programs + course.limited) {
-            val request = program.request
-            val limited = program in course.limited
-            add(requests, Request(request.source, request.limits, request.options.hashSteps, request.inputOverrides), program.where, limited = limited)
+        // The development lessons (course-dev.json) are not in the course, but their programs run on the phone too:
+        // the first lesson in `functions` mode is checked here.
+        val development = File(TestLessons.assetsDir, "lessons/java/course-dev.json").readText()
+        val developmentRun = LessonValidator(TestLessons.programs).validate(development, TestLessons::lessonText, TestLessons.genericText)
+        check(developmentRun.problems.isEmpty()) { developmentRun.problems.joinToString("\n", prefix = "the development lessons break validator rules:\n") }
+
+        for (run in listOf(course, developmentRun)) {
+            for (program in run.programs + run.limited) {
+                val request = program.request
+                val limited = program in run.limited
+                add(requests, Request(request.source, request.limits, request.options.hashSteps, request.inputOverrides), program.where, limited = limited)
+            }
         }
     }
 

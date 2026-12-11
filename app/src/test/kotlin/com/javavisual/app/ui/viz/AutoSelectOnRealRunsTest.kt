@@ -50,11 +50,35 @@ class AutoSelectOnRealRunsTest {
     }
 
     @Test
-    fun onlyTheFourVisualizersBuiltSoFarHaveAView() {
+    fun recursionGetsTheCallTreeAndTheStack() {
+        // TC-D09 and TC-D11 from the catalog: a method that calls itself.
+        val expected = mapOf(
+            "TC-D09" to listOf(VizSpec.CallTree(), VizSpec.StackFrames),
+            // It prints two lines, so rule 12 adds the character grid after the two views of the calls.
+            "TC-D11" to listOf(VizSpec.CallTree(), VizSpec.StackFrames, VizSpec.CharGrid),
+        )
+        for ((id, views) in expected) {
+            val chosen = VizAutoSelect.select(VizTestPrograms.runCatalog(id))
+            assertEquals(id, views, chosen)
+            assertTrue(id, chosen.all { hasView(it) })
+        }
+        // A method that does not call itself gets the stack only.
+        val twice = VizTestPrograms.runFile(
+            "public class Main {\n    static int twice(int x) {\n        return x + x;\n    }\n\n" +
+                "    public static void main(String[] args) {\n        System.out.println(twice(4));\n    }\n}\n",
+        )
+        assertEquals(listOf(VizSpec.StackFrames), VizAutoSelect.select(twice))
+    }
+
+    @Test
+    fun onlyTheSixVisualizersBuiltSoFarHaveAView() {
         assertTrue(hasView(VizSpec.IterationTable(1, emptyList())))
         assertTrue(hasView(VizSpec.CounterGrid(1, 2)))
         assertTrue(hasView(VizSpec.CharGrid))
         assertTrue(hasView(VizSpec.DigitPeel("n")))
+        assertTrue(hasView(VizSpec.StackFrames))
+        assertTrue(hasView(VizSpec.CallTree()))
+        assertFalse(hasView(VizSpec.IndexedBoxes(listOf("a"))))
         assertFalse(hasView(VizSpec.ExceptionUnwind))
         assertFalse(hasView(VizSpec.EventLoop))
     }

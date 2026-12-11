@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "id": "java-s00-l01",
+  "language": "java",
+  "stage": 0,
+  "day": 0,
+  "title": "A method gives a value back",
+  "goal": "Write a method that gives a value back to the line that called it.",
+  "minutes": 20,
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "triple(4) gives 12 back",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int triple(int x) {",
+          "        return x * 3;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int a = triple(4);",
+          "        System.out.println(a);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "stackFrames" }
+      ],
+      "notes": [
+        { "at": { "line": 2, "event": "Call" }, "text": "triple starts with x = 4. main waits on line 7." },
+        { "at": { "line": 3, "event": "Return" }, "text": "return sends 12 back to the line that called triple." },
+        { "at": { "line": 7, "event": "Declare" }, "text": "The 12 landed in a. Now a is 12." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A method that calls itself",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int total(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return n + total(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(total(3));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "callTree" },
+        { "type": "stackFrames" }
+      ],
+      "notes": [
+        { "at": { "line": 2, "event": "Call", "hit": 4 }, "text": "Four calls so far. total(0) is the one that stops." },
+        { "at": { "line": 4, "event": "Return" }, "text": "n is 0, so this call gives back 0 and makes no more calls." },
+        { "at": { "line": 6, "event": "Return", "hit": "last" }, "text": "The first call adds 3 to the 3 it was given back. It gives back 6." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "return sends a value back to the line that called the method.",
+    "A method that only prints gives nothing back."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int twice(int x) {",
+          "        return x + x;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(twice(twice(3)));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "6",
+          "why": "6 is the inner call. Its 6 is handed to the outer call, which adds it to itself.",
+          "replay": { "line": 2, "event": "Call", "hit": 2 }
+        },
+        {
+          "answer": "9",
+          "why": "twice adds x to itself. It does not add 3 each time it runs.",
+          "replay": { "line": 3, "event": "Return", "hit": 2 }
+        }
+      ],
+      "viz": [
+        { "type": "stackFrames" }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "How many times is total called?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int total(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return n + total(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(total(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "count", "line": 2, "event": "Call" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "4 counts n = 4, 3, 2 and 1. total(0) is a call too, and it is the one that stops.",
+          "replay": { "line": 2, "event": "Call", "hit": 5 }
+        },
+        {
+          "answer": "10",
+          "why": "10 is what total(4) gives back. The question is how many calls it takes.",
+          "replay": { "line": 6, "event": "Return", "hit": "last" }
+        }
+      ],
+      "viz": [
+        { "type": "callTree" },
+        { "type": "stackFrames" }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write n and calls right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int calls = 0;",
+          "",
+          "    static int total(int n) {",
+          "        calls++;",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return n + total(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(total(3));",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": { "line": 5 },
+      "columns": [ { "var": "n" }, { "var": "calls" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "n": "Each call has its own n. The call below it made n one smaller.",
+        "calls": "calls is one box for the whole program. Every call adds 1 to it."
+      },
+      "viz": [
+        { "type": "stackFrames" }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "sumTo should give back 1 + 2 + ... + n. For 4 it gives back the wrong number.",
+    "mode": "functions",
+    "code": [
+      "static int sumTo(int n) {",
+      "    int sum = 0;",
+      "    for (int i = 1; i <= n; i++) {",
+      "        sum += i;",
+      "        return sum;",
+      "    }",
+      "    return sum;",
+      "}"
+    ],
+    "fixed": [
+      "static int sumTo(int n) {",
+      "    int sum = 0;",
+      "    for (int i = 1; i <= n; i++) {",
+      "        sum += i;",
+      "    }",
+      "    return sum;",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "driver": ["System.out.println(sumTo(4));"], "show": "sumTo(4)" },
+      { "id": "f2", "driver": ["System.out.println(sumTo(1));"], "show": "sumTo(1)" },
+      { "id": "f3", "driver": ["System.out.println(sumTo(0));"], "show": "sumTo(0)", "edge": "nothing to add" }
+    ],
+    "bugWhy": "return ends the method at once. Inside the loop it stopped after the first round. It belongs after the loop.",
+    "viz": [
+      { "type": "stackFrames" }
+    ]
+  },
+
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named add.",
+      "It is given a whole number and adds it",
+      "to a total that is kept outside the method.",
+      "It gives back the new total."
+    ],
+    "tests": [
+      { "id": "t1", "driver": ["System.out.println(add(5));"], "show": "add(5)", "example": true },
+      { "id": "t2", "driver": ["System.out.println(add(5));", "System.out.println(add(3));"], "show": "add(5), then add(3)" },
+      { "id": "t3", "driver": ["System.out.println(add(0));"], "show": "add(0)", "edge": "adding nothing" },
+      { "id": "t4", "driver": ["add(2);", "add(2);", "int last = add(2);", "System.out.println(last);"], "show": "add(2) three times" },
+      { "id": "t5", "driver": ["System.out.println(add(-4));", "System.out.println(add(1));"], "show": "add(-4), then add(1)", "edge": "a negative number" }
+    ],
+    "solution": [
+      "static int total = 0;",
+      "",
+      "static int add(int n) {",
+      "    total = total + n;",
+      "    return total;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "forgets-the-old-total",
+        "line": 4, "find": "total = total + n;", "replace": "total = n;",
+        "why": "The total starts again at every call. The new number must be added to the total that is already there."
+      },
+      {
+        "id": "adds-twice",
+        "line": 4, "find": "total + n;", "replace": "total + n + n;",
+        "why": "The number is added to the total twice. Add it once."
+      },
+      {
+        "id": "starts-at-one",
+        "line": 1, "find": "= 0;", "replace": "= 1;",
+        "why": "Every total is 1 too big. Before the first call the total is 0."
+      },
+      {
+        "id": "gives-back-the-old-total",
+        "line": 5, "find": "return total;", "replace": "return total - n;",
+        "why": "This gives back the total from before the call. Add first, then give back the new total."
+      }
+    ],
+    "hints": [
+      "Keep the total in a static field above the method. The method adds n to it and returns it.",
+      "add(5): the total is 0, then 0 + 5 = 5, and 5 is given back. add(3): the total is 5, then 5 + 3 = 8, and 8 is given back."
+    ],
+    "viz": [
+      { "type": "stackFrames" }
+    ]
+  }
+}

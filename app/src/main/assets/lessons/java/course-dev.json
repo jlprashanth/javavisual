@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "language": "java",
+  "title": "Java (development)",
+  "stages": [
+    {
+      "id": "s00",
+      "number": 0,
+      "title": "Development: methods",
+      "lessons": ["java-s00-l01"]
+    }
+  ]
+}

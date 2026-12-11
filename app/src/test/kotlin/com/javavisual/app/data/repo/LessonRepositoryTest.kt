@@ -45,6 +45,20 @@ class LessonRepositoryTest {
     }
 
     @Test
+    fun theDevelopmentStageIsAddedToTheCourseOnlyWhenAskedFor() = runBlocking {
+        val plain = LessonRepository({ path -> assetText(path, realCourse = true) })
+        assertEquals(listOf("s01", "s02", "s03", "s04"), plain.course(LanguageId.JAVA).stages.map { it.id })
+        val development = LessonRepository({ path -> assetText(path, realCourse = true) }, withDevelopment = true)
+        val course = development.course(LanguageId.JAVA)
+        // After the stages of the course, never before them, and not part of the course file.
+        assertEquals(listOf("s01", "s02", "s03", "s04", "s00"), course.stages.map { it.id })
+        assertEquals(listOf("java-s00-l01"), course.stages.last().lessons)
+        assertEquals("A method gives a value back", development.lesson("java-s00-l01").title)
+        assertEquals("lessons/java/course-dev.json", LessonRepository.developmentCoursePath(LanguageId.JAVA))
+        assertEquals("lessons/java/s00/java-s00-l01.json", LessonRepository.lessonPath("java-s00-l01"))
+    }
+
+    @Test
     fun aFileIsReadOnce() = runBlocking {
         val first = repository.lesson("java-s02-l12")
         assertSame(first, repository.lesson("java-s02-l12"))

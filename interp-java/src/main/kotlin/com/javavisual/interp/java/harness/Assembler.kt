@@ -6,6 +6,8 @@ import com.javavisual.trace.WriteMode
 /** Builds a complete program from lesson pieces (INTERPRETER_SPEC section 10.1). */
 internal object Assembler {
     private const val BODY_INDENT = 8
+    private const val FUNCTIONS_INDENT = 4
+    private const val DRIVER_INDENT = 8
 
     fun assemble(mode: WriteMode, code: List<String>, given: List<String>, driver: List<String>): Assembled {
         val codeLines = lines(code)
@@ -35,8 +37,27 @@ internal object Assembler {
                     indent = 0,
                 )
             }
-            WriteMode.FUNCTIONS, WriteMode.TYPES ->
-                throw UnsupportedOperationException("assemble does not build $mode programs yet")
+            WriteMode.FUNCTIONS -> {
+                // The learner's methods (and the static fields that may come before them) sit in the class;
+                // the generated main below them is read-only, and its body is the test's driver.
+                require(given.isEmpty()) { "FUNCTIONS mode takes a driver, not given lines" }
+                val driverLines = lines(driver)
+                val all = ArrayList<String>()
+                all.add("public class Main {")
+                codeLines.mapTo(all) { indent(it, FUNCTIONS_INDENT) }
+                all.add("")
+                all.add("    public static void main(String[] args) {")
+                driverLines.mapTo(all) { indent(it, DRIVER_INDENT) }
+                all.add("    }")
+                all.add("}")
+                Assembled(
+                    source = all.joinToString("\n", postfix = "\n"),
+                    editableFromLine = 2,
+                    editableLineCount = codeLines.size,
+                    indent = FUNCTIONS_INDENT,
+                )
+            }
+            WriteMode.TYPES -> throw UnsupportedOperationException("assemble does not build $mode programs yet")
         }
     }
 

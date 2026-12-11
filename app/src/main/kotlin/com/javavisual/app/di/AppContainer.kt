@@ -36,7 +36,7 @@ class AppContainer(context: Context) {
 
     val database: AppDatabase by lazy { AppDatabase.open(appContext) }
 
-    val lessons: LessonRepository by lazy { LessonRepository(appContext.assets) }
+    val lessons: LessonRepository by lazy { LessonRepository(appContext.assets, withDevelopment = BuildConfig.UNLOCK_ALL) }
     val progress: ProgressRepository by lazy { ProgressRepository(database, BuildConfig.UNLOCK_ALL) }
     val lab: LabRepository by lazy { LabRepository(database) }
     val settings: SettingsRepository by lazy { SettingsRepository(database) }

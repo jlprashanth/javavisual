@@ -17,12 +17,18 @@ import java.util.concurrent.ConcurrentHashMap
  * something a learner can cause.
  *
  * [read] gives the text of the asset at a path; tests pass the files of `src/main/assets`.
+ *
+ * [withDevelopment] adds the development stage (`course-dev.json`) after the stages of the course.
+ * It holds lessons that exist to try the app's own features, kept out of `course.json`. Only a
+ * verification build (`-PunlockAll=true`, the check app) turns it on; the learner's build never does.
  */
 class LessonRepository internal constructor(
     private val read: (path: String) -> String,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val withDevelopment: Boolean = false,
 ) {
-    constructor(assets: AssetManager) : this({ path -> assets.open(path).bufferedReader().use { it.readText() } })
+    constructor(assets: AssetManager, withDevelopment: Boolean = false) :
+        this({ path -> assets.open(path).bufferedReader().use { it.readText() } }, Dispatchers.IO, withDevelopment)
 
     private val courses = ConcurrentHashMap<LanguageId, Course>()
     private val lessons = ConcurrentHashMap<String, Lesson>()
@@ -30,7 +36,13 @@ class LessonRepository internal constructor(
 
     /** `lessons/<language>/course.json`. */
     suspend fun course(language: LanguageId): Course =
-        courses[language] ?: withContext(io) { LessonJson.parseCourse(read(coursePath(language))) }.also { courses[language] = it }
+        courses[language] ?: withContext(io) { readCourse(language) }.also { courses[language] = it }
+
+    private fun readCourse(language: LanguageId): Course {
+        val course = LessonJson.parseCourse(read(coursePath(language)))
+        if (!withDevelopment) return course
+        return course.copy(stages = course.stages + LessonJson.parseCourse(read(developmentCoursePath(language))).stages)
+    }
 
     suspend fun lesson(lessonId: String): Lesson =
         lessons[lessonId] ?: withContext(io) { LessonJson.parseLesson(read(lessonPath(lessonId))) }.also { lessons[lessonId] = it }
@@ -41,6 +53,9 @@ class LessonRepository internal constructor(
 
     companion object {
         internal fun coursePath(language: LanguageId) = "lessons/${language.id}/course.json"
+
+        /** The development stage: lessons that are not part of the course. */
+        internal fun developmentCoursePath(language: LanguageId) = "lessons/${language.id}/course-dev.json"
 
         internal fun feedbackPath(language: LanguageId) = "feedback/generic_${language.id}.json"
 

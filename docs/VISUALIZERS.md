@@ -194,6 +194,8 @@ For methods.
 
 **Driven by:** `step.frames` (order, `name`, `line`, `scopes`, `state`, `returnValue`), `Event.Call` (frame id, args), `Event.Return` (frame id, value).
 
+**Built in M25** (`StackFramesViz.kt`). A card shows `name`, `line N` (a waiting frame: `waiting on line N`), and the variables as `type name = value`, one box inside the other for each scope that has a variable (the parameter scope of `main` is empty and is left out). On the `Call` step the new card has its parameters marked changed and slides in; on the `Return` step it carries `returns 9` (or `done: gives nothing back`); on the step after it the card slides out over the top one and the caller shows `got 9`. A written variable is marked changed. The index (`StackFramesIndex`) holds `maxDepth` and every `Return`; a step's cards are read from that step and the one before it.
+
 ---
 
 ## 9. Call tree
@@ -205,6 +207,12 @@ For recursion.
 **Spec:** `{ "type": "callTree" }`. Optional `"function": "fib"` limits the tree to calls of that name.
 
 **Driven by:** `Event.Call` and `Event.Return` in steps `0..stepIndex`, linked by `frameId` and the frame's `parentId`. The index stores, per node, the step it was called and the step it returned.
+
+**Built in M25** (`CallTreeViz.kt`). Decisions the text above leaves open:
+- The tree is a list of lines, one for each call, indented by depth; calls made from `main` are roots (`main` is not a node, so `fib(5)` is 15 calls, not 16). A node is called when its `Call` step has been reached and finished from its `Return` step, which is where `→ result` appears. A call that is cut off by an exception ends at its `Unwind` and shows no result.
+- Same label, same tint: every call whose label (`name(args)`) occurs twice or more in the whole run has one of four tints, the same on every step, so a node never changes tint as the run goes on. A call made once has none.
+- Folding: while a call is executing, a finished call that is not on the path to it, has calls under it, and sits more than two levels below the deepest path call it hangs from (or more than two below the top of the tree, when it hangs from none) is folded and shows `+n` for the calls it hides. While no call is executing (before the first call, after the last) nothing is folded by that rule. A tap turns a call's fold over; the taps are kept per trace in the view, and the index answers `at(step, toggled)`.
+- `function` makes only calls of that name nodes; a call of that name made inside another method hangs from the nearest node above it.
 
 ---
 

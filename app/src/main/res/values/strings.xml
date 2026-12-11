@@ -117,6 +117,14 @@
     <string name="viz_tab_unwind">Unwind</string>
     <string name="viz_tab_pipeline">Pipeline</string>
     <string name="viz_tab_loop">Loop</string>
+    <string name="viz_stack_done">No method is running.</string>
+    <string name="viz_stack_line">line %1$d</string>
+    <string name="viz_stack_waiting">waiting on line %1$d</string>
+    <string name="viz_stack_returns">returns %1$s</string>
+    <string name="viz_stack_returns_nothing">done: gives nothing back</string>
+    <string name="viz_stack_landed">got %1$s</string>
+    <string name="viz_calls_so_far">calls so far: %1$d</string>
+    <string name="viz_calls_none">No call yet.</string>
     <string name="viz_digits_caption">Each box is one digit of a number.</string>
     <string name="viz_table_round">round</string>
     <string name="viz_table_empty">No rounds yet.</string>
