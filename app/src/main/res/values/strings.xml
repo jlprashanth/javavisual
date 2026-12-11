@@ -49,6 +49,7 @@
     <string name="code_back_to_code">Back to the code</string>
     <string name="write_example">Example: %1$s</string>
     <string name="write_example_prints">It must print:</string>
+    <string name="write_task_more">More below: scroll this text</string>
     <string name="write_example_prints_nothing">It must print nothing.</string>
     <string name="tests_summary">Tests passed: %1$d of %2$d</string>
     <string name="tests_all_passed">All tests passed.</string>

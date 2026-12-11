@@ -1175,3 +1175,13 @@ Known issues:
 - Open questions: FEEDBACK question 4 (are 20 loop lessons right?), and from P4 the long Writes (Day 62's file is 26 lines, with the ten lines of Armstrong logic the Write must type), and the Day 50 example box seen cut off (M22 entry).
 - Unchanged: the M9 to M22 notes, lint warnings.
 Next: M24 (J5 interpreter level), or P milestones that remain under the order decided earlier (all of P5 to P11 are written).
+
+## Fix: Write prompt example box cut off (2026-12-11)
+Not a milestone; a fix asked for by the user after M23. Nothing else changed.
+Cause: it was real, not the scroll position. The task area of a Write prompt (`WritePhase.kt`, `Task`) is capped at 260 dp and scrolls inside that cap, with nothing to show it. Day 50's prompt (4 lines) plus its 6-row example is taller than the cap, so the last row sat behind the lower edge.
+Fix: the cap stays (the editor needs the room, and the keyboard layout is unchanged). While there is more below, a line "More below: scroll this text" (string `write_task_more`) shows under the task area; it goes away once scrolled to the end. This applies to every Write prompt, since all use `Task`.
+Checked on the Pixel 6, check app only (`-PunlockAll=true`, installed over the check app; normal app untouched; screen kept on and restored), driven over adb, no lesson played through:
+- Day 50 Write: the sixth row of "It must print:" was clipped and the cue showed; after scrolling the task text the sixth row was fully visible and the cue was gone.
+- Day 43 (Stage 3, hollow triangle) Write: the fifth row was clipped, the cue showed. Days 41, 42, 44, 45, 46, 47, 48, 49 Writes fit: no cue.
+`gradlew check :app:assembleDebug`: passed. No test added (a layout cue, checked on the device). No interpreter, trace or lesson change; the on-device JDK check was not re-run (no interpreter change).
+This closes the "Day 50 example box seen cut off" open question of the M22 entry.

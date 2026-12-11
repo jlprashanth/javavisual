@@ -86,12 +86,14 @@ private fun TaskLine(task: List<String>) {
 /** The problem statement: the prompt, and the example test with what the program must print for it. */
 @Composable
 private fun Task(task: List<String>, example: ExampleUi?) {
+    val scroll = rememberScrollState()
+    Column {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = MAX_TASK_HEIGHT)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         for (line in task) Text(line, style = MaterialTheme.typography.bodyLarge)
@@ -114,5 +116,15 @@ private fun Task(task: List<String>, example: ExampleUi?) {
         ) {
             Text(example.expected, style = CodeTextStyle, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
         }
+    }
+    // The task area is capped, so a long prompt or example scrolls: say so while there is more below.
+    if (scroll.canScrollForward) {
+        Text(
+            stringResource(R.string.write_task_more),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        )
+    }
     }
 }
