@@ -535,7 +535,7 @@ The complete lesson file is in `LESSON_FORMAT.md` section 13. It is the model fo
 
 ### Writes already used in Stages 1 and 2, and what Stages 3 and 4 must plan around
 
-Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`), P8 the Stage 8 Writes (Days 107 to 120, `docs/curriculum/stage-08.md`), P9 the Stage 9 Writes (Days 121 to 132, `docs/curriculum/stage-09.md`).
+Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWriteRepeatsAnotherLessonsWrite` checks the lesson files). P3 added the Stage 3 Writes (Days 33 to 50, specified in `docs/curriculum/stage-03.md`), P4 the Stage 4 Writes (Days 51 to 62, `docs/curriculum/stage-04.md`), P5 the Stage 5 Writes (Days 63 to 82, `docs/curriculum/stage-05.md`), P6 the Stage 6 Writes (Days 83 to 96, `docs/curriculum/stage-06.md`), P7 the Stage 7 Writes (Days 97 to 106, `docs/curriculum/stage-07.md`), P8 the Stage 8 Writes (Days 107 to 120, `docs/curriculum/stage-08.md`), P9 the Stage 9 Writes (Days 121 to 132, `docs/curriculum/stage-09.md`), P10 the Stage 10 Writes (Days 133 to 138, `docs/curriculum/stage-10.md`).
 
 | Days | Writes used |
 |---|---|
@@ -568,6 +568,8 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 121 to 125 | x moved to box 0 of a list, if the list holds it; the multiples of k taken out of a list with an Iterator and given back in a new list; whether the brackets `( ) [ ]` of a text are each closed by their own kind in order, with a stack; how many different values of a list come more than once; a list of words translated by a map, a word that is not a key kept |
 | 126 to 129 | the keys printed bucket by bucket for n buckets (`k % n`), as a HashSet would; how many keys the fullest of n buckets holds; a Seat key class (a row letter and a number) with `equals` and `hashCode`; the most common word of a list, the first met on a tie |
 | 130 to 132 | Teams sorted by points, most first, then by name (`Comparable`); the total points of each name, names A to Z (`TreeMap`); the boxes `i j` of the first pair of an array that adds up to a target, by one pass with a map, or `none` (`file`) |
+| 133 to 135 | how many trips have km / hours of 50 or more, a trip of 0 hours left out by a check before the division; the dish whose number (from 1) is given as a text, `bad` for a text that is not a number and `none` for no such dish (two catches); a Pump that prints on, the number of a text, then off in `finally`, and gives the number back, letting the exception go on |
+| 136 to 138 | a Disk: the size in box k or an `IOException` `no file k` (`throws`), and the total of the wanted boxes, each miss printed; a Tank with a capacity whose `fill` throws the learner's own checked `Spill` (`spill k`) and then changes nothing; marks from 0 to 100 read from texts, each bad one printed as not a number or out of range (an exception of the learner's own), then the count and the total (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -755,6 +757,8 @@ Main visualizer: exception unwinding.
 | 136 | s10-l04 | Checked and unchecked | `throws`: handle here or pass upward |
 | 137 | s10-l05 | throw and your own exceptions | Creating and raising one |
 | 138 | s10-l06 | Stage 10 finale: validated input | A custom exception in a small program, in `file` mode |
+
+Full specification: `docs/curriculum/stage-10.md` (P10). The titles and ideas above are kept. Every Write but Day 138's takes the day's idea to another problem: Day 133 (how many trips are fast, with a check before the division, as no Write can end in a crash), Day 134 (the dish with a number given as a text, two catches), Day 135 (a Pump that switches off in `finally`), Day 136 (a Disk whose `size` throws an `IOException` and whose `total` catches it), Day 137 (a Tank that throws its own `Spill`). Day 138 is validated input, as named, with marks. `throw` starts on Day 136, a day early, with built-in types: a checked exception needs a method that throws it, and nothing in J10's library throws an `IOException`; Day 137 keeps its own exception classes. Day 138 comes close to Day 144 (`count` and `sum`), which must not take it as its Write. That file says why, and what each lesson needs from J10 and M48.
 
 ## Stage 11: Java 8 (Days 139 to 148)
 
