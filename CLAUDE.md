@@ -33,7 +33,7 @@ The documents make the decisions. Do not redesign. If a document is wrong, incom
 - Interpreter tests are data-driven from `docs/catalog/*.md`. Never retype catalog programs into Kotlin and never edit a recorded `stdout`: it came from the real JDK.
 - Lesson files must pass `LessonValidator`; a failing lesson fails the build.
 - Do not add libraries beyond those in `docs/ARCHITECTURE.md` section 2 without reporting it.
-- Commit only when the user asks.
+- Commit only when the user asks (cloud sessions: see "Cloud sessions", below, which says when to commit and push).
 
 ## Commands (Windows PowerShell, repository root; JDK 21 on PATH; SDK at `%LOCALAPPDATA%\Android\Sdk`)
 
@@ -54,6 +54,17 @@ Test device: my Pixel 6 over USB. The emulator is not used. (`adb` above is `$en
 **Screen lock.** Run `adb shell svc power stayon usb` before the session's first device step of any kind (an install, the on-device check, a check over adb), not only around the on-device check, so the screen never locks in between; run `adb shell svc power stayon false` after the session's last device step. (The phone locked during M17's sweep, which came after the on-device check.)
 
 **The on-device check** (`InterpreterOnDeviceTest`, `app/src/androidTest`) runs every catalog program of the implemented levels and every program of every lesson file (Watch, Predict, Trace, Fix code and fixed code, Write solution and each mutant, each with each test) through the interpreter on the phone (ART) and compares output, how the run ended, and exception messages with the real JDK's, generated on the desktop and packaged in the test APK. It is never skipped. **A mismatch is fixed, not just listed:** fix the interpreter so the phone matches the JDK, add a test for it, and log it in `PROGRESS.md`. Never edit the JDK data, skip a program, or add an exception to make the check pass. If a fix would be bigger than the milestone, stop and report it instead.
+
+## Cloud sessions
+
+Applies when the session runs in a Claude Code cloud container (Linux, `bash`, no `adb`) and not on the user's PC. In a cloud session there is no phone: it overrides the Windows commands and the device steps above.
+
+- **Setup.** The environment runs `scripts/cloud-setup.sh` (installs `platforms/android-37.0`, `build-tools/36.0.0`, `platform-tools`, `cmdline-tools` into `/opt/android-sdk`) and sets `ANDROID_HOME=/opt/android-sdk`. Use `./gradlew` instead of `.\gradlew.bat`. If `ANDROID_HOME` is unset or the SDK is missing, run `bash scripts/cloud-setup.sh` once and export `ANDROID_HOME`. If `compileSdk` or the AGP version changes, update that script in the same change.
+- **No phone: skip every device step.** Do not run `adb`, `installDebug`, `connected*`, `svc power stayon` or any other device step, and do not ask the user to run them in the session. Build the gate only: `./gradlew check :app:assembleDebug`. The desktop half of the on-device check (`:lesson:generateDeviceCheckData`) may run; its device half cannot.
+- **Device checks pending.** Every skipped device step, and every acceptance check the user must still run on the Pixel 6, goes under the `## Device checks pending` heading in `docs/PROGRESS.md` (one line each: milestone, what to check, how). Add to it; remove a line only when the user confirms the check was done. Also list them in the report. A skipped on-device check is never reported as passed.
+- **Throwaway signing key.** APKs built in the cloud are signed with a throwaway debug key generated in the container. They must never be installed on the user's phone, in either the normal app or the check app: say so in the report, and never offer, attach or link the APK as something to install. Phone installs are built on the user's PC only.
+- **Never commit a keystore.** No `*.jks`, `*.keystore` or `*.p12`, no signing config with passwords, no key material of any kind.
+- **Commit and push straight to `main`.** When `./gradlew check :app:assembleDebug` passes, commit the milestone (code, `PROGRESS.md` entry, docs) and run `git push origin HEAD:main`. Do not create a branch or a pull request. If the gate fails, do not commit or push; report it. If the push is rejected, `git fetch origin main`, rebase onto it, re-run the gate if anything changed, and push again; never force-push.
 
 ## Documents
 

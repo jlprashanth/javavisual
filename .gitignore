@@ -9,3 +9,8 @@ captures/
 .cxx/
 *.apk
 *.aab
+
+# Signing material is never committed (cloud sessions sign with a throwaway key kept outside the repo)
+*.keystore
+*.jks
+*.p12

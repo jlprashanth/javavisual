@@ -2,6 +2,10 @@
 
 One section per finished milestone, newest last.
 
+## Device checks pending
+Device steps skipped in cloud sessions (no phone attached; see "Cloud sessions" in `CLAUDE.md`). The user runs these on the Pixel 6, with the check app only (`-PdeviceCheck=true` or `-PunlockAll=true`), then tells the next session which are done. One line each: milestone, what to check, how.
+- (none yet)
+
 ## M0: Project skeleton (2026-11-11)
 Result: done with notes
 Built:
