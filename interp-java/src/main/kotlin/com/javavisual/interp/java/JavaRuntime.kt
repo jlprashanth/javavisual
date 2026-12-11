@@ -69,12 +69,24 @@ class JavaRuntime : LanguageRuntime {
         if (unit == null || analysis.diagnostics.isNotEmpty()) {
             RunResult.Rejected(analysis.diagnostics)
         } else {
-            RunResult.Ran(Evaluator(unit, program.text, request.limits).run())
+            RunResult.Ran(onBigStack { Evaluator(unit, program.text, request.limits).run() })
         }
     } catch (e: Exception) {
         RunResult.Rejected(listOf(Messages.couldNotRead()))
     } catch (e: StackOverflowError) {
         RunResult.Rejected(listOf(Messages.couldNotRead()))
+    }
+
+    /**
+     * A method call is a few dozen calls of the evaluator, and a program may nest 200 of them
+     * (`Limits.maxCallDepth`), so the run gets a stack of its own that is big enough, whatever thread called.
+     */
+    private fun <T> onBigStack(block: () -> T): T {
+        var outcome: Result<T>? = null
+        val worker = Thread(null, { outcome = runCatching(block) }, "javavisual-run", RUN_STACK_BYTES)
+        worker.start()
+        worker.join()
+        return outcome!!.getOrThrow()
     }
 
     /** The checked tree, or the reasons the program cannot run. */
@@ -123,6 +135,10 @@ class JavaRuntime : LanguageRuntime {
                 if (error.atEof) Messages.braceNeverClosed(problem.token.span) else error.diagnostic
             null -> error.diagnostic
         }
+
+    private companion object {
+        const val RUN_STACK_BYTES = 64L * 1024 * 1024
+    }
 
     /** No input may crash the app: any internal failure becomes one diagnostic. */
     private fun guarded(block: () -> List<Diagnostic>): List<Diagnostic> = try {

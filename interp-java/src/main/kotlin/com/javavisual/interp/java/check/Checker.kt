@@ -1,6 +1,7 @@
 package com.javavisual.interp.java.check
 
 import com.javavisual.interp.java.ast.Builtin
+import com.javavisual.interp.java.ast.ClassDecl
 import com.javavisual.interp.java.ast.CompilationUnit
 import com.javavisual.interp.java.ast.Expr
 import com.javavisual.interp.java.ast.LiteralKind
@@ -26,9 +27,10 @@ import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.Span
 
 /**
- * Static checks for levels J1a and J2: types, scopes, definite assignment, where `break` and
- * `continue` may stand. Writes what it learns onto the tree (types, constants, which variable
- * a name means) so the evaluator does not ask again.
+ * Static checks for levels J1a to J5: types, scopes, definite assignment, where `break` and
+ * `continue` may stand, which method a call runs, what `return` may give, which code can run.
+ * Writes what it learns onto the tree (types, constants, which variable a name means, which
+ * method a call runs) so the evaluator does not ask again.
  */
 internal class Checker(private val unit: CompilationUnit) {
     private val errors = ArrayList<Diagnostic>()
@@ -37,6 +39,22 @@ internal class Checker(private val unit: CompilationUnit) {
     private val scopes = Scopes()
     private var flow = FlowState()
     private var nextSlot = 0
+
+    /** The name of the class that holds `main`: `Main.count` and `Main.add(1, 2)` name its members. */
+    private var className = ""
+
+    /** The methods of the program by name, for calls. `main` itself cannot be called. */
+    private val methodTable = LinkedHashMap<String, MutableList<MethodSym>>()
+
+    /** The static fields. While their initializers are checked only the ones declared above are in scope. */
+    private val fields = LinkedHashMap<String, VarSymbol>()
+    private val fieldsInScope = HashSet<String>()
+    private var allFieldsInScope = false
+    private var inFieldInitializer = false
+
+    /** The method being checked: what `return` may give, and whether instance members are out of reach. */
+    private var currentReturn: JType = VOID
+    private var inStatic = true
 
     /** A switch or loop being checked: what `break` and `continue` inside it can leave. */
     private class Target(val isLoop: Boolean, val label: String? = null, val labelLine: Int = 0) {
@@ -61,17 +79,19 @@ internal class Checker(private val unit: CompilationUnit) {
     /** Empty when the program can run. */
     fun check(): List<Diagnostic> {
         val first = unit.classes.first()
+        className = first.name
         if (unit.classes.size > 1) unsupported(unit.classes[1].nameSpan, Features.CLASSES.name)
         val main = first.methods.firstOrNull { it.name == "main" }
-        for (method in first.methods) {
-            if (method !== main) unsupported(method.nameSpan, Features.OTHER_METHODS.name)
-        }
+        val entry = main?.takeIf { isEntryPoint(it) }
         if (main == null) {
             errors.add(Messages.unknownMethod(first.nameSpan, "main", MAIN_SIGNATURE))
-        } else if (!isEntryPoint(main)) {
+        } else if (entry == null) {
             errors.add(Messages.unknownMethod(main.nameSpan, "main", MAIN_SIGNATURE))
-        } else {
-            method(main)
+        }
+        declareMethods(first, entry)
+        declareFields(first)
+        for (method in first.methods) {
+            if (method === entry || method !== main) method(method, isEntry = method === entry)
         }
         return when {
             // UNSUPPORTED wins over everything; a syntax error stands alone.
@@ -87,18 +107,104 @@ internal class Checker(private val unit: CompilationUnit) {
             param.type.name == "String" && param.type.dims == 1
     }
 
-    private fun method(method: MethodDecl) {
+    /** Works out what each method takes and gives back, so a call can be checked before the method's own body is. */
+    private fun declareMethods(first: ClassDecl, entry: MethodDecl?) {
+        for (method in first.methods) {
+            val isVoid = method.returnType.name == "void" && method.returnType.dims == 0
+            method.returns = if (isVoid) VOID else resolveType(method.returnType)
+            if (method === entry) {
+                // The only parameter `main` has is `String[] args`, which cannot be used yet.
+                val param = method.params.single()
+                val symbol = VarSymbol(param.name, ERROR, param.span.startLine, param.isFinal, 0)
+                symbol.isArrayParam = true
+                method.paramSymbols = listOf(symbol)
+                continue
+            }
+            val symbols = ArrayList<VarSymbol>()
+            for (param in method.params) {
+                val type = resolveType(param.type)
+                val earlier = symbols.firstOrNull { it.name == param.name }
+                if (earlier != null) errors.add(Messages.alreadyDeclared(param.span, param.name, earlier.declLine))
+                symbols.add(VarSymbol(param.name, type, param.span.startLine, param.isFinal, symbols.size))
+            }
+            method.paramSymbols = symbols
+            method.paramTypes = symbols.map { it.type }
+            val isStatic = "static" in method.modifiers
+            val sym = MethodSym(method, isStatic)
+            val same = methodTable.getOrPut(method.name) { ArrayList() }
+            val twin = same.firstOrNull { it.params == sym.params && ERROR !in sym.params }
+            if (twin != null) errors.add(Messages.alreadyDeclared(method.nameSpan, sym.signature, twin.decl.nameSpan.startLine))
+            same.add(sym)
+        }
+    }
+
+    /** The static fields, then their initializers in order (each sees only the fields above it). */
+    private fun declareFields(first: ClassDecl) {
+        var slot = 0
+        for (field in first.fields) {
+            val isStatic = "static" in field.modifiers
+            val type = resolveType(field.type)
+            for (d in field.declarators) {
+                if (!isStatic) {
+                    unsupported(d.nameSpan, Features.CLASSES.name)
+                    continue
+                }
+                val earlier = fields[d.name]
+                if (earlier != null) {
+                    errors.add(Messages.alreadyDeclared(d.nameSpan, d.name, earlier.declLine))
+                    continue
+                }
+                val symbol = VarSymbol(d.name, type, d.nameSpan.startLine, "final" in field.modifiers, slot++)
+                symbol.isStatic = true
+                fields[d.name] = symbol
+                d.symbol = symbol
+            }
+        }
+        inFieldInitializer = true
+        inStatic = true
+        flow = FlowState()
         scopes.push()
-        for (param in method.params) {
-            // The only parameter there can be is `String[] args` of main.
-            val symbol = VarSymbol(param.name, ERROR, param.span.startLine, param.isFinal, nextSlot++)
-            symbol.isArrayParam = true
-            scopes.declare(symbol)
+        for (field in first.fields) {
+            for (d in field.declarators) {
+                val symbol = d.symbol
+                val init = d.init
+                if (symbol != null && init != null) {
+                    value(init)
+                    if (assignable(init, symbol.type) && symbol.isFinal && !symbol.type.isBox) {
+                        symbol.constant = init.constant?.let { Arith.cast(it, symbol.type) }
+                    }
+                } else if (init != null) {
+                    value(init)
+                }
+                if (symbol != null) fieldsInScope.add(symbol.name)
+            }
+        }
+        scopes.pop(first.span.endLine)
+        inFieldInitializer = false
+        allFieldsInScope = true
+    }
+
+    private fun method(method: MethodDecl, isEntry: Boolean) {
+        flow = FlowState()
+        nextSlot = 0
+        finalWrites.clear()
+        targets.clear()
+        currentReturn = method.returns
+        inStatic = "static" in method.modifiers
+        val errorsBefore = errors.size
+        scopes.push()
+        for (symbol in method.paramSymbols) {
+            // A parameter whose name is already taken was reported once, in declareMethods.
+            if (scopes.lookup(symbol.name) == null) scopes.declare(symbol)
             flow.assign(symbol)
+            nextSlot++
         }
         block(method.body)
         scopes.pop(method.body.span.endLine)
         method.slotCount = nextSlot
+        // What is reachable is judged after the types are known (a constant `while (true)`), and
+        // only for a method whose body made sense; javac does the same.
+        if (errors.size == errorsBefore || isEntry) Reachability(errors).method(method)
     }
 
     // ---- Statements ----
@@ -110,14 +216,7 @@ internal class Checker(private val unit: CompilationUnit) {
     }
 
     private fun statements(list: List<Stmt>) {
-        var reported = false
-        for ((i, s) in list.withIndex()) {
-            if (!reported && i > 0 && (list[i - 1] is Stmt.Break || list[i - 1] is Stmt.Continue)) {
-                errors.add(Messages.neverRuns(s.span))
-                reported = true
-            }
-            statement(s)
-        }
+        for (s in list) statement(s)
     }
 
     private fun statement(s: Stmt) {
@@ -133,6 +232,7 @@ internal class Checker(private val unit: CompilationUnit) {
             is Stmt.Labeled -> labeledStatement(s)
             is Stmt.Break -> breakStatement(s)
             is Stmt.Continue -> continueStatement(s)
+            is Stmt.Return -> returnStatement(s)
             is Stmt.Empty -> {}
         }
     }
@@ -366,6 +466,24 @@ internal class Checker(private val unit: CompilationUnit) {
         }
     }
 
+    /** `return;` and `return value;`: what the method gives back must be what its header says. */
+    private fun returnStatement(s: Stmt.Return) {
+        val expected = currentReturn
+        val value = s.value
+        when {
+            value == null -> if (expected != VOID && expected != ERROR) errors.add(Messages.mustReturnValue(s.span, expected.display))
+            expected == VOID -> {
+                expr(value)
+                errors.add(Messages.voidReturnsValue(s.span))
+            }
+            else -> {
+                value(value)
+                assignable(value, expected)
+            }
+        }
+        flow = FlowState.dead()
+    }
+
     // ---- Expressions ----
 
     /** Checks an expression whose value is used. A void call has none. */
@@ -501,9 +619,9 @@ internal class Checker(private val unit: CompilationUnit) {
     }
 
     private fun name(e: Expr.Name): JType {
-        val symbol = scopes.lookup(e.name)
+        val symbol = lookup(e.name)
         if (symbol == null) {
-            errors.add(Messages.unknownVariable(e.span, e.name, scopes.endedOn(e.name), Similar.to(e.name, scopes.visibleNames())))
+            errors.add(Messages.unknownVariable(e.span, e.name, scopes.endedOn(e.name), Similar.to(e.name, scopes.visibleNames() + fieldNamesInScope())))
             return ERROR
         }
         if (symbol.isArrayParam) {
@@ -516,9 +634,14 @@ internal class Checker(private val unit: CompilationUnit) {
         return symbol.type
     }
 
-    /** Reading a variable that might have no value yet is E005. Said once per variable. */
+    /** A local variable or parameter, else a static field. A local hides a field of the same name (TC-D14). */
+    private fun lookup(name: String): VarSymbol? = scopes.lookup(name) ?: fields[name]?.takeIf { allFieldsInScope || name in fieldsInScope }
+
+    private fun fieldNamesInScope(): List<String> = fields.keys.filter { allFieldsInScope || it in fieldsInScope }
+
+    /** Reading a variable that might have no value yet is E005. Said once per variable. A static field always has one. */
     private fun requireValue(symbol: VarSymbol, span: Span) {
-        if (flow.has(symbol)) return
+        if (symbol.isStatic || flow.has(symbol)) return
         errors.add(Messages.mightNotHaveValue(span, symbol.name))
         flow.assigned.add(symbol)
     }
@@ -541,6 +664,7 @@ internal class Checker(private val unit: CompilationUnit) {
     }
 
     private fun incDec(e: Expr.IncDec): JType {
+        if (inFieldInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
         val symbol = targetVariable(e.target, e.op, e.span) ?: return ERROR
         requireValue(symbol, e.target.span)
         if (symbol.type == ERROR) return ERROR
@@ -554,12 +678,21 @@ internal class Checker(private val unit: CompilationUnit) {
 
     /** The variable an assignment or `++` writes to, or null after reporting why there is none. */
     private fun targetVariable(target: Expr, op: String, span: Span): VarSymbol? {
+        // `Main.count = 1;` names a static field of this class.
+        if (target is Expr.Select) {
+            val field = if (classNameOf(target.target) == className) fields[target.name] else null
+            if (field != null) {
+                target.symbol = field
+                target.jtype = field.type
+                return field
+            }
+        }
         if (target !is Expr.Name) {
             value(target)
             errors.add(Messages.needsVariable(span, op))
             return null
         }
-        val symbol = scopes.lookup(target.name)
+        val symbol = lookup(target.name)
         if (symbol == null || symbol.isArrayParam) {
             target.jtype = name(target)
             return null
@@ -631,6 +764,7 @@ internal class Checker(private val unit: CompilationUnit) {
     }
 
     private fun assign(e: Expr.Assign): JType {
+        if (inFieldInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
         val symbol = targetVariable(e.target, e.op, e.span)
         if (symbol == null) {
             value(e.value)
@@ -640,7 +774,8 @@ internal class Checker(private val unit: CompilationUnit) {
             value(e.value)
             assignable(e.value, symbol.type)
             if (symbol.isFinal) {
-                if (!flow.dead && symbol in flow.maybe) {
+                // A static field already has its value from its declaration.
+                if (symbol.isStatic || (!flow.dead && symbol in flow.maybe)) {
                     errors.add(Messages.finalCannotChange(e.target.span, symbol.name))
                 } else {
                     finalWrites.add(FinalWrite(symbol, e.target.span))
@@ -743,6 +878,16 @@ internal class Checker(private val unit: CompilationUnit) {
     private fun select(e: Expr.Select): JType {
         val className = classNameOf(e.target)
         when {
+            className == this.className -> {
+                val field = fields[e.name]
+                if (field == null) {
+                    errors.add(Messages.noSuchMember(e.nameSpan, className, "field", e.name, Similar.to(e.name, fields.keys)))
+                    return ERROR
+                }
+                e.symbol = field
+                e.constant = field.constant
+                return field.type
+            }
             className == "System" && e.name == "out" -> unsupported(e.span, SYSTEM_OUT_AS_VALUE)
             className != null -> {
                 // `Integer.MAX_VALUE` and the like are constants of the program.
@@ -768,13 +913,10 @@ internal class Checker(private val unit: CompilationUnit) {
 
     private fun call(e: Expr.Call): JType {
         val target = e.target
-        if (target == null) {
-            e.args.forEach { value(it) }
-            errors.add(Messages.unknownMethod(e.nameSpan, e.name, null))
-            return ERROR
-        }
+        if (target == null) return userCall(e)
         if (isSystemOut(target)) return printCall(e)
         val className = classNameOf(target)
+        if (className == this.className) return userCall(e)
         if (className != null) {
             val types = e.args.map { value(it) }
             if (className in Library.staticOwners) return libCall(e, className, isStatic = true, types)
@@ -790,6 +932,27 @@ internal class Checker(private val unit: CompilationUnit) {
             else -> errors.add(Messages.noSuchMember(e.nameSpan, type.display, "method", e.name, null))
         }
         return ERROR
+    }
+
+    /** A call of a method of the program, as `add(1, 2)` or `Main.add(1, 2)`: the overloads decide which one runs (rule 7.15). */
+    private fun userCall(e: Expr.Call): JType {
+        val args = e.args.map { value(it) }
+        if (inFieldInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
+        val candidates = methodTable[e.name]
+        if (candidates == null) {
+            errors.add(Messages.unknownMethod(e.nameSpan, e.name, Similar.to(e.name, methodTable.keys)))
+            return ERROR
+        }
+        if (args.any { it == ERROR }) return ERROR
+        val method = Overloads.resolve(candidates, args)
+        if (method == null) {
+            val given = args.joinToString(", ") { it.display }
+            errors.add(Messages.noSuchVersion(e.span, e.name, given, candidates.joinToString(", ") { it.signature }))
+            return ERROR
+        }
+        if (!method.isStatic && inStatic) errors.add(Messages.notStatic(e.nameSpan, e.name))
+        e.method = method.decl
+        return method.decl.returns
     }
 
     /** A call of a built-in method: `Math.max(a, b)`, `Integer.parseInt(s)`, `s.length()`. */
@@ -840,7 +1003,7 @@ internal class Checker(private val unit: CompilationUnit) {
 
     /** A capitalized name that is not a variable stands for a class. */
     private fun classNameOf(target: Expr): String? =
-        if (target is Expr.Name && target.name[0].isUpperCase() && scopes.lookup(target.name) == null) target.name else null
+        if (target is Expr.Name && target.name[0].isUpperCase() && lookup(target.name) == null) target.name else null
 
     /** `Type.member`, where Type is not a variable. */
     private fun staticMember(className: String, classSpan: Span, member: String, memberSpan: Span, isCall: Boolean) {
@@ -904,6 +1067,7 @@ internal class Checker(private val unit: CompilationUnit) {
         const val MIXED_CONDITIONAL = "?: with two different kinds of value"
         const val SYSTEM_OUT_AS_VALUE = "System.out used as a value"
         const val LABEL_NOT_ON_LOOP = "labels on statements that are not loops"
+        const val FIELD_INITIALIZER_EFFECT = "a call or an assignment in the initializer of a static field"
 
         private const val MAIN_SIGNATURE = "public static void main(String[] args)"
         private val PRINT_METHODS = listOf("print", "println")

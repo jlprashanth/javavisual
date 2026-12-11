@@ -4,6 +4,7 @@ import com.javavisual.interp.java.ast.ClassDecl
 import com.javavisual.interp.java.ast.CompilationUnit
 import com.javavisual.interp.java.ast.Declarator
 import com.javavisual.interp.java.ast.Expr
+import com.javavisual.interp.java.ast.FieldDecl
 import com.javavisual.interp.java.ast.ImportDecl
 import com.javavisual.interp.java.ast.MethodDecl
 import com.javavisual.interp.java.ast.Param
@@ -22,7 +23,7 @@ internal sealed interface ParseResult {
 }
 
 /**
- * Recursive descent for declarations and statements of levels J1a and J2.
+ * Recursive descent for declarations and statements of levels J1a to J5.
  * Stops at the first error. The feature scanner has already rejected everything outside
  * the supported subset, so anything unexpected here is a real syntax error.
  */
@@ -74,20 +75,40 @@ internal class Parser(tokens: List<JavaToken>) {
         val name = ts.expectIdent()
         ts.expect("{")
         val methods = ArrayList<MethodDecl>()
+        val fields = ArrayList<FieldDecl>()
         while (!ts.at("}")) {
             if (ts.atEnd) ts.fail("'}'")
             if (ts.accept(";")) continue
-            methods.add(methodDecl())
+            member(methods, fields)
         }
         ts.next()
-        return ClassDecl(name.text, name.span, modifiers, methods, spanOf(start, ts.previous))
+        return ClassDecl(name.text, name.span, modifiers, methods, fields, spanOf(start, ts.previous))
     }
 
-    private fun methodDecl(): MethodDecl {
+    /** A method, or a field: both start with modifiers, a type and a name; a `(` decides. */
+    private fun member(methods: MutableList<MethodDecl>, fields: MutableList<FieldDecl>) {
         val start = ts.peek()
         val modifiers = modifiers()
-        val returnType = exprs.type(allowVoid = true)
+        val type = exprs.type(allowVoid = true)
         val name = ts.expectIdent()
+        if (ts.at("(")) {
+            methods.add(methodRest(start, modifiers, type, name))
+            return
+        }
+        if (type.name == "void") ts.fail("'('")
+        val declarators = ArrayList<Declarator>()
+        var current = name
+        while (true) {
+            val init = if (ts.accept("=")) exprs.expression() else null
+            declarators.add(Declarator(current.text, current.span, init, spanOf(current, ts.previous)))
+            if (!ts.accept(",")) break
+            current = ts.expectIdent()
+        }
+        ts.expect(";")
+        fields.add(FieldDecl(modifiers, type, declarators, spanOf(start, ts.previous)))
+    }
+
+    private fun methodRest(start: JavaToken, modifiers: Set<String>, returnType: TypeNode, name: JavaToken): MethodDecl {
         ts.expect("(")
         val params = ArrayList<Param>()
         if (!ts.at(")")) {
@@ -171,6 +192,7 @@ internal class Parser(tokens: List<JavaToken>) {
                 "do" -> return doWhileStatement()
                 "for" -> return forStatement()
                 "break", "continue" -> return jumpStatement()
+                "return" -> return returnStatement()
             }
         } else if (token.type == TokType.IDENT && ts.peek(1).isSym(":")) {
             ts.next()
@@ -327,6 +349,13 @@ internal class Parser(tokens: List<JavaToken>) {
         ts.expect(")")
         val body = statement()
         return Stmt.For(init, condition, update, body, spanOf(start, body.span))
+    }
+
+    private fun returnStatement(): Stmt {
+        val start = ts.next()
+        val value = if (ts.at(";")) null else exprs.expression()
+        ts.expect(";")
+        return Stmt.Return(value, spanOf(start, ts.previous))
     }
 
     private fun jumpStatement(): Stmt {

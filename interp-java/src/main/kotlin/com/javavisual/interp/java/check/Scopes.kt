@@ -1,5 +1,6 @@
 package com.javavisual.interp.java.check
 
+import com.javavisual.interp.java.ast.MethodDecl
 import com.javavisual.interp.java.eval.RValue
 
 /** One declared local variable. The evaluator keeps its value in [slot] of the running frame. */
@@ -15,6 +16,17 @@ internal class VarSymbol(
 
     /** `String[] args` of main: in scope, but arrays cannot be used yet. */
     var isArrayParam: Boolean = false
+
+    /** A static field of the class: [slot] is its place among the static fields, not in a frame. */
+    var isStatic: Boolean = false
+}
+
+/** One method of the program, as a call finds it. */
+internal class MethodSym(val decl: MethodDecl, val isStatic: Boolean) : Overloadable {
+    override val params: List<JType> get() = decl.paramTypes
+
+    /** `max(int, int)` */
+    val signature: String get() = "${decl.name}(${params.joinToString(", ") { it.display }})"
 }
 
 /** The names visible at one point of a method, innermost block last. */

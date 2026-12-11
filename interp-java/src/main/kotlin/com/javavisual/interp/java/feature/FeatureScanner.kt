@@ -136,7 +136,21 @@ internal class Scan(all: List<JavaToken>) {
 
     fun isDoWhileTail(i: Int): Boolean = i in 0 until size && doWhileTail[i]
     fun isBreakInSwitch(i: Int): Boolean = i in 0 until size && breakInSwitch[i]
-    fun isInMainParams(i: Int): Boolean = i in 0 until size && inMainParams[i]
+    fun isInMainParams(i: Int): Boolean = i in 0 until size && (inMainParams[i] || (!bracesBalanced && looksLikeMainParams(i)))
+
+    /**
+     * With braces that do not pair up (a helper method that lost its `}`) `main` is not found as a
+     * class member, but `main(String[] args)` is still not the learner's use of arrays: the brace
+     * error is the one to report.
+     */
+    private fun looksLikeMainParams(i: Int): Boolean {
+        var j = i
+        while (j > 0 && i - j < 6 && !sym(j, "(")) j--
+        if (!sym(j, "(") || !identIs(j - 1, "main")) return false
+        var k = i
+        while (k < size && k - i < 6 && !sym(k, ")")) k++
+        return sym(k, ")")
+    }
     fun isInMainBody(i: Int): Boolean = i in 0 until size && inMainBody[i]
     fun isMethodTypeParams(i: Int): Boolean = i in 0 until size && methodTypeParams[i]
 

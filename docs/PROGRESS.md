@@ -4,7 +4,11 @@ One section per finished milestone, newest last.
 
 ## Device checks pending
 Device steps skipped in cloud sessions (no phone attached; see "Cloud sessions" in `CLAUDE.md`). The user runs these on the Pixel 6, with the check app only (`-PdeviceCheck=true` or `-PunlockAll=true`), then tells the next session which are done. One line each: milestone, what to check, how.
-- (none yet)
+- M24: on-device JDK check of the J5 level (J5 catalog programs, 200-deep recursion on ART, StackOverflowError runs): `adb shell svc power stayon usb`, then `.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true` (check app only), then `adb shell svc power stayon false`. Must show 0 failures; any mismatch is fixed in the interpreter and logged.
+- M24: Lab, check app (`-PdeviceCheck=true`), TC-D09 factorial: the variables panel lists the caller frames under the current one; stepping back from the deepest call removes the frames one by one.
+- M24: Lab, check app, TC-D12 (endless recursion): the run ends with a StackOverflowError after 200 frames and does not hang or crash the app; the unwind steps can be stepped through.
+- M24: Lab, check app, TC-D11 / TC-D14: a static field (`calls`, `count`) shows in the variables panel under "Main" from step 0 and changes as the run goes; a local with the same name hides it.
+- M24: Lab, check app: a helper method with its closing `}` missing shows a brace or syntax message, not "Not supported yet: arrays".
 
 ## M0: Project skeleton (2026-11-11)
 Result: done with notes
@@ -1189,3 +1193,31 @@ Checked on the Pixel 6, check app only (`-PunlockAll=true`, installed over the c
 - Day 43 (Stage 3, hollow triangle) Write: the fifth row was clipped, the cue showed. Days 41, 42, 44, 45, 46, 47, 48, 49 Writes fit: no cue.
 `gradlew check :app:assembleDebug`: passed. No test added (a layout cue, checked on the device). No interpreter, trace or lesson change; the on-device JDK check was not re-run (no interpreter change).
 This closes the "Day 50 example box seen cut off" open question of the M22 entry.
+
+## M24: J5 interpreter level (2026-12-11)
+Result: done with notes (cloud session: the on-device JDK check was NOT run, no phone; see "Device checks pending")
+Built:
+- J5 in `:interp-java`: static methods with parameters and return values (`return expr;`, `return;`), overloading (resolution rule 7.15: identity and widening, then boxing and unboxing, then most specific), recursion and mutual recursion, `static` fields with the `Main.name` form, `static final` constants (also as `case` labels), and the call-depth limit of 200 frames (`StackOverflowError`, message null, one `Unwind` per frame; the limit was not lowered).
+- Frames: the callee is pushed with the caller `WAITING` on the call line; `Return` keeps the frame `RETURNING` and the next step pops it; an uncaught exception emits one `Unwind` per frame (callee at the throw span, each caller at its call site). Static fields are in `Step.statics` (owner "Main") from the `Start` step. The interpreter runs on a thread with a 64 MB stack, so 200-deep recursion does not depend on the caller's stack.
+- `check/Flow.kt` is now a javac-style liveness check (`Reachability`: DEAD, RECOVERY, ALIVE; JLS 14.22). E006 (missing return) at the method's closing brace, E007 (unreachable) once per region. **By the user's decision:** a `return` as the last statement of a loop body is accepted, as javac does (a for-update is not a statement).
+- Checker: methods and fields declared before bodies are checked; E009 (no matching overload, lists the signatures), E010 (unknown method, with a "similar" hint), E011 (instance method from static code), E012 (`return` value against the return type), E013 (assignment to a `static final`). Unsupported: a call or an assignment in a static field's initializer ("Not supported yet").
+- Narration N21 (call) and N22 (return, including void and `return` in main), plus the "call stack is full" line for the overflow. `IMPLEMENTED_LEVELS += J5` (`Features.kt`, `CatalogParser.kt`).
+- **V13 by the user's decision:** a run that ends in `StackOverflowError` in both the JDK and the interpreter is accepted without comparing how deep each went or the JDK's empty message. Done once in `DifferentialRunner` (`sameOutput`), used by `CatalogTest` and `LessonAssetsTest`, and mirrored in `DeviceCheckData` (not run). My reading of "without comparing how deep": the two outputs must agree up to the shorter one (the shorter stdout is a prefix of the longer one).
+- Docs: `INTERPRETER_SPEC.md` (J5 notes in 4.4, section 6 J5, section 7 V13 rule).
+Tests: `./gradlew check :app:assembleDebug`: 706 passed (trace 37, interp-java 226, lesson 245, app 198), 0 failed, 0 skipped, build successful. All 16 J5 run cases and 6 J5 compile-error cases of the catalog pass, and the run cases match the JDK (V13). New `J5Test` (26 tests): JDK-differential programs (recursion, mutual recursion, return types, static fields, overloads with boxing, loops and switch returns, an exception through calls), frame states and lines, void and main `return`, the N21/N22 strings, the 200-`Unwind` overflow trace, a custom `maxCallDepth`, the step limit with frames on the stack, recursion on a 256 KB thread, the V13 rule, static fields at step 0, the messages E006/E009/E010/E011/E012/E013, and the flow check's accepted and rejected programs compared with javac. `FeatureScannerTest` updated for J5.
+On-device JDK check: **not run** (cloud session, no phone). Not reported as passed.
+Deviations from the documents:
+1. `Return` narration puts the working of the returned expression first (as N03 does) when it is a calculation; N22's plain form otherwise.
+2. `return;` in `main` emits a `Return` step and then `End`.
+3. Static field initializers with a call or an assignment are "Not supported yet". A throw in an initializer (`static int x = 1 / 0;`) is not modelled: the JDK says `ExceptionInInitializerError`; here the trace has no `Start`.
+4. Instance methods can be declared but only called from instance methods; from static code E011.
+5. `Overloads.fits` had no int to `Integer` boxing in phase 2; added (spec rule 7.15 needs it).
+6. `FeatureScanner` treats a main-parameter-like `(` as main's parameters when braces are unbalanced, so a helper missing `}` gives a brace message and not "Not supported yet: arrays".
+7. `Object` stays J8a; TC-X01 (J10) now runs, because it needs only J5 features (`FeatureScannerTest` updated).
+8. The interpreter runs on a 64 MB-stack thread (`JavaRuntime.onBigStack`), not on the caller's thread; not in the documents.
+Trace model changes: none
+Known issues:
+- NOT checked on the phone: the on-device JDK check of the J5 programs on ART, 200-deep recursion on the phone, the Lab frames and the overflow run (all listed under "Device checks pending").
+- The APK built here is signed with a throwaway key and must never be installed on the phone, in either app.
+- Deviation 3 above.
+Next: M25.

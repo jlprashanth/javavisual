@@ -95,7 +95,11 @@ class Actual(
 /** Null when [actual] is what the program is expected to give; otherwise one line saying what differs. */
 fun CheckProgram.mismatch(actual: Actual): String? {
     val parts = ArrayList<String>()
-    if (actual.stdout != stdout) parts.add("output: expected ${quote(stdout)}, got ${quote(actual.stdout)}")
+    // A run that overflows the stack in both: how deep each went is not compared, so what was printed before the
+    // crash only has to agree as far as the shorter text goes (as V13 and CatalogTest do on the desktop).
+    val bothOverflowed = end == End.UNCAUGHT && exceptionType == STACK_OVERFLOW && actual.end == End.UNCAUGHT && actual.exceptionType == STACK_OVERFLOW
+    val sameOutput = if (bothOverflowed) stdout.startsWith(actual.stdout) || actual.stdout.startsWith(stdout) else actual.stdout == stdout
+    if (!sameOutput) parts.add("output: expected ${quote(stdout)}, got ${quote(actual.stdout)}")
     if (actual.end != end || actual.exceptionType != exceptionType) {
         parts.add("ending: expected ${endText(end, exceptionType)}, got ${endText(actual.end, actual.exceptionType)}")
     } else if (messageChecked && actual.exceptionMessage != exceptionMessage) {
@@ -118,7 +122,11 @@ fun endOf(outcome: Outcome): Triple<String, String?, String?> = when (outcome) {
 }
 
 /** The messages of these two are the interpreter's own wording; the JDK's depends on how the program was compiled. */
-fun messageIsComparable(exceptionType: String?) = exceptionType != "NullPointerException" && exceptionType != "ClassCastException"
+fun messageIsComparable(exceptionType: String?) =
+    exceptionType != "NullPointerException" && exceptionType != "ClassCastException" && exceptionType != STACK_OVERFLOW
+
+/** The JDK's StackOverflowError has no message and its depth is the JDK's own; see [mismatch]. */
+const val STACK_OVERFLOW = "StackOverflowError"
 
 fun describeDiagnostic(d: Diagnostic): String =
     "${d.kind} ${d.code} line ${d.span.startLine}${d.feature?.let { " [$it]" } ?: ""}: ${d.message}"

@@ -18,7 +18,7 @@ import java.util.IdentityHashMap
 /** What an assignment or `++` did, for the step that reports it. */
 internal class Written(
     val symbol: VarSymbol,
-    val loc: Loc.Local,
+    val loc: Loc,
     /** What the variable held just before the write. */
     val oldValue: Value,
     val newValue: Value,
@@ -43,10 +43,16 @@ internal class ExprEval(
     private val maxTextChars: Int,
 ) {
     /** The value each part of the current expression gave, so the narration can fill values in. */
-    private val seen = IdentityHashMap<Expr, RValue>()
+    private var seen = IdentityHashMap<Expr, RValue>()
 
     /** `&&` and `||` nodes whose right side was not run. */
-    private val skipped = IdentityHashMap<Expr, Boolean>()
+    private var skipped = IdentityHashMap<Expr, Boolean>()
+
+    /**
+     * Runs a method of the program with the arguments given: the evaluator's side of a call.
+     * Gives back the value, or null for a `void` method.
+     */
+    lateinit var callMethod: (Expr.Call, List<RValue>) -> RValue?
 
     /** Evaluates one whole expression of a statement. */
     fun top(e: Expr): RValue {
@@ -129,8 +135,30 @@ internal class ExprEval(
             seen[e] = w.result
             w.result
         }
-        is Expr.Select -> (e.constant ?: error("Not a value: ${source.text(e.span)}")).also { seen[e] = it }
-        is Expr.Call -> libCall(e).also { seen[e] = it }
+        is Expr.Select -> (e.symbol?.let { machine.read(it) } ?: e.constant ?: error("Not a value: ${source.text(e.span)}")).also { seen[e] = it }
+        is Expr.Call -> (if (e.method != null) userCall(e) else libCall(e)).also { seen[e] = it }
+    }
+
+    /**
+     * A call of a method of the program. The arguments come first, left to right, and are turned into the
+     * parameter types. The method's own statements use `top` too, so the parts of the expression
+     * that is waiting for the value are kept apart and put back afterwards.
+     */
+    private fun userCall(e: Expr.Call): RValue {
+        val method = e.method!!
+        val args = ArrayList<RValue>(e.args.size)
+        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.paramTypes[i], arg))
+        val outerSeen = seen
+        val outerSkipped = skipped
+        seen = IdentityHashMap()
+        skipped = IdentityHashMap()
+        try {
+            // A void method gives nothing; only a statement can call one, and it never looks at the value.
+            return callMethod(e, args) ?: RValue.NullV
+        } finally {
+            seen = outerSeen
+            skipped = outerSkipped
+        }
     }
 
     /** A call of a built-in method. The receiver comes first, then the arguments, left to right. */
@@ -200,7 +228,7 @@ internal class ExprEval(
     }
 
     private fun incDec(e: Expr.IncDec): Written {
-        val symbol = (e.target as Expr.Name).symbol!!
+        val symbol = symbolOf(e.target)
         val old = machine.read(symbol)
         // The sum is cast back to the variable's type: a byte at 127 becomes -128, an Integer gets a new object.
         val new = convert(Arith.cast(sumWithOne(e, old), symbol.type.prim), symbol.type, e.target)
@@ -216,7 +244,7 @@ internal class ExprEval(
         }
 
     private fun assign(e: Expr.Assign): Written {
-        val symbol = (e.target as Expr.Name).symbol!!
+        val symbol = symbolOf(e.target)
         if (e.op == "=") {
             val new = convert(eval(e.value), symbol.type, e.value)
             val old = machine.peek(symbol)
@@ -245,6 +273,9 @@ internal class ExprEval(
         return Written(symbol, loc, before, after, old, new, result = new, operand = right)
     }
 
+    /** The variable or static field an assignment or `++` writes to. */
+    private fun symbolOf(target: Expr): VarSymbol = (target as? Expr.Name)?.symbol ?: (target as Expr.Select).symbol!!
+
     private fun throwDivideByZero(span: Span, evaluated: String): Nothing =
         throwJava(span, "ArithmeticException", "/ by zero", Narrator.throwNotAllowed(evaluated, "ArithmeticException"))
 
@@ -265,8 +296,8 @@ internal class ExprEval(
         )
     }
 
-    /** Creates the exception, records the `Throw` step and starts the unwinding. */
-    private fun throwJava(span: Span, type: String, message: String, narration: String): Nothing {
+    /** Creates the exception, records the `Throw` step and starts the unwinding. [message] is null for an exception that has none. */
+    fun throwJava(span: Span, type: String, message: String?, narration: String): Nothing {
         val error = machine.newException(type, message)
         trace.emit(Event.Throw(error, type, message), span, narration)
         throw JavaThrow(type, message, error, span)

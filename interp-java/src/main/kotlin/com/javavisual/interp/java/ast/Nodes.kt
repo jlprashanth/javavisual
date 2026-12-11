@@ -32,6 +32,16 @@ internal class ClassDecl(
     val nameSpan: Span,
     val modifiers: Set<String>,
     val methods: List<MethodDecl>,
+    /** Fields, in source order. Level J5 runs the static ones. */
+    val fields: List<FieldDecl> = emptyList(),
+    override val span: Span,
+) : Node()
+
+/** `static int count = 0, total;` in the body of a class. */
+internal class FieldDecl(
+    val modifiers: Set<String>,
+    val type: TypeNode,
+    val declarators: List<Declarator>,
     override val span: Span,
 ) : Node()
 
@@ -46,6 +56,11 @@ internal class MethodDecl(
 ) : Node() {
     /** Set by the checker: how many local variable slots a call of this method needs. */
     var slotCount: Int = 0
+
+    /** Set by the checker: what the method takes and gives back, and the parameters as variables. */
+    var paramTypes: List<JType> = emptyList()
+    var returns: JType = JType.VOID
+    var paramSymbols: List<VarSymbol> = emptyList()
 }
 
 internal class Param(
@@ -97,6 +112,9 @@ internal sealed class Stmt : Node() {
         val body: Stmt,
         override val span: Span,
     ) : Stmt()
+
+    /** `return;` or `return value;`. */
+    class Return(val value: Expr?, override val span: Span) : Stmt()
 
     class Break(val label: String?, override val span: Span) : Stmt()
 
@@ -186,7 +204,10 @@ internal sealed class Expr : Node() {
     class Paren(val inner: Expr, override val span: Span) : Expr()
 
     /** `target.name` */
-    class Select(val target: Expr, val name: String, val nameSpan: Span, override val span: Span) : Expr()
+    class Select(val target: Expr, val name: String, val nameSpan: Span, override val span: Span) : Expr() {
+        /** Set by the checker for `Main.count`: the static field this names. */
+        var symbol: VarSymbol? = null
+    }
 
     /** `name(args)` or `target.name(args)` */
     class Call(
@@ -201,6 +222,9 @@ internal sealed class Expr : Node() {
 
         /** Set by the checker: the library method this call runs (`Math.max`, `s.length`, ...). */
         var lib: LibMethod? = null
+
+        /** Set by the checker: the method of the program this call runs. */
+        var method: MethodDecl? = null
     }
 }
 

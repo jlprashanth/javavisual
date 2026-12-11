@@ -32,6 +32,7 @@ internal object AstDump {
         is Stmt.DoWhile -> "do ${stmt(s.body)} while ${expr(s.condition)};"
         is Stmt.For -> "for (" + s.init.joinToString(", ") { stmt(it).removeSuffix(";") } + "; " +
             (s.condition?.let { expr(it) } ?: "") + "; " + s.update.joinToString(", ") { expr(it) } + ") " + stmt(s.body)
+        is Stmt.Return -> "return" + (s.value?.let { " " + expr(it) } ?: "") + ";"
         is Stmt.Break -> "break" + (s.label?.let { " $it" } ?: "") + ";"
         is Stmt.Continue -> "continue" + (s.label?.let { " $it" } ?: "") + ";"
         is Stmt.Labeled -> "${s.label}: ${stmt(s.body)}"

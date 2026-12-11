@@ -15,6 +15,9 @@ internal class BreakSignal(val label: String?) : Signal()
 /** A `continue` on its way to the loop whose next round it starts. */
 internal class ContinueSignal(val label: String?) : Signal()
 
+/** A `return` on its way to the end of its method. Its `Return` step has already been emitted. [value] is null for `return;`. */
+internal class ReturnSignal(val value: RValue?) : Signal()
+
 /** A limit of the run was reached (rule 4.8). The step that reached it is the last one of the trace. */
 internal class LimitSignal(val kind: LimitKind) : Signal()
 
@@ -23,8 +26,8 @@ internal class JavaThrow(
     val typeName: String,
     val detail: String?,
     val error: HeapId,
-    /** Where it was thrown. */
-    val span: Span,
+    /** Where the frame it is leaving was executing: where it was thrown, then each call it passes. */
+    var span: Span,
 ) : Signal()
 
 /** Integer `/` or `%` by zero, raised by [Arith] before anyone knows where in the source it happened. */

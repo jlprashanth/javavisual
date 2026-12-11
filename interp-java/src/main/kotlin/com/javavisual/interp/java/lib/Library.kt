@@ -1,6 +1,7 @@
 package com.javavisual.interp.java.lib
 
 import com.javavisual.interp.java.check.JType
+import com.javavisual.interp.java.check.Overloadable
 import com.javavisual.interp.java.eval.Machine
 import com.javavisual.interp.java.eval.RValue
 import com.javavisual.interp.java.eval.Signal
@@ -26,10 +27,10 @@ internal class LibMethod(
     val owner: String,
     val name: String,
     val isStatic: Boolean,
-    val params: List<JType>,
+    override val params: List<JType>,
     val returns: JType,
     val run: (LibEnv, RValue?, List<RValue>) -> RValue,
-) {
+) : Overloadable {
     /** `max(int, int)` */
     val signature: String get() = "$name(${params.joinToString(", ") { it.display }})"
 }

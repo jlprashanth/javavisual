@@ -19,6 +19,21 @@ object DifferentialRunner {
         val exceptionMessage: String?,
     )
 
+    /**
+     * A run that ends in `StackOverflowError` in the JDK and in the interpreter agrees (M24, the user's decision
+     * for V13). How deep each went is not compared: the JDK overflows after thousands of frames, the interpreter
+     * at its depth limit of 200; and the JDK's error has no message. So the message is not compared, and of what was
+     * printed before the crash the shorter text must be the start of the longer one.
+     */
+    fun bothOverflowed(jdk: Result, oursType: String?): Boolean =
+        jdk.exceptionType == STACK_OVERFLOW && oursType == STACK_OVERFLOW
+
+    /** What was printed agrees: the same text, or for [bothOverflowed] runs one text is the start of the other. */
+    fun sameOutput(jdk: Result, ours: String, oursType: String?): Boolean =
+        if (bothOverflowed(jdk, oursType)) jdk.stdout.startsWith(ours) || ours.startsWith(jdk.stdout) else jdk.stdout == ours
+
+    const val STACK_OVERFLOW = "StackOverflowError"
+
     private const val TIMEOUT_SECONDS = 10L
     private val PUBLIC_CLASS = Regex("""public\s+(?:final\s+)?class\s+(\w+)""")
     private val UNCAUGHT = Regex("""Exception in thread "main" ([\w.$]+)(?:: (.*))?""")

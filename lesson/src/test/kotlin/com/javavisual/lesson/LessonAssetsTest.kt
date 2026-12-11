@@ -49,12 +49,16 @@ class LessonAssetsTest {
             return "V13 ${program.where}: ${e.message}"
         }
         val trace = program.trace
-        if (jdk.stdout != trace.stdout) return "V13 ${program.where}: the JDK prints ${quoted(jdk.stdout)}, here it prints ${quoted(trace.stdout)}"
         val outcome = trace.outcome
         val thrown = (outcome as? Outcome.Uncaught)?.typeName
+        if (!DifferentialRunner.sameOutput(jdk, trace.stdout, thrown)) {
+            return "V13 ${program.where}: the JDK prints ${quoted(jdk.stdout)}, here it prints ${quoted(trace.stdout)}"
+        }
         if (jdk.exceptionType != thrown) return "V13 ${program.where}: the JDK ends with ${jdk.exceptionType ?: "a normal end"}, here it ends with ${thrown ?: "a normal end"}"
-        // The JDK's wording for these two depends on how the program was compiled.
-        val messageMatters = thrown != null && thrown != "NullPointerException" && thrown != "ClassCastException"
+        // The JDK's wording for these two depends on how the program was compiled; a stack overflow has no message
+        // in the JDK, and how deep it went is not compared (see DifferentialRunner.bothOverflowed).
+        val messageMatters = thrown != null && thrown != "NullPointerException" && thrown != "ClassCastException" &&
+            thrown != DifferentialRunner.STACK_OVERFLOW
         if (messageMatters && jdk.exceptionMessage != (outcome as Outcome.Uncaught).message) {
             return "V13 ${program.where}: the JDK's message is ${jdk.exceptionMessage}, here it is ${outcome.message}"
         }

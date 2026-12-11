@@ -55,7 +55,7 @@ class FeatureScannerTest {
 
     @Test
     fun programsOfTheImplementedLevelsUseNoUnsupportedFeature() {
-        for (case in CatalogParser.ofFile("J1a") + CatalogParser.ofFile("J2")) {
+        for (case in CatalogParser.ofFile("J1a") + CatalogParser.ofFile("J2") + CatalogParser.ofFile("J5")) {
             assertEquals("${case.id}", emptyList<String>(), features(case.source))
         }
     }
@@ -68,7 +68,7 @@ class FeatureScannerTest {
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
         val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
-        assertTrue(later.size > 80)
+        assertTrue(later.size > 60)
         val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
@@ -79,14 +79,15 @@ class FeatureScannerTest {
                 assertTrue("${case.id}: \"${feature.name}\" arrives at $level, after ${case.level}", level!! <= caseLevel)
             }
             if (case.kind == "run" && found.isEmpty()) {
-                // A case of a later level that needs nothing beyond today's levels (TC-H06, TC-H07) simply runs.
+                // A case of a later level that needs nothing beyond today's levels (TC-X01, TC-H06, TC-H07) simply runs.
                 val result = runtime.run(RunRequest(case.source))
                 assertTrue("${case.id}: nothing reported for a ${case.level} program, and it does not run: $result", result is RunResult.Ran)
                 assertEquals("${case.id}", case.stdout, (result as RunResult.Ran).trace.stdout)
                 ranAlready.add(case.id)
             }
         }
-        assertEquals(listOf("TC-H06", "TC-H07"), ranAlready)
+        // TC-X01 (J10) needs only methods and an uncaught exception, which J5 has since M24.
+        assertEquals(listOf("TC-X01", "TC-H06", "TC-H07"), ranAlready)
     }
 
     // ---- The registry against the document ----
@@ -131,10 +132,11 @@ class FeatureScannerTest {
 
     @Test
     fun everyFeatureAboveJ1bIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b), Features.implementedLevels)
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
-        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b }.map { it.name }.toSet()
+        assertEquals(listOf("methods other than main", "static fields", "return"), Features.rules.filter { it.level == Level.J5 }.map { it.name })
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 }.map { it.name }.toSet()
         assertEquals(
             Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
@@ -239,13 +241,13 @@ class FeatureScannerTest {
 
     @Test
     fun methodsAndStaticFields() {
+        // Level J5 (M24) runs them: the scanner no longer reports any of the three.
         val twoMethods = "public class Main {\n    static int square(int x) { return x * x; }\n    public static void main(String[] args) { }\n}\n"
-        assertEquals(listOf("methods other than main"), features(twoMethods))
-        assertEquals("Not supported yet: methods other than main.", runtime.check(twoMethods).single().message)
-        assertEquals(2, runtime.check(twoMethods).single().span.startLine)
+        assertEquals(emptyList<String>(), features(twoMethods))
+        assertEquals(emptyList<String>(), runtime.check(twoMethods).map { it.message })
 
-        assertFeatures(setOf("static fields"), "public class Main {\n    static int count = 0;\n    public static void main(String[] args) { }\n}\n")
-        assertFeatures(setOf("return"), inMain("return;"))
+        assertFeatures(emptySet(), "public class Main {\n    static int count = 0;\n    public static void main(String[] args) { }\n}\n")
+        assertFeatures(emptySet(), inMain("return;"))
         assertFeatures(emptySet(), "public class Main {\n    public static void main(String args[]) { }\n}\n")
     }
 
@@ -271,7 +273,7 @@ class FeatureScannerTest {
         assertFeatures(setOf("classes and objects (new)"), "public class Main {\n    Main() { }\n    public static void main(String[] args) { }\n}\n")
         assertFeatures(setOf("classes and objects (new)"), inMain("Object o = null;"))
         assertFeatures(setOf("classes and objects (new)", "instanceof"), inMain("boolean b = o instanceof Counter;") + "class Counter { }\n")
-        assertFeatures(setOf("classes and objects (new)", "methods other than main"), inMain("") + "class Counter {\n    void add() { this.n++; }\n}\n")
+        assertFeatures(setOf("classes and objects (new)"), inMain("") + "class Counter {\n    void add() { this.n++; }\n}\n")
     }
 
     @Test
@@ -282,7 +284,7 @@ class FeatureScannerTest {
         assertFeatures(setOf("interfaces"), base + "interface Shape { }\n")
         assertFeatures(setOf("classes and objects (new)", "interfaces"), base + "class A implements Runner { }\n")
         assertFeatures(
-            setOf("classes and objects (new)", "inheritance (extends)", "methods other than main"),
+            setOf("classes and objects (new)", "inheritance (extends)"),
             base + "class B extends A {\n    void go() { super.go(); }\n}\n",
         )
     }
@@ -327,7 +329,7 @@ class FeatureScannerTest {
         assertFeatures(setOf("lambda expressions"), inMain("go(x -> x + 1);"))
         assertFeatures(setOf("method references (::)"), inMain("go(Main::p);"))
         assertFeatures(
-            setOf("anonymous classes", "lambda expressions", "methods other than main"),
+            setOf("anonymous classes", "lambda expressions"),
             inMain("Runnable r = new Runnable() {\n    public void run() { }\n};"),
         )
         assertFeatures(setOf("streams"), inMain("long n = list.stream().count();"))
@@ -382,7 +384,7 @@ class FeatureScannerTest {
         // Imports are accepted and ignored, whatever they name.
         assertFeatures(emptySet(), "import java.util.*;\nimport java.util.Scanner;\nimport java.time.LocalDate;\n" + inMain(""))
         // The three annotations that are ignored.
-        assertFeatures(setOf("methods other than main"), "public class Main {\n    @Override\n    @SuppressWarnings(\"all\")\n    public String toString() { }\n}\n")
+        assertFeatures(emptySet(), "public class Main {\n    @Override\n    @SuppressWarnings(\"all\")\n    public String toString() { }\n}\n")
         // A plain-text split separator, and the one allowed pattern.
         assertFeatures(setOf("String.split()", "arrays"), inMain("String[] p = s.split(\",\");\nString[] q = s.split(\"\\\\s+\");"))
         // A misspelled class or method is a mistake, not an unsupported feature.

@@ -33,8 +33,12 @@ internal class Machine {
         private set
     var heap: PersistentMap<HeapId, HeapObject> = persistentHashMapOf()
         private set
-    val statics: PersistentList<StaticScope> = persistentListOf()
+    var statics: PersistentList<StaticScope> = persistentListOf()
+        private set
     val out = StringBuilder()
+
+    /** The values of the static fields, by slot. */
+    private val staticValues = ArrayList<RValue?>()
 
     private val running = ArrayList<RFrame>()
     private val internTable = HashMap<String, RValue.StrV>()
@@ -58,9 +62,13 @@ internal class Machine {
 
     val frameId: Int get() = top.id
 
+    val frameName: String get() = top.name
+
     // ---- Frames and scopes ----
 
+    /** A call: the caller waits, and the new frame is the one that runs. */
     fun pushFrame(name: String, line: Int, slotCount: Int) {
+        if (frames.isNotEmpty()) replaceTop(top.copy(state = FrameState.WAITING))
         val frame = Frame(
             id = nextFrameId++,
             parentId = frames.lastOrNull()?.id,
@@ -75,6 +83,21 @@ internal class Machine {
         frames = frames.add(frame)
         running.add(RFrame(slotCount).also { it.slotsByScope.add(ArrayList()) })
     }
+
+    /** The frame goes away: the caller runs again. */
+    fun popFrame() {
+        frames = frames.removeAt(frames.lastIndex)
+        running.removeAt(running.lastIndex)
+        if (frames.isNotEmpty()) replaceTop(top.copy(state = FrameState.RUNNING))
+    }
+
+    /** The frame is on its `Return` step: it is still on the stack, with what it gives back. */
+    fun setReturning(value: Value?) {
+        replaceTop(top.copy(state = FrameState.RETURNING, returnValue = value))
+    }
+
+    /** The name of the frame below the running one: who gets the value back. */
+    val callerName: String? get() = frames.getOrNull(frames.size - 2)?.name
 
     val scopeDepth: Int get() = top.scopes.size
 
@@ -137,10 +160,23 @@ internal class Machine {
     // ---- Variables ----
 
     fun read(symbol: VarSymbol): RValue =
-        rtop.values[symbol.slot] ?: error("${symbol.name} is read before it has a value")
+        peek(symbol) ?: error("${symbol.name} is read before it has a value")
 
     /** The current value, or null when the variable has none yet. */
-    fun peek(symbol: VarSymbol): RValue? = rtop.values[symbol.slot]
+    fun peek(symbol: VarSymbol): RValue? = if (symbol.isStatic) staticValues.getOrNull(symbol.slot) else rtop.values[symbol.slot]
+
+    /** A static field gets its first value, before the program starts. */
+    fun declareStatic(owner: String, symbol: VarSymbol, value: RValue) {
+        while (staticValues.size <= symbol.slot) staticValues.add(null)
+        staticValues[symbol.slot] = value
+        val variable = Variable(symbol.name, symbol.type.display, toValue(value), symbol.declLine, symbol.isFinal)
+        val index = statics.indexOfFirst { it.owner == owner }
+        statics = if (index < 0) {
+            statics.add(StaticScope(owner, persistentListOf(variable)))
+        } else {
+            statics.set(index, statics[index].copy(variables = statics[index].variables.toPersistentList().add(variable)))
+        }
+    }
 
     /** Adds a variable to the innermost scope. `value == null`: declared without a value. */
     fun declare(symbol: VarSymbol, value: RValue?): Pair<Loc.Local, Value> {
@@ -157,7 +193,8 @@ internal class Machine {
     }
 
     /** Stores a value. Gives back where it went, what was there before and what is there now. */
-    fun assign(symbol: VarSymbol, value: RValue): Triple<Loc.Local, Value, Value> {
+    fun assign(symbol: VarSymbol, value: RValue): Triple<Loc, Value, Value> {
+        if (symbol.isStatic) return assignStatic(symbol, value)
         val frame = rtop
         if (frame.scopeOf[symbol.slot] < 0) {
             // A switch jumped over the declaration. The variable exists; show it from now on.
@@ -173,11 +210,35 @@ internal class Machine {
         return Triple(Loc.Local(top.id, scope.id, symbol.name), old.value, shown)
     }
 
+    private fun assignStatic(symbol: VarSymbol, value: RValue): Triple<Loc, Value, Value> {
+        val owner = statics.first { scope -> scope.variables.any { it.name == symbol.name } }
+        val ownerIndex = statics.indexOf(owner)
+        val position = owner.variables.indexOfFirst { it.name == symbol.name }
+        val old = owner.variables[position]
+        val shown = toValue(value)
+        statics = statics.set(ownerIndex, owner.copy(variables = owner.variables.toPersistentList().set(position, old.copy(value = shown))))
+        staticValues[symbol.slot] = value
+        return Triple(Loc.Static(owner.owner, symbol.name), old.value, shown)
+    }
+
     private fun replaceScope(index: Int, scope: Scope) {
         replaceTop(top.copy(scopes = top.scopes.toPersistentList().set(index, scope)))
     }
 
     // ---- Heap ----
+
+    /** What a field holds before anything is stored in it. */
+    fun defaultValue(type: JType): RValue = when (type) {
+        JType.INT -> RValue.IntV(0)
+        JType.LONG -> RValue.LongV(0)
+        JType.DOUBLE -> RValue.DoubleV(0.0)
+        JType.FLOAT -> RValue.FloatV(0f)
+        JType.BYTE -> RValue.ByteV(0)
+        JType.SHORT -> RValue.ShortV(0)
+        JType.CHAR -> RValue.CharV('\u0000')
+        JType.BOOLEAN -> RValue.BoolV(false)
+        else -> RValue.NullV
+    }
 
     /** The one shared object for a String literal or constant. */
     fun intern(text: String): RValue.StrV = internTable.getOrPut(text) { RValue.StrV(text, interned = true) }

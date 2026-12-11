@@ -4,7 +4,7 @@ import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.DiagnosticKind
 import com.javavisual.trace.Span
 
-/** The message templates of INTERPRETER_SPEC section 8.2, for the codes that exist up to level J2. */
+/** The message templates of INTERPRETER_SPEC section 8.2, for the codes that exist up to level J5. */
 internal object Messages {
     // ---- Syntax ----
 
@@ -63,6 +63,9 @@ internal object Messages {
     fun mightNotHaveValue(span: Span, name: String) =
         compile("E005", span, "$name might not have a value yet when this line runs.")
 
+    fun missingReturn(span: Span, type: String) =
+        compile("E006", span, "This method must return $type on every path.")
+
     fun neverRuns(span: Span) =
         compile("E007", span, "This line can never run.")
 
@@ -74,6 +77,15 @@ internal object Messages {
 
     fun unknownMethod(span: Span, name: String, similar: String?) =
         compile("E010", span, "There is no method named $name.", similar?.let { "Did you mean $it?" })
+
+    fun notStatic(span: Span, name: String) =
+        compile("E011", span, "$name is not static, so static code cannot use it without an object.")
+
+    fun voidReturnsValue(span: Span) =
+        compile("E012", span, "A void method cannot return a value.")
+
+    fun mustReturnValue(span: Span, type: String) =
+        compile("E012", span, "This method must return $type.")
 
     fun finalCannotChange(span: Span, name: String) =
         compile("E013", span, "$name is final. It cannot be changed.")

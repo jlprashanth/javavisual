@@ -38,6 +38,9 @@ internal object Narrator {
     private const val MAX_SINGLE_VALUE = 60
     private const val MAX_PRINTED = 70
 
+    /** Room for one argument in `Call add with a = 3, b = 4.` */
+    private const val MAX_PARAM = 20
+
     // ---- N01, N31 ----
 
     fun start(): String = "The program starts in main."
@@ -189,6 +192,28 @@ internal object Narrator {
         text.isEmpty() -> "End the line."
         else -> fitExplained(explain, "Print ${quoted(text)} and end the line.")
     }
+
+    // ---- N21, N22 ----
+
+    /** N21: `Call square with x = 3. A new frame goes on the stack.` [params] are the names with the values they got, in display form. */
+    fun call(name: String, params: List<Pair<String, String>>): String {
+        val with = if (params.isEmpty()) "" else " with " + params.joinToString(", ") { (n, v) -> "$n = ${clip(v, MAX_PARAM)}" }
+        return fit("Call $name$with.", "A new frame goes on the stack.")
+    }
+
+    /**
+     * N22: what a method gives back. [value] is null for a `void` method, which just ends.
+     * [caller] is null for `main`. [explain] is the working of the returned expression, as it is for N03.
+     */
+    fun returns(name: String, caller: String?, value: String?, explain: Explain? = null): String = when {
+        caller == null -> "return leaves $name. The program ends."
+        value == null -> "$name is finished. Back to $caller."
+        else -> fitExplained(explain, "$name returns ${clip(value, MAX_SINGLE_VALUE)} to $caller. Its frame is removed.")
+    }
+
+    /** The call that would need one frame more than the stack has room for. */
+    fun stackFull(frames: Int): String =
+        fit("The call stack is full: it holds $frames frames.", "Java throws StackOverflowError.")
 
     // ---- N26, N27 ----
 

@@ -22,6 +22,7 @@ import com.javavisual.trace.Outcome
 import com.javavisual.trace.ScopeKind
 import com.javavisual.trace.Span
 import com.javavisual.trace.Trace
+import com.javavisual.trace.Value
 
 /**
  * Runs a checked program and records every step (INTERPRETER_SPEC section 4).
@@ -46,6 +47,13 @@ internal class Evaluator(
     /** For each loop line: how many times that loop statement has been entered (`LoopPos.run`). */
     private val runs = HashMap<Int, Int>()
 
+    /** The method each open frame is running, innermost last: what `return` gives back to. */
+    private val methods = ArrayList<MethodDecl>()
+
+    init {
+        exprs.callMethod = ::callMethod
+    }
+
     fun run(): Trace {
         val main = unit.classes.first().methods.first { it.name == "main" }
         val outcome = runMain(main)
@@ -60,11 +68,19 @@ internal class Evaluator(
 
     private fun runMain(main: MethodDecl): Outcome {
         machine.pushFrame("main", main.nameSpan.startLine, main.slotCount)
-        trace.emit(Event.Start, main.nameSpan, Narrator.start())
-        // The body's scope stays open at the end, so the final values remain visible.
-        machine.pushScope(ScopeKind.BLOCK)
+        methods.add(main)
         return try {
-            statements(main.body.statements)
+            // Static fields have their values at step 0 and make no steps of their own.
+            initStatics()
+            trace.emit(Event.Start, main.nameSpan, Narrator.start())
+            // The body's scope stays open at the end, so the final values remain visible.
+            machine.pushScope(ScopeKind.BLOCK)
+            try {
+                statements(main.body.statements)
+            } catch (done: ReturnSignal) {
+                // `return;` in main: the program goes on to its end.
+                machine.setState(FrameState.RUNNING)
+            }
             val brace = main.body.span.let { Span(it.endLine, maxOf(it.endCol - 1, 1), it.endLine, it.endCol) }
             trace.emit(Event.End, brace, Narrator.end(), last = true)
             Outcome.Normal
@@ -81,6 +97,86 @@ internal class Evaluator(
 
     private fun emit(event: Event, span: Span, narration: String, line: Int = span.startLine) {
         trace.emit(event, span, narration, line)
+    }
+
+    /** The static fields of the class, in source order: the value of the initializer, else the default of the type. */
+    private fun initStatics() {
+        val owner = unit.classes.first()
+        for (field in owner.fields) {
+            for (d in field.declarators) {
+                val symbol = d.symbol ?: continue
+                val init = d.init
+                val value = if (init == null) machine.defaultValue(symbol.type) else exprs.convert(exprs.top(init), symbol.type, init)
+                machine.declareStatic(owner.name, symbol, value)
+            }
+        }
+    }
+
+    // ---- Calls and return (rule 4.4) ----
+
+    /**
+     * Runs the method [call] picked, with the arguments already turned into the parameter types.
+     * Gives back what it returns, or null for a `void` method.
+     */
+    private fun callMethod(call: Expr.Call, args: List<RValue>): RValue? {
+        val method = call.method!!
+        // The call that would make frame maxCallDepth + 1 is a throw instead (rule 4.8).
+        if (machine.frames.size >= limits.maxCallDepth) {
+            exprs.throwJava(call.span, "StackOverflowError", null, Narrator.stackFull(limits.maxCallDepth))
+        }
+        // While the callee runs, the caller waits on the line of the call.
+        machine.setLine(call.span.startLine)
+        machine.pushFrame(method.name, method.nameSpan.startLine, method.slotCount)
+        methods.add(method)
+        try {
+            val shown = ArrayList<Value>(args.size)
+            for ((i, symbol) in method.paramSymbols.withIndex()) shown.add(machine.declare(symbol, args[i]).second)
+            val named = method.paramSymbols.mapIndexed { i, symbol -> symbol.name to Format.show(args[i]) }
+            emit(Event.Call(machine.frameId, method.name, shown), method.nameSpan, Narrator.call(method.name, named), line = method.nameSpan.startLine)
+            machine.pushScope(ScopeKind.BLOCK)
+            var result: RValue? = null
+            try {
+                statements(method.body.statements)
+                // Off the end of a `void` method; the checker has seen to it that nothing else gets here.
+                val brace = method.body.span.let { Span(it.endLine, maxOf(it.endCol - 1, 1), it.endLine, it.endCol) }
+                machine.setReturning(null)
+                emit(Event.Return(machine.frameId, method.name, null), brace, Narrator.returns(method.name, machine.callerName, null))
+            } catch (done: ReturnSignal) {
+                result = done.value
+            }
+            methods.removeAt(methods.lastIndex)
+            machine.popFrame()
+            return result
+        } catch (thrown: JavaThrow) {
+            // Nothing in this frame catches it: the frame is thrown away, and the call it came from is next.
+            machine.setState(FrameState.UNWINDING)
+            emit(Event.Unwind(machine.frameId, method.name), thrown.span, Narrator.unwind(method.name))
+            methods.removeAt(methods.lastIndex)
+            machine.popFrame()
+            thrown.span = call.span
+            throw thrown
+        }
+    }
+
+    /** `return;` and `return value;`: the value is worked out and turned into the return type, then the frame ends. */
+    private fun returnStatement(s: Stmt.Return) {
+        val method = methods.last()
+        val expr = s.value
+        if (expr == null) {
+            machine.setReturning(null)
+            emit(Event.Return(machine.frameId, method.name, null), s.span, Narrator.returns(method.name, machine.callerName, null))
+            throw ReturnSignal(null)
+        }
+        val worked = exprs.top(expr)
+        val value = exprs.convert(worked, method.returns, expr)
+        val shown = machine.toValue(value)
+        machine.setReturning(shown)
+        emit(
+            Event.Return(machine.frameId, method.name, shown),
+            s.span,
+            Narrator.returns(method.name, machine.callerName, Format.show(value), exprs.explainValue(expr, worked)),
+        )
+        throw ReturnSignal(value)
     }
 
     // ---- Statements ----
@@ -109,6 +205,7 @@ internal class Evaluator(
                 is Stmt.For -> forLoop(body, s.label)
                 else -> error("The checker lets a label through only on a loop")
             }
+            is Stmt.Return -> returnStatement(s)
             is Stmt.Break -> {
                 emit(Event.Jump(JumpKind.BREAK, s.label), s.span, breakNarration(s.label))
                 throw BreakSignal(s.label)

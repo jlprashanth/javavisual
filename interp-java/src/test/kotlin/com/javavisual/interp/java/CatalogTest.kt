@@ -35,6 +35,8 @@ class CatalogTest {
         assertEquals("J1a compile-error cases", 15, cases.count { it.level == "J1a" && it.kind == "compile-error" })
         assertEquals("J2 run cases", 22, runCases.count { it.level == "J2" })
         assertEquals("J2 compile-error cases", 4, cases.count { it.level == "J2" && it.kind == "compile-error" })
+        assertEquals("J5 run cases", 16, runCases.count { it.level == "J5" })
+        assertEquals("J5 compile-error cases", 6, cases.count { it.level == "J5" && it.kind == "compile-error" })
         assertEquals("unsupported cases", 15, cases.count { it.kind == "unsupported" })
     }
 
@@ -92,12 +94,14 @@ class CatalogTest {
             val real = DifferentialRunner.run(case.source)
             val trace = run(case)
             if (real.stdout != case.stdout) failures.add("${case.id}: the JDK printed ${quote(real.stdout)}, the catalog says ${quote(case.stdout!!)}")
-            if (real.stdout != trace.stdout) failures.add("${case.id}: the JDK printed ${quote(real.stdout)}, the interpreter ${quote(trace.stdout)}")
             val outcome = trace.outcome
             val ours = (outcome as? Outcome.Uncaught)?.typeName
+            if (!DifferentialRunner.sameOutput(real, trace.stdout, ours)) failures.add("${case.id}: the JDK printed ${quote(real.stdout)}, the interpreter ${quote(trace.stdout)}")
             if (real.exceptionType != ours) failures.add("${case.id}: the JDK ended with ${real.exceptionType}, the interpreter with $ours")
-            // Messages of these two are our own (section 7).
-            if (outcome is Outcome.Uncaught && ours != "NullPointerException" && ours != "ClassCastException" && real.exceptionMessage != outcome.message) {
+            // Messages of these two are our own (section 7); a stack overflow has none in the JDK and is compared as V13 does.
+            if (outcome is Outcome.Uncaught && ours != "NullPointerException" && ours != "ClassCastException" &&
+                ours != DifferentialRunner.STACK_OVERFLOW && real.exceptionMessage != outcome.message
+            ) {
                 failures.add("${case.id}: the JDK's message is ${real.exceptionMessage}, the interpreter's ${outcome.message}")
             }
         }

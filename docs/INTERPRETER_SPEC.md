@@ -438,6 +438,8 @@ With `Start` (step 0) and `End` (step 7) that is 8 steps.
 
 Worked example (TC-D01), 8 steps: `Start`, `Declare(a=3)`, `Call(square)`, `Declare(result=9)`, `Return(9)`, `Declare(b=9)`, `Print("9\n")`, `End`.
 
+Built in M24: while the callee runs, the caller's frame is `WAITING` and its `line` is the line of the call; the `Call` step's `span` is the callee's name on its declaration line. The value of `return` is converted to the declared return type before the `Return` step (TC-D18). `return;` in `main` is a `Return()` step (frame `RETURNING`) followed by the usual `End` step. A static field's initializer may not hold a call of a method of the program or an assignment (`++` included): that is reported as "Not supported yet: a call or an assignment in the initializer of a static field", because the fields are set before step 0 and make no steps.
+
 An expression lambda (`n -> n % 2 == 0`) is a call like any other: `Call(lambda)`, `Return(true)`.
 
 **4.5 Object creation.** `new Counter("clicks")`: a `New` step (object on the heap, fields at defaults), then field initializers in order (each an `Assign` on a `Loc.Field`), then the constructor as a call (`Call(new Counter)` ... `Return()`), then the enclosing statement's step. With inheritance the order is Java's: `this(...)`/`super(...)` call first, then this class's field initializers, then the rest of the constructor body. Arrays, strings, wrappers, collections and exceptions created by the runtime appear on the heap silently with the step that completes their statement.
@@ -549,6 +551,13 @@ A level is delivered by one milestone (see `MILESTONES.md`). Levels are cumulati
 
 Static methods in `Main` (parameters, `void`, return values, overloading, recursion, mutual recursion), static fields with initializers, `final` parameters, `StackOverflowError` at the depth limit.
 
+Built in M24 (readings the documents left open):
+
+- Calls are `name(args)` or `Main.name(args)`; static fields are `name` or `Main.name`, and a local variable or parameter hides a field of the same name (TC-D14). A method may be declared after the code that calls it. An instance method (no `static`) may be declared, and may call other instance methods; calling one from static code is E011. Instance fields stay at J8a.
+- Overloading is rule 7.15 on the declared types (`check/Overloads.kt`, shared with the library): phase 1 identity and widening, phase 2 boxing and unboxing; the most specific wins; two methods with the same parameter types are E004.
+- What can run is decided as javac decides it (JLS 14.22), in `check/Flow.kt`: E006 (a method with a result that can end without returning one), E007 (a statement that can never run). A condition counts as `true` or `false` only when it is a constant expression (a literal, a `final` variable with a constant value, an operator on those); `if` is never judged by its condition, so `if (false) { ... }` is fine; `while (false) { ... }` is E007 on its body; a `for` update is not a statement, so a `return` as the last statement of a loop body is fine; one E007 per region (the code after it counts as reachable again).
+- `StackOverflowError` has no message (`Outcome.Uncaught.message` is null), as in the JDK. After the `Throw` step there is one `Unwind` step per frame, 200 at the limit, `main` last; the run has no `End` step.
+
 ### J6: arrays (M30)
 
 Arrays of any element type and any number of dimensions, `new T[n]`, `new T[n][]`, initializers `{...}` and `new T[]{...}`, `length`, default values, index read and write, enhanced `for`, `ArrayIndexOutOfBoundsException`, `NegativeArraySizeException`, `NullPointerException`. `java.util.Arrays`: `toString`, `deepToString`, `sort` (primitive arrays and `String[]`), `equals`, `fill`, `copyOf`.
@@ -639,7 +648,7 @@ Documented differences from real Java (lessons must not depend on these, and the
 - `NumberFormatException` and `StringIndexOutOfBoundsException` carry the JDK 21 message text. Tests compare it with the JDK, not with the phone's runtime.
 - A library call that throws emits an ordinary `Throw` step whose span and line are the call's. The exception object is created after any String objects the call made, so its `HeapId` is not always 1.
 - A call statement that only reads (`Math.max(1, 2);`) emits no step (rule 4.6).
-- The call depth limit is 200 frames, far below a real JVM.
+- The call depth limit is 200 frames, far below a real JVM. A run that ends in `StackOverflowError` in the JDK and in the interpreter is the same run for the JDK comparison (V13, `CatalogTest`, the on-device check): how deep each went and the JDK's missing message are not compared, and of what was printed before the crash the shorter text must be the start of the longer one (decided by the user, M24).
 - One String holds at most 10,000 characters (`Limits.maxTextChars`). A longer text is cut there and the run stops with `LimitHit(TEXT)`; real Java would go on until `OutOfMemoryError`.
 
 ---
