@@ -135,6 +135,10 @@
     <string name="viz_grid_loop_on_line">loop on line %1$d</string>
     <string name="viz_grid_counter">%1$s = %2$s</string>
     <string name="viz_grid_check">%1$s: %2$s</string>
+    <string name="viz_boxes_empty">Nothing to show yet.</string>
+    <string name="viz_boxes_null">null: no array yet</string>
+    <string name="viz_boxes_empty_array">no elements</string>
+    <string name="viz_boxes_past_end">%1$s is %2$s: past the end</string>
     <string name="viz_chars_expected">Expected output</string>
     <string name="viz_chars_actual">Actual output</string>
     <string name="viz_chars_type_here">Tap the grid and type.</string>

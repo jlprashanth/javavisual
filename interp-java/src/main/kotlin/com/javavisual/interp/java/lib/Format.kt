@@ -1,5 +1,6 @@
 package com.javavisual.interp.java.lib
 
+import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.eval.RValue
 
 /** How values turn into text. */
@@ -18,7 +19,23 @@ internal object Format {
         is RValue.BoolV -> v.v.toString()
         is RValue.CharV -> v.v.toString()
         is RValue.StrV -> v.text
+        // Java prints `[I@` and a number that changes from run to run; ours is the same every time.
+        is RValue.ArrayV -> typeCode(v.jtype) + "@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
         RValue.NullV -> "null"
+    }
+
+    /** `[I` for an `int[]`, `[[D` for a `double[][]`, `[Ljava.lang.String;` for a `String[]`: how the JDK names an array class. */
+    private fun typeCode(type: JType): String = when (type) {
+        is JType.Arr -> "[" + typeCode(type.element)
+        JType.INT -> "I"
+        JType.LONG -> "J"
+        JType.DOUBLE -> "D"
+        JType.FLOAT -> "F"
+        JType.BOOLEAN -> "Z"
+        JType.CHAR -> "C"
+        JType.BYTE -> "B"
+        JType.SHORT -> "S"
+        else -> "Ljava.lang." + type.display + ";"
     }
 
     /** How a value is written in a narration line: text in double quotes, a char in single quotes. */
@@ -26,8 +43,26 @@ internal object Format {
         is RValue.CharV -> "'" + escape(v.v.toString(), '\'') + "'"
         is RValue.StrV -> quote(v.text)
         is RValue.BoxV -> show(v.prim)
+        is RValue.ArrayV -> showArray(v, 0)
         else -> text(v)
     }
+
+    /** `[1, 2, 3]`. Long arrays are cut after [SHOWN_ELEMENTS] elements, and arrays inside arrays after three levels. */
+    private fun showArray(v: RValue.ArrayV, depth: Int): String {
+        if (depth >= 3) return "[...]"
+        val sb = StringBuilder("[")
+        for ((i, element) in v.elements.withIndex()) {
+            if (i > 0) sb.append(", ")
+            if (i >= SHOWN_ELEMENTS) {
+                sb.append("...")
+                break
+            }
+            sb.append(if (element is RValue.ArrayV) showArray(element, depth + 1) else show(element))
+        }
+        return sb.append("]").toString()
+    }
+
+    private const val SHOWN_ELEMENTS = 20
 
     fun quote(text: String): String = "\"" + escape(text, '"') + "\""
 

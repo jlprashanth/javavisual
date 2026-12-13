@@ -33,19 +33,25 @@ internal class LibMethod(
 ) : Overloadable {
     /** `max(int, int)` */
     val signature: String get() = "$name(${params.joinToString(", ") { it.display }})"
+
+    /** For a method whose result type depends on its arguments (`Arrays.copyOf` gives back the array type it was given). */
+    var returnOf: ((List<JType>) -> JType)? = null
+
+    /** True for a method that changes the array it is given as its first argument (`Arrays.sort`, `Arrays.fill`): a step of its own (rule 4.6). */
+    var changesArray: Boolean = false
 }
 
 /** The built-in classes of level J1b: what they have and how the checker finds it. */
 internal object Library {
     private val methods: Map<String, List<LibMethod>> =
-        (MathLib.methods + WrapperLib.methods + StringLib.methods).groupBy { "${it.owner}.${it.name}" }
+        (MathLib.methods + WrapperLib.methods + StringLib.methods + ArraysLib.methods).groupBy { "${it.owner}.${it.name}" }
 
     /** `Math.max`, `Integer.parseInt`, `String.valueOf`, ... (static) or `String.length`, `Integer.intValue`, ... (instance). */
     fun candidates(owner: String, name: String, isStatic: Boolean): List<LibMethod> =
         methods["$owner.$name"].orEmpty().filter { it.isStatic == isStatic }
 
     /** The classes whose static members are implemented. */
-    val staticOwners: Set<String> = setOf("Math", "Integer", "Long", "Double", "Boolean", "Character", "Byte", "Short", "String")
+    val staticOwners: Set<String> = setOf("Math", "Integer", "Long", "Double", "Boolean", "Character", "Byte", "Short", "String", "Arrays")
 
     /** The class that the methods of a value of [type] belong to, or null when it has none. */
     fun ownerOf(type: JType): String? = when (type) {

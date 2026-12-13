@@ -9,12 +9,14 @@ import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.Step
 import com.javavisual.trace.Trace
+import com.javavisual.trace.Value
 import com.javavisual.trace.Variable
 import com.javavisual.trace.brief
 import com.javavisual.trace.show
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -173,6 +175,25 @@ class CatalogTest {
                         loops.any { it.loopLine == line && it.iteration == iteration },
                     )
                 }
+            }
+            "alias" -> {
+                val step = hit(trace, check)
+                val same = "==" in check.expectation
+                val (left, right) = check.expectation.split(if (same) "==" else "!=").map { it.trim() }
+                fun heapIdOf(name: String): Any? {
+                    val frame = if ('.' in name) {
+                        step.frames.lastOrNull { it.name == name.substringBefore('.') } ?: throw AssertionError("no frame ${name.substringBefore('.')}")
+                    } else {
+                        frameOf(step, check)
+                    }
+                    val variable = find(frame, name.substringAfter('.')) ?: throw AssertionError("$name is not visible after step ${step.index}")
+                    val value = variable.value as? Value.Ref ?: throw AssertionError("$name is not a reference after step ${step.index}")
+                    return value.id
+                }
+                val a = heapIdOf(left)
+                val b = heapIdOf(right)
+                if (same) assertEquals("$left and $right must be the same object", a, b)
+                else assertNotEquals("$left and $right must be different objects", a, b)
             }
             "depth" -> assertEquals(check.expectation.toInt(), hit(trace, check).frames.size)
             "max-depth" -> assertEquals(check.expectation.toInt(), trace.steps.maxOf { it.frames.size })

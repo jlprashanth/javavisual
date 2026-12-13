@@ -55,7 +55,7 @@ class FeatureScannerTest {
 
     @Test
     fun programsOfTheImplementedLevelsUseNoUnsupportedFeature() {
-        for (case in CatalogParser.ofFile("J1a") + CatalogParser.ofFile("J2") + CatalogParser.ofFile("J5")) {
+        for (case in CatalogParser.ofFile("J1a") + CatalogParser.ofFile("J2") + CatalogParser.ofFile("J5") + CatalogParser.ofFile("J6")) {
             assertEquals("${case.id}", emptyList<String>(), features(case.source))
         }
     }
@@ -68,7 +68,7 @@ class FeatureScannerTest {
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
         val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
-        assertTrue(later.size > 60)
+        assertTrue(later.size > 50)
         val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
@@ -132,11 +132,11 @@ class FeatureScannerTest {
 
     @Test
     fun everyFeatureAboveJ1bIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5), Features.implementedLevels)
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
         assertEquals(listOf("methods other than main", "static fields", "return"), Features.rules.filter { it.level == Level.J5 }.map { it.name })
-        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 }.map { it.name }.toSet()
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 }.map { it.name }.toSet()
         assertEquals(
             Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
@@ -202,7 +202,7 @@ class FeatureScannerTest {
 
     // ---- Features of a later level ----
 
-    /** Level J2 is built: its six names are off the list. The for-each loop (J6) is still on it. */
+    /** Level J2 is built: its six names are off the list. The for-each loop and arrays (J6, M30) are off it too. */
     @Test
     fun loopsOfJ2AreNoLongerReported() {
         assertFeatures(emptySet(), inMain("while (x) { }"))
@@ -215,8 +215,8 @@ class FeatureScannerTest {
         assertFeatures(emptySet(), inMain("for (int i = a ? 1 : 2; i < 3; i++) { }"))
         assertFeatures(emptySet(), inMain("while (a) { switch (n) { case 1: break; } break; }"))
         assertFeatures(emptySet(), inMain("switch (n) { case 1: p(); break; default: for (;;) { break; } }"))
-        assertFeatures(setOf("for-each loop", "arrays"), inMain("for (int n : nums) { }\nint[] nums;"))
-        assertFeatures(setOf("for-each loop"), inMain("for (int n : a ? xs : ys) { }"))
+        assertFeatures(emptySet(), inMain("for (int n : nums) { }\nint[] nums;"))
+        assertFeatures(emptySet(), inMain("for (int n : a ? xs : ys) { }"))
     }
 
     @Test
@@ -253,10 +253,10 @@ class FeatureScannerTest {
 
     @Test
     fun arraysAndStrings() {
-        assertFeatures(setOf("arrays"), inMain("int[] a = {1, 2};"))
-        assertFeatures(setOf("arrays"), inMain("int[] a = new int[3];"))
-        assertFeatures(setOf("arrays"), inMain("System.out.println(Arrays.toString(a));"))
-        assertFeatures(setOf("arrays"), inMain("System.out.println(args[0]);"))
+        assertFeatures(emptySet(), inMain("int[] a = {1, 2};"))
+        assertFeatures(emptySet(), inMain("int[] a = new int[3];"))
+        assertFeatures(emptySet(), inMain("System.out.println(Arrays.toString(a));"))
+        assertFeatures(emptySet(), inMain("System.out.println(args[0]);"))
         assertFeatures(setOf("StringBuilder"), inMain("StringBuilder sb = new StringBuilder();"))
         assertFeatures(setOf("printf / String.format"), inMain("System.out.printf(\"%d\", 1);"))
         assertFeatures(setOf("printf / String.format"), inMain("String s = String.format(\"%d\", 1);"))
@@ -386,7 +386,7 @@ class FeatureScannerTest {
         // The three annotations that are ignored.
         assertFeatures(emptySet(), "public class Main {\n    @Override\n    @SuppressWarnings(\"all\")\n    public String toString() { }\n}\n")
         // A plain-text split separator, and the one allowed pattern.
-        assertFeatures(setOf("String.split()", "arrays"), inMain("String[] p = s.split(\",\");\nString[] q = s.split(\"\\\\s+\");"))
+        assertFeatures(setOf("String.split()"), inMain("String[] p = s.split(\",\");\nString[] q = s.split(\"\\\\s+\");"))
         // A misspelled class or method is a mistake, not an unsupported feature.
         assertFeatures(emptySet(), inMain("Strng s = \"a\";\nint n = Sytem.out.printn(1);\nSystem.out.printn(2);"))
         assertFeatures(emptySet(), inMain("int m = Math.maxx(1, 2);"))

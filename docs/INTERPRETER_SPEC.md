@@ -562,6 +562,16 @@ Built in M24 (readings the documents left open):
 
 Arrays of any element type and any number of dimensions, `new T[n]`, `new T[n][]`, initializers `{...}` and `new T[]{...}`, `length`, default values, index read and write, enhanced `for`, `ArrayIndexOutOfBoundsException`, `NegativeArraySizeException`, `NullPointerException`. `java.util.Arrays`: `toString`, `deepToString`, `sort` (primitive arrays and `String[]`), `equals`, `fill`, `copyOf`.
 
+Built in M30 (readings the documents left open):
+
+- **Imports.** `Arrays` needs `import java.util.Arrays;` (or `java.util.*;`), as with javac, or the name written in full (`java.util.Arrays.sort(a)`). Without one: `E029`. A program assembled in `FUNCTIONS` mode has no place for an import, so there `E029` says so and names the full form. (`JavaRuntime` remembers the sources it assembled in that mode; the checker gets the flag.) An import is still otherwise accepted and ignored.
+- **Messages.** `ArrayIndexOutOfBoundsException` has the JDK's message `Index 3 out of bounds for length 3`; `NegativeArraySizeException` has `-1`. Messages of `NullPointerException` are the interpreter's own, as before. `a.length()`, `n.length` on a non-array, `a.length++` and `a.length = 3` are `E018`/`E013`; `E030` to `E032` are new.
+- **Order of evaluation** (JLS 15.26): in `a[i] = v` the array, the index and the value are evaluated first, then the array is checked (`null`, then the bounds): `arr[i++] = i` stores the new `i` (TC-G13). In `a[i] += v` and `a[i]++` the array is checked first and the element is read before the right side runs.
+- **Steps.** A write to an element is one `Assign` at `Loc.Element(heapId, index)`. `Step.reads` holds a `Loc.Element` for each element the step read (`a[i]` anywhere in the statement, and the element a for-each round copies); `Arrays.sort` and `Arrays.fill` are one `Op` step each (`name` `sort` or `fill`, `target` the array), and the heap shows the new elements. A for-each round is `Condition(FOR_EACH)` with `text` `int x : nums` and `evaluated` `0 < 3` (the index and the length), then `Declare` of the loop variable in a new `LOOP` scope that is closed at the end of the round; the last check is false. The array expression is evaluated once, before the first check.
+- **Heap.** An array gets its `HeapId` when it is made; the inner arrays of `new int[2][3]` get lower ids than the outer one. A run may make 100 000 array elements in all (`Limits.maxArrayElements`, added in M30): more ends the run with `LimitHit(HEAP)`, because real Java would run out of memory.
+- **Not built.** `args` of `main` used in the program is "Not supported yet: the args parameter of main". The range forms of `sort` and `fill`, `copyOfRange`, `Arrays.asList` (J9a), `Arrays.stream` (J11b), `clone()` and `toCharArray` (J7) are not built. `println(char[])` and `print(char[])` print the characters, as in Java; `String.valueOf(char[])` waits for J7.
+- **Printing an array** gives `[I@` and a number, as in Java; the number is the interpreter's own, so a program that prints one differs from the JDK.
+
 ### J7: strings (M34)
 
 - `String`: `length`, `charAt`, `substring` (1 and 2 args), `indexOf` and `lastIndexOf` (`String` or `char`), `contains`, `startsWith`, `endsWith`, `equals`, `equalsIgnoreCase`, `compareTo`, `toUpperCase`, `toLowerCase`, `trim`, `isEmpty`, `concat`, `replace` (char and String forms), `repeat`, `split` (literal separator, and the one pattern `"\\s+"`), `toCharArray`, `intern`, `String.valueOf` (all forms, including `char[]`), `String.join`, `new String(String)`, `new String(char[])`, `String.format`.
@@ -698,6 +708,10 @@ Documented differences from real Java (lessons must not depend on these, and the
 | E026 | COMPILE | `There is no type named {name}.` hint: `Did you mean {similar}?` | TC-E25 |
 | E027 | COMPILE | `{from} is not always a {to}.` hint: `Add a cast: ({to}).` | TC-E27 |
 | E028 | COMPILE | `This number is too large for int.` hint: `Add L to make it a long.` | TC-E30 |
+| E029 | COMPILE | `{class} needs an import.` hint: `Add import java.util.{class}; above the class.` In `FUNCTIONS` mode, which has no place for an import: `{class} needs an import, and this exercise has no place for one.` hint: `Write java.util.{class} in full where you use it, or use a loop instead.` | J6 (M30) |
+| E030 | COMPILE | `{type} is not an array, so [ ] does not work on it.` | J6 (M30) |
+| E031 | COMPILE | `A { } list can only fill an array, but this is {type}.` | J6 (M30) |
+| E032 | COMPILE | `A for-each loop needs an array to go through, but this is {type}.` | J6 (M30) |
 | H001 | HARNESS | `The tests need a variable named {name} declared in main.` | section 10.1 |
 
 E025 is unassigned. "Did you mean" uses edit distance of 2 or less against names in scope.

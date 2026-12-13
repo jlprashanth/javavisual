@@ -130,6 +130,32 @@ internal object Messages {
     fun tooLargeForLong(span: Span) =
         compile("E028", span, "This number is too large for long.")
 
+    // ---- Arrays (J6) ----
+
+    /** `Arrays` used without `import java.util.Arrays;`. [noPlace]: the program is one of an exercise that has no place for an import. */
+    fun needsImport(span: Span, name: String, qualified: String, noPlace: Boolean) =
+        if (noPlace) {
+            compile("E029", span, "$name needs an import, and this exercise has no place for one.", "Write $qualified in full where you use it, or use a loop instead.")
+        } else {
+            compile("E029", span, "$name needs an import.", "Add import $qualified; above the class.")
+        }
+
+    /** `n[0]` where `n` is not an array. */
+    fun notAnArray(span: Span, type: String) =
+        compile("E030", span, "$type is not an array, so [ ] does not work on it.")
+
+    /** `int x = {1, 2};` */
+    fun listNeedsArray(span: Span, type: String) =
+        compile("E031", span, "A { } list can only fill an array, but this is $type.")
+
+    /** `for (int x : 5)` */
+    fun forEachNeedsArray(span: Span, type: String) =
+        compile("E032", span, "A for-each loop needs an array to go through, but this is $type.")
+
+    /** `a.length()` */
+    fun lengthIsNotAMethod(span: Span, type: String) =
+        compile("E018", span, "$type has no method named length.", "An array's length is a field: write length without ( ).")
+
     // ---- The test harness ----
 
     /** A FILE-mode test gives [name] a value, and `main` does not declare it with one. */

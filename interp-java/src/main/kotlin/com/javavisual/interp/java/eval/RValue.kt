@@ -66,6 +66,16 @@ internal sealed class RValue {
         override val isPrimitive get() = false
     }
 
+    /**
+     * One array (J6). It has identity: two variables hold the same array when they hold the same instance.
+     * [elements] are the values the program works with; the heap of the trace holds a copy that the
+     * machine keeps in step with every write. [heapId] is set when the array is made.
+     */
+    class ArrayV(override val jtype: JType.Arr, val elements: Array<RValue>) : RValue() {
+        var heapId: HeapId? = null
+        override val isPrimitive get() = false
+    }
+
     data object NullV : RValue() {
         override val jtype get() = JType.NULL
         override val isPrimitive get() = false

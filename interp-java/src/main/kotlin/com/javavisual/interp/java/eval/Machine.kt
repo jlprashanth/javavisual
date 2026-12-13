@@ -3,11 +3,13 @@ package com.javavisual.interp.java.eval
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.trace.ArrayObj
 import com.javavisual.trace.BoxObj
 import com.javavisual.trace.Frame
 import com.javavisual.trace.FrameState
 import com.javavisual.trace.HeapId
 import com.javavisual.trace.HeapObject
+import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Loc
 import com.javavisual.trace.LoopPos
 import com.javavisual.trace.RecordObj
@@ -282,7 +284,47 @@ internal class Machine {
         is RValue.StrV -> Value.Ref(
             v.heapId ?: allocate { id -> TextObj(id, "String", v.text, v.interned) }.also { v.heapId = it },
         )
+        is RValue.ArrayV -> Value.Ref(v.heapId ?: error("An array without a place on the heap"))
         RValue.NullV -> Value.Null
+    }
+
+    // ---- Arrays (J6) ----
+
+    /** The most array elements the whole run may make; set from `Limits.maxArrayElements`. */
+    var elementBudget: Int = Int.MAX_VALUE
+
+    /** Asks for room for [count] more array elements. More than the run's budget ends the run (`LimitHit(HEAP)`); call this before making them. */
+    fun reserve(count: Int) {
+        if (count > elementBudget) throw LimitSignal(LimitKind.HEAP)
+        elementBudget -= count
+    }
+
+    /** Makes an array on the heap holding [elements]. */
+    fun newArray(type: JType.Arr, elements: Array<RValue>): RValue.ArrayV {
+        val array = RValue.ArrayV(type, elements)
+        val shown = elements.map { toValue(it) }.toPersistentList()
+        array.heapId = allocate { id -> ArrayObj(id, type.display, shown) }
+        return array
+    }
+
+    /** Puts all of [values] in the array at once (`Arrays.sort`, `Arrays.fill`). */
+    fun replaceElements(array: RValue.ArrayV, values: List<RValue>) {
+        val id = array.heapId ?: error("An array without a place on the heap")
+        val obj = heap[id] as ArrayObj
+        for (i in values.indices) array.elements[i] = values[i]
+        heap = heap.put(id, obj.copy(elements = values.map { toValue(it) }.toPersistentList()))
+    }
+
+    /** Stores [value] in the array. Gives back where it went, what was there before and what is there now. */
+    fun storeElement(array: RValue.ArrayV, index: Int, value: RValue): Triple<Loc, Value, Value> {
+        val id = array.heapId ?: error("An array without a place on the heap")
+        val obj = heap[id] as ArrayObj
+        val elements = obj.elements.toPersistentList()
+        val old = elements[index]
+        val shown = toValue(value)
+        array.elements[index] = value
+        heap = heap.put(id, obj.copy(elements = elements.set(index, shown)))
+        return Triple(Loc.Element(id, index), old, shown)
     }
 
     /** A built-in exception object, with its message as a field. */

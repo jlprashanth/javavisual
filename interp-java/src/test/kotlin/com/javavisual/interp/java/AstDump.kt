@@ -16,12 +16,16 @@ internal object AstDump {
         is Expr.Cast -> "<${e.type.name}>${expr(e.operand)}"
         is Expr.Paren -> "[${expr(e.inner)}]"
         is Expr.Select -> "${expr(e.target)}.${e.name}"
+        is Expr.Index -> "${expr(e.array)}[${expr(e.index)}]"
+        is Expr.ArrayInit -> e.elements.joinToString(", ", "{", "}") { expr(it) }
+        is Expr.NewArray -> "new ${e.type.name}" + e.dims.joinToString("") { "[${expr(it)}]" } + "[]".repeat(e.openDims) +
+            (e.init?.let { expr(it) } ?: "")
         is Expr.Call -> (e.target?.let { expr(it) + "." } ?: "") + e.name + e.args.joinToString(", ", "(", ")") { expr(it) }
     }
 
     fun stmt(s: Stmt): String = when (s) {
         is Stmt.Block -> braces(s.statements.map { stmt(it) })
-        is Stmt.LocalVar -> (if (s.isFinal) "final " else "") + s.type.name + " " +
+        is Stmt.LocalVar -> (if (s.isFinal) "final " else "") + s.type.name + "[]".repeat(s.type.dims) + " " +
             s.declarators.joinToString(", ") { d -> d.name + (d.init?.let { " = " + expr(it) } ?: "") } + ";"
         is Stmt.ExprStmt -> expr(s.expr) + ";"
         is Stmt.If -> "if ${expr(s.condition)} ${stmt(s.thenBranch)}" + (s.elseBranch?.let { " else " + stmt(it) } ?: "")
@@ -32,6 +36,7 @@ internal object AstDump {
         is Stmt.DoWhile -> "do ${stmt(s.body)} while ${expr(s.condition)};"
         is Stmt.For -> "for (" + s.init.joinToString(", ") { stmt(it).removeSuffix(";") } + "; " +
             (s.condition?.let { expr(it) } ?: "") + "; " + s.update.joinToString(", ") { expr(it) } + ") " + stmt(s.body)
+        is Stmt.ForEach -> "for (${s.type.name + "[]".repeat(s.type.dims)} ${s.name} : ${expr(s.iterable)}) ${stmt(s.body)}"
         is Stmt.Return -> "return" + (s.value?.let { " " + expr(it) } ?: "") + ";"
         is Stmt.Break -> "break" + (s.label?.let { " $it" } ?: "") + ";"
         is Stmt.Continue -> "continue" + (s.label?.let { " $it" } ?: "") + ";"

@@ -113,6 +113,20 @@ internal sealed class Stmt : Node() {
         override val span: Span,
     ) : Stmt()
 
+    /** `for (int x : numbers) body`: one round for each element of an array (J6). */
+    class ForEach(
+        val isFinal: Boolean,
+        val type: TypeNode,
+        val name: String,
+        val nameSpan: Span,
+        val iterable: Expr,
+        val body: Stmt,
+        override val span: Span,
+    ) : Stmt() {
+        /** Set by the checker: the loop variable. */
+        var symbol: VarSymbol? = null
+    }
+
     /** `return;` or `return value;`. */
     class Return(val value: Expr?, override val span: Span) : Stmt()
 
@@ -130,6 +144,8 @@ internal class Declarator(
     val nameSpan: Span,
     val init: Expr?,
     override val span: Span,
+    /** `int a[]`: the `[]` pairs written after the name (J6). */
+    val extraDims: Int = 0,
 ) : Node() {
     /** Set by the checker. Null when the declaration is wrong. */
     var symbol: VarSymbol? = null
@@ -207,7 +223,29 @@ internal sealed class Expr : Node() {
     class Select(val target: Expr, val name: String, val nameSpan: Span, override val span: Span) : Expr() {
         /** Set by the checker for `Main.count`: the static field this names. */
         var symbol: VarSymbol? = null
+
+        /** Set by the checker for `a.length` on an array. */
+        var isArrayLength: Boolean = false
     }
+
+    /** `array[index]` (J6). */
+    class Index(val array: Expr, val index: Expr, override val span: Span) : Expr()
+
+    /**
+     * `new int[3]`, `new int[2][3]`, `new int[2][]`, `new int[]{1, 2}` (J6). [dims] are the sizes written,
+     * [openDims] the `[]` pairs without a size after them; [init] is the `{...}` list of the last form.
+     * [type] is the element type with no `[]` in it.
+     */
+    class NewArray(
+        val type: TypeNode,
+        val dims: List<Expr>,
+        val openDims: Int,
+        val init: ArrayInit?,
+        override val span: Span,
+    ) : Expr()
+
+    /** `{1, 2, 3}`: the list that fills an array. Its [jtype] is the array type it fills, set by the checker. */
+    class ArrayInit(val elements: List<Expr>, override val span: Span) : Expr()
 
     /** `name(args)` or `target.name(args)` */
     class Call(

@@ -99,8 +99,9 @@ internal class Parser(tokens: List<JavaToken>) {
         val declarators = ArrayList<Declarator>()
         var current = name
         while (true) {
-            val init = if (ts.accept("=")) exprs.expression() else null
-            declarators.add(Declarator(current.text, current.span, init, spanOf(current, ts.previous)))
+            val dims = extraDims()
+            val init = if (ts.accept("=")) exprs.initializer() else null
+            declarators.add(Declarator(current.text, current.span, init, spanOf(current, ts.previous), dims))
             if (!ts.accept(",")) break
             current = ts.expectIdent()
         }
@@ -239,10 +240,22 @@ internal class Parser(tokens: List<JavaToken>) {
         val declarators = ArrayList<Declarator>()
         do {
             val name = ts.expectIdent()
-            val init = if (ts.accept("=")) exprs.expression() else null
-            declarators.add(Declarator(name.text, name.span, init, spanOf(name, ts.previous)))
+            val dims = extraDims()
+            val init = if (ts.accept("=")) exprs.initializer() else null
+            declarators.add(Declarator(name.text, name.span, init, spanOf(name, ts.previous), dims))
         } while (ts.accept(","))
         return Stmt.LocalVar(type, isFinal, declarators, spanOf(start, ts.previous))
+    }
+
+    /** The `[]` pairs written after a variable's name, as in `int a[]`. */
+    private fun extraDims(): Int {
+        var dims = 0
+        while (ts.at("[") && ts.peek(1).isSym("]")) {
+            ts.next()
+            ts.next()
+            dims++
+        }
+        return dims
     }
 
     /** Only assignments, `++`/`--` and calls may stand alone as a statement. */
@@ -323,9 +336,38 @@ internal class Parser(tokens: List<JavaToken>) {
         return Stmt.DoWhile(body, condition, spanOf(start, ts.previous))
     }
 
+    /** At the token after `for (`: is this `Type name : values`? */
+    private fun startsForEach(): Boolean {
+        var k = 0
+        if (ts.peek(k).isSym("final")) k++
+        val first = ts.peek(k)
+        if (first.type == TokType.KEYWORD && first.text in JavaWords.PRIMITIVE_TYPES) {
+            k++
+        } else if (first.type == TokType.IDENT) {
+            k++
+            while (ts.peek(k).isSym(".") && ts.peek(k + 1).type == TokType.IDENT) k += 2
+        } else {
+            return false
+        }
+        while (ts.peek(k).isSym("[") && ts.peek(k + 1).isSym("]")) k += 2
+        return ts.peek(k).type == TokType.IDENT && ts.peek(k + 1).isSym(":")
+    }
+
+    private fun forEachStatement(start: JavaToken): Stmt {
+        val isFinal = ts.accept("final")
+        val type = exprs.type(allowVoid = false)
+        val name = ts.expectIdent()
+        ts.expect(":")
+        val iterable = exprs.expression()
+        ts.expect(")")
+        val body = statement()
+        return Stmt.ForEach(isFinal, type, name.text, name.span, iterable, body, spanOf(start, body.span))
+    }
+
     private fun forStatement(): Stmt {
         val start = ts.next()
         ts.expect("(")
+        if (startsForEach()) return forEachStatement(start)
         val init = ArrayList<Stmt>()
         if (!ts.at(";")) {
             if (startsLocalVar()) {

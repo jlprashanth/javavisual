@@ -2,34 +2,39 @@ package com.javavisual.interp.java.check
 
 import com.javavisual.interp.java.eval.RValue
 
-/** The types of levels J1a, J2 and J1b, plus a few that are not types of a variable. */
-internal enum class JType(val display: String) {
-    INT("int"),
-    LONG("long"),
-    DOUBLE("double"),
-    BOOLEAN("boolean"),
-    CHAR("char"),
-    BYTE("byte"),
-    SHORT("short"),
-    FLOAT("float"),
-    STRING("String"),
+/** The types of levels J1a to J6, plus a few that are not types of a variable. */
+internal sealed class JType(val display: String) {
+    object INT : JType("int")
+    object LONG : JType("long")
+    object DOUBLE : JType("double")
+    object BOOLEAN : JType("boolean")
+    object CHAR : JType("char")
+    object BYTE : JType("byte")
+    object SHORT : JType("short")
+    object FLOAT : JType("float")
+    object STRING : JType("String")
 
     // The five wrapper classes of J1b. Their values are objects on the heap.
-    INTEGER("Integer"),
-    LONG_BOX("Long"),
-    DOUBLE_BOX("Double"),
-    CHARACTER("Character"),
-    BOOLEAN_BOX("Boolean"),
+    object INTEGER : JType("Integer")
+    object LONG_BOX : JType("Long")
+    object DOUBLE_BOX : JType("Double")
+    object CHARACTER : JType("Character")
+    object BOOLEAN_BOX : JType("Boolean")
 
     /** The type of the literal `null`. */
-    NULL("null"),
-    VOID("void"),
+    object NULL : JType("null")
+    object VOID : JType("void")
 
     /** What `equals(Object)` takes: any object, and any primitive after boxing. Not a type of a variable. */
-    OBJECT("Object"),
+    object OBJECT : JType("Object")
 
     /** Something already reported. Nothing more is said about it. */
-    ERROR("?");
+    object ERROR : JType("?")
+
+    /** An array of [element]s (J6): `int[]`, `String[]`, `int[][]` (an array of `int[]`). Two array types are equal when their elements are. */
+    data class Arr(val element: JType) : JType(element.display + "[]")
+
+    override fun toString(): String = display
 
     /** A primitive number: the types arithmetic works on. */
     val isNumeric: Boolean
@@ -38,6 +43,8 @@ internal enum class JType(val display: String) {
     val isIntegral: Boolean get() = this == INT || this == LONG || this == CHAR || this == BYTE || this == SHORT
 
     val isBox: Boolean get() = this == INTEGER || this == LONG_BOX || this == DOUBLE_BOX || this == CHARACTER || this == BOOLEAN_BOX
+
+    val isArray: Boolean get() = this is Arr
 
     /** The primitive inside a wrapper, or null for any other type. */
     val unboxed: JType?
@@ -62,7 +69,7 @@ internal enum class JType(val display: String) {
         }
 
     /** Values that live on the heap and are compared by identity with `==`. */
-    val isReference: Boolean get() = this == STRING || this == NULL || isBox
+    val isReference: Boolean get() = this == STRING || this == NULL || isBox || this is Arr
 
     /** The primitive a wrapper holds, or the type itself. What arithmetic and conditions look at. */
     val prim: JType get() = unboxed ?: this

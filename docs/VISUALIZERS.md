@@ -228,6 +228,16 @@ For arrays and strings.
 
 **Driven by:** the variables named in `vars`, resolved in the executing frame (or, if absent there, the nearest caller frame) to `ArrayObj`, `TextObj`, `BuilderObj` or `SeqObj`; `pointers` values from the executing frame; `Event.Assign` with `Loc.Element` for writes; `Step.reads` with `Loc.Element` for reads.
 
+**Built in M30** (`IndexedBoxesViz.kt`). Decisions the text above leaves open:
+
+- **Two names, one row.** Variables of `vars` that hold the same array are one row labelled with both names (`arr, data`); after one is given another array they are two rows. A variable that is `null` is a note (`null: no array yet`), one that does not exist yet is left out.
+- **Which frame.** Variables and pointers are looked up in the executing frame, then in the frames that called it, then in the statics, so `vars: ["arr", "data"]` works inside the callee.
+- **2D.** The first name in `pointers` is the row marker (to the left of the grid, an arrow beside its row); the others are column markers under the grid. A row that is `null` is a note in its row; rows may differ in length.
+- **Past the end.** A marker whose value is outside the array (below 0 or from the length up) sits in a dashed box just past the last box, in the error color, and shows its value (`i = 3`). In a 2D array a row marker outside the grid sits in a dashed row below it.
+- **Written and read.** The box an element `Assign` wrote has the changed color and a short flash; `Arrays.sort` and `Arrays.fill` mark every box. Boxes in `Step.reads` are outlined. A value that was copied from another box of the same array (`a[j] = a[i]`), or that is the second half of a swap (the step before wrote the other box and the two now hold each other's values), flies from that box to the new one during the step's animation (at most 250 ms; none when the learner jumps).
+- **Texts and lists.** A `String` or `StringBuilder` is a row of one-character boxes, a `SeqObj` a row of its elements; they are not written or read by `Loc.Element`.
+- **Index builder.** `buildBoxes(trace, stepIndex, spec)` is the pure function the view draws; it is tested on the JVM against TC-G03, G04, G05, G07 and G10.
+
 ---
 
 ## 11. Heap graph

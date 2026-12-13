@@ -58,7 +58,23 @@ class JavaRuntime : LanguageRuntime {
     }
 
     override fun assemble(mode: WriteMode, code: List<String>, given: List<String>, driver: List<String>): Assembled =
-        Assembler.assemble(mode, code, given, driver)
+        Assembler.assemble(mode, code, given, driver).also { if (mode == WriteMode.FUNCTIONS) remember(it.source) }
+
+    /**
+     * Programs assembled in functions mode, which has no place for an `import`: a program that
+     * uses `Arrays` there is told so instead of being told to add an import. Bounded, newest kept.
+     */
+    private val functionsSources: MutableSet<String> = java.util.Collections.newSetFromMap(
+        object : java.util.LinkedHashMap<String, Boolean>() {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean = size > MAX_REMEMBERED
+        },
+    )
+
+    private fun remember(source: String) {
+        synchronized(functionsSources) { functionsSources.add(source) }
+    }
+
+    private fun inFunctionsMode(source: String): Boolean = synchronized(functionsSources) { source in functionsSources }
 
     override fun check(source: String): List<Diagnostic> = guarded { analyze(source).diagnostics }
 
@@ -106,9 +122,13 @@ class JavaRuntime : LanguageRuntime {
         val tokens = Lexer(source).lex()
         if (FeatureScanner.scan(tokens).isNotEmpty()) return Program(source, analyze(source))
         val parsed = Parser(tokens).parse() as? ParseResult.Ok ?: return Program(source, analyze(source))
+        // The replaced text keeps the mode of the source it came from.
         return when (val result = InputOverrides.apply(source, parsed.unit, request.inputOverrides)) {
             is InputOverrides.Result.Missing -> Program(source, Analysis(null, listOf(result.diagnostic)))
-            is InputOverrides.Result.Replaced -> Program(result.source, analyze(result.source))
+            is InputOverrides.Result.Replaced -> {
+                if (source in functionsSources) remember(result.source)
+                Program(result.source, analyze(result.source))
+            }
         }
     }
 
@@ -121,7 +141,7 @@ class JavaRuntime : LanguageRuntime {
         val unsupported = FeatureScanner.scan(tokens)
         if (unsupported.isNotEmpty()) return Analysis(null, unsupported)
         return when (val result = Parser(tokens).parse()) {
-            is ParseResult.Ok -> Analysis(result.unit, Checker(result.unit).check())
+            is ParseResult.Ok -> Analysis(result.unit, Checker(result.unit, noImportPlace = inFunctionsMode(source)).check())
             is ParseResult.Failed -> Analysis(null, listOf(syntaxDiagnostic(result.error, tokens)))
         }
     }
@@ -138,6 +158,7 @@ class JavaRuntime : LanguageRuntime {
 
     private companion object {
         const val RUN_STACK_BYTES = 64L * 1024 * 1024
+        const val MAX_REMEMBERED = 64
     }
 
     /** No input may crash the app: any internal failure becomes one diagnostic. */

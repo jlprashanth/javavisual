@@ -275,7 +275,7 @@ class MessagesTest {
     fun aRealJdkMemberThatIsNotModelledIsNamedNotBlamed() {
         assertUnsupported("String s = \"abc\";\nSystem.out.println(s.codePointAt(0));", "String.codePointAt()")
         assertUnsupported("System.out.flush();", "PrintStream.flush()")
-        assertUnsupported("System.out.println(args);", "arrays")
+        assertUnsupported("System.out.println(args);", "the args parameter of main")
         assertUnsupported("boolean b = true;\nSystem.out.println(b ? 1 : \"one\");", "?: with two different kinds of value")
         // Java allows a label on any statement. Level J2 has labels on loops.
         assertUnsupported("int n = 1;\nblock:\n{\n    if (n > 0) break block;\n    n++;\n}", "labels on statements that are not loops")

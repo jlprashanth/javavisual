@@ -47,6 +47,12 @@ data class Limits(
     val maxHeapObjects: Int = 5_000,
     /** The longest text one String may hold. Added after M3 (additive). */
     val maxTextChars: Int = 10_000,
+    /**
+     * The most array elements a run may make in all (every `new int[n]` counts its `n`). A run that
+     * asks for more stops with `LimitHit(HEAP)`: real Java would go on until it ran out of memory.
+     * Added in M30 (additive).
+     */
+    val maxArrayElements: Int = 100_000,
 )
 
 data class RunOptions(

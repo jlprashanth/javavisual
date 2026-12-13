@@ -32,7 +32,11 @@ import com.javavisual.trace.Span
  * Writes what it learns onto the tree (types, constants, which variable a name means, which
  * method a call runs) so the evaluator does not ask again.
  */
-internal class Checker(private val unit: CompilationUnit) {
+internal class Checker(
+    private val unit: CompilationUnit,
+    /** The program has no place for an `import` (the assembled program of a `functions`-mode exercise). */
+    private val noImportPlace: Boolean = false,
+) {
     private val errors = ArrayList<Diagnostic>()
     private val unsupported = ArrayList<Diagnostic>()
     private val syntax = ArrayList<Diagnostic>()
@@ -143,8 +147,9 @@ internal class Checker(private val unit: CompilationUnit) {
         var slot = 0
         for (field in first.fields) {
             val isStatic = "static" in field.modifiers
-            val type = resolveType(field.type)
+            val base = resolveType(field.type)
             for (d in field.declarators) {
+                val type = withDims(base, d.extraDims)
                 if (!isStatic) {
                     unsupported(d.nameSpan, Features.CLASSES.name)
                     continue
@@ -169,12 +174,12 @@ internal class Checker(private val unit: CompilationUnit) {
                 val symbol = d.symbol
                 val init = d.init
                 if (symbol != null && init != null) {
-                    value(init)
-                    if (assignable(init, symbol.type) && symbol.isFinal && !symbol.type.isBox) {
+                    initValue(init, symbol.type)
+                    if (init !is Expr.ArrayInit && assignable(init, symbol.type) && symbol.isFinal && !symbol.type.isBox) {
                         symbol.constant = init.constant?.let { Arith.cast(it, symbol.type) }
                     }
                 } else if (init != null) {
-                    value(init)
+                    initValue(init, ERROR)
                 }
                 if (symbol != null) fieldsInScope.add(symbol.name)
             }
@@ -229,6 +234,7 @@ internal class Checker(private val unit: CompilationUnit) {
             is Stmt.While -> whileStatement(s, null, 0)
             is Stmt.DoWhile -> doWhileStatement(s, null, 0)
             is Stmt.For -> forStatement(s, null, 0)
+            is Stmt.ForEach -> forEachStatement(s, null, 0)
             is Stmt.Labeled -> labeledStatement(s)
             is Stmt.Break -> breakStatement(s)
             is Stmt.Continue -> continueStatement(s)
@@ -238,12 +244,13 @@ internal class Checker(private val unit: CompilationUnit) {
     }
 
     private fun localVar(s: Stmt.LocalVar) {
-        val type = resolveType(s.type)
+        val base = resolveType(s.type)
         for (d in s.declarators) {
+            val type = withDims(base, d.extraDims)
             val existing = scopes.lookup(d.name)
             if (existing != null) {
                 errors.add(Messages.alreadyDeclared(d.nameSpan, d.name, existing.declLine))
-                d.init?.let { value(it) }
+                d.init?.let { initValue(it, ERROR) }
                 continue
             }
             // In scope from here on, also inside its own initializer, where it has no value yet.
@@ -251,9 +258,45 @@ internal class Checker(private val unit: CompilationUnit) {
             scopes.declare(symbol)
             d.symbol = symbol
             val init = d.init ?: continue
-            value(init)
-            if (assignable(init, type) && s.isFinal && !type.isBox) symbol.constant = init.constant?.let { Arith.cast(it, type) }
+            initValue(init, type)
+            if (init !is Expr.ArrayInit && assignable(init, type) && s.isFinal && !type.isBox) {
+                symbol.constant = init.constant?.let { Arith.cast(it, type) }
+            }
             flow.assign(symbol)
+        }
+    }
+
+    /** [base] with [dims] pairs of `[]` added: `int` and 2 give `int[][]`. */
+    private fun withDims(base: JType, dims: Int): JType {
+        if (base == ERROR) return ERROR
+        var type = base
+        repeat(dims) { type = JType.Arr(type) }
+        return type
+    }
+
+    /**
+     * What stands after `=` in a declaration of a variable of type [type]: an expression, or a
+     * `{...}` list, which only an array can take. [ERROR]: the type is wrong already, only look inside.
+     */
+    private fun initValue(init: Expr, type: JType) {
+        if (init is Expr.ArrayInit) arrayList(init, type) else value(init)
+    }
+
+    /** Checks the elements of `{...}` against the element type of [type]; a list inside it is for the array inside the array. */
+    private fun arrayList(list: Expr.ArrayInit, type: JType) {
+        list.jtype = type
+        if (type != ERROR && type !is JType.Arr) {
+            errors.add(Messages.listNeedsArray(list.span, type.display))
+            list.jtype = ERROR
+        }
+        val element = (list.jtype as? JType.Arr)?.element ?: ERROR
+        for (item in list.elements) {
+            if (item is Expr.ArrayInit) {
+                arrayList(item, element)
+            } else {
+                value(item)
+                if (element != ERROR) assignable(item, element)
+            }
         }
     }
 
@@ -391,6 +434,36 @@ internal class Checker(private val unit: CompilationUnit) {
         scopes.pop(s.span.endLine)
     }
 
+    /** `for (int x : numbers)`: the variable is new in every round and holds a copy of one element. */
+    private fun forEachStatement(s: Stmt.ForEach, label: String?, labelLine: Int) {
+        scopes.push()
+        val values = value(s.iterable)
+        val element = when {
+            values == ERROR -> ERROR
+            values is JType.Arr -> values.element
+            else -> {
+                errors.add(Messages.forEachNeedsArray(s.iterable.span, values.display))
+                ERROR
+            }
+        }
+        val declared = resolveType(s.type)
+        // What the array holds must go into the variable: `for (long x : ints)` is fine, `for (int x : longs)` is not.
+        if (element != ERROR && declared != ERROR) fits(element, declared, s.iterable.span, null)
+        // When there is no element left the loop ends with the state it had before the first round.
+        val whenDone = flow.copy()
+        val target = openLoop(label, labelLine)
+        val existing = scopes.lookup(s.name)
+        if (existing != null) errors.add(Messages.alreadyDeclared(s.nameSpan, s.name, existing.declLine))
+        val symbol = VarSymbol(s.name, declared, s.nameSpan.startLine, s.isFinal, nextSlot++)
+        scopes.declare(symbol)
+        s.symbol = symbol
+        flow.assign(symbol)
+        branch(s.body)
+        closeLoop(target, joinAll(flow, target.continues))
+        flow = joinAll(whenDone, target.breaks)
+        scopes.pop(s.span.endLine)
+    }
+
     /** From here on `break` and `continue` have this loop to leave. */
     private fun openLoop(label: String?, labelLine: Int): Target {
         val target = Target(isLoop = true, label = label, labelLine = labelLine)
@@ -433,6 +506,7 @@ internal class Checker(private val unit: CompilationUnit) {
             is Stmt.While -> whileStatement(body, s.label, line)
             is Stmt.DoWhile -> doWhileStatement(body, s.label, line)
             is Stmt.For -> forStatement(body, s.label, line)
+            is Stmt.ForEach -> forEachStatement(body, s.label, line)
             else -> {
                 unsupported(s.labelSpan, LABEL_NOT_ON_LOOP)
                 statement(body)
@@ -514,6 +588,13 @@ internal class Checker(private val unit: CompilationUnit) {
             is Expr.Cast -> cast(e)
             is Expr.Select -> select(e)
             is Expr.Call -> call(e)
+            is Expr.Index -> index(e)
+            is Expr.NewArray -> newArray(e)
+            is Expr.ArrayInit -> {
+                // A list only stands after `=` in a declaration or inside another list; the parser sees to that.
+                arrayList(e, ERROR)
+                ERROR
+            }
         }
         e.jtype = type
         return type
@@ -625,7 +706,7 @@ internal class Checker(private val unit: CompilationUnit) {
             return ERROR
         }
         if (symbol.isArrayParam) {
-            unsupported(e.span, Features.ARRAYS.name)
+            unsupported(e.span, MAIN_ARGS)
             return ERROR
         }
         e.symbol = symbol
@@ -665,6 +746,15 @@ internal class Checker(private val unit: CompilationUnit) {
 
     private fun incDec(e: Expr.IncDec): JType {
         if (inFieldInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
+        val element = e.target as? Expr.Index
+        if (element != null) {
+            val type = index(element).also { element.jtype = it }
+            if (type != ERROR && !type.prim.isNumeric) {
+                errors.add(Messages.badOperand(e.span, e.op, type.display))
+                return ERROR
+            }
+            return type
+        }
         val symbol = targetVariable(e.target, e.op, e.span) ?: return ERROR
         requireValue(symbol, e.target.span)
         if (symbol.type == ERROR) return ERROR
@@ -689,7 +779,12 @@ internal class Checker(private val unit: CompilationUnit) {
         }
         if (target !is Expr.Name) {
             value(target)
-            errors.add(Messages.needsVariable(span, op))
+            // `a.length = 5` and `a.length++`: the length of an array is a final field.
+            if (target is Expr.Select && target.isArrayLength) {
+                errors.add(Messages.finalCannotChange(target.span, "length"))
+            } else {
+                errors.add(Messages.needsVariable(span, op))
+            }
             return null
         }
         val symbol = lookup(target.name)
@@ -742,6 +837,9 @@ internal class Checker(private val unit: CompilationUnit) {
             "<", "<=", ">", ">=" -> if (bothNumeric) BOOLEAN else null
             // Two wrappers (or a wrapper and null) are compared as objects; a wrapper and a primitive by value.
             "==", "!=" -> when {
+                // An array is compared with the same kind of array, or with null.
+                leftType is JType.Arr || rightType is JType.Arr ->
+                    if (leftType == rightType || leftType == JType.NULL || rightType == JType.NULL) BOOLEAN else null
                 leftType.isReference && rightType.isReference ->
                     if (leftType.isBox && rightType.isBox && leftType != rightType) null else BOOLEAN
                 bothNumeric || bothBoolean -> BOOLEAN
@@ -765,6 +863,8 @@ internal class Checker(private val unit: CompilationUnit) {
 
     private fun assign(e: Expr.Assign): JType {
         if (inFieldInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
+        val element = e.target as? Expr.Index
+        if (element != null) return assignElement(e, element)
         val symbol = targetVariable(e.target, e.op, e.span)
         if (symbol == null) {
             value(e.value)
@@ -787,43 +887,101 @@ internal class Checker(private val unit: CompilationUnit) {
         requireValue(symbol, e.target.span)
         val value = value(e.value)
         if (symbol.isFinal) errors.add(Messages.finalCannotChange(e.target.span, symbol.name))
-        val op = e.op.dropLast(1)
-        when {
-            symbol.type == ERROR || value == ERROR -> {}
-            symbol.type == STRING -> if (op != "+") errors.add(Messages.badOperands(e.span, e.op, STRING.display, value.display))
-            // The result is cast back to the variable's type, and text cannot be cast to a number.
-            value == STRING && op == "+" -> errors.add(Messages.wrongType(e.value.span, STRING.display, symbol.type.display))
-            else -> {
-                val result = binaryType(op, symbol.type, value, e.span, shown = e.op)
-                // `Integer n; n += 1.5` would need a cast to Integer, which Java does not do by itself.
-                if (symbol.type.isBox && result != ERROR && result != symbol.type.prim && result != BOOLEAN) {
-                    errors.add(Messages.wrongType(e.value.span, result.display, symbol.type.display))
-                }
-            }
-        }
+        compound(e, symbol.type, value)
         flow.assign(symbol)
         return symbol.type
     }
 
+    /** `x += value` and friends: the operator must work on the two types, and the result must go back into the target. */
+    private fun compound(e: Expr.Assign, targetType: JType, value: JType) {
+        val op = e.op.dropLast(1)
+        when {
+            targetType == ERROR || value == ERROR -> {}
+            targetType == STRING -> if (op != "+") errors.add(Messages.badOperands(e.span, e.op, STRING.display, value.display))
+            // The result is cast back to the variable's type, and text cannot be cast to a number.
+            value == STRING && op == "+" -> errors.add(Messages.wrongType(e.value.span, STRING.display, targetType.display))
+            else -> {
+                val result = binaryType(op, targetType, value, e.span, shown = e.op)
+                // `Integer n; n += 1.5` would need a cast to Integer, which Java does not do by itself.
+                if (targetType.isBox && result != ERROR && result != targetType.prim && result != BOOLEAN) {
+                    errors.add(Messages.wrongType(e.value.span, result.display, targetType.display))
+                }
+            }
+        }
+    }
+
+    /** `a[i] = value;` and `a[i] += value;` */
+    private fun assignElement(e: Expr.Assign, target: Expr.Index): JType {
+        val elementType = index(target).also { target.jtype = it }
+        val value = value(e.value)
+        if (e.op == "=") {
+            if (elementType != ERROR) assignable(e.value, elementType)
+        } else {
+            compound(e, elementType, value)
+        }
+        return elementType
+    }
+
+    /** `array[index]`: the array must be an array, the index an `int`. */
+    private fun index(e: Expr.Index): JType {
+        val arrayType = value(e.array)
+        value(e.index)
+        requireInt(e.index)
+        return when {
+            arrayType == ERROR -> ERROR
+            arrayType is JType.Arr -> arrayType.element
+            else -> {
+                errors.add(Messages.notAnArray(e.array.span, arrayType.display))
+                ERROR
+            }
+        }
+    }
+
+    /** An array index or size is an `int`; a `char`, `short`, `byte` or `Integer` is turned into one, a `long` or `double` is not. */
+    private fun requireInt(e: Expr) {
+        val type = e.jtype
+        when {
+            type == ERROR -> {}
+            type.prim == INT || type.prim == CHAR || type.prim == JType.BYTE || type.prim == JType.SHORT -> {}
+            type.prim.isNumeric -> errors.add(Messages.needsCast(e.span, type.display, "int"))
+            else -> errors.add(Messages.wrongType(e.span, type.display, "int"))
+        }
+    }
+
+    /** `new int[3]`, `new int[2][3]`, `new int[]{1, 2}`: the sizes are `int`s and the list fits the element type. */
+    private fun newArray(e: Expr.NewArray): JType {
+        val element = resolveType(e.type)
+        for (size in e.dims) {
+            value(size)
+            requireInt(size)
+        }
+        val type = withDims(element, e.dims.size + e.openDims)
+        e.init?.let { arrayList(it, type) }
+        return type
+    }
+
     /** Reports E002 or E003 when the value of [e] cannot be stored in a variable of type [to]. */
-    private fun assignable(e: Expr, to: JType): Boolean {
-        val from = e.jtype
+    private fun assignable(e: Expr, to: JType): Boolean = fits(e.jtype, to, e.span, e.constant)
+
+    /** The same for a value of type [from] that stands at [span]; [constant] is its value when it is known. */
+    private fun fits(from: JType, to: JType, span: Span, constant: RValue?): Boolean {
         val ok = when {
             from == ERROR || to == ERROR -> return false
             from == to -> true
+            to is JType.Arr -> from == NULL
             to == STRING -> from == NULL
             // null goes into any wrapper; a primitive is boxed when it is exactly the wrapper's primitive.
-            to.isBox -> from == NULL || from == to.unboxed || (to == JType.CHARACTER && Types.constantFits(e.constant, CHAR))
+            to.isBox -> from == NULL || from == to.unboxed || (to == JType.CHARACTER && Types.constantFits(constant, CHAR))
             from.isBox && to.isNumeric -> from.unboxed == to || Types.widens(from.unboxed!!, to)
             from.isBox && to == BOOLEAN -> from.unboxed == to
             from.isNumeric && to.isNumeric -> {
-                if (Types.widens(from, to) || Types.constantFits(e.constant, to)) return true
-                errors.add(Messages.needsCast(e.span, from.display, to.display))
+                if (Types.widens(from, to) || Types.constantFits(constant, to)) return true
+                errors.add(Messages.needsCast(span, from.display, to.display))
                 return false
             }
             else -> false
         }
-        if (!ok) errors.add(Messages.wrongType(e.span, from.display, to.display))
+        if (!ok) errors.add(Messages.wrongType(span, from.display, to.display))
         return ok
     }
 
@@ -847,6 +1005,8 @@ internal class Checker(private val unit: CompilationUnit) {
             a.prim == BOOLEAN && b.prim == BOOLEAN -> BOOLEAN
             a.isBox && b == NULL -> a
             b.isBox && a == NULL -> b
+            a is JType.Arr && b == NULL -> a
+            b is JType.Arr && a == NULL -> b
             (a == STRING || a == NULL) && (b == STRING || b == NULL) -> STRING
             else -> {
                 // Java allows this by wrapping both values into objects, which arrives much later.
@@ -900,6 +1060,13 @@ internal class Checker(private val unit: CompilationUnit) {
             }
             else -> when (val type = value(e.target)) {
                 ERROR -> {}
+                is JType.Arr -> {
+                    if (e.name == "length") {
+                        e.isArrayLength = true
+                        return INT
+                    }
+                    errors.add(Messages.noSuchMember(e.nameSpan, type.display, "field", e.name, Similar.to(e.name, listOf("length"))))
+                }
                 STRING -> {
                     // String has no fields; a method name without () is the usual slip.
                     val method = if ("String.${e.name}" in JdkNames.members) "${e.name}()" else null
@@ -919,6 +1086,7 @@ internal class Checker(private val unit: CompilationUnit) {
         if (className == this.className) return userCall(e)
         if (className != null) {
             val types = e.args.map { value(it) }
+            if (needsImport(className, target)) return ERROR
             if (className in Library.staticOwners) return libCall(e, className, isStatic = true, types)
             staticMember(className, target.span, e.name, e.nameSpan, isCall = true)
             return ERROR
@@ -929,9 +1097,34 @@ internal class Checker(private val unit: CompilationUnit) {
         when {
             type == ERROR -> {}
             owner != null -> return libCall(e, owner, isStatic = false, types)
+            type is JType.Arr -> arrayMethod(e, type)
             else -> errors.add(Messages.noSuchMember(e.nameSpan, type.display, "method", e.name, null))
         }
         return ERROR
+    }
+
+    /** A method called on an array: `a.length()` is a slip, the methods every object has are not supported yet. */
+    private fun arrayMethod(e: Expr.Call, type: JType.Arr) {
+        when {
+            e.name == "length" -> errors.add(Messages.lengthIsNotAMethod(e.nameSpan, type.display))
+            "Object.${e.name}" in JdkNames.members -> unsupported(e.nameSpan, "${type.display}.${e.name}()")
+            else -> errors.add(Messages.noSuchMember(e.nameSpan, type.display, "method", e.name, null))
+        }
+    }
+
+    /**
+     * A JDK class that has to be imported (`Arrays`), named without its import. Reported as E029.
+     * `java.util.Arrays.toString(a)`, written in full, needs none.
+     */
+    private fun needsImport(className: String, target: Expr): Boolean {
+        val pkg = IMPORT_OF[className] ?: return false
+        if (target is Expr.Select) return false
+        val imported = unit.imports.any { import ->
+            !import.isStatic && if (import.onDemand) import.name == pkg else import.name == "$pkg.$className"
+        }
+        if (imported) return false
+        errors.add(Messages.needsImport(target.span, className, "$pkg.$className", noImportPlace))
+        return true
     }
 
     /** A call of a method of the program, as `add(1, 2)` or `Main.add(1, 2)`: the overloads decide which one runs (rule 7.15). */
@@ -973,7 +1166,7 @@ internal class Checker(private val unit: CompilationUnit) {
             return ERROR
         }
         e.lib = method
-        return method.returns
+        return method.returnOf?.invoke(args) ?: method.returns
     }
 
     private fun printCall(e: Expr.Call): JType {
@@ -1002,8 +1195,19 @@ internal class Checker(private val unit: CompilationUnit) {
         target is Expr.Select && target.name == "out" && classNameOf(target.target) == "System"
 
     /** A capitalized name that is not a variable stands for a class. */
-    private fun classNameOf(target: Expr): String? =
-        if (target is Expr.Name && target.name[0].isUpperCase() && lookup(target.name) == null) target.name else null
+    private fun classNameOf(target: Expr): String? = when {
+        target is Expr.Name && target.name[0].isUpperCase() && lookup(target.name) == null -> target.name
+        // `java.util.Arrays`, written in full.
+        target is Expr.Select && target.name[0].isUpperCase() && isPackage(target.target) -> target.name
+        else -> null
+    }
+
+    /** `java`, `java.util`: a name that starts with `java` (which is no variable) and goes on with lower-case names. */
+    private fun isPackage(e: Expr): Boolean = when (e) {
+        is Expr.Name -> e.name == "java" && lookup("java") == null
+        is Expr.Select -> e.name[0].isLowerCase() && isPackage(e.target)
+        else -> false
+    }
 
     /** `Type.member`, where Type is not a variable. */
     private fun staticMember(className: String, classSpan: Span, member: String, memberSpan: Span, isCall: Boolean) {
@@ -1034,11 +1238,10 @@ internal class Checker(private val unit: CompilationUnit) {
     }
 
     /** The type a learner wrote, or ERROR after reporting what is wrong with it. */
-    private fun resolveType(node: TypeNode): JType {
-        if (node.dims > 0) {
-            unsupported(node.span, Features.ARRAYS.name)
-            return ERROR
-        }
+    private fun resolveType(node: TypeNode): JType = withDims(resolveElementType(node), node.dims)
+
+    /** The type a learner wrote without its `[]` pairs. */
+    private fun resolveElementType(node: TypeNode): JType {
         Types.WRITABLE[node.name]?.let { return it }
         val simple = node.name.substringAfterLast('.')
         when {
@@ -1067,7 +1270,11 @@ internal class Checker(private val unit: CompilationUnit) {
         const val MIXED_CONDITIONAL = "?: with two different kinds of value"
         const val SYSTEM_OUT_AS_VALUE = "System.out used as a value"
         const val LABEL_NOT_ON_LOOP = "labels on statements that are not loops"
+        const val MAIN_ARGS = "the args parameter of main"
         const val FIELD_INITIALIZER_EFFECT = "a call or an assignment in the initializer of a static field"
+
+        /** The JDK classes a program has to import, and the package each is in. */
+        private val IMPORT_OF = mapOf("Arrays" to "java.util")
 
         private const val MAIN_SIGNATURE = "public static void main(String[] args)"
         private val PRINT_METHODS = listOf("print", "println")

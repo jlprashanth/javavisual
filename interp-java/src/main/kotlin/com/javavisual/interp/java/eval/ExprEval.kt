@@ -5,6 +5,7 @@ import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
 import com.javavisual.interp.java.lib.LibEnv
+import com.javavisual.interp.java.lib.LibMethod
 import com.javavisual.interp.java.lib.LibError
 import com.javavisual.interp.java.narrate.Calc
 import com.javavisual.interp.java.narrate.Explain
@@ -17,7 +18,8 @@ import java.util.IdentityHashMap
 
 /** What an assignment or `++` did, for the step that reports it. */
 internal class Written(
-    val symbol: VarSymbol,
+    /** What the narration calls the place that was written: `total`, `a[2]`. */
+    val name: String,
     val loc: Loc,
     /** What the variable held just before the write. */
     val oldValue: Value,
@@ -48,6 +50,9 @@ internal class ExprEval(
     /** `&&` and `||` nodes whose right side was not run. */
     private var skipped = IdentityHashMap<Expr, Boolean>()
 
+    /** The index each `a[i]` of the current expression had when it ran, so the narration can say `a[2]`. */
+    private var indexes = IdentityHashMap<Expr.Index, Int>()
+
     /**
      * Runs a method of the program with the arguments given: the evaluator's side of a call.
      * Gives back the value, or null for a `void` method.
@@ -56,22 +61,46 @@ internal class ExprEval(
 
     /** Evaluates one whole expression of a statement. */
     fun top(e: Expr): RValue {
+        startStatement()
+        return eval(e)
+    }
+
+    /** A new statement starts: nothing of the one before is left to show or to count as read. */
+    private fun startStatement() {
         seen.clear()
         skipped.clear()
-        return eval(e)
+        indexes.clear()
+        trace.clearReads()
+    }
+
+    /** The array a for-each loop goes through, evaluated once. A `null` array throws. */
+    fun forEachArray(e: Expr): RValue.ArrayV {
+        val value = top(e)
+        if (value !is RValue.ArrayV) {
+            val name = source.text(e.span)
+            throwJava(
+                e.span, "NullPointerException", "Cannot read the array length because $name is null.",
+                Narrator.throwBecause("$name is null, so it has no elements", "NullPointerException"),
+            )
+        }
+        return value
+    }
+
+    /** Notes that the step to come reads element [index] of [array]. */
+    fun noteElementRead(array: RValue.ArrayV, index: Int) {
+        trace.clearReads()
+        trace.noteRead(Loc.Element(array.heapId!!, index))
     }
 
     /** The statement `x = ...;` or `x += ...;`. The caller emits the step. */
     fun topAssign(e: Expr.Assign): Written {
-        seen.clear()
-        skipped.clear()
+        startStatement()
         return assign(e)
     }
 
     /** The statement `i++;`. The caller emits the step. */
     fun topIncDec(e: Expr.IncDec): Written {
-        seen.clear()
-        skipped.clear()
+        startStatement()
         return incDec(e)
     }
 
@@ -118,7 +147,7 @@ internal class ExprEval(
         is Expr.Cast -> convert(eval(e.operand), e.jtype, e.operand).also { seen[e] = it }
         is Expr.IncDec -> {
             val w = incDec(e)
-            val name = w.symbol.name
+            val name = w.name
             val narration = if (e.prefix) {
                 Narrator.prefixInside(source.text(e.span), name, Format.show(w.new))
             } else {
@@ -130,12 +159,20 @@ internal class ExprEval(
         }
         is Expr.Assign -> {
             val w = assign(e)
-            val narration = Narrator.assignInside(source.text(e.span), w.symbol.name, Format.show(w.new))
+            val narration = Narrator.assignInside(source.text(e.span), w.name, Format.show(w.new))
             trace.emit(Event.Assign(w.loc, w.oldValue, w.newValue, e.op), e.span, narration)
             seen[e] = w.result
             w.result
         }
-        is Expr.Select -> (e.symbol?.let { machine.read(it) } ?: e.constant ?: error("Not a value: ${source.text(e.span)}")).also { seen[e] = it }
+        is Expr.Select ->
+            if (e.isArrayLength) {
+                arrayLength(e).also { seen[e] = it }
+            } else {
+                (e.symbol?.let { machine.read(it) } ?: e.constant ?: error("Not a value: ${source.text(e.span)}")).also { seen[e] = it }
+            }
+        is Expr.Index -> index(e).also { seen[e] = it }
+        is Expr.NewArray -> newArray(e).also { seen[e] = it }
+        is Expr.ArrayInit -> arrayList(e).also { seen[e] = it }
         is Expr.Call -> (if (e.method != null) userCall(e) else libCall(e)).also { seen[e] = it }
     }
 
@@ -150,14 +187,17 @@ internal class ExprEval(
         for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.paramTypes[i], arg))
         val outerSeen = seen
         val outerSkipped = skipped
+        val outerIndexes = indexes
         seen = IdentityHashMap()
         skipped = IdentityHashMap()
+        indexes = IdentityHashMap()
         try {
             // A void method gives nothing; only a statement can call one, and it never looks at the value.
             return callMethod(e, args) ?: RValue.NullV
         } finally {
             seen = outerSeen
             skipped = outerSkipped
+            indexes = outerIndexes
         }
     }
 
@@ -175,11 +215,25 @@ internal class ExprEval(
                 Narrator.throwBecause("$target is null, so ${e.name}() has nothing to work on", "NullPointerException"),
             )
         }
-        return try {
+        val result = try {
             method.run(libEnv, receiver, args)
         } catch (error: LibError) {
             throwJava(e.span, error.type, error.detail, Narrator.throwNotAllowed(renderCall(e, args), error.type))
         }
+        if (method.changesArray) arrayChanged(e, method, args)
+        return result
+    }
+
+    /** `Arrays.sort(a)` and `Arrays.fill(a, 0)` change the array they are given: a step of their own (rule 4.6). */
+    private fun arrayChanged(e: Expr.Call, method: LibMethod, args: List<RValue>) {
+        val array = args[0] as RValue.ArrayV
+        val call = source.text(e.span)
+        val narration = if (method.name == "sort") {
+            Narrator.arraySorted(call, Format.show(array))
+        } else {
+            Narrator.arrayFilled(call, Format.show(args[1]), Format.show(array))
+        }
+        trace.emit(Event.Op(array.heapId, method.name, args.drop(1).map { machine.toValue(it) }, null), e.span, narration)
     }
 
     /** The call with its argument values filled in: `Integer.parseInt("abc")`. */
@@ -228,12 +282,14 @@ internal class ExprEval(
     }
 
     private fun incDec(e: Expr.IncDec): Written {
+        val element = e.target as? Expr.Index
+        if (element != null) return incDecElement(e, element)
         val symbol = symbolOf(e.target)
         val old = machine.read(symbol)
         // The sum is cast back to the variable's type: a byte at 127 becomes -128, an Integer gets a new object.
         val new = convert(Arith.cast(sumWithOne(e, old), symbol.type.prim), symbol.type, e.target)
         val (loc, before, after) = machine.assign(symbol, new)
-        return Written(symbol, loc, before, after, old, new, result = if (e.prefix) new else old)
+        return Written(symbol.name, loc, before, after, old, new, result = if (e.prefix) new else old)
     }
 
     private fun sumWithOne(e: Expr.IncDec, old: RValue): RValue =
@@ -244,12 +300,14 @@ internal class ExprEval(
         }
 
     private fun assign(e: Expr.Assign): Written {
+        val element = e.target as? Expr.Index
+        if (element != null) return assignElement(e, element)
         val symbol = symbolOf(e.target)
         if (e.op == "=") {
             val new = convert(eval(e.value), symbol.type, e.value)
             val old = machine.peek(symbol)
             val (loc, before, after) = machine.assign(symbol, new)
-            return Written(symbol, loc, before, after, old, new, result = new)
+            return Written(symbol.name, loc, before, after, old, new, result = new)
         }
         // The variable is read before the right side runs: in `k += k++` the left k is the old one.
         val left = machine.read(symbol)
@@ -270,7 +328,156 @@ internal class ExprEval(
         // The right side may have changed the variable meanwhile, as k++ does in `k += k++`.
         val old = machine.peek(symbol)
         val (loc, before, after) = machine.assign(symbol, new)
-        return Written(symbol, loc, before, after, old, new, result = new, operand = right)
+        return Written(symbol.name, loc, before, after, old, new, result = new, operand = right)
+    }
+
+    // ---- Arrays (J6) ----
+
+    /** The `int` an index or a size gives: a `char`, `short`, `byte` or `Integer` is turned into one first. */
+    private fun intOf(e: Expr): Int {
+        val v = eval(e)
+        return try {
+            (Arith.cast(Arith.unbox(v), JType.INT) as RValue.IntV).v
+        } catch (nothing: NullUnbox) {
+            unboxFailed(e)
+        }
+    }
+
+    /** `a`, `a[2]`, `m[1][2]`: a place in an array as the narration names it, with the indexes that were used. */
+    private fun placeName(e: Expr): String {
+        val core = strip(e)
+        if (core is Expr.Index) {
+            val at = indexes[core]
+            if (at != null) return placeName(core.array) + "[" + at + "]"
+        }
+        return source.text(core.span)
+    }
+
+    /** The array to work on, after the checks Java makes: not null, and the index inside it. [verb] is `load from` or `store to`. */
+    private fun checkedArray(array: RValue, place: Expr.Index, at: Int, verb: String): RValue.ArrayV {
+        val name = source.text(place.array.span)
+        if (array !is RValue.ArrayV) {
+            val element = (place.array.jtype as? JType.Arr)?.element
+            val kind = if (element != null && !element.isReference) "${element.display} array" else "object array"
+            throwJava(
+                place.span, "NullPointerException", "Cannot $verb $kind because $name is null.",
+                Narrator.throwBecause("$name is null, so it has no elements", "NullPointerException"),
+            )
+        }
+        if (at < 0 || at >= array.elements.size) {
+            throwJava(
+                place.span, "ArrayIndexOutOfBoundsException", "Index $at out of bounds for length ${array.elements.size}",
+                Narrator.outOfBounds(placeName(place.array) + "[" + at + "]", placeName(place.array), array.elements.size),
+            )
+        }
+        return array
+    }
+
+    private fun index(e: Expr.Index): RValue {
+        val array = eval(e.array)
+        val at = intOf(e.index)
+        val checked = checkedArray(array, e, at, "load from")
+        indexes[e] = at
+        trace.noteRead(Loc.Element(checked.heapId!!, at))
+        return checked.elements[at]
+    }
+
+    private fun arrayLength(e: Expr.Select): RValue {
+        val array = eval(e.target)
+        if (array !is RValue.ArrayV) {
+            val name = source.text(e.target.span)
+            throwJava(
+                e.span, "NullPointerException", "Cannot read the array length because $name is null.",
+                Narrator.throwBecause("$name is null, so it has no length", "NullPointerException"),
+            )
+        }
+        return RValue.IntV(array.elements.size)
+    }
+
+    /** `a[i] = value;` Array and index first, then the value; only then is the array looked at (JLS 15.26.1). */
+    private fun assignElement(e: Expr.Assign, target: Expr.Index): Written {
+        val array = eval(target.array)
+        val at = intOf(target.index)
+        val type = target.jtype
+        if (e.op == "=") {
+            val new = convert(eval(e.value), type, e.value)
+            val checked = checkedArray(array, target, at, "store to")
+            indexes[target] = at
+            val old = checked.elements[at]
+            val (loc, before, after) = machine.storeElement(checked, at, new)
+            return Written(placeName(target), loc, before, after, old, new, result = new)
+        }
+        // `a[i] += value`: the array is looked at first, and the element is read before the right side runs.
+        val checked = checkedArray(array, target, at, "load from")
+        indexes[target] = at
+        trace.noteRead(Loc.Element(checked.heapId!!, at))
+        val left = checked.elements[at]
+        val right = eval(e.value)
+        val op = e.op.dropLast(1)
+        val new = if (type == JType.STRING) {
+            RValue.StrV(join(left, right), interned = false)
+        } else {
+            try {
+                machine.convert(Arith.cast(Arith.binary(op, left, right), type.prim), type)
+            } catch (zero: DivideByZero) {
+                throwDivideByZero(e.span, "${Format.show(left)} $op ${Format.show(right)}")
+            } catch (nothing: NullUnbox) {
+                unboxFailed(if (left === RValue.NullV) target else e.value)
+            }
+        }
+        val (loc, before, after) = machine.storeElement(checked, at, new)
+        return Written(placeName(target), loc, before, after, left, new, result = new, operand = right)
+    }
+
+    /** `a[i]++` and friends. */
+    private fun incDecElement(e: Expr.IncDec, target: Expr.Index): Written {
+        val array = eval(target.array)
+        val at = intOf(target.index)
+        val checked = checkedArray(array, target, at, "load from")
+        indexes[target] = at
+        trace.noteRead(Loc.Element(checked.heapId!!, at))
+        val old = checked.elements[at]
+        val type = target.jtype
+        val new = convert(Arith.cast(sumWithOne(e, old), type.prim), type, target)
+        val (loc, before, after) = machine.storeElement(checked, at, new)
+        return Written(placeName(target), loc, before, after, old, new, result = if (e.prefix) new else old)
+    }
+
+    /** `new int[3]`, `new int[2][3]`, `new int[]{1, 2}`. */
+    private fun newArray(e: Expr.NewArray): RValue {
+        e.init?.let { return arrayList(it) }
+        val sizes = e.dims.map { intOf(it) }
+        for (size in sizes) {
+            if (size < 0) {
+                throwJava(
+                    e.span, "NegativeArraySizeException", size.toString(),
+                    Narrator.throwNotAllowed("An array of $size elements", "NegativeArraySizeException"),
+                )
+            }
+        }
+        return make(e.jtype as JType.Arr, sizes, 0)
+    }
+
+    /** An array of `sizes[level]` elements; below the last size given the elements are null (`new int[3][]`) or arrays of their own. */
+    private fun make(type: JType.Arr, sizes: List<Int>, level: Int): RValue.ArrayV {
+        val size = sizes[level]
+        machine.reserve(size)
+        val elementType = type.element
+        val elements: Array<RValue> =
+            if (level + 1 < sizes.size) Array(size) { make(elementType as JType.Arr, sizes, level + 1) }
+            else Array(size) { machine.defaultValue(elementType) }
+        return machine.newArray(type, elements)
+    }
+
+    /** `{1, 2, 3}`: each element is worked out in order and turned into the element type. */
+    private fun arrayList(e: Expr.ArrayInit): RValue {
+        val type = e.jtype as JType.Arr
+        machine.reserve(e.elements.size)
+        val values = ArrayList<RValue>(e.elements.size)
+        for (item in e.elements) {
+            values.add(if (item is Expr.ArrayInit) arrayList(item) else convert(eval(item), type.element, item))
+        }
+        return machine.newArray(type, values.toTypedArray())
     }
 
     /** The variable or static field an assignment or `++` writes to. */
@@ -319,6 +526,11 @@ internal class ExprEval(
     /** The first sentence for a value: a calculation, or a skipped right side (N15), or nothing. */
     fun explainValue(e: Expr, result: RValue): Explain? {
         shortCircuit(e)?.let { return Explain(it) }
+        // `a[i]` is `a[2]`, which is 15: the index the name stands for, then the value.
+        val core = strip(e)
+        if (core is Expr.Index && indexes.containsKey(core)) {
+            return Explain(Narrator.calc(Calc(source.text(core.span), placeName(core), Format.show(result))))
+        }
         identity(e, result)?.let { return Explain(it) }
         if (!isCalculation(e)) return null
         val calc = calc(e, result)
@@ -383,7 +595,7 @@ internal class ExprEval(
 
     /** Adds the operators of [e] to [order] in the order Java applies them. False when [e] has something the working does not show. */
     private fun collectSteps(e: Expr, order: MutableList<Expr>): Boolean = when (e) {
-        is Expr.Literal, is Expr.Name, is Expr.Select -> seen.containsKey(e)
+        is Expr.Literal, is Expr.Name, is Expr.Select, is Expr.Index -> seen.containsKey(e)
         is Expr.Paren -> collectSteps(e.inner, order)
         // A cast shows the value it gave; what is inside it is not worked out step by step.
         is Expr.Cast -> seen.containsKey(e) && collectSteps(e.operand, ArrayList())

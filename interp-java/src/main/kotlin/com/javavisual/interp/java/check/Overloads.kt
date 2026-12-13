@@ -26,7 +26,10 @@ internal object Overloads {
     fun fits(arg: JType, param: JType, loose: Boolean): Boolean = when {
         arg == JType.ERROR || param == JType.ERROR -> true
         arg == param -> true
-        arg == JType.NULL -> param == JType.OBJECT || param == JType.STRING || param.isBox
+        arg == JType.NULL -> param == JType.OBJECT || param == JType.STRING || param.isBox || param is JType.Arr
+        // `Object[]` takes any array of objects, as in `Arrays.toString(Object[])`: not an array of a primitive type.
+        param is JType.Arr && arg is JType.Arr && param.element == JType.OBJECT ->
+            arg.element == JType.STRING || arg.element.isBox || arg.element is JType.Arr || arg.element == JType.OBJECT
         param == JType.OBJECT -> arg == JType.STRING || arg.isBox || (loose && arg.boxed != null)
         Types.widens(arg, param) -> true
         // Boxing (`int` into an `Integer` parameter) and unboxing, with a widening after the unboxing.

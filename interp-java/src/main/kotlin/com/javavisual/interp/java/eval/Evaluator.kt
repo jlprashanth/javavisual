@@ -51,6 +51,7 @@ internal class Evaluator(
     private val methods = ArrayList<MethodDecl>()
 
     init {
+        machine.elementBudget = limits.maxArrayElements
         exprs.callMethod = ::callMethod
     }
 
@@ -199,10 +200,12 @@ internal class Evaluator(
             is Stmt.While -> whileLoop(s, null)
             is Stmt.DoWhile -> doWhileLoop(s, null)
             is Stmt.For -> forLoop(s, null)
+            is Stmt.ForEach -> forEachLoop(s, null)
             is Stmt.Labeled -> when (val body = s.body) {
                 is Stmt.While -> whileLoop(body, s.label)
                 is Stmt.DoWhile -> doWhileLoop(body, s.label)
                 is Stmt.For -> forLoop(body, s.label)
+                is Stmt.ForEach -> forEachLoop(body, s.label)
                 else -> error("The checker lets a label through only on a loop")
             }
             is Stmt.Return -> returnStatement(s)
@@ -249,7 +252,7 @@ internal class Evaluator(
         when (val e = expr) {
             is Expr.Assign -> {
                 val w = exprs.topAssign(e)
-                val name = w.symbol.name
+                val name = w.name
                 val new = Format.show(w.new)
                 val narration = if (e.op == "=") {
                     Narrator.assign(name, w.old?.let { Format.show(it) }, new, exprs.explainValue(e.value, w.new))
@@ -260,7 +263,7 @@ internal class Evaluator(
             }
             is Expr.IncDec -> {
                 val w = exprs.topIncDec(e)
-                val narration = Narrator.incDecStatement(text.text(e.span), e.op, w.symbol.name, Format.show(w.old!!), Format.show(w.new))
+                val narration = Narrator.incDecStatement(text.text(e.span), e.op, w.name, Format.show(w.old!!), Format.show(w.new))
                 emit(Event.Assign(w.loc, w.oldValue, w.newValue, e.op), e.span, narration)
             }
             is Expr.Call -> if (e.builtin != null) print(e) else exprs.top(e)
@@ -279,7 +282,11 @@ internal class Evaluator(
         var explain: Explain? = null
         if (arg != null) {
             val value = exprs.top(arg)
-            printed = Format.text(value)
+            printed = if (value is RValue.ArrayV && value.jtype.element == JType.CHAR) {
+                value.elements.joinToString("") { (it as RValue.CharV).v.toString() }
+            } else {
+                Format.text(value)
+            }
             // Joining text is not explained; a calculation is: `7 / 2 is 3.`
             if (arg.jtype != JType.STRING) explain = exprs.explainValue(arg, value)
         }
@@ -419,6 +426,51 @@ internal class Evaluator(
         }
         machine.popLoopsTo(loops)
         machine.popScopesTo(outerScopes)
+    }
+
+    /** `for (int x : nums)`: a check, then a new loop variable holding a copy of the next element, in every round. */
+    private fun forEachLoop(s: Stmt.ForEach, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val scopes = machine.scopeDepth
+        val loops = machine.loopDepth
+        val array = exprs.forEachArray(s.iterable)
+        val symbol = s.symbol!!
+        val iterable = text.text(s.iterable.span)
+        val header = text.text(s.type.span) + " " + s.name + " : " + iterable
+        val size = array.elements.size
+        machine.pushLoop(LoopPos(line, run, 1, LoopPart.CONDITION))
+        targets.add(Target(isLoop = true, label = label))
+        try {
+            var round = 1
+            while (true) {
+                machine.setLoop(LoopPos(line, run, round, LoopPart.CONDITION))
+                val index = round - 1
+                val more = index < size
+                emit(
+                    Event.Condition(Construct.FOR_EACH, header, "$index < $size", more),
+                    s.iterable.span,
+                    Narrator.loopCondition(
+                        Explain(if (more) Narrator.forEachNext(iterable, index) else Narrator.forEachDone(iterable)), more, round,
+                    ),
+                )
+                if (!more) break
+                machine.pushScope(ScopeKind.LOOP)
+                val value = exprs.convert(array.elements[index], symbol.type, s.iterable)
+                val (loc, shown) = machine.declare(symbol, value)
+                exprs.noteElementRead(array, index)
+                emit(Event.Declare(loc, shown), s.nameSpan, Narrator.forEachDeclare(s.name, Format.show(value), iterable, index))
+                machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
+                val ok = loopBody(s.body, label, scopes + 1, loops + 1)
+                machine.popScopesTo(scopes)
+                if (!ok) break
+                round++
+            }
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loops)
+        machine.popScopesTo(scopes)
     }
 
     /** Counts one more entry of the loop statement on [line]. */

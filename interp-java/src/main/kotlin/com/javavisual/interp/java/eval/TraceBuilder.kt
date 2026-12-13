@@ -2,6 +2,7 @@ package com.javavisual.interp.java.eval
 
 import com.javavisual.interp.java.narrate.Narrator
 import com.javavisual.trace.Event
+import com.javavisual.trace.Loc
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Limits
 import com.javavisual.trace.Span
@@ -18,6 +19,18 @@ internal class TraceBuilder(private val machine: Machine, private val limits: Li
      * whichever it is, starts its narration with it.
      */
     var fellInto: String? = null
+
+    /** Array elements read since the last step: they go with the next step (`Step.reads`). */
+    private val pendingReads = ArrayList<Loc>()
+
+    fun noteRead(loc: Loc) {
+        if (loc !in pendingReads) pendingReads.add(loc)
+    }
+
+    /** A new statement starts: what was read before it is not part of its steps. */
+    fun clearReads() {
+        pendingReads.clear()
+    }
 
     /**
      * Set when joining text would have made a String longer than `maxTextChars`. The text was
@@ -47,8 +60,10 @@ internal class TraceBuilder(private val machine: Machine, private val limits: Li
                 heap = machine.heap,
                 outLen = machine.out.length,
                 narration = told,
+                reads = if (pendingReads.isEmpty()) emptyList() else pendingReads.toList(),
             ),
         )
+        pendingReads.clear()
         if (last) return
         when {
             collected.size >= limits.maxSteps -> throw LimitSignal(LimitKind.STEPS)

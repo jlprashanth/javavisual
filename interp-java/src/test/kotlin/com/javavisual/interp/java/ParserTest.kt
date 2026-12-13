@@ -415,4 +415,23 @@ class ParserTest {
         assertEquals(Span(4, 9, 4, 20), assign.span)
         assertEquals(Span(4, 9, 4, 19), assign.expr.span)
     }
+
+    @Test
+    fun arraysParseAsIndexNewArrayAndInitializer() {
+        assertEquals(listOf("int[] a = new int[3];"), body("int[] a = new int[3];"))
+        assertEquals(listOf("int[] a = {1, (2 + 3)};"), body("int[] a = {1, 2 + 3,};"))
+        assertEquals(listOf("int[][] g = new int[2][3];"), body("int[][] g = new int[2][3];"))
+        assertEquals(listOf("int[][] g = new int[2][];"), body("int[][] g = new int[2][];"))
+        assertEquals(listOf("int[] a = new int[]{1, 2};"), body("int[] a = new int[] {1, 2};"))
+        assertEquals(listOf("(g[1][(i + 1)] = 5);"), body("g[1][i + 1] = 5;"))
+        assertEquals(listOf("(a[0]++);"), body("a[0]++;"))
+        assertEquals(listOf("for (int x : a) { }"), body("for (int x : a) { }"))
+        assertEquals(listOf("for (String s : names) { }"), body("for (final String s : names) { }"))
+    }
+
+    @Test
+    fun aSizeAndAnInitializerTogetherAreASyntaxError() {
+        val result = parse(wrap("int[] a = new int[3]{1, 2, 3};"))
+        assertTrue(result is ParseResult.Failed)
+    }
 }

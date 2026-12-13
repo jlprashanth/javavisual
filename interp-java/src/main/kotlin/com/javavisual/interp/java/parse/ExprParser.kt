@@ -22,6 +22,21 @@ internal class ExprParser(private val ts: TokenStream) {
         return Expr.Conditional(condition, whenTrue, whenFalse, spanOf(condition.span, whenFalse.span))
     }
 
+    /** What follows `=` in a declaration: an expression, or the `{...}` list of an array (J6). */
+    fun initializer(): Expr = if (ts.at("{")) arrayInit() else expression()
+
+    /** `{1, 2, 3}`, with lists inside for an array of arrays. A comma after the last element is allowed. */
+    fun arrayInit(): Expr.ArrayInit {
+        val open = ts.expect("{")
+        val elements = ArrayList<Expr>()
+        while (!ts.at("}")) {
+            elements.add(initializer())
+            if (!ts.accept(",")) break
+        }
+        val close = ts.expect("}")
+        return Expr.ArrayInit(elements, spanOf(open, close))
+    }
+
     fun type(allowVoid: Boolean): TypeNode {
         val first = ts.peek()
         val name = when {
@@ -126,6 +141,12 @@ internal class ExprParser(private val ts: TokenStream) {
                         Expr.Select(expr, name.text, name.span, spanOf(expr.span, name))
                     }
                 }
+                "[" -> {
+                    ts.next()
+                    val index = expression()
+                    val close = ts.expect("]")
+                    expr = Expr.Index(expr, index, spanOf(expr.span, close))
+                }
                 "++", "--" -> {
                     ts.next()
                     expr = Expr.IncDec(token.text, prefix = false, expr, spanOf(expr.span, token))
@@ -148,6 +169,7 @@ internal class ExprParser(private val ts: TokenStream) {
             TokType.KEYWORD -> when (token.text) {
                 "true", "false" -> literal(LiteralKind.BOOLEAN)
                 "null" -> literal(LiteralKind.NULL)
+                "new" -> newArray()
                 else -> ts.fail("a value")
             }
             TokType.IDENT -> {
@@ -168,6 +190,52 @@ internal class ExprParser(private val ts: TokenStream) {
             }
             else -> ts.fail("a value")
         }
+    }
+
+    /**
+     * `new int[3]`, `new int[2][3]`, `new int[2][]` and `new int[]{1, 2}`. The feature scan has
+     * already turned away `new` of anything that is not an array, so the type here is an element type.
+     */
+    private fun newArray(): Expr {
+        val newToken = ts.next()
+        val first = ts.peek()
+        val name = when {
+            first.type == TokType.KEYWORD && first.text in JavaWords.PRIMITIVE_TYPES -> ts.next().text
+            first.type == TokType.IDENT -> {
+                val sb = StringBuilder(ts.next().text)
+                while (ts.at(".") && ts.peek(1).type == TokType.IDENT) {
+                    ts.next()
+                    sb.append('.').append(ts.next().text)
+                }
+                sb.toString()
+            }
+            else -> ts.fail("a type")
+        }
+        val type = TypeNode(name, 0, spanOf(first, ts.previous))
+        if (!ts.at("[")) ts.fail("'['")
+        val dims = ArrayList<Expr>()
+        var open = 0
+        while (ts.at("[")) {
+            if (ts.peek(1).isSym("]")) {
+                ts.next()
+                ts.next()
+                open++
+            } else {
+                // `new int[][3]` is not Java: a size cannot follow a `[]`.
+                if (open > 0) ts.fail("']'")
+                ts.next()
+                dims.add(expression())
+                ts.expect("]")
+            }
+        }
+        var init: Expr.ArrayInit? = null
+        if (dims.isEmpty()) {
+            if (!ts.at("{")) ts.fail("a size or '{'")
+            init = arrayInit()
+        } else if (ts.at("{")) {
+            ts.fail(null)
+        }
+        return Expr.NewArray(type, dims, open, init, spanOf(newToken, ts.previous))
     }
 
     private fun literal(kind: LiteralKind): Expr {

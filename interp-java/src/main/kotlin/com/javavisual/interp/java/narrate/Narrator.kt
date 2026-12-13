@@ -228,6 +228,36 @@ internal object Narrator {
 
     fun uncaught(typeName: String): String = "Nobody caught $typeName. The program stops."
 
+    // ---- Arrays (J6) ----
+
+    /** `a[3] is not allowed: a has 3 elements, numbered 0 to 2. Java throws ArrayIndexOutOfBoundsException.` */
+    fun outOfBounds(place: String, array: String, length: Int): String {
+        val range = when (length) {
+            0 -> "${clip(array)} has no elements"
+            1 -> "${clip(array)} has 1 element, numbered 0"
+            else -> "${clip(array)} has $length elements, numbered 0 to ${length - 1}"
+        }
+        return fit("${clip(place)} is not allowed: $range.", "Java throws ArrayIndexOutOfBoundsException.")
+    }
+
+    /** `Arrays.sort(a) puts the elements in order: [1, 2, 3].` */
+    fun arraySorted(call: String, shown: String): String =
+        fit(null, "${clip(call, MAX_SINGLE_VALUE)} puts the elements in order: ${clip(shown, MAX_SINGLE_VALUE)}.")
+
+    /** `Arrays.fill(a, 7) gives every element the value 7: [7, 7, 7].` */
+    fun arrayFilled(call: String, value: String, shown: String): String =
+        fit(null, "${clip(call, MAX_SINGLE_VALUE)} gives every element the value ${clip(value)}: ${clip(shown, MAX_SINGLE_VALUE)}.")
+
+    /** The check of a for-each loop that finds another element: `nums has an element at index 2.` */
+    fun forEachNext(array: String, index: Int): String = "${clip(array)} has an element at index $index."
+
+    /** The check that finds none: `nums has no more elements.` */
+    fun forEachDone(array: String): String = "${clip(array)} has no more elements."
+
+    /** The loop variable gets its own copy: `New variable x holds 4, a copy of nums[0].` */
+    fun forEachDeclare(name: String, value: String, array: String, index: Int): String =
+        fit(null, "New variable $name holds ${clip(value, MAX_SINGLE_VALUE)}, a copy of ${clip(array)}[$index].")
+
     // ---- Keeping the line short ----
 
     /**

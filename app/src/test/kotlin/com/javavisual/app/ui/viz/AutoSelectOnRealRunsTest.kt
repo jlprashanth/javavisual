@@ -78,7 +78,7 @@ class AutoSelectOnRealRunsTest {
         assertTrue(hasView(VizSpec.DigitPeel("n")))
         assertTrue(hasView(VizSpec.StackFrames))
         assertTrue(hasView(VizSpec.CallTree()))
-        assertFalse(hasView(VizSpec.IndexedBoxes(listOf("a"))))
+        assertTrue(hasView(VizSpec.IndexedBoxes(listOf("a"))))
         assertFalse(hasView(VizSpec.ExceptionUnwind))
         assertFalse(hasView(VizSpec.EventLoop))
     }

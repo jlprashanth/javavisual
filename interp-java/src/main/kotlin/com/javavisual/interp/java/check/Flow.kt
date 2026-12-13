@@ -112,6 +112,8 @@ internal class Reachability(private val errors: MutableList<Diagnostic>) {
             is Stmt.While -> loop(null, s.condition, s.body, label = null, bodyFirst = true)
             is Stmt.DoWhile -> loop(null, s.condition, s.body, label = null, bodyFirst = false)
             is Stmt.For -> loop(s.init, s.condition, s.body, label = null, bodyFirst = true, hasCondition = s.condition != null)
+            // Nothing says how many elements there are, so the body may run and may not.
+            is Stmt.ForEach -> loop(null, null, s.body, label = null, bodyFirst = true)
             is Stmt.Labeled -> labeled(s)
             is Stmt.Switch -> switch(s)
             is Stmt.Break -> {
@@ -133,6 +135,7 @@ internal class Reachability(private val errors: MutableList<Diagnostic>) {
             is Stmt.While -> loop(null, body.condition, body.body, s.label, bodyFirst = true)
             is Stmt.DoWhile -> loop(null, body.condition, body.body, s.label, bodyFirst = false)
             is Stmt.For -> loop(body.init, body.condition, body.body, s.label, bodyFirst = true, hasCondition = body.condition != null)
+            is Stmt.ForEach -> loop(null, null, body.body, s.label, bodyFirst = true)
             else -> scan(body)
         }
     }
