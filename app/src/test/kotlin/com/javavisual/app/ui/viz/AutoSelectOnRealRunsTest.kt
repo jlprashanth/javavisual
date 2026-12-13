@@ -82,4 +82,29 @@ class AutoSelectOnRealRunsTest {
         assertFalse(hasView(VizSpec.ExceptionUnwind))
         assertFalse(hasView(VizSpec.EventLoop))
     }
+
+    // ---- Text (J7, M34): rule 8 also fires for a StringBuilder, and for text that the program indexes ----
+
+    @Test
+    fun aWordWalkedWithCharAtGetsTheBoxesWithTheIndexAsPointer() {
+        // TC-H06: `word.charAt(i)` in a loop. `vowels` is an int too, but it is not used as an index.
+        val specs = VizAutoSelect.select(VizTestPrograms.runCatalog("TC-H06"))
+        val boxes = specs.filterIsInstance<VizSpec.IndexedBoxes>().single()
+        assertEquals(listOf("word"), boxes.vars)
+        assertEquals(listOf("i"), boxes.pointers)
+    }
+
+    @Test
+    fun aBuilderGetsTheBoxesAndAStringThatIsOnlyPrintedDoesNot() {
+        assertEquals(listOf(VizSpec.IndexedBoxes(listOf("sb"), emptyList())), select("StringBuilder sb = new StringBuilder(\"ab\");\nsb.append(\"c\");\nSystem.out.println(sb);"))
+        assertEquals(emptyList<VizSpec>(), select("String s = \"hey\";\nString t = s.toUpperCase();\nSystem.out.println(s + t);"))
+    }
+
+    @Test
+    fun theIndexesOfSubstringAndSetCharAtArePointersToo() {
+        val specs = select("String s = \"hello\";\nint a = 1;\nint b = 3;\nString t = s.substring(a, b);\nStringBuilder sb = new StringBuilder(t);\nint k = 0;\nsb.setCharAt(k, 'X');")
+        val boxes = specs.filterIsInstance<VizSpec.IndexedBoxes>().single()
+        assertEquals(listOf("sb", "s"), boxes.vars.sorted().reversed())
+        assertEquals(setOf("a", "b", "k"), boxes.pointers.toSet())
+    }
 }

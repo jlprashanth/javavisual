@@ -234,4 +234,65 @@ class IndexedBoxesVizTest {
         val group = buildBoxes(trace, trace.steps.last().index, spec(listOf("s"))).groups.single()
         assertEquals(listOf("h", "e", "y"), texts(group.rows.single()))
     }
+
+    // ---- TC-H06 and the builders (J7, M34) ----
+
+    @Test
+    fun theWordIsRowOfCharacterBoxesWithIMovingAlongIt() {
+        val vowels = VizTestPrograms.runCatalog("TC-H06")
+        val spec = spec(listOf("word"), listOf("i"))
+        // `char c = word.charAt(i);` is line 6; its Declare is the step after the check. i is 0, then 1, then 2.
+        val at = vowels.steps.filter { it.line == 6 }.map { it.index }
+        val first = buildBoxes(vowels, at[0], spec).groups.single()
+        assertEquals(listOf("e", "d", "u", "c", "a", "t", "i", "o", "n"), texts(first.rows.single()))
+        assertEquals(listOf(0), first.columnMarkers.map { it.at })
+        assertEquals(listOf(1), buildBoxes(vowels, at[1], spec).groups.single().columnMarkers.map { it.at })
+        assertEquals(listOf(2), buildBoxes(vowels, at[2], spec).groups.single().columnMarkers.map { it.at })
+        // After the loop `i` has gone out of scope, so there is no marker; the word is still there.
+        val last = buildBoxes(vowels, vowels.steps.last { it.line == 12 }.index, spec).groups.single()
+        assertEquals(9, last.rows.single().cells.size)
+        assertEquals(emptyList<BoxMarker>(), last.columnMarkers)
+    }
+
+    @Test
+    fun aBuilderIsBoxesAndTheCharactersACallChangedFlash() {
+        val trace = VizTestPrograms.run(
+            "StringBuilder sb = new StringBuilder(\"abc\");\nsb.append(\"d\");\nsb.insert(0, \"X\");\nsb.setCharAt(1, 'Z');\nsb.reverse();\nsb.deleteCharAt(0);",
+        )
+        val ops = trace.steps.filter { it.event is Event.Op }
+        fun row(i: Int) = buildBoxes(trace, ops[i].index, spec(listOf("sb"))).groups.single().rows.single()
+        assertEquals(listOf("a", "b", "c", "d"), texts(row(0)))
+        assertEquals(listOf(3), row(0).cells.withIndex().filter { it.value.written }.map { it.index })
+        assertEquals(listOf("X", "a", "b", "c", "d"), texts(row(1)))
+        assertEquals(listOf(0), row(1).cells.withIndex().filter { it.value.written }.map { it.index })
+        assertEquals(listOf("X", "Z", "b", "c", "d"), texts(row(2)))
+        assertEquals(listOf(1), row(2).cells.withIndex().filter { it.value.written }.map { it.index })
+        // reverse: from the first box that changed to the last, here all five.
+        assertEquals(listOf("d", "c", "b", "Z", "X"), texts(row(3)))
+        assertEquals(listOf(0, 1, 2, 3, 4), row(3).cells.withIndex().filter { it.value.written }.map { it.index })
+        // deleteCharAt: nothing is new, so nothing flashes.
+        assertEquals(listOf("c", "b", "Z", "X"), texts(row(4)))
+        assertTrue(row(4).cells.none { it.written })
+    }
+
+    @Test
+    fun twoVariablesOfOneBuilderAreOneRow() {
+        val trace = VizTestPrograms.run("StringBuilder a = new StringBuilder(\"hi\");\nStringBuilder b = a;\nb.append(\"!\");\nStringBuilder c = new StringBuilder(\"hi!\");")
+        val group = buildBoxes(trace, trace.steps.last().index, spec(listOf("a", "b", "c"))).groups
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), group.map { it.names })
+        assertEquals(listOf("h", "i", "!"), texts(group[0].rows.single()))
+    }
+
+    @Test
+    fun changedCharactersAreWhatIsLeftWhenTheSharedEndsAreTakenAway() {
+        assertEquals(3..3, changedChars("abc", "abcd"))
+        assertEquals(0..0, changedChars("abc", "Xabc"))
+        assertEquals(1..1, changedChars("abc", "aZc"))
+        assertEquals(0..2, changedChars("abc", "cba"))
+        assertTrue(changedChars("abc", "abc").isEmpty())
+        assertTrue(changedChars(null, "abc").isEmpty())
+        assertTrue(changedChars("abcd", "abd").isEmpty())
+        // The same letter twice: the new one is the last box, not the first.
+        assertEquals(2..2, changedChars("aa", "aaa"))
+    }
 }

@@ -2,7 +2,7 @@
 
 The full specification of the 12 Stage 9 lessons, written by P9 (2026-12-11) for the lesson milestones M46 and M47, which build on M43 (level J9a), M44 (level J9b) and M45 (the HashMap buckets visualizer). It follows "P milestones: the rules" in `MILESTONES.md` and has the form of `docs/curriculum/stage-08.md`: every program, note, answer and text is given in full, so that a lesson file can be written from its entry without new decisions.
 
-**Written ahead of the interpreter.** By the user's decision (2026-12-10), the P milestones run ahead of their stages' build milestones. The interpreter at commit `15954e1` implements levels J1 to J4. It runs no method other than `main` (J5, M24), no array (J6, M30), no String method of J7 (M34), no class but `Main` (J8a and J8b, M37 and M38) and no collection (J9a and J9b, M43 and M44). `types` mode (M39), the heap graph (M39) and the buckets visualizer (M45) do not exist yet. So P9 could not check these lessons on it. Every expected output here was produced and checked with the JDK only. The comparison with the interpreter, the lesson validator and `QualityBarTest` on real lesson files come in the build milestones: M43 and M44 run the catalog's J9a and J9b cases, and M46 and M47 write these lessons as files and run every check on them. A difference found there is a mismatch to be fixed under their rules, and listed in `PROGRESS.md`.
+**Written ahead of the interpreter.** By the user's decision (2026-12-10), the P milestones run ahead of their stages' build milestones. The interpreter at commit `15954e1` implements levels J1 to J4. It runs no method other than `main` (J5, M24), no array (J6, M30), no String method of J7 (M34), no class but `Main` (J8a and J8b, M37 and M38) and no collection (J9a and J9b, M43 and M44). `types` mode (M39), the heap graph (M34b) and the buckets visualizer (M45) do not exist yet. So P9 could not check these lessons on it. Every expected output here was produced and checked with the JDK only. The comparison with the interpreter, the lesson validator and `QualityBarTest` on real lesson files come in the build milestones: M43 and M44 run the catalog's J9a and J9b cases, and M46 and M47 write these lessons as files and run every check on them. A difference found there is a mismatch to be fixed under their rules, and listed in `PROGRESS.md`.
 
 ## How the entries were made and checked
 
@@ -165,7 +165,7 @@ Points that need the interpreter's milestones to confirm or decide. None is assu
 11. **`Character` in a collection (M43).** `Map<Character, Integer>` (Day 129's Watch 1 and 3) boxes a `char` key, and `Deque<Character>` (Day 123) unboxes `char top = s.pop();`. J1b's boxing covers both; they are listed so that M43 tests them inside collections.
 12. **`hashBuckets` on a `HashSet` (M45).** Days 124, 126 and 127 draw sets as well as maps. Section 12 takes a set (`setLike`), and these lessons depend on it.
 
-All the visualizers named exist in `VISUALIZERS.md` (sections 4, 8, 11 and 12). In code, `hashBuckets` is built by M45 and `heapGraph` by M39; the others exist. The milestone order gives each lesson what it needs: M46 (Days 121 to 126) comes after M43 to M45.
+All the visualizers named exist in `VISUALIZERS.md` (sections 4, 8, 11 and 12). In code, `hashBuckets` is built by M45 and `heapGraph` by M34b; the others exist. The milestone order gives each lesson what it needs: M46 (Days 121 to 126) comes after M43 to M45.
 
 ---
 

@@ -120,5 +120,34 @@ internal object WrapperLib {
             static("Boolean", "valueOf", listOf(JType.STRING), JType.BOOLEAN_BOX) { env, args ->
                 env.box(JType.BOOLEAN_BOX, RValue.BoolV(parseBoolean(args[0])))
             },
-        ) + common("Character", JType.CHARACTER, JType.CHAR)
+        ) + common("Character", JType.CHARACTER, JType.CHAR) + characterMethods()
+
+    // ---- Character (J7): the tests and conversions on one char ----
+
+    /** One method of `Character` in its `char` form and its `int` (code point) form, as the JDK has both. */
+    private fun characterMethods(): List<LibMethod> {
+        fun code(v: RValue): Int = if (v is RValue.CharV) v.v.code else (v as RValue.IntV).v
+        fun test(name: String, f: (Int) -> Boolean) = listOf(JType.CHAR, JType.INT).map { kind ->
+            static("Character", name, listOf(kind), JType.BOOLEAN) { _, args -> RValue.BoolV(f(code(args[0]))) }
+        }
+        fun convert(name: String, f: (Int) -> Int) = listOf(JType.CHAR, JType.INT).map { kind ->
+            static("Character", name, listOf(kind), kind) { _, args ->
+                val result = f(code(args[0]))
+                if (kind == JType.CHAR) RValue.CharV(result.toChar()) else RValue.IntV(result)
+            }
+        }
+        return test("isDigit") { java.lang.Character.isDigit(it) } +
+            test("isLetter") { java.lang.Character.isLetter(it) } +
+            test("isLetterOrDigit") { java.lang.Character.isLetterOrDigit(it) } +
+            test("isUpperCase") { java.lang.Character.isUpperCase(it) } +
+            test("isLowerCase") { java.lang.Character.isLowerCase(it) } +
+            test("isWhitespace") { java.lang.Character.isWhitespace(it) } +
+            convert("toUpperCase") { java.lang.Character.toUpperCase(it) } +
+            convert("toLowerCase") { java.lang.Character.toLowerCase(it) } +
+            listOf(JType.CHAR, JType.INT).map { kind ->
+                static("Character", "getNumericValue", listOf(kind), JType.INT) { _, args ->
+                    RValue.IntV(java.lang.Character.getNumericValue(code(args[0])))
+                }
+            }
+    }
 }

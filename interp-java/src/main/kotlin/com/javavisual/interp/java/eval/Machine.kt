@@ -5,6 +5,7 @@ import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
 import com.javavisual.trace.ArrayObj
 import com.javavisual.trace.BoxObj
+import com.javavisual.trace.BuilderObj
 import com.javavisual.trace.Frame
 import com.javavisual.trace.FrameState
 import com.javavisual.trace.HeapId
@@ -285,6 +286,7 @@ internal class Machine {
             v.heapId ?: allocate { id -> TextObj(id, "String", v.text, v.interned) }.also { v.heapId = it },
         )
         is RValue.ArrayV -> Value.Ref(v.heapId ?: error("An array without a place on the heap"))
+        is RValue.BuilderV -> Value.Ref(v.heapId ?: error("A builder without a place on the heap"))
         RValue.NullV -> Value.Null
     }
 
@@ -325,6 +327,22 @@ internal class Machine {
         array.elements[index] = value
         heap = heap.put(id, obj.copy(elements = elements.set(index, shown)))
         return Triple(Loc.Element(id, index), old, shown)
+    }
+
+    // ---- StringBuilder (J7) ----
+
+    /** A new `StringBuilder` holding [text], on the heap at once: it changes in place, so the trace must see every change. */
+    fun newBuilder(text: String): RValue.BuilderV {
+        val builder = RValue.BuilderV(StringBuilder(text))
+        builder.heapId = allocate { id -> BuilderObj(id, "StringBuilder", text) }
+        return builder
+    }
+
+    /** The builder's text changed: the heap shows the new text from the next step on. */
+    fun updateBuilder(builder: RValue.BuilderV) {
+        val id = builder.heapId ?: error("A builder without a place on the heap")
+        val obj = heap[id] as BuilderObj
+        heap = heap.put(id, obj.copy(text = builder.text.toString()))
     }
 
     /** A built-in exception object, with its message as a field. */

@@ -7,6 +7,8 @@ import com.javavisual.interp.java.lib.Format
 import com.javavisual.interp.java.lib.LibEnv
 import com.javavisual.interp.java.lib.LibMethod
 import com.javavisual.interp.java.lib.LibError
+import com.javavisual.interp.java.lib.Printf
+import com.javavisual.interp.java.lib.StringLib
 import com.javavisual.interp.java.narrate.Calc
 import com.javavisual.interp.java.narrate.Explain
 import com.javavisual.interp.java.narrate.Narrator
@@ -104,7 +106,7 @@ internal class ExprEval(
         return incDec(e)
     }
 
-    private val libEnv = LibEnv(machine)
+    private val libEnv = LibEnv(machine, maxTextChars) { trace.textCut = true }
 
     /** Turns a value into the type a variable or parameter has (boxing, unboxing, widening). [source] is the expression that gave it. */
     fun convert(v: RValue, to: JType, source: Expr): RValue =
@@ -172,6 +174,7 @@ internal class ExprEval(
             }
         is Expr.Index -> index(e).also { seen[e] = it }
         is Expr.NewArray -> newArray(e).also { seen[e] = it }
+        is Expr.NewObject -> newObject(e).also { seen[e] = it }
         is Expr.ArrayInit -> arrayList(e).also { seen[e] = it }
         is Expr.Call -> (if (e.method != null) userCall(e) else libCall(e)).also { seen[e] = it }
     }
@@ -206,7 +209,8 @@ internal class ExprEval(
         val method = e.lib ?: error("Not a value: ${source.text(e.span)}")
         val receiver = if (method.isStatic) null else eval(e.target!!)
         val args = ArrayList<RValue>(e.args.size)
-        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.params[i], arg))
+        // The extra arguments of `String.format(String, Object...)` keep the kind they have.
+        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.params.getOrNull(i) ?: method.variadic!!, arg))
         if (receiver === RValue.NullV) {
             val target = source.text(e.target!!.span)
             val message = "Cannot call ${e.name}() because $target is null."
@@ -221,7 +225,72 @@ internal class ExprEval(
             throwJava(e.span, error.type, error.detail, Narrator.throwNotAllowed(renderCall(e, args), error.type))
         }
         if (method.changesArray) arrayChanged(e, method, args)
+        if (method.changesBuilder) builderChanged(e, receiver as RValue.BuilderV, args)
         return result
+    }
+
+    /** `new String("hi")`, `new StringBuilder()`: the arguments left to right, then the constructor. The object reaches the heap with the statement's step. */
+    private fun newObject(e: Expr.NewObject): RValue {
+        val method = e.lib ?: error("Not a value: ${source.text(e.span)}")
+        val args = ArrayList<RValue>(e.args.size)
+        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.params[i], arg))
+        return try {
+            method.run(libEnv, null, args)
+        } catch (error: LibError) {
+            throwJava(e.span, error.type, error.detail, Narrator.throwNotAllowed("new ${e.name}(" + args.joinToString(", ") { Format.show(it) } + ")", error.type))
+        }
+    }
+
+    /** What the narration calls the builder a call works on: its name, also for a chain `sb.append(a).append(b)`. */
+    private fun receiverName(target: Expr?): String? {
+        var core = target?.let { strip(it) }
+        while (core is Expr.Call && core.lib?.changesBuilder == true) core = core.target?.let { strip(it) }
+        return (core as? Expr.Name)?.name
+    }
+
+    /** The argument as the narration shows it: text in quotes, a `char[]` as the text it holds. */
+    private fun shownArgument(v: RValue): String =
+        if (v is RValue.ArrayV && v.jtype.element == JType.CHAR) Format.quote(v.elements.joinToString("") { (it as RValue.CharV).v.toString() }) else Format.show(v)
+
+    /** `sb.append("d")` and the other calls that change a StringBuilder: one `Op` step each, wherever they stand (rule 4.6). */
+    private fun builderChanged(e: Expr.Call, builder: RValue.BuilderV, args: List<RValue>) {
+        val name = receiverName(e.target) ?: "The builder"
+        val call = (receiverName(e.target) ?: source.text(e.target!!.span)) + "." + e.name + "(" + args.joinToString(", ") { shownArgument(it) } + ")"
+        val narration = Narrator.builderChanged(e.name, call, args.map { shownArgument(it) }, name, Format.show(builder))
+        trace.emit(Event.Op(builder.heapId, e.name, args.map { machine.toValue(it) }, null), e.span, narration)
+    }
+
+    /**
+     * A call of a method of a String or StringBuilder that reads, and is a whole statement (`s.toUpperCase();`): nothing keeps
+     * its value. It is a step of its own, which says so and that the receiver is unchanged (rule 4.6). [result] is what the
+     * call gave. Any other call used as a statement makes no step here.
+     */
+    fun discardedCall(e: Expr.Call, result: RValue) {
+        val method = e.lib ?: return
+        if (method.isStatic || method.changesBuilder || method.changesArray) return
+        if (method.owner != "String" && method.owner != "StringBuilder") return
+        val receiver = valueOf(e.target!!) ?: return
+        val target = machine.toValue(receiver) as? Value.Ref ?: return
+        val name = (strip(e.target) as? Expr.Name)?.name
+        val narration = Narrator.discarded(
+            call = source.text(e.span),
+            gave = Format.show(result),
+            isNewText = result is RValue.StrV && result !== receiver && method.returns == JType.STRING,
+            receiver = name,
+            receiverShown = Format.show(receiver),
+        )
+        trace.emit(Event.Op(target.id, e.name, emptyList(), null), e.span, narration)
+    }
+
+    /** The statement `System.out.printf(...)`: what it writes, as one text. */
+    fun printfText(e: Expr.Call): String {
+        startStatement()
+        val values = e.args.map { eval(it) }
+        return try {
+            libEnv.clip(Printf.format(libEnv, values[0], StringLib.spread(values.drop(1))))
+        } catch (error: LibError) {
+            throwJava(e.span, error.type, error.detail, Narrator.throwNotAllowed(e.name + "(" + values.joinToString(", ") { Format.show(it) } + ")", error.type))
+        }
     }
 
     /** `Arrays.sort(a)` and `Arrays.fill(a, 0)` change the array they are given: a step of their own (rule 4.6). */

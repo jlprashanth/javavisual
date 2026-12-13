@@ -14,6 +14,9 @@ internal sealed class JType(val display: String) {
     object FLOAT : JType("float")
     object STRING : JType("String")
 
+    /** `StringBuilder` (J7): text that changes in place. An object on the heap. */
+    object STRING_BUILDER : JType("StringBuilder")
+
     // The five wrapper classes of J1b. Their values are objects on the heap.
     object INTEGER : JType("Integer")
     object LONG_BOX : JType("Long")
@@ -27,6 +30,9 @@ internal sealed class JType(val display: String) {
 
     /** What `equals(Object)` takes: any object, and any primitive after boxing. Not a type of a variable. */
     object OBJECT : JType("Object")
+
+    /** What `contains` and `replace` take: a `String` or a `StringBuilder`. Not a type of a variable. */
+    object CHAR_SEQUENCE : JType("CharSequence")
 
     /** Something already reported. Nothing more is said about it. */
     object ERROR : JType("?")
@@ -69,7 +75,7 @@ internal sealed class JType(val display: String) {
         }
 
     /** Values that live on the heap and are compared by identity with `==`. */
-    val isReference: Boolean get() = this == STRING || this == NULL || isBox || this is Arr
+    val isReference: Boolean get() = this == STRING || this == STRING_BUILDER || this == NULL || isBox || this is Arr
 
     /** The primitive a wrapper holds, or the type itself. What arithmetic and conditions look at. */
     val prim: JType get() = unboxed ?: this
@@ -87,6 +93,7 @@ internal object Types {
         "short" to JType.SHORT,
         "float" to JType.FLOAT,
         "String" to JType.STRING,
+        "StringBuilder" to JType.STRING_BUILDER,
         "Integer" to JType.INTEGER,
         "Long" to JType.LONG_BOX,
         "Double" to JType.DOUBLE_BOX,

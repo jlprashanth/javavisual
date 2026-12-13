@@ -20,6 +20,7 @@ internal object AstDump {
         is Expr.ArrayInit -> e.elements.joinToString(", ", "{", "}") { expr(it) }
         is Expr.NewArray -> "new ${e.type.name}" + e.dims.joinToString("") { "[${expr(it)}]" } + "[]".repeat(e.openDims) +
             (e.init?.let { expr(it) } ?: "")
+        is Expr.NewObject -> "new ${e.name}" + e.args.joinToString(", ", "(", ")") { expr(it) }
         is Expr.Call -> (e.target?.let { expr(it) + "." } ?: "") + e.name + e.args.joinToString(", ", "(", ")") { expr(it) }
     }
 

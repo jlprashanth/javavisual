@@ -244,6 +244,17 @@ internal sealed class Expr : Node() {
         override val span: Span,
     ) : Expr()
 
+    /** `new String("hi")`, `new StringBuilder()` (J7): a library class made with its constructor. [name] is the class as written. */
+    class NewObject(
+        val name: String,
+        val nameSpan: Span,
+        val args: List<Expr>,
+        override val span: Span,
+    ) : Expr() {
+        /** Set by the checker: the constructor this runs. */
+        var lib: LibMethod? = null
+    }
+
     /** `{1, 2, 3}`: the list that fills an array. Its [jtype] is the array type it fills, set by the checker. */
     class ArrayInit(val elements: List<Expr>, override val span: Span) : Expr()
 
@@ -267,4 +278,4 @@ internal sealed class Expr : Node() {
 }
 
 /** Library calls the evaluator knows. */
-internal enum class Builtin { PRINT, PRINTLN }
+internal enum class Builtin { PRINT, PRINTLN, PRINTF }

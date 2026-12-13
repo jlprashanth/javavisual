@@ -154,7 +154,11 @@ private fun groupOf(
         }
         is SeqObj -> o.elements.mapIndexed { i, v -> BoxCell(cellText(v, heap), false, (o.id to i) in reads) }
         is TextObj -> o.text.map { BoxCell(it.toString(), false, false) }
-        is BuilderObj -> o.text.map { BoxCell(it.toString(), false, false) }
+        // A builder is changed by a call, not by `Loc.Element`: the characters that are new at this step flash.
+        is BuilderObj -> {
+            val fresh = changedChars((previous?.heap?.get(o.id) as? BuilderObj)?.text, o.text)
+            o.text.mapIndexed { i, c -> BoxCell(c.toString(), i in fresh, false) }
+        }
         else -> emptyList()
     }
 
@@ -183,6 +187,21 @@ private fun groupOf(
         flights?.let { f -> f.second.first?.let { f.first to it } },
         flights?.let { f -> f.second.second?.let { f.first to it } },
     )
+}
+
+/**
+ * The characters of [now] that differ from [before]: what is left when the text both share at the start and at the end
+ * is taken away. `abc` to `abcd` is box 3; `abc` to `Xabc` box 0; a reversed text every box from the first that changed to the last.
+ * Empty when there is no earlier text or nothing changed.
+ */
+internal fun changedChars(before: String?, now: String): IntRange {
+    if (before == null || before == now) return IntRange.EMPTY
+    val limit = minOf(before.length, now.length)
+    var prefix = 0
+    while (prefix < limit && before[prefix] == now[prefix]) prefix++
+    var suffix = 0
+    while (suffix < limit - prefix && before[before.length - 1 - suffix] == now[now.length - 1 - suffix]) suffix++
+    return prefix until now.length - suffix
 }
 
 private fun cellText(value: Value, heap: Map<HeapId, HeapObject>): String = when (value) {

@@ -322,7 +322,7 @@ class J1bTest {
             "double p = Math.PI;" to "Math.PI",
             "int n = Integer.bitCount(5);" to "Integer.bitCount()",
             "Integer i = 5;\nlong l = i.longValue();" to "Integer.longValue()",
-            "String s = \"a\";\nString t = s.trim();" to "String.trim()",
+            "String s = \"a\";\nString t = s.strip();" to "String.strip()",
             "float f = Float.parseFloat(\"1\");" to "class Float",
         )) {
             val d = one(body)

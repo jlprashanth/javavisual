@@ -57,6 +57,17 @@ internal sealed class RValue {
     }
 
     /**
+     * One `StringBuilder` (J7). It changes in place, so two variables hold the same builder when they hold the same
+     * instance. [text] is what the program works with; the heap of the trace holds a copy that the machine keeps in
+     * step with every change (`Machine.updateBuilder`).
+     */
+    class BuilderV(val text: StringBuilder) : RValue() {
+        var heapId: HeapId? = null
+        override val jtype get() = JType.STRING_BUILDER
+        override val isPrimitive get() = false
+    }
+
+    /**
      * One wrapper object (`Integer`, `Double`, ...) holding [prim]. Like [StrV] it has identity,
      * so `==` on two of them asks whether they are the same object. Values from -128 to 127 are
      * shared (see `Machine.box`).

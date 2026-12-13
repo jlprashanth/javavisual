@@ -169,7 +169,7 @@ internal class ExprParser(private val ts: TokenStream) {
             TokType.KEYWORD -> when (token.text) {
                 "true", "false" -> literal(LiteralKind.BOOLEAN)
                 "null" -> literal(LiteralKind.NULL)
-                "new" -> newArray()
+                "new" -> if (isObjectCreation()) newObject() else newArray()
                 else -> ts.fail("a value")
             }
             TokType.IDENT -> {
@@ -190,6 +190,28 @@ internal class ExprParser(private val ts: TokenStream) {
             }
             else -> ts.fail("a value")
         }
+    }
+
+    /** At `new`: is this `new Name(` (a library class) rather than an array? */
+    private fun isObjectCreation(): Boolean {
+        var i = 1
+        if (ts.peek(i).type != TokType.IDENT) return false
+        while (ts.peek(i + 1).isSym(".") && ts.peek(i + 2).type == TokType.IDENT) i += 2
+        return ts.peek(i + 1).isSym("(")
+    }
+
+    /** `new String("hi")`, `new StringBuilder()`: the checker decides which classes exist. */
+    private fun newObject(): Expr {
+        val newToken = ts.next()
+        val first = ts.next()
+        val sb = StringBuilder(first.text)
+        while (ts.at(".") && ts.peek(1).type == TokType.IDENT) {
+            ts.next()
+            sb.append('.').append(ts.next().text)
+        }
+        val nameSpan = spanOf(first, ts.previous)
+        val args = arguments()
+        return Expr.NewObject(sb.toString(), nameSpan, args, spanOf(newToken, ts.previous))
     }
 
     /**

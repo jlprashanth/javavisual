@@ -68,7 +68,7 @@ class FeatureScannerTest {
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
         val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
-        assertTrue(later.size > 50)
+        assertTrue(later.size > 40)
         val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
@@ -79,7 +79,7 @@ class FeatureScannerTest {
                 assertTrue("${case.id}: \"${feature.name}\" arrives at $level, after ${case.level}", level!! <= caseLevel)
             }
             if (case.kind == "run" && found.isEmpty()) {
-                // A case of a later level that needs nothing beyond today's levels (TC-X01, TC-H06, TC-H07) simply runs.
+                // A case of a later level that needs nothing beyond today's levels (TC-X01) simply runs.
                 val result = runtime.run(RunRequest(case.source))
                 assertTrue("${case.id}: nothing reported for a ${case.level} program, and it does not run: $result", result is RunResult.Ran)
                 assertEquals("${case.id}", case.stdout, (result as RunResult.Ran).trace.stdout)
@@ -87,7 +87,7 @@ class FeatureScannerTest {
             }
         }
         // TC-X01 (J10) needs only methods and an uncaught exception, which J5 has since M24.
-        assertEquals(listOf("TC-X01", "TC-H06", "TC-H07"), ranAlready)
+        assertEquals(listOf("TC-X01"), ranAlready)
     }
 
     // ---- The registry against the document ----
@@ -132,11 +132,11 @@ class FeatureScannerTest {
 
     @Test
     fun everyFeatureAboveJ1bIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6), Features.implementedLevels)
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
         assertEquals(listOf("methods other than main", "static fields", "return"), Features.rules.filter { it.level == Level.J5 }.map { it.name })
-        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 }.map { it.name }.toSet()
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 }.map { it.name }.toSet()
         assertEquals(
             Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
@@ -168,7 +168,7 @@ class FeatureScannerTest {
             """
             for (int i = 0; i < 3; i++) { }
             while (true) { break; }
-            StringBuilder sb = null;
+            Stack st = null;
             Object o = null;
             Comparator c = null;
             int[] a = new int[2];
@@ -178,7 +178,7 @@ class FeatureScannerTest {
         )
         val diagnostics = runtime.check(source)
         assertEquals(
-            listOf("var (type inference for locals)", "Scanner (keyboard input)", "StringBuilder", "classes and objects (new)", "Comparable / Comparator"),
+            listOf("var (type inference for locals)", "Scanner (keyboard input)", "collections (List, Set, Map, Queue)", "classes and objects (new)", "Comparable / Comparator"),
             diagnostics.map { it.feature },
         )
         assertEquals(listOf(9, 10, 5, 6, 7), diagnostics.map { it.span.startLine })
@@ -186,18 +186,18 @@ class FeatureScannerTest {
 
     @Test
     fun eachFeatureIsReportedOnceAtItsFirstUse() {
-        val source = inMain("StringBuilder a = null;\nStringBuilder b = null;\nStringBuilder c = null;")
+        val source = inMain("Stack a = null;\nStack b = null;\nStack c = null;")
         val diagnostics = runtime.check(source)
-        assertEquals(listOf("StringBuilder"), diagnostics.map { it.feature })
+        assertEquals(listOf("collections (List, Set, Map, Queue)"), diagnostics.map { it.feature })
         assertEquals(3, diagnostics[0].span.startLine)
         assertEquals(1, diagnostics[0].span.startCol)
-        assertEquals(14, diagnostics[0].span.endCol)
+        assertEquals(6, diagnostics[0].span.endCol)
     }
 
     @Test
     fun unsupportedWinsOverASyntaxError() {
-        val diagnostics = runtime.check(inMain("int x = 5\nStringBuilder b = null;"))
-        assertEquals(listOf("StringBuilder"), diagnostics.map { it.feature })
+        val diagnostics = runtime.check(inMain("int x = 5\nStack b = null;"))
+        assertEquals(listOf("collections (List, Set, Map, Queue)"), diagnostics.map { it.feature })
     }
 
     // ---- Features of a later level ----
@@ -257,12 +257,13 @@ class FeatureScannerTest {
         assertFeatures(emptySet(), inMain("int[] a = new int[3];"))
         assertFeatures(emptySet(), inMain("System.out.println(Arrays.toString(a));"))
         assertFeatures(emptySet(), inMain("System.out.println(args[0]);"))
-        assertFeatures(setOf("StringBuilder"), inMain("StringBuilder sb = new StringBuilder();"))
-        assertFeatures(setOf("printf / String.format"), inMain("System.out.printf(\"%d\", 1);"))
-        assertFeatures(setOf("printf / String.format"), inMain("String s = String.format(\"%d\", 1);"))
-        assertFeatures(setOf("String.substring()", "String.toUpperCase()"), inMain("String t = s.substring(1).toUpperCase();"))
-        assertFeatures(setOf("Character.isDigit()"), inMain("boolean d = Character.isDigit(c);"))
-        assertFeatures(setOf("String.join()"), inMain("String s = String.join(\",\", a, b);"))
+        // J7 (M34) is built: strings, StringBuilder, printf and Character are accepted.
+        assertFeatures(emptySet(), inMain("StringBuilder sb = new StringBuilder();"))
+        assertFeatures(emptySet(), inMain("System.out.printf(\"%d\", 1);"))
+        assertFeatures(emptySet(), inMain("String s = String.format(\"%d\", 1);"))
+        assertFeatures(emptySet(), inMain("String t = s.substring(1).toUpperCase();"))
+        assertFeatures(emptySet(), inMain("boolean d = Character.isDigit(c);"))
+        assertFeatures(emptySet(), inMain("String s = String.join(\",\", a, b);"))
     }
 
     @Test
@@ -386,7 +387,7 @@ class FeatureScannerTest {
         // The three annotations that are ignored.
         assertFeatures(emptySet(), "public class Main {\n    @Override\n    @SuppressWarnings(\"all\")\n    public String toString() { }\n}\n")
         // A plain-text split separator, and the one allowed pattern.
-        assertFeatures(setOf("String.split()"), inMain("String[] p = s.split(\",\");\nString[] q = s.split(\"\\\\s+\");"))
+        assertFeatures(emptySet(), inMain("String[] p = s.split(\",\");\nString[] q = s.split(\"\\\\s+\");"))
         // A misspelled class or method is a mistake, not an unsupported feature.
         assertFeatures(emptySet(), inMain("Strng s = \"a\";\nint n = Sytem.out.printn(1);\nSystem.out.printn(2);"))
         assertFeatures(emptySet(), inMain("int m = Math.maxx(1, 2);"))

@@ -22,6 +22,7 @@ import com.javavisual.interp.java.feature.Features
 import com.javavisual.interp.java.feature.JdkNames
 import com.javavisual.interp.java.lex.JavaWords
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.interp.java.lib.LibMethod
 import com.javavisual.interp.java.lib.Library
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.Span
@@ -590,6 +591,7 @@ internal class Checker(
             is Expr.Call -> call(e)
             is Expr.Index -> index(e)
             is Expr.NewArray -> newArray(e)
+            is Expr.NewObject -> newObject(e)
             is Expr.ArrayInit -> {
                 // A list only stands after `=` in a declaration or inside another list; the parser sees to that.
                 arrayList(e, ERROR)
@@ -840,8 +842,9 @@ internal class Checker(
                 // An array is compared with the same kind of array, or with null.
                 leftType is JType.Arr || rightType is JType.Arr ->
                     if (leftType == rightType || leftType == JType.NULL || rightType == JType.NULL) BOOLEAN else null
+                // Two different kinds of object cannot be the same object (javac: incomparable types).
                 leftType.isReference && rightType.isReference ->
-                    if (leftType.isBox && rightType.isBox && leftType != rightType) null else BOOLEAN
+                    if (leftType != rightType && leftType != JType.NULL && rightType != JType.NULL) null else BOOLEAN
                 bothNumeric || bothBoolean -> BOOLEAN
                 else -> null
             }
@@ -960,6 +963,24 @@ internal class Checker(
         return type
     }
 
+    /** `new String("hi")`, `new StringBuilder()` (J7): the library class's constructors, picked by the argument types (rule 7.15). */
+    private fun newObject(e: Expr.NewObject): JType {
+        val types = e.args.map { value(it) }
+        val candidates = Library.candidates(e.name, LibMethod.INIT, isStatic = true)
+        if (candidates.isEmpty()) {
+            unsupported(e.span, "new ${e.name}(...)")
+            return ERROR
+        }
+        if (types.any { it == ERROR }) return ERROR
+        val method = Overloads.resolve(candidates, types)
+        if (method == null) {
+            errors.add(Messages.noSuchVersion(e.span, e.name, types.joinToString(", ") { it.display }, candidates.joinToString(", ") { it.signature }))
+            return ERROR
+        }
+        e.lib = method
+        return method.returns
+    }
+
     /** Reports E002 or E003 when the value of [e] cannot be stored in a variable of type [to]. */
     private fun assignable(e: Expr, to: JType): Boolean = fits(e.jtype, to, e.span, e.constant)
 
@@ -969,7 +990,7 @@ internal class Checker(
             from == ERROR || to == ERROR -> return false
             from == to -> true
             to is JType.Arr -> from == NULL
-            to == STRING -> from == NULL
+            to == STRING || to == JType.STRING_BUILDER -> from == NULL
             // null goes into any wrapper; a primitive is boxed when it is exactly the wrapper's primitive.
             to.isBox -> from == NULL || from == to.unboxed || (to == JType.CHARACTER && Types.constantFits(constant, CHAR))
             from.isBox && to.isNumeric -> from.unboxed == to || Types.widens(from.unboxed!!, to)
@@ -1159,7 +1180,7 @@ internal class Checker(
             return ERROR
         }
         if (args.any { it == ERROR }) return ERROR
-        val method = Overloads.resolve(candidates, args)
+        val method = resolveLib(candidates, args)
         if (method == null) {
             val given = args.joinToString(", ") { it.display }
             errors.add(Messages.noSuchVersion(e.span, e.name, given, candidates.joinToString(", ") { it.signature }))
@@ -1169,7 +1190,36 @@ internal class Checker(
         return method.returnOf?.invoke(args) ?: method.returns
     }
 
+    /** The method a call runs: by the rules of overloading, or, for a method that takes any number of extra arguments, by its fixed ones and each extra one. */
+    private fun resolveLib(candidates: List<LibMethod>, args: List<JType>): LibMethod? {
+        val variadic = candidates.singleOrNull()?.takeIf { it.variadic != null } ?: return Overloads.resolve(candidates, args)
+        val fixed = variadic.params.size
+        if (args.size < fixed) return null
+        val extra = variadic.variadic!!
+        val fixedOk = (0 until fixed).all { Overloads.fits(args[it], variadic.params[it], loose = true) }
+        val rest = args.drop(fixed)
+        // One array of the extra kind stands for all of them: `String.join(",", words)`.
+        val single = rest.singleOrNull()
+        val arrayGiven = single is JType.Arr && !(single.element.isNumeric || single.element == JType.BOOLEAN)
+        val extraOk = arrayGiven || rest.all { Overloads.fits(it, extra, loose = true) }
+        return if (fixedOk && extraOk) variadic else null
+    }
+
+    /** `System.out.printf("%d", n)`: a format, then any values. Prints without a newline of its own (J7). */
+    private fun printfCall(e: Expr.Call): JType {
+        val types = e.args.map { value(it) }
+        if (types.any { it == ERROR }) return ERROR
+        val extrasOk = types.drop(1).all { Overloads.fits(it, JType.OBJECT, loose = true) || it is JType.Arr }
+        if (types.isEmpty() || (types[0] != STRING && types[0] != NULL) || !extrasOk) {
+            errors.add(Messages.noSuchVersion(e.span, e.name, types.joinToString(", ") { it.display }, "${e.name}(String, Object...)"))
+            return ERROR
+        }
+        e.builtin = Builtin.PRINTF
+        return VOID
+    }
+
     private fun printCall(e: Expr.Call): JType {
+        if (e.name == "printf" || e.name == "format") return printfCall(e)
         val newline = e.name == "println"
         if (e.name != "print" && !newline) {
             e.args.forEach { value(it) }
@@ -1277,7 +1327,7 @@ internal class Checker(
         private val IMPORT_OF = mapOf("Arrays" to "java.util")
 
         private const val MAIN_SIGNATURE = "public static void main(String[] args)"
-        private val PRINT_METHODS = listOf("print", "println")
+        private val PRINT_METHODS = listOf("print", "println", "printf")
         private val KNOWN_CLASSES = listOf("String", "System", "Math", "Integer", "Long", "Double", "Boolean", "Character")
     }
 }

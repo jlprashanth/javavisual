@@ -15,7 +15,7 @@ Every program in this file was compiled and run with the JDK (OpenJDK 21.0.13.1,
 - One `Condition` per check of an `if`, `while` or `for`.
 - One step each for a `for` loop's init and its update.
 - A `Call` step on the method's declaration line, a `Return` step on the `return` line or on the closing brace of a `void` method, and no step for a statement that is only a call to a method of `Main`.
-- For a library call (rule 4.6): one `Op` step for each call that changes a `StringBuilder` (`append`, `insert`, `reverse`, `setCharAt`, `deleteCharAt`), wherever it sits in its statement, and so two for `sb.append(c).append(n);`. `Arrays.sort` is an `Op` too. A statement that is only a call that reads, such as `s.toUpperCase();`, emits no step (rule 4.6 and section 7). See "Interpreter features", point 1: the catalog's TC-H02 says otherwise.
+- For a library call (rule 4.6): one `Op` step for each call that changes a `StringBuilder` (`append`, `insert`, `reverse`, `setCharAt`, `deleteCharAt`), wherever it sits in its statement, and so two for `sb.append(c).append(n);`. `Arrays.sort` is an `Op` too. A statement that is only an instance call that reads on a `String` or `StringBuilder`, such as `s.toUpperCase();`, emits one `Op` step whose narration says the new value is thrown away and the receiver is unchanged (rule 4.6, decided in M34; TC-H02 checks it). See "Interpreter features", point 1.
 - On a crash, a `Throw` step on the line that throws.
 
 The counter was first checked against the catalog. Of the 36 step checks (`steps` and `count`) of the J1a, J2, J1b, J5, J6 and J7 cases that the counter can run, 30 match. The other 6 use a style that no program here uses: a `++` inside an expression (TC-A03, A05), a one-line `if (...) continue;` (TC-C07, C10, C11), and TC-C15, a step-limit test. Cases with a label, an `if` without braces or a static field (TC-B03, C12, C13, C20, D11) were left out, as the counter does not handle them. A check run on every program of this file refuses those styles. The counted run printed exactly what the plain run printed in all 455 runs.
@@ -156,15 +156,15 @@ From J1 to J6 it also uses `int[]` and `boolean[]` boxes per letter (Days 102 an
 
 Points that need the interpreter's milestones to confirm or decide. None is assumed by the entries below beyond what they say:
 
-1. **A statement that is only a reading call (M34).** Rule 4.6 and section 7 say that `s.toUpperCase();` alone emits no step. The catalog's TC-H02 has exactly that statement on line 4 and checks `var line=4 hit=1 : s="java"`, a step that rule 4.6 does not make. The two documents contradict each other, and M34 must settle it before it runs the catalog. This file follows rule 4.6: Day 98's Watch 1, `p1` and Fix have such a statement (`s.toUpperCase();`, `w.replace('c', 'b');`), and no note, replay or trace row is put on it. If M34 decides that it does make a step, every count in Day 98 that runs one of those lines grows by one; no reference moves to another line.
-2. **Identity of a method's result.** J7 says "anything built at run time is a new object". The JDK gives back the same object when nothing changes: `"OK".toUpperCase()`, `s.replace('x', 'y')` with no x, `s.substring(0)` and `s.trim()` of a text without spaces return `s` itself. So `==` on such a result is `true` on the JDK, and would be `false` in an interpreter that follows J7 to the letter; V13's differential check would catch it. No program here compares such a result with `==` (Day 98's Fix calls `shout("OK")` but compares nothing), so the entries do not depend on it. The heap graph of Day 98's Fix test 2 would draw a new object for `"OK".toUpperCase()` where the JDK has none; the notes do not mention it. M34 decides whether J7 follows the JDK here.
-3. **`heapGraph(showStrings)` comes after Stage 7.** The day list names the heap graph with `showStrings` for Stage 7's identity, and `VISUALIZERS.md` section 11 describes it, but `MILESTONES.md` builds the heap graph in M39, after M35. Day 98 (and Day 100's Watch 1) need a picture of which String each variable points to. Either M34 or M35 builds `heapGraph` with `showStrings` early (a deviation from the milestone order that the user decides), or Day 98 is built with `indexedBoxes` and the narration of N33 ("x and y are the same String object" / "two different"). The notes of Day 98 say in words what the picture would show, so they are right either way.
+1. **A statement that is only a reading call (M34): decided.** Rule 4.6 said that `s.toUpperCase();` alone emits no step and the catalog's TC-H02 checks a step on that line. M34 settled it by the user's decision: such a statement (an instance call of a `String` or `StringBuilder` method that changes nothing) **makes one `Op` step** on the receiver, with the narration "`s.toUpperCase()` makes the new String \"JAVA\" and throws it away. s is still \"java\"."; rule 4.6 and section 7 of `INTERPRETER_SPEC.md` now say so. The entries below were written for the other rule, so **M35 recounts**: every count of Day 98 that runs `s.toUpperCase();`, `w.replace('c', 'b');` or the Fix's `s.toUpperCase();` grows by one (Watch 1 7 to 8 steps, `p1` 5 to 6; the other counts of Day 98 and of the Fix tests are recounted from the trace). No line number moves, and a note or replay reference to "line N, hit H" keeps its meaning. A note may now sit on the new step (line 4 of Watch 1) if M35 wants one.
+2. **Identity of a method's result: decided.** M34 follows the JDK (checked on JDK 21): `"OK".toUpperCase()`, `s.replace('x', 'y')` with no x, `s.substring(0)` and `s.trim()` of a text without spaces return `s` itself, so `==` on such a result is `true`, and the heap graph of Day 98's Fix test 2 draws no new object for `"OK".toUpperCase()`. Text joined at run time, `new String(...)`, `String.join` and `sb.toString()` are new objects.
+3. **`heapGraph(showStrings)` is built early: decided.** The user added **M34b** to `MILESTONES.md` right after M34: it builds `ui/viz/HeapGraphViz.kt` and switches Day 11 to it, so Day 98 and Day 100's Watch 1 use `heapGraph(showStrings)` as written. M39 keeps only `types` mode.
 4. **No `import` in `functions` mode.** As in Stage 6 (`stage-06.md`, "Interpreter features", point 1), only the whole-file programs of Day 105 use `Arrays`.
 5. **The exception messages (V13).** Day 97's Watch 3 ends with `StringIndexOutOfBoundsException`, Day 102's Watch 3 with `ArrayIndexOutOfBoundsException` at index -65, and Day 104's planted bug stops with `ArrayIndexOutOfBoundsException` on tests 1 and 3. The JDK's messages are given with each. The interpreter's must match them for V13.
 6. **`append` chooses by type.** Day 106's `p3` and its mutant `adds-codes` need `append` to pick the overload by the argument's static type: `sb.append(c)` with a `char` writes the letter, `sb.append(c + 1)` writes the number `121`, as in Java. Day 106's Watch 3 shows the same difference with `println(c + n)`.
 7. **Two `Op` steps on one line.** `sb.append(c).append(n);` makes two `Op` steps (rule 4.6, "wherever it sits in the expression"), and Day 106's Watch 3 puts a note on the second (line 7, hit 2). `new StringBuilder(w[i]).reverse().toString()` (Day 104's Write) makes one `Op`, for `reverse`.
 
-All the visualizers named exist in `VISUALIZERS.md` (sections 4, 5, 6, 10 and 11). In code, `indexedBoxes` is built by M30 and `heapGraph` by M39 (point 3); `charGrid` and the others exist.
+All the visualizers named exist in `VISUALIZERS.md` (sections 4, 5, 6, 10 and 11). In code, `indexedBoxes` is built by M30 and `heapGraph` by M34b (point 3); `charGrid` and the others exist.
 
 ---
 
@@ -511,7 +511,7 @@ Ideas the Write needs, and where each is practised:
 
 **Watch**
 
-Watch 1 · `w1` · toUpperCase gives back a new String (7 steps). Viz: heapGraph(showStrings).
+Watch 1 · `w1` · toUpperCase gives back a new String (8 steps, see "Interpreter features", point 1). Viz: heapGraph(showStrings).
 
 ```java
 public class Main {
@@ -592,7 +592,7 @@ Notes:
 
 **Predict**
 
-`p1` · "replace('c', 'b') gives back the text with each c turned into b. What does this print?" Asks the output; input `text`, review `w1`, `warmupOk: true`; 5 steps. Viz: heapGraph(showStrings). Practises: a method gives back a new String; the old one is unchanged unless the result is stored.
+`p1` · "replace('c', 'b') gives back the text with each c turned into b. What does this print?" Asks the output; input `text`, review `w1`, `warmupOk: true`; 6 steps. Viz: heapGraph(showStrings). Practises: a method gives back a new String; the old one is unchanged unless the result is stored.
 
 ```java
 public class Main {
@@ -3575,4 +3575,4 @@ The titles and ideas of the day list are kept. The Writes avoid every Write of S
 
 One lesson differs from the day list in what it may show, not the Write:
 
-- **Day 98** names the heap graph with `showStrings`, which `MILESTONES.md` builds in M39, after this stage (see "Interpreter features", point 3).
+- **Day 98** names the heap graph with `showStrings`, which `MILESTONES.md` builds in M34b, before M35 (see "Interpreter features", point 3).

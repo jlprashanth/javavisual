@@ -19,6 +19,7 @@ internal object Format {
         is RValue.BoolV -> v.v.toString()
         is RValue.CharV -> v.v.toString()
         is RValue.StrV -> v.text
+        is RValue.BuilderV -> v.text.toString()
         // Java prints `[I@` and a number that changes from run to run; ours is the same every time.
         is RValue.ArrayV -> typeCode(v.jtype) + "@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
         RValue.NullV -> "null"
@@ -42,6 +43,7 @@ internal object Format {
     fun show(v: RValue): String = when (v) {
         is RValue.CharV -> "'" + escape(v.v.toString(), '\'') + "'"
         is RValue.StrV -> quote(v.text)
+        is RValue.BuilderV -> quote(v.text.toString())
         is RValue.BoxV -> show(v.prim)
         is RValue.ArrayV -> showArray(v, 0)
         else -> text(v)

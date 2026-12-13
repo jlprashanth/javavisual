@@ -266,21 +266,24 @@ internal class Evaluator(
                 val narration = Narrator.incDecStatement(text.text(e.span), e.op, w.name, Format.show(w.old!!), Format.show(w.new))
                 emit(Event.Assign(w.loc, w.oldValue, w.newValue, e.op), e.span, narration)
             }
-            is Expr.Call -> if (e.builtin != null) print(e) else exprs.top(e)
+            is Expr.Call -> if (e.builtin != null) print(e) else exprs.discardedCall(e, exprs.top(e))
             else -> error("Not a statement: ${text.text(e.span)}")
         }
     }
 
     private fun print(e: Expr.Call) {
-        val newline = when (e.builtin) {
+        var newline = when (e.builtin) {
             Builtin.PRINTLN -> true
-            Builtin.PRINT -> false
+            Builtin.PRINT, Builtin.PRINTF -> false
             null -> error("Unknown call ${e.name}")
         }
         val arg = e.args.firstOrNull()
         var printed = ""
         var explain: Explain? = null
-        if (arg != null) {
+        if (e.builtin == Builtin.PRINTF) {
+            printed = exprs.printfText(e)
+            newline = false
+        } else if (arg != null) {
             val value = exprs.top(arg)
             printed = if (value is RValue.ArrayV && value.jtype.element == JType.CHAR) {
                 value.elements.joinToString("") { (it as RValue.CharV).v.toString() }
@@ -294,7 +297,10 @@ internal class Evaluator(
         val room = (limits.maxOutputChars - machine.out.length).coerceAtLeast(0)
         val written = (if (newline) printed + "\n" else printed).take(room)
         machine.out.append(written)
-        emit(Event.Print(written), e.span, Narrator.print(printed, newline, explain))
+        // printf may end the line itself (`%n`): the narration then says so.
+        val tellsNewline = newline || (e.builtin == Builtin.PRINTF && printed.endsWith("\n"))
+        val told = if (e.builtin == Builtin.PRINTF && printed.endsWith("\n")) printed.removeSuffix("\n") else printed
+        emit(Event.Print(written), e.span, Narrator.print(told, tellsNewline, explain))
     }
 
     private fun ifStatement(s: Stmt.If) {

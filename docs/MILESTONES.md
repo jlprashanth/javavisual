@@ -11,8 +11,8 @@ Effort marks: **HIGH** means run the session at high effort; these milestones ca
 | C. Stages 1 and 2 | M11 J1b · M12, M13 Stage 1 · M14 Stage 2 · **M14b on-device check** · M15 to M17 Stage 2 · **Checkpoint A: use the app for a week** · M18 fixes |
 | D. Stages 3 and 4 | P3 · M19 to M21 · P4 · M22, M23 |
 | E. Stage 5 | P5 · M24 J5 · M25 visualizers and functions mode · M26 to M29 |
-| F. Stages 6 and 7 | P6 · M30 J6 · M31 to M33 · P7 · M34 J7 · M35, M36 |
-| G. Stage 8 | P8 · M37 J8a · M38 J8b · M39 heap graph and types mode · M40 to M42 |
+| F. Stages 6 and 7 | P6 · M30 J6 · M31 to M33 · P7 · M34 J7 · **M34b heap graph, built early** · M35, M36 |
+| G. Stage 8 | P8 · M37 J8a · M38 J8b · M39 types mode · M40 to M42 |
 | H. Stages 9 to 11 | P9 · M43, M44 · M45 · M46, M47 · P10 · M48 · M49 · P11 · M50, M51 · M52 · M53, M54 · **Checkpoint B** |
 | I. TypeScript | TS1 to TS7 |
 
@@ -445,6 +445,20 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Acceptance (Pixel 6, Lab).** Run TC-H01: output `true false true false true true`. Run TC-H06: the Boxes tab shows the word as character boxes with `i` moving along it.
 
+## M34b: Heap graph, built early
+
+Added after M34 by the user's decision: Day 98 and Day 100 of Stage 7 need `heapGraph(showStrings)` (`stage-07.md`, "Interpreter features", point 3), so the heap graph is built here and no longer in M39.
+
+**Create.** `ui/viz/HeapGraphViz.kt` with a reachability test (`VISUALIZERS.md` section 11), registered for the `heapGraph` spec (`showStrings` included); the Lab's **Heap** tab for rule 7 of `VizAutoSelect`.
+
+**Read.** `VISUALIZERS.md` section 11.
+
+**Lessons.** Switch Day 11's Watch segment 2 and Predict item p2 to the heap graph with `showStrings`, as CURRICULUM specifies (they are `charGrid` only until now; see the M13 note in `PROGRESS.md`). Days 98 and 100 name `heapGraph(showStrings)` and are built in M35 on top of this.
+
+**Done when.** `:app` tests of the graph builder pass on the JVM: reachability, `==` on two `Integer` of 128 giving two cards and `equals` the same value, a String result that is the same object (M34 identity rule) drawing one card.
+
+**Acceptance (Pixel 6).** Day 11 in Watch: both strings and the wrapper objects appear as cards, with `==` on two `Integer` of 128 showing two cards. Lab, TC-O02 (needs J8a, so check it after M37): a **Heap** tab shows `box` and `same` with arrows to one card; inside `replace`, `b` gets an arrow to a new card while `box` keeps the old one; after `replace` returns the new card is greyed. Lab, TC-H01: a **Heap** tab shows the literal Strings as one card and `new String` as another.
+
 ## M35: Stage 7, Days 97 to 101
 ## M36: Stage 7, Days 102 to 106
 
@@ -472,13 +486,15 @@ Content rules apply. Extra acceptance: no Write prompt in this stage shows a met
 
 **Acceptance (Pixel 6, Lab).** Run TC-O04: three lines in the order Base, Derived(int), Derived. Run TC-O12: the first line is `Child v=0`.
 
-## M39: Heap graph and types mode
+## M39: Types mode
 
-**Create.** `ui/viz/HeapGraphViz.kt` with a reachability test; `Assembler` `TYPES` mode; Write and Fix support for `types` mode; one development lesson outside `course.json`.
+The heap graph was built in M34b. M39 keeps only types mode.
 
-**Read.** `VISUALIZERS.md` section 11; `LESSON_FORMAT.md` section 9.1.
+**Create.** `Assembler` `TYPES` mode; Write and Fix support for `types` mode; one development lesson outside `course.json`.
 
-**Acceptance (Pixel 6).** Switch Day 11's Watch segment 2 and Predict item p2 to the heap graph with `showStrings`, as CURRICULUM specifies (they are `charGrid` only until now; see the M13 note in `PROGRESS.md`), and check in Watch that both strings and the wrapper objects appear as cards, with `==` on two `Integer` of 128 showing two cards and `equals` showing the same value. Lab, TC-O02: a **Heap** tab shows `box` and `same` with arrows to one card; inside `replace`, `b` gets an arrow to a new card while `box` keeps the old one; after `replace` returns the new card is greyed. Types mode: a class with a missing method the driver calls gives the "no method with that name" explanation.
+**Read.** `LESSON_FORMAT.md` section 9.1.
+
+**Acceptance (Pixel 6).** Lab, TC-O02: a **Heap** tab shows `box` and `same` with arrows to one card; inside `replace`, `b` gets an arrow to a new card while `box` keeps the old one; after `replace` returns the new card is greyed (the graph is M34b's; this is its first check with classes). Types mode: a class with a missing method the driver calls gives the "no method with that name" explanation.
 
 ## M40: Stage 8, Days 107 to 111
 ## M41: Stage 8, Days 112 to 116

@@ -248,6 +248,38 @@ internal object Narrator {
     fun arrayFilled(call: String, value: String, shown: String): String =
         fit(null, "${clip(call, MAX_SINGLE_VALUE)} gives every element the value ${clip(value)}: ${clip(shown, MAX_SINGLE_VALUE)}.")
 
+    // ---- Strings and builders (J7) ----
+
+    /**
+     * A call that changes a StringBuilder: `sb.append("d") adds "d" at the end. sb is now "abcd".` [call] is the call with its
+     * values filled in, [args] the arguments as shown, [name] what the builder is called, [now] its text after the change.
+     */
+    fun builderChanged(method: String, call: String, args: List<String>, name: String, now: String): String {
+        val first = args.getOrNull(0).orEmpty()
+        val what = when (method) {
+            "append" -> "adds ${clip(first)} at the end."
+            "insert" -> "puts ${clip(args.getOrNull(1).orEmpty())} at index $first."
+            "reverse" -> "turns the text around."
+            "deleteCharAt" -> "removes the character at index $first."
+            "delete" -> "removes the characters from index $first up to ${args.getOrNull(1).orEmpty()}."
+            "replace" -> "puts ${clip(args.getOrNull(2).orEmpty())} in place of index $first up to ${args.getOrNull(1).orEmpty()}."
+            "setCharAt" -> "puts ${args.getOrNull(1).orEmpty()} at index $first."
+            "setLength" -> "cuts or pads the text to $first characters."
+            else -> "changes the text."
+        }
+        return fit("${clip(call, MAX_SINGLE_VALUE)} $what", "$name is now ${clip(now, MAX_SINGLE_VALUE)}.")
+    }
+
+    /**
+     * A call on a String or StringBuilder that is a whole statement, so its value is thrown away:
+     * `s.toUpperCase() makes the new String "JAVA" and throws it away. s is still "java".`
+     */
+    fun discarded(call: String, gave: String, isNewText: Boolean, receiver: String?, receiverShown: String): String {
+        val first = if (isNewText) "${clip(call, MAX_SINGLE_VALUE)} makes the new String ${clip(gave)} and throws it away." else "${clip(call, MAX_SINGLE_VALUE)} gives ${clip(gave)} and nothing keeps it."
+        val effect = if (receiver != null) "$receiver is still ${clip(receiverShown, MAX_SINGLE_VALUE)}." else "The text it was called on is unchanged."
+        return fit(first, effect)
+    }
+
     /** The check of a for-each loop that finds another element: `nums has an element at index 2.` */
     fun forEachNext(array: String, index: Int): String = "${clip(array)} has an element at index $index."
 

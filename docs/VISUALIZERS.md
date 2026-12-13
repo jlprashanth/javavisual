@@ -100,7 +100,7 @@ Files in `app/.../ui/viz/`, one per visualizer, and the milestone that creates e
 | `stackFrames` | `StackFramesViz.kt` | Stack | M25 |
 | `callTree` | `CallTreeViz.kt` | Calls | M25 |
 | `indexedBoxes` | `IndexedBoxesViz.kt` | Boxes | M30 |
-| `heapGraph` | `HeapGraphViz.kt` | Heap | M39 |
+| `heapGraph` | `HeapGraphViz.kt` | Heap | M34b |
 | `hashBuckets` | `HashBucketsViz.kt` | Buckets | M45 |
 | `exceptionUnwind` | `ExceptionUnwindViz.kt` | Unwind | M48 |
 | `streamPipeline` | `StreamPipelineViz.kt` | Pipeline | M52 |
@@ -236,6 +236,7 @@ For arrays and strings.
 - **Past the end.** A marker whose value is outside the array (below 0 or from the length up) sits in a dashed box just past the last box, in the error color, and shows its value (`i = 3`). In a 2D array a row marker outside the grid sits in a dashed row below it.
 - **Written and read.** The box an element `Assign` wrote has the changed color and a short flash; `Arrays.sort` and `Arrays.fill` mark every box. Boxes in `Step.reads` are outlined. A value that was copied from another box of the same array (`a[j] = a[i]`), or that is the second half of a swap (the step before wrote the other box and the two now hold each other's values), flies from that box to the new one during the step's animation (at most 250 ms; none when the learner jumps).
 - **Texts and lists.** A `String` or `StringBuilder` is a row of one-character boxes, a `SeqObj` a row of its elements; they are not written or read by `Loc.Element`.
+- **Built in M34: builder flash and text pointers.** A `StringBuilder` row flashes the characters its step changed (the range between the characters the text before and after share at the start and the end; `reverse` flashes the whole row). Strings and builders also get pointer markers under their boxes: see rule 8 in section 17.
 - **Index builder.** `buildBoxes(trace, stepIndex, spec)` is the pure function the view draws; it is tested on the JVM against TC-G03, G04, G05, G07 and G10.
 
 ---
@@ -373,7 +374,7 @@ All twelve are declared in M1 even though their composables arrive over many mil
 | 5 | some frame name appears twice on the stack at once | `CallTree()` |
 | 6 | largest `frames.size` is 2 or more | `StackFrames` |
 | 7 | any `RecordObj` that is not an exception or iterator | `HeapGraph()` |
-| 8 | any variable refers to an `ArrayObj`, or an `Element` location is read or written | `IndexedBoxes(vars, pointers)`: `vars` = up to two such variables; `pointers` = `int` variables of the same frame whose values were used as indexes |
+| 8 | any variable refers to an `ArrayObj` or a `BuilderObj` (M34), or an `Element` location is read or written, or a step's source text indexes a `String` or `StringBuilder` variable (`w.charAt(i)`, `sb.setCharAt(i, c)`, `deleteCharAt`, `substring`, `insert`; M34) | `IndexedBoxes(vars, pointers)`: `vars` = up to two such variables (a printed-only `String` does not count); `pointers` = `int` variables of the same frame whose values were used as indexes |
 | 9 | some frame has two entries in `loops` at once | `CounterGrid(outerLine, innerLine)` for the pair with the most inner body steps |
 | 10 | some variable has a `Declare` or `Assign` whose source text contains `% 10` and the same or another step divides that variable by 10 | `DigitPeel(numberVar)` |
 | 11 | any loop, and rule 9 did not fire | `IterationTable(loopLine, columns)` for the loop with the most iterations; `columns` = up to four variables assigned inside it |

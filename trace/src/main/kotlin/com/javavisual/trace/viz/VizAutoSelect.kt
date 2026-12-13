@@ -2,6 +2,7 @@ package com.javavisual.trace.viz
 
 import com.javavisual.trace.ArrayObj
 import com.javavisual.trace.Event
+import com.javavisual.trace.BuilderObj
 import com.javavisual.trace.Frame
 import com.javavisual.trace.HashObj
 import com.javavisual.trace.HeapId
@@ -11,6 +12,7 @@ import com.javavisual.trace.LoopPart
 import com.javavisual.trace.RecordObj
 import com.javavisual.trace.Span
 import com.javavisual.trace.Step
+import com.javavisual.trace.TextObj
 import com.javavisual.trace.Trace
 import com.javavisual.trace.Value
 
@@ -85,7 +87,7 @@ object VizAutoSelect {
         /** Rule 10: `d = n % 10` seen as (d, n), and `rev = rev * 10 + d` seen as (rev, d), in order. */
         private val digitTakes = LinkedHashSet<Pair<String, String>>()
         private val digitJoins = LinkedHashSet<Pair<String, String>>()
-        private val lines: SourceLines? = if ('%' in trace.source) SourceLines(trace.source) else null
+        private val lines: SourceLines? = if ('%' in trace.source || INDEXED_TEXT.containsMatchIn(trace.source)) SourceLines(trace.source) else null
 
         init {
             var lastHeap: Map<HeapId, HeapObject>? = null
@@ -103,6 +105,7 @@ object VizAutoSelect {
                 val frame = step.frames.lastOrNull() ?: continue
                 variables(step, frame)
                 elements(step, frame)
+                indexedText(step, frame)
                 loops(step, frame)
             }
         }
@@ -154,8 +157,39 @@ object VizAutoSelect {
                     boxes = true
                     boxVars.add(name)
                 }
+                // A StringBuilder changes in place: its characters are worth seeing (M34).
+                is BuilderObj -> {
+                    boxes = true
+                    boxVars.add(name)
+                }
                 else -> {}
             }
+        }
+
+        /**
+         * Rule 8 for text (M34): a String or StringBuilder that the step indexes, as in `word.charAt(i)`, `sb.setCharAt(i, c)` or
+         * `s.substring(i, j)`: it is drawn as boxes, with the `int` variables that are the indexes as pointers. A String that is
+         * only printed or joined is not.
+         */
+        private fun indexedText(step: Step, frame: Frame) {
+            val text = lines?.text(step.span) ?: return
+            if ('(' !in text || step.heap.isEmpty()) return
+            for (match in INDEXED_TEXT.findAll(text)) {
+                val receiver = lookup(frame, match.groupValues[1]) ?: continue
+                val obj = step.heap[(receiver as? Value.Ref)?.id]
+                if (obj !is TextObj && obj !is BuilderObj) continue
+                boxes = true
+                boxVars.add(match.groupValues[1])
+                for (arg in match.groupValues.drop(3).filter { it.isNotEmpty() }) {
+                    val value = lookup(frame, arg)
+                    if (value is Value.Prim && value.typeName == "int") pointers.add(arg)
+                }
+            }
+        }
+
+        private fun lookup(frame: Frame, name: String): Value? {
+            for (scope in frame.scopes.asReversed()) scope.variables.lastOrNull { it.name == name }?.let { return it.value }
+            return null
         }
 
         /** Rule 8: elements read or written, the variables that hold their object, and the indexes used. */
@@ -251,6 +285,9 @@ object VizAutoSelect {
     }
 
     private const val NAME = """[A-Za-z_$][\w$]*"""
+
+    /** `word.charAt(i)`, `sb.setCharAt(i, c)`, `sb.deleteCharAt(i)`, `s.substring(i, j)`, `sb.insert(i, x)`: the text, the method, then up to two names. */
+    private val INDEXED_TEXT = Regex("""($NAME)\s*\.\s*(charAt|setCharAt|deleteCharAt|substring|insert)\s*\(\s*($NAME)\s*(?:,\s*($NAME)\s*)?[,)]""")
 
     /** `n % 10`, but not `n % 100` and not `n % 10.5`. */
     private val MOD_TEN = Regex("""($NAME)\s*%\s*10(?![\w.])""")
