@@ -35,6 +35,8 @@ class CatalogTest {
     fun theImplementedLevelsHaveCases() {
         assertEquals("TS1 run cases", 42, runCases.count { it.level == "TS1" })
         assertEquals("TS1 compile-error cases", 20, cases.count { it.level == "TS1" && it.kind == "compile-error" })
+        assertEquals("TS2 run cases", 32, runCases.count { it.level == "TS2" })
+        assertEquals("TS2 compile-error cases", 43, cases.count { it.level == "TS2" && it.kind == "compile-error" })
         assertEquals("unsupported cases", 25, cases.count { it.kind == "unsupported" })
     }
 

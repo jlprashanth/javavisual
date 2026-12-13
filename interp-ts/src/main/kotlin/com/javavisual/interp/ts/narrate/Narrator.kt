@@ -181,6 +181,51 @@ internal object Narrator {
         return fit(first, effect)
     }
 
+    // ---- Functions, objects, arrays ----
+
+    /** N21: [bindings] are the parameters with the values they got, `x = 3`. */
+    fun call(name: String, bindings: List<String>): String {
+        val withValues = if (bindings.isEmpty()) "" else " with " + bindings.joinToString(", ")
+        return fit(null, "Call ${clip(name, MAX_SINGLE_VALUE)}$withValues. A new frame goes on the stack.")
+    }
+
+    /** N22. */
+    fun returns(name: String, value: String, caller: String): String =
+        fit(null, "${clip(name, MAX_SINGLE_VALUE)} returns ${clip(value)} to $caller. Its frame is removed.")
+
+    fun finished(name: String, caller: String): String = fit(null, "${clip(name, MAX_SINGLE_VALUE)} is finished. Back to $caller.")
+
+    /** N27 for a frame that is left because nothing in it catches the error. */
+    fun unwind(name: String): String = fit(null, "${clip(name, MAX_SINGLE_VALUE)} has no matching catch. Its frame is thrown away.")
+
+    /** N23. */
+    fun newObject(typeName: String): String = "Create a new $typeName object on the heap."
+
+    fun classReady(name: String): String = fit(null, "Class $name is ready. new $name(...) makes objects from it.")
+
+    /** `this.count changes from 1 to 2.` (N24): the target is a member or an element. */
+    fun assignPlace(place: String, old: String, new: String, explain: String? = null): String =
+        fit(explain, "${clip(place, MAX_SINGLE_VALUE)} changes from ${clip(old)} to ${clip(new)}.")
+
+    /** `const { x } = point` and `const [a] = list`: a name that gets a part of a value. */
+    fun declareFrom(kind: String, name: String, value: String, source: String): String {
+        val what = if (kind == "const") "New constant" else "New variable"
+        return fit(null, "$what $name holds ${clip(value, MAX_SINGLE_VALUE)}, taken from ${clip(source, MAX_SINGLE_VALUE)}.")
+    }
+
+    fun assignFrom(name: String, old: String, new: String, source: String): String =
+        fit(null, "$name changes from ${clip(old)} to ${clip(new)}, taken from ${clip(source, MAX_SINGLE_VALUE)}.")
+
+    /** An array method that changes its array (N25): [call] is the source of the call, [text] says what it did. */
+    fun op(call: String, effect: String): String = fit("${clip(call, MAX_SINGLE_VALUE)} $effect", "")
+
+    fun forOfNextItem(subject: String, index: Int): String = "${clip(subject)} has an element at index $index."
+
+    fun forOfDoneItems(subject: String): String = "${clip(subject)} has no more elements."
+
+    fun forOfDeclareItem(name: String, value: String, subject: String, index: Int): String =
+        fit(null, "New variable $name holds ${clip(value, MAX_SINGLE_VALUE)}, the element at index $index of ${clip(subject)}.")
+
     // ---- Errors ----
 
     /** `throw new Error("boom") throws the Error. Nobody catches it, so the program stops.` Told at the Throw step. */
@@ -196,6 +241,7 @@ internal object Narrator {
 
     /** Joins the explanation and the effect; when both are too long the explanation goes and the effect stays. */
     private fun fit(first: String?, effect: String): String {
+        if (effect.isEmpty() && first != null) return fit(null, first)
         val whole = if (first == null) effect else "$first $effect"
         val chosen = if (whole.length <= MAX_LENGTH) whole else effect
         val oneLine = if (chosen.any { it < ' ' }) chosen.map { if (it < ' ') ' ' else it }.joinToString("") else chosen
@@ -203,6 +249,8 @@ internal object Narrator {
     }
 
     private fun quoted(text: String): String = clip(com.javavisual.interp.ts.eval.Ops.quote(text), MAX_PRINTED)
+
+    fun clipValue(value: String, max: Int = MAX_VALUE): String = clip(value, max)
 
     /** Shortens a long value: `"a very long te..."`. */
     private fun clip(value: String, max: Int = MAX_VALUE): String {

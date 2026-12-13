@@ -1,11 +1,22 @@
 package com.javavisual.interp.ts.parse
 
+import com.javavisual.interp.ts.ast.ClassDecl
+import com.javavisual.interp.ts.ast.ClassField
 import com.javavisual.interp.ts.ast.Declarator
 import com.javavisual.interp.ts.ast.Expr
+import com.javavisual.interp.ts.ast.Func
+import com.javavisual.interp.ts.ast.FuncKind
+import com.javavisual.interp.ts.ast.ObjProp
+import com.javavisual.interp.ts.ast.Param
+import com.javavisual.interp.ts.ast.Pat
+import com.javavisual.interp.ts.ast.PatElem
+import com.javavisual.interp.ts.ast.PatProp
 import com.javavisual.interp.ts.ast.Program
 import com.javavisual.interp.ts.ast.Stmt
+import com.javavisual.interp.ts.ast.TypeMember
 import com.javavisual.interp.ts.ast.TypeNode
 import com.javavisual.interp.ts.ast.VarKind
+import com.javavisual.interp.ts.eval.JsNumber
 import com.javavisual.interp.ts.check.Messages
 import com.javavisual.interp.ts.feature.Features
 import com.javavisual.interp.ts.lex.LexError
@@ -29,7 +40,7 @@ internal sealed class ParseResult {
 
 /** Recursive descent for statements, precedence climbing for expressions. Stops at the first problem. */
 internal class Parser(allTokens: List<TsToken>) {
-    private val toks: List<TsToken> = allTokens.filter { it.type != TokType.COMMENT }
+    private val toks: MutableList<TsToken> = allTokens.filter { it.type != TokType.COMMENT }.toMutableList()
     private var i = 0
     private var prevEndLine = 1
     private var prevEndCol = 1
@@ -132,6 +143,9 @@ internal class Parser(allTokens: List<TsToken>) {
 
     // ---- Program and statements ----
 
+    /** How many function bodies the parser is inside: `return` is only allowed in one. */
+    private var functionDepth = 0
+
     private fun program(): Program {
         val stmts = ArrayList<Stmt>()
         while (t.type != TokType.EOF) stmts.add(statement())
@@ -163,9 +177,9 @@ internal class Parser(allTokens: List<TsToken>) {
                 "switch" -> return switchStatement()
                 "break", "continue" -> return jump()
                 "throw" -> return throwStatement()
-                "return" -> error(Messages.returnOutsideFunction(t.span))
-                "function" -> unsupported(Features.FUNCTIONS)
-                "class" -> unsupported(Features.CLASSES)
+                "return" -> return returnStatement()
+                "function" -> return functionDeclaration()
+                "class" -> return classDeclaration()
                 "enum" -> unsupported(Features.ENUMS)
                 "import", "export" -> unsupported(Features.MODULES)
                 "try" -> unsupported(Features.TRY)
@@ -182,11 +196,11 @@ internal class Parser(allTokens: List<TsToken>) {
                 word == "async" && !following.nlBefore && (following.isKeyword("function") || following.type == TokType.IDENT || following.isOp("(")) ->
                     unsupported(Features.ASYNC)
                 word == "await" -> unsupported(Features.ASYNC)
-                word == "interface" && following.type == TokType.IDENT && !following.nlBefore -> unsupported(Features.INTERFACES)
-                word == "type" && following.type == TokType.IDENT && !following.nlBefore -> unsupported(Features.TYPE_ALIASES)
+                word == "interface" && following.type == TokType.IDENT && !following.nlBefore -> return interfaceDeclaration()
+                word == "type" && following.type == TokType.IDENT && !following.nlBefore -> return typeAlias()
                 word == "declare" && following.type != TokType.OP -> unsupported(Features.DECLARE)
                 (word == "namespace" || word == "module") && following.type == TokType.IDENT && !following.nlBefore -> unsupported(Features.NAMESPACES)
-                word == "abstract" && following.isKeyword("class") -> unsupported(Features.CLASSES)
+                word == "abstract" && following.isKeyword("class") -> unsupported(Features.ABSTRACT)
                 following.isOp(":") -> return labeled()
             }
         }
@@ -234,13 +248,101 @@ internal class Parser(allTokens: List<TsToken>) {
 
     private fun declarator(): Declarator {
         val start = t
-        if (atOp("[") || atOp("{")) unsupported(Features.DESTRUCTURING)
-        if (t.type == TokType.OP) error(Messages.declarationExpected(describe(t), t.span))
-        val name = identName()
+        if (t.type == TokType.OP && !atOp("[") && !atOp("{")) error(Messages.declarationExpected(describe(t), t.span))
+        val pat = bindingTarget()
         val type = if (eatOp(":")) typeNode() else null
         val init = if (eatOp("=")) assignment() else null
-        return Declarator(name.text, name.span, type, init, spanFrom(start))
+        return Declarator(pat, type, init, spanFrom(start))
     }
+
+    // ---- Binding patterns ----
+
+    /** A name, `{ ... }` or `[ ... ]` that declares variables. */
+    private fun bindingTarget(): Pat {
+        return when {
+            atOp("{") -> objectBinding()
+            atOp("[") -> arrayBinding()
+            else -> {
+                val name = identName()
+                Pat.Name(name.text, name.span)
+            }
+        }
+    }
+
+    private fun objectBinding(): Pat {
+        val open = next()
+        val props = ArrayList<PatProp>()
+        var rest: Pat? = null
+        while (!atOp("}")) {
+            if (t.type == TokType.EOF) throw SyntaxError(Messages.braceNeverClosed(open.span), open.start, true)
+            if (atOp("...")) {
+                next()
+                val name = identName()
+                rest = Pat.Name(name.text, name.span)
+                eatOp(",")
+                break
+            }
+            var computed: Expr? = null
+            val key: TsToken
+            if (atOp("[")) {
+                next()
+                computed = assignment()
+                expectOp("]")
+                key = toks[i - 1]
+            } else if (t.type == TokType.STRING || t.type == TokType.NUMBER) {
+                key = next()
+            } else if (t.type == TokType.IDENT || t.type == TokType.KEYWORD) {
+                key = next()
+            } else {
+                error(Messages.identifierExpected(describe(t), t.span))
+            }
+            val keyName = when (key.type) {
+                TokType.STRING -> key.value!!
+                TokType.NUMBER -> JsNumber.toString(key.number)
+                else -> key.text
+            }
+            val target: Pat
+            if (eatOp(":")) {
+                target = bindingTarget()
+            } else {
+                if (key.type != TokType.IDENT) error(Messages.unexpected(describe(t), "':'", t.span))
+                target = Pat.Name(key.text, key.span)
+            }
+            val default = if (eatOp("=")) assignment() else null
+            props.add(PatProp(keyName, key.span, computed, target, default))
+            if (!atOp("}")) expectOp(",")
+        }
+        expectOp("}")
+        return Pat.ObjectPat(props, rest, spanFrom(open))
+    }
+
+    private fun arrayBinding(): Pat {
+        val open = next()
+        val elements = ArrayList<PatElem?>()
+        var rest: Pat? = null
+        while (!atOp("]")) {
+            if (t.type == TokType.EOF) throw SyntaxError(Messages.missing("]", afterPrev()), prevEnd, true)
+            if (atOp(",")) {
+                next()
+                elements.add(null)
+                continue
+            }
+            if (atOp("...")) {
+                next()
+                rest = bindingTarget()
+                eatOp(",")
+                break
+            }
+            val target = bindingTarget()
+            val default = if (eatOp("=")) assignment() else null
+            elements.add(PatElem(target, default))
+            if (!atOp("]")) expectOp(",")
+        }
+        expectOp("]")
+        return Pat.ArrayPat(elements, rest, spanFrom(open))
+    }
+
+    // ---- Statements: control flow ----
 
     private fun ifStatement(): Stmt {
         val start = next()
@@ -292,18 +394,18 @@ internal class Parser(allTokens: List<TsToken>) {
                 else -> VarKind.LET
             }
             val declStart = next()
-            if (atOp("[") || atOp("{")) unsupported(Features.DESTRUCTURING)
-            val nameTok = identName()
+            val save = i
+            val pat = bindingTarget()
             if (atWord("of")) {
                 next()
                 val iterable = assignment()
                 expectOp(")")
                 val body = statement()
-                return Stmt.ForOf(kind, Declarator(nameTok.text, nameTok.span, null, null, nameTok.span), iterable, body, spanFrom(start))
+                return Stmt.ForOf(kind, Declarator(pat, null, null, pat.span), iterable, body, spanFrom(start))
             }
             if (atKeyword("in")) unsupported(Features.FOR_IN)
             // An ordinary declaration: read the first declarator again from its name.
-            i--
+            i = save
             prevEndLine = declStart.endLine
             prevEndCol = declStart.endCol
             prevEnd = declStart.end
@@ -378,33 +480,353 @@ internal class Parser(allTokens: List<TsToken>) {
         return Stmt.Throw(value, spanFrom(start))
     }
 
+    private fun returnStatement(): Stmt {
+        val start = t
+        if (functionDepth == 0) error(Messages.returnOutsideFunction(t.span))
+        next()
+        val value = if (atOp(";") || atOp("}") || t.type == TokType.EOF || t.nlBefore) null else expression()
+        consumeSemicolon()
+        return Stmt.Return(value, spanFrom(start))
+    }
+
+    // ---- Functions ----
+
+    /** `<T, U extends V = W>`: the names; the constraints and defaults are read and dropped. */
+    private fun typeParamsOpt(): List<String> {
+        if (!atOp("<")) return emptyList()
+        next()
+        val names = ArrayList<String>()
+        while (true) {
+            names.add(identName().text)
+            if (atKeyword("extends")) {
+                next()
+                typeNode()
+            }
+            if (atOp("=")) {
+                next()
+                typeNode()
+            }
+            if (!eatOp(",")) break
+        }
+        closeAngle()
+        return names
+    }
+
+    /** `>` that may be the first half of `>>` or `>>>` (`Array<Array<number>>`). */
+    private fun closeAngle() {
+        when {
+            atOp(">") -> next()
+            atOp(">>") -> splitAngle(">")
+            atOp(">>>") -> splitAngle(">>")
+            atOp(">=") -> splitAngle("=")
+            else -> error(Messages.unexpected(describe(t), "'>'", t.span))
+        }
+    }
+
+    private val splits = ArrayList<Pair<Int, TsToken>>()
+
+    private fun splitAngle(rest: String) {
+        val token = t
+        splits.add(i to token)
+        toks[i] = TsToken(TokType.OP, rest, token.start + 1, token.end, token.line, token.col + 1, token.endLine, token.endCol, false)
+        prevEndLine = token.line
+        prevEndCol = token.col + 1
+        prevEnd = token.start + 1
+    }
+
+    private fun paramList(): List<Param> {
+        expectOp("(")
+        val params = ArrayList<Param>()
+        while (!atOp(")")) {
+            if (t.type == TokType.EOF) throw SyntaxError(Messages.missing(")", afterPrev()), prevEnd, true)
+            params.add(param())
+            if (!atOp(")")) expectOp(",")
+        }
+        expectOp(")")
+        return params
+    }
+
+    private fun param(): Param {
+        val start = t
+        var access: String? = null
+        var readonly = false
+        while (t.type == TokType.IDENT && t.text in MODIFIERS && peekTok().let { it.type == TokType.IDENT || it.isOp("{") || it.isOp("[") }) {
+            if (t.text == "readonly") readonly = true else access = t.text
+            next()
+        }
+        val rest = eatOp("...")
+        if (atKeyword("this")) unsupported(Features.THIS_OUTSIDE_CLASS)
+        val pat = bindingTarget()
+        val optional = eatOp("?")
+        val type = if (eatOp(":")) typeNode() else null
+        val default = if (eatOp("=")) assignment() else null
+        return Param(pat, type, optional, default, rest, access, readonly, spanFrom(start))
+    }
+
+    private fun returnTypeOpt(): TypeNode? {
+        if (!atOp(":")) return null
+        next()
+        val type = typeNode()
+        if (atWord("is")) unsupported(Features.TYPE_PREDICATES)
+        return type
+    }
+
+    /** `{ statements }` of a function: `return` is allowed inside. */
+    private fun functionBody(): Stmt.Block {
+        functionDepth++
+        try {
+            return block()
+        } finally {
+            functionDepth--
+        }
+    }
+
+    private fun functionDeclaration(): Stmt {
+        val start = next()
+        if (atOp("*")) unsupported(Features.GENERATORS)
+        val name = identName()
+        val typeParams = typeParamsOpt()
+        val params = paramList()
+        val ret = returnTypeOpt()
+        if (!atOp("{")) {
+            if (atOp(";") || t.nlBefore) unsupported(Features.OVERLOADS, spanFrom(start))
+            expectOp("{")
+        }
+        val body = functionBody()
+        val func = Func(FuncKind.DECLARATION, name.text, name.span, typeParams, params, ret, body, null, spanFrom(start))
+        return Stmt.FuncDeclaration(func, func.span)
+    }
+
+    private fun functionExpression(): Expr {
+        val start = next()
+        if (atOp("*")) unsupported(Features.GENERATORS)
+        val name = if (t.type == TokType.IDENT) next() else null
+        val typeParams = typeParamsOpt()
+        val params = paramList()
+        val ret = returnTypeOpt()
+        val body = functionBody()
+        val func = Func(FuncKind.EXPRESSION, name?.text, name?.span ?: start.span, typeParams, params, ret, body, null, spanFrom(start))
+        return Expr.FuncExpr(func, func.span)
+    }
+
+    private fun arrowFunction(): Expr {
+        val start = t
+        val params: List<Param>
+        if (t.type == TokType.IDENT && peekTok().isOp("=>")) {
+            val name = next()
+            params = listOf(Param(Pat.Name(name.text, name.span), null, false, null, false, null, false, name.span))
+        } else {
+            params = paramList()
+        }
+        val ret = returnTypeOpt()
+        val arrow = expectOp("=>")
+        val nameSpan = Span(start.line, start.col, arrow.endLine, arrow.endCol)
+        val func: Func
+        if (atOp("{")) {
+            val body = functionBody()
+            func = Func(FuncKind.ARROW, null, nameSpan, emptyList(), params, ret, body, null, spanFrom(start))
+        } else {
+            functionDepth++
+            val body = try {
+                assignment()
+            } finally {
+                functionDepth--
+            }
+            func = Func(FuncKind.ARROW, null, nameSpan, emptyList(), params, ret, null, body, spanFrom(start))
+        }
+        return Expr.FuncExpr(func, func.span)
+    }
+
+    // ---- Interfaces, aliases, classes ----
+
+    private fun interfaceDeclaration(): Stmt {
+        val start = next()
+        val name = identName()
+        val typeParams = typeParamsOpt()
+        val extends = ArrayList<TypeNode>()
+        if (atKeyword("extends")) {
+            next()
+            do {
+                extends.add(typeAtomWithArgs())
+            } while (eatOp(","))
+        }
+        val members = typeMembers()
+        return Stmt.Interface(name.text, name.span, typeParams, extends, members, spanFrom(start))
+    }
+
+    private fun typeAlias(): Stmt {
+        val start = next()
+        val name = identName()
+        val typeParams = typeParamsOpt()
+        expectOp("=")
+        val type = typeNode()
+        consumeSemicolon()
+        return Stmt.TypeAlias(name.text, name.span, typeParams, type, spanFrom(start))
+    }
+
+    private fun classDeclaration(): Stmt {
+        val start = next()
+        val name = identName()
+        val typeParams = typeParamsOpt()
+        var superName: Expr.Ident? = null
+        if (atKeyword("extends")) {
+            next()
+            if (t.type != TokType.IDENT) error(Messages.identifierExpected(describe(t), t.span))
+            val sup = next()
+            if (atOp(".") || atOp("(")) unsupported(Features.EXTEND_BUILTIN, sup.span)
+            if (atOp("<")) {
+                next()
+                typeNode()
+                while (eatOp(",")) typeNode()
+                closeAngle()
+            }
+            superName = Expr.Ident(sup.text, sup.span)
+        }
+        val implements = ArrayList<TypeNode>()
+        if (atWord("implements")) {
+            next()
+            do {
+                implements.add(typeAtomWithArgs())
+            } while (eatOp(","))
+        }
+        val open = expectOp("{")
+        val fields = ArrayList<ClassField>()
+        val methods = ArrayList<Func>()
+        val access = HashMap<Func, String>()
+        var ctor: Func? = null
+        while (!atOp("}")) {
+            if (t.type == TokType.EOF) throw SyntaxError(Messages.braceNeverClosed(open.span), open.start, true)
+            if (eatOp(";")) continue
+            val memberStart = t
+            var isStatic = false
+            var vis = "public"
+            var readonly = false
+            while (t.type == TokType.IDENT && t.text in CLASS_MODIFIERS && peekTok().let { n ->
+                    !(n.isOp("(") || n.isOp("=") || n.isOp(":") || n.isOp(";") || n.isOp("}") || n.isOp("?") || n.isOp("!") || n.isOp("<")) && !n.nlBefore
+                }) {
+                when (t.text) {
+                    "static" -> isStatic = true
+                    "readonly" -> readonly = true
+                    "public", "private", "protected" -> vis = t.text
+                    "override" -> {}
+                    "abstract" -> unsupported(Features.ABSTRACT)
+                    "declare" -> unsupported(Features.DECLARE)
+                    "accessor" -> unsupported(Features.ACCESSORS)
+                }
+                next()
+            }
+            if (atKeyword("static") || (t.type == TokType.IDENT && t.text == "static" && peekTok().isOp("{"))) unsupported(Features.STATIC_BLOCKS)
+            if (atOp("@")) unsupported(Features.DECORATORS)
+            if (atOp("#")) unsupported(Features.PRIVATE_NAMES)
+            if (atOp("*")) unsupported(Features.GENERATORS)
+            if (atOp("[")) {
+                // `[key: string]: T` or a computed name
+                unsupported(Features.COMPUTED_MEMBERS)
+            }
+            if (t.type == TokType.IDENT && (t.text == "get" || t.text == "set") && peekTok().let { it.type == TokType.IDENT || it.type == TokType.STRING || it.type == TokType.KEYWORD } && !peekTok().nlBefore) {
+                unsupported(Features.ACCESSORS)
+            }
+            if (t.type == TokType.IDENT && t.text == "async" && peekTok().let { !it.isOp("(") && !it.isOp("=") && !it.isOp(":") && !it.isOp(";") && !it.nlBefore }) unsupported(Features.ASYNC)
+            val key: TsToken = when (t.type) {
+                TokType.IDENT, TokType.KEYWORD, TokType.STRING, TokType.NUMBER -> next()
+                else -> error(Messages.unexpected(describe(t), "a member name", t.span))
+            }
+            val keyName = when (key.type) {
+                TokType.STRING -> key.value!!
+                TokType.NUMBER -> JsNumber.toString(key.number)
+                else -> key.text
+            }
+            if (atOp("(") || atOp("<")) {
+                val typeParamsM = typeParamsOpt()
+                val params = paramList()
+                val ret = returnTypeOpt()
+                if (!atOp("{")) {
+                    if (atOp(";") || t.nlBefore) unsupported(Features.OVERLOADS, spanFrom(memberStart))
+                    expectOp("{")
+                }
+                val body = functionBody()
+                val isCtor = !isStatic && key.type == TokType.IDENT && keyName == "constructor"
+                val func = Func(if (isCtor) FuncKind.CONSTRUCTOR else FuncKind.METHOD, keyName, key.span, typeParamsM, params, ret, body, null, spanFrom(memberStart))
+                func.isStatic = isStatic
+                if (isCtor) {
+                    if (ctor != null) error(Messages.unexpected("a second constructor", null, key.span))
+                    ctor = func
+                } else {
+                    methods.add(func)
+                    access[func] = vis
+                }
+            } else {
+                val optional = eatOp("?")
+                val definite = atOp("!") && next().let { true }
+                val type = if (eatOp(":")) typeNode() else null
+                val init = if (eatOp("=")) assignment() else null
+                consumeSemicolon()
+                fields.add(ClassField(keyName, key.span, type, init, isStatic, vis, readonly, optional, spanFrom(memberStart), definite))
+            }
+        }
+        val close = next()
+        val decl = ClassDecl(name.text, name.span, typeParams, superName, implements, fields, ctor, methods, access, spanFrom(start), close.span)
+        ctor?.owner = decl
+        methods.forEach { it.owner = decl }
+        return Stmt.ClassDeclaration(decl, decl.span)
+    }
+
     // ---- Types ----
 
     private fun typeNode(): TypeNode {
         val start = t
         eatOp("|")
-        var first = typeAtom()
+        val first = typeAtomWithArgs()
         if (!atOp("|")) return first
         val members = arrayListOf(first)
-        while (eatOp("|")) members.add(typeAtom())
+        while (eatOp("|")) members.add(typeAtomWithArgs())
         return TypeNode.Union(members, spanFrom(start))
+    }
+
+    /** One type with its postfix `[]` and the checks for the forms that are not built. */
+    private fun typeAtomWithArgs(): TypeNode {
+        var atom = typeAtom()
+        while (atOp("[") && !t.nlBefore) {
+            if (!peekTok().isOp("]")) unsupported(Features.TYPE_OPERATORS)
+            next()
+            next()
+            atom = TypeNode.ArrayOf(atom, Span(atom.span.startLine, atom.span.startCol, prevEndLine, prevEndCol))
+        }
+        if (atOp("&")) unsupported(Features.INTERSECTION)
+        if (atKeyword("extends") && false) unsupported(Features.TYPE_OPERATORS)
+        return atom
     }
 
     private fun typeAtom(): TypeNode {
         val start = t
-        val atom: TypeNode = when {
+        return when {
             t.type == TokType.IDENT -> {
                 val name = t.text
                 when (name) {
-                    "number", "string", "boolean", "any", "unknown", "never", "undefined" -> {
+                    "number", "string", "boolean", "any", "unknown", "never", "undefined", "object" -> {
                         next()
                         TypeNode.Keyword(name, spanFrom(start))
                     }
                     "bigint" -> unsupported(Features.BIGINT)
-                    "symbol" -> unsupported(Features.SYMBOL)
-                    "object" -> unsupported(Features.OBJECTS)
-                    "keyof", "readonly", "unique" -> unsupported(Features.TYPE_OPERATORS)
-                    else -> unsupported(Features.TYPE_NAMES)
+                    "symbol", "unique" -> unsupported(Features.SYMBOL)
+                    "keyof", "infer" -> unsupported(Features.TYPE_OPERATORS)
+                    "readonly" -> unsupported(Features.TYPE_OPERATORS)
+                    "asserts" -> unsupported(Features.TYPE_PREDICATES)
+                    else -> {
+                        next()
+                        if (atOp(".")) unsupported(Features.NAMESPACES, spanFrom(start))
+                        var args: List<TypeNode> = emptyList()
+                        if (atOp("<") && !t.nlBefore) {
+                            next()
+                            val list = ArrayList<TypeNode>()
+                            do {
+                                list.add(typeNode())
+                            } while (eatOp(","))
+                            closeAngle()
+                            args = list
+                        }
+                        TypeNode.Named(name, args, spanFrom(start))
+                    }
                 }
             }
             t.type == TokType.KEYWORD -> when (t.text) {
@@ -417,7 +839,8 @@ internal class Parser(allTokens: List<TsToken>) {
                     TypeNode.BoolLit(start.text == "true", spanFrom(start))
                 }
                 "typeof" -> unsupported(Features.TYPE_OPERATORS)
-                "new", "function" -> unsupported(Features.FUNCTION_TYPES)
+                "new" -> unsupported(Features.FUNCTION_TYPES)
+                "this" -> unsupported(Features.THIS_TYPE)
                 else -> error(Messages.unexpected(describe(t), "a type", t.span))
             }
             t.type == TokType.STRING -> {
@@ -433,6 +856,10 @@ internal class Parser(allTokens: List<TsToken>) {
                 val n = next()
                 TypeNode.NumLit(-n.number, spanFrom(start))
             }
+            atOp("<") -> {
+                val typeParams = typeParamsOpt()
+                funcType(start, typeParams)
+            }
             atOp("(") -> {
                 // A function type `(a: number) => void`, or a type in brackets.
                 var depth = 0
@@ -446,22 +873,98 @@ internal class Parser(allTokens: List<TsToken>) {
                     if (toks[j].type == TokType.EOF) break
                     j++
                 }
-                if (toks.getOrNull(j + 1)?.isOp("=>") == true) unsupported(Features.FUNCTION_TYPES)
-                next()
-                val inner = typeNode()
-                expectOp(")")
-                inner
+                if (toks.getOrNull(j + 1)?.isOp("=>") == true) {
+                    funcType(start, emptyList())
+                } else {
+                    next()
+                    val inner = typeNode()
+                    expectOp(")")
+                    inner
+                }
             }
-            atOp("[") -> unsupported(Features.ARRAYS)
-            atOp("{") -> unsupported(Features.OBJECTS)
-            t.type == TokType.TEMPLATE -> unsupported(Features.TYPE_OPERATORS)
+            atOp("[") -> {
+                next()
+                val elements = ArrayList<TypeNode>()
+                while (!atOp("]")) {
+                    if (atOp("...")) unsupported(Features.TYPE_OPERATORS)
+                    elements.add(typeNode())
+                    if (atOp("?")) unsupported(Features.TYPE_OPERATORS)
+                    if (atOp(":")) unsupported(Features.TYPE_OPERATORS)
+                    if (!atOp("]")) expectOp(",")
+                }
+                expectOp("]")
+                TypeNode.Tuple(elements, spanFrom(start))
+            }
+            atOp("{") -> {
+                val members = typeMembers()
+                TypeNode.ObjectType(members, spanFrom(start))
+            }
+            t.type == TokType.TEMPLATE -> unsupported(Features.TEMPLATE_TYPES)
             else -> error(Messages.unexpected(describe(t), "a type", t.span))
         }
-        if (atOp("[") && !t.nlBefore) unsupported(Features.ARRAYS)
-        if (atOp("&")) unsupported(Features.TYPE_OPERATORS)
-        if (atOp("<")) unsupported(Features.GENERICS)
-        return atom
     }
+
+    private fun funcType(start: TsToken, typeParams: List<String>): TypeNode {
+        val params = paramList()
+        expectOp("=>")
+        val ret = typeNode()
+        return TypeNode.FuncType(typeParams, params, ret, spanFrom(start))
+    }
+
+    /** `{ a: number; b?: string; m(x: number): void; [k: string]: number }` with `;`, `,` or a line break between members. */
+    private fun typeMembers(): List<TypeMember> {
+        val open = expectOp("{")
+        val members = ArrayList<TypeMember>()
+        while (!atOp("}")) {
+            if (t.type == TokType.EOF) throw SyntaxError(Messages.braceNeverClosed(open.span), open.start, true)
+            val start = t
+            var readonly = false
+            if (atWord("readonly") && peekTok().let { it.type == TokType.IDENT || it.type == TokType.STRING || it.isOp("[") }) {
+                readonly = true
+                next()
+            }
+            if (atOp("(") || atOp("<")) unsupported(Features.CALL_SIGNATURES)
+            if (atKeyword("new")) unsupported(Features.CALL_SIGNATURES)
+            if (atOp("[")) {
+                next()
+                val keyName = identName()
+                expectOp(":")
+                val keyType = typeNode()
+                expectOp("]")
+                expectOp(":")
+                val valueType = typeNode()
+                members.add(TypeMember(keyName.text, keyName.span, false, readonly, valueType, null, emptyList(), keyType, spanFrom(start)))
+            } else {
+                val key: TsToken = when (t.type) {
+                    TokType.IDENT, TokType.KEYWORD, TokType.STRING, TokType.NUMBER -> next()
+                    else -> error(Messages.unexpected(describe(t), "a member name", t.span))
+                }
+                val keyName = when (key.type) {
+                    TokType.STRING -> key.value!!
+                    TokType.NUMBER -> JsNumber.toString(key.number)
+                    else -> key.text
+                }
+                val optional = eatOp("?")
+                if (atOp("(") || atOp("<")) {
+                    val typeParams = typeParamsOpt()
+                    val params = paramList()
+                    val ret = if (eatOp(":")) typeNode() else TypeNode.Keyword("any", prevSpan())
+                    members.add(TypeMember(keyName, key.span, optional, readonly, ret, params, typeParams, null, spanFrom(start)))
+                } else {
+                    expectOp(":")
+                    val type = typeNode()
+                    members.add(TypeMember(keyName, key.span, optional, readonly, type, null, emptyList(), null, spanFrom(start)))
+                }
+            }
+            if (!eatOp(";") && !eatOp(",")) {
+                if (!atOp("}") && !t.nlBefore) expectOp(";")
+            }
+        }
+        expectOp("}")
+        return members
+    }
+
+    private fun prevSpan(): Span = Span(prevEndLine, prevEndCol, prevEndLine, prevEndCol)
 
     // ---- Expressions ----
 
@@ -477,14 +980,20 @@ internal class Parser(allTokens: List<TsToken>) {
     private val assignOps = setOf("=", "+=", "-=", "*=", "/=", "%=", "**=", "<<=", ">>=", ">>>=", "&=", "|=", "^=", "&&=", "||=", "??=")
 
     private fun assignment(): Expr {
-        if (isArrowAhead()) unsupported(Features.ARROWS)
+        if (isArrowAhead()) return arrowFunction()
         val left = conditional()
         if (t.type == TokType.OP && t.text in assignOps) {
             val op = t.text
             val target = unwrap(left)
+            if ((left is Expr.ArrayLit || left is Expr.ObjectLit) && op == "=") {
+                val pat = toPattern(left)
+                next()
+                val value = assignment()
+                return Expr.AssignPattern(pat, value, join(left.span, value.span))
+            }
             when (target) {
-                is Expr.Ident -> {}
-                is Expr.Member, is Expr.Index -> unsupported(Features.PROPERTY_ASSIGN, left.span)
+                is Expr.Ident, is Expr.Member, is Expr.Index -> {}
+                is Expr.NonNull -> {}
                 else -> error(Messages.assignToValue(left.span))
             }
             next()
@@ -495,6 +1004,45 @@ internal class Parser(allTokens: List<TsToken>) {
     }
 
     private fun unwrap(e: Expr): Expr = if (e is Expr.Paren) unwrap(e.inner) else e
+
+    /** Reads an array or object literal as the left side of `=` (destructuring assignment). */
+    private fun toPattern(e: Expr): Pat = when (e) {
+        is Expr.ArrayLit -> {
+            val elements = ArrayList<PatElem?>()
+            var rest: Pat? = null
+            for ((k, el) in e.elements.withIndex()) {
+                if (el is Expr.Spread) {
+                    if (k != e.elements.lastIndex) error(Messages.assignToValue(el.span))
+                    rest = toPattern(el.inner)
+                } else if (el is Expr.Assign && el.op == "=") {
+                    elements.add(PatElem(toPattern(el.target), el.value))
+                } else {
+                    elements.add(PatElem(toPattern(el), null))
+                }
+            }
+            Pat.ArrayPat(elements, rest, e.span)
+        }
+        is Expr.ObjectLit -> {
+            val props = ArrayList<PatProp>()
+            var rest: Pat? = null
+            for (p in e.props) {
+                when (p.kind) {
+                    ObjProp.Kind.SPREAD -> rest = toPattern(p.value!!)
+                    ObjProp.Kind.SHORTHAND -> props.add(PatProp(p.key, p.keySpan, null, Pat.Target(Expr.Ident(p.key, p.keySpan), p.keySpan), null))
+                    ObjProp.Kind.VALUE -> {
+                        val v = p.value!!
+                        if (v is Expr.Assign && v.op == "=") props.add(PatProp(p.key, p.keySpan, p.computed, toPattern(v.target), v.value))
+                        else props.add(PatProp(p.key, p.keySpan, p.computed, toPattern(v), null))
+                    }
+                    ObjProp.Kind.METHOD -> error(Messages.assignToValue(p.span))
+                }
+            }
+            Pat.ObjectPat(props, rest, e.span)
+        }
+        is Expr.Paren -> error(Messages.assignToValue(e.span))
+        is Expr.Ident, is Expr.Member, is Expr.Index -> Pat.Target(e, e.span)
+        else -> error(Messages.assignToValue(e.span))
+    }
 
     /** `(a, b) =>`, `(a): number =>` or `x =>` starts an arrow function. */
     private fun isArrowAhead(): Boolean {
@@ -513,13 +1061,21 @@ internal class Parser(allTokens: List<TsToken>) {
             j++
         }
         val after = toks.getOrNull(j + 1) ?: return false
-        return after.isOp("=>") || (after.isOp(":") && toks.getOrNull(j + 2)?.let { it.type == TokType.IDENT || it.type == TokType.KEYWORD } == true && lookForArrow(j + 2))
+        return after.isOp("=>") || (after.isOp(":") && toks.getOrNull(j + 2)?.let { it.type == TokType.IDENT || it.type == TokType.KEYWORD || it.isOp("{") || it.isOp("[") || it.isOp("(") } == true && lookForArrow(j + 2))
     }
 
     private fun lookForArrow(from: Int): Boolean {
         var j = from
-        while (j < toks.size && toks[j].type != TokType.EOF && !toks[j].isOp(";") && !toks[j].isOp("{") && !toks[j].isOp("}")) {
-            if (toks[j].isOp("=>")) return true
+        var depth = 0
+        while (j < toks.size && toks[j].type != TokType.EOF && !toks[j].isOp(";")) {
+            val token = toks[j]
+            if (token.isOp("{") || token.isOp("(") || token.isOp("[")) depth++
+            if (token.isOp("}") || token.isOp(")") || token.isOp("]")) {
+                depth--
+                if (depth < 0) return false
+            }
+            if (token.isOp("=>") && depth == 0) return true
+            if (token.isOp("{") && depth == 1 && toks[j - 1].isOp(")")) return false
             j++
         }
         return false
@@ -537,7 +1093,7 @@ internal class Parser(allTokens: List<TsToken>) {
 
     private fun precedence(token: TsToken): Int {
         if (token.type == TokType.KEYWORD) return if (token.text == "instanceof" || token.text == "in") 8 else -1
-        if (token.type == TokType.IDENT && token.text == "as" && !token.nlBefore) return 8
+        if (token.type == TokType.IDENT && (token.text == "as" || token.text == "satisfies") && !token.nlBefore) return 8
         if (token.type != TokType.OP) return -1
         return when (token.text) {
             "??" -> 1
@@ -564,6 +1120,7 @@ internal class Parser(allTokens: List<TsToken>) {
             val opTok = t
             if (opTok.type == TokType.KEYWORD) unsupported(if (opTok.text == "in") Features.IN_OPERATOR else Features.INSTANCEOF)
             if (opTok.type == TokType.IDENT) {
+                if (opTok.text == "satisfies") unsupported(Features.SATISFIES)
                 // `expr as type`
                 next()
                 if (atKeyword("const") || atWord("const")) unsupported(Features.AS_CONST)
@@ -588,12 +1145,12 @@ internal class Parser(allTokens: List<TsToken>) {
                     val operand = unary()
                     return Expr.Unary(start.text, operand, spanFrom(start))
                 }
+                "<" -> unsupported(Features.GENERICS)
                 "++", "--" -> {
                     next()
                     val operand = unary()
                     val target = unwrap(operand)
-                    if (target is Expr.Member || target is Expr.Index) unsupported(Features.PROPERTY_ASSIGN, operand.span)
-                    if (target !is Expr.Ident) error(Messages.assignToValue(operand.span))
+                    if (target !is Expr.Ident && target !is Expr.Member && target !is Expr.Index) error(Messages.assignToValue(operand.span))
                     return Expr.Update(start.text, true, target, spanFrom(start))
                 }
             }
@@ -618,16 +1175,63 @@ internal class Parser(allTokens: List<TsToken>) {
         val expr = callChain()
         if ((atOp("++") || atOp("--")) && !t.nlBefore) {
             val target = unwrap(expr)
-            if (target is Expr.Member || target is Expr.Index) unsupported(Features.PROPERTY_ASSIGN, expr.span)
-            if (target !is Expr.Ident) error(Messages.assignToValue(expr.span))
+            if (target !is Expr.Ident && target !is Expr.Member && target !is Expr.Index) error(Messages.assignToValue(expr.span))
             val op = next()
             return Expr.Update(op.text, false, target, join(expr.span, op.span))
         }
         return expr
     }
 
+    /** Arguments of a call or `new`: `(a, ...b, c)`; the opening bracket is already read. */
+    private fun arguments(): List<Expr> {
+        val args = ArrayList<Expr>()
+        if (!atOp(")")) {
+            do {
+                if (atOp(")")) break
+                args.add(if (atOp("...")) spread() else assignment())
+            } while (eatOp(","))
+        }
+        return args
+    }
+
+    private fun spread(): Expr {
+        val start = next()
+        val inner = assignment()
+        return Expr.Spread(inner, spanFrom(start))
+    }
+
+    /** Tries `<Type, Type>` followed by `(`: type arguments of a call. Puts the tokens back when it does not fit. */
+    private fun tryTypeArguments(): Boolean {
+        if (!atOp("<")) return false
+        val save = i
+        val mark = splits.size
+        val pl = prevEndLine
+        val pc = prevEndCol
+        val pe = prevEnd
+        try {
+            next()
+            do {
+                typeNode()
+            } while (eatOp(","))
+            closeAngle()
+            if (atOp("(")) return true
+        } catch (e: SyntaxError) {
+        } catch (e: UnsupportedSyntax) {
+        }
+        while (splits.size > mark) {
+            val (index, token) = splits.removeAt(splits.lastIndex)
+            toks[index] = token
+        }
+        i = save
+        prevEndLine = pl
+        prevEndCol = pc
+        prevEnd = pe
+        return false
+    }
+
     private fun callChain(): Expr {
         var expr = primary()
+        var optionalSeen = false
         while (true) {
             when {
                 atOp(".") -> {
@@ -635,32 +1239,52 @@ internal class Parser(allTokens: List<TsToken>) {
                     if (atOp("#")) unsupported(Features.PRIVATE_NAMES)
                     if (t.type != TokType.IDENT && t.type != TokType.KEYWORD) error(Messages.identifierExpected(describe(t), t.span))
                     val name = next()
-                    expr = Expr.Member(expr, name.text, name.span, join(expr.span, name.span))
+                    expr = Expr.Member(expr, name.text, name.span, false, join(expr.span, name.span))
                 }
-                atOp("?.") -> unsupported(Features.OPTIONAL_CHAINING)
+                atOp("?.") -> {
+                    next()
+                    optionalSeen = true
+                    when {
+                        atOp("(") -> {
+                            next()
+                            val args = arguments()
+                            val close = expectOp(")")
+                            expr = Expr.Call(expr, args, true, join(expr.span, close.span))
+                        }
+                        atOp("[") -> {
+                            next()
+                            val index = expression()
+                            val close = expectOp("]")
+                            expr = Expr.Index(expr, index, true, join(expr.span, close.span))
+                        }
+                        else -> {
+                            if (atOp("#")) unsupported(Features.PRIVATE_NAMES)
+                            if (t.type != TokType.IDENT && t.type != TokType.KEYWORD) error(Messages.identifierExpected(describe(t), t.span))
+                            val name = next()
+                            expr = Expr.Member(expr, name.text, name.span, true, join(expr.span, name.span))
+                        }
+                    }
+                }
                 atOp("[") -> {
                     next()
                     val index = expression()
                     val close = expectOp("]")
-                    expr = Expr.Index(expr, index, join(expr.span, close.span))
+                    expr = Expr.Index(expr, index, false, join(expr.span, close.span))
                 }
                 atOp("(") -> {
                     next()
-                    val args = ArrayList<Expr>()
-                    if (!atOp(")")) {
-                        do {
-                            if (atOp("...")) unsupported(Features.SPREAD)
-                            if (atOp(")")) break
-                            args.add(assignment())
-                        } while (eatOp(","))
-                    }
+                    val args = arguments()
                     val close = expectOp(")")
-                    expr = Expr.Call(expr, args, join(expr.span, close.span))
+                    expr = Expr.Call(expr, args, false, join(expr.span, close.span))
                 }
+                atOp("<") && (expr is Expr.Ident || expr is Expr.Member) && tryTypeArguments() -> {}
                 t.type == TokType.TEMPLATE && (t.template == TemplatePart.FULL || t.template == TemplatePart.HEAD) && !t.nlBefore ->
                     unsupported(Features.TAGGED_TEMPLATES)
-                atOp("!") && !t.nlBefore -> unsupported(Features.NON_NULL)
-                else -> return expr
+                atOp("!") && !t.nlBefore -> {
+                    val bang = next()
+                    expr = Expr.NonNull(expr, join(expr.span, bang.span))
+                }
+                else -> return if (optionalSeen) Expr.OptChain(expr, expr.span) else expr
             }
         }
     }
@@ -694,10 +1318,17 @@ internal class Parser(allTokens: List<TsToken>) {
                     return Expr.Null(token.span)
                 }
                 "new" -> return newExpression()
-                "function" -> unsupported(Features.FUNCTIONS)
-                "class" -> unsupported(Features.CLASSES)
-                "this" -> unsupported(Features.THIS)
-                "super" -> unsupported(Features.CLASSES)
+                "function" -> return functionExpression()
+                "class" -> unsupported(Features.CLASS_EXPRESSIONS)
+                "this" -> {
+                    next()
+                    return Expr.This(token.span)
+                }
+                "super" -> {
+                    next()
+                    if (!atOp("(") && !atOp(".")) error(Messages.unexpected(describe(t), "'.' or '('", t.span))
+                    return Expr.Super(token.span)
+                }
                 "import" -> unsupported(Features.MODULES)
                 else -> error(Messages.expressionExpected(describe(token), token.span))
             }
@@ -708,14 +1339,86 @@ internal class Parser(allTokens: List<TsToken>) {
                     expectOp(")")
                     return Expr.Paren(inner, spanFrom(token))
                 }
-                "[" -> unsupported(Features.ARRAYS)
-                "{" -> unsupported(Features.OBJECTS)
+                "[" -> return arrayLiteral()
+                "{" -> return objectLiteral()
                 "@" -> unsupported(Features.DECORATORS)
-                "..." -> unsupported(Features.SPREAD)
+                "..." -> error(Messages.expressionExpected(describe(token), token.span))
                 else -> error(Messages.expressionExpected(describe(token), token.span))
             }
             else -> error(Messages.expressionExpected(describe(token), token.span))
         }
+    }
+
+    private fun arrayLiteral(): Expr {
+        val open = next()
+        val elements = ArrayList<Expr>()
+        while (!atOp("]")) {
+            if (t.type == TokType.EOF) throw SyntaxError(Messages.missing("]", afterPrev()), prevEnd, true)
+            if (atOp(",")) unsupported(Features.ARRAY_HOLES)
+            elements.add(if (atOp("...")) spread() else assignment())
+            if (!atOp("]")) expectOp(",")
+        }
+        expectOp("]")
+        return Expr.ArrayLit(elements, spanFrom(open))
+    }
+
+    private fun objectLiteral(): Expr {
+        val open = next()
+        val props = ArrayList<ObjProp>()
+        while (!atOp("}")) {
+            if (t.type == TokType.EOF) throw SyntaxError(Messages.braceNeverClosed(open.span), open.start, true)
+            val start = t
+            if (atOp("...")) {
+                next()
+                val inner = assignment()
+                props.add(ObjProp(ObjProp.Kind.SPREAD, "", start.span, null, inner, spanFrom(start)))
+            } else {
+                if (atOp("*")) unsupported(Features.GENERATORS)
+                if (t.type == TokType.IDENT && (t.text == "get" || t.text == "set") && peekTok().let { it.type == TokType.IDENT || it.type == TokType.STRING || it.type == TokType.KEYWORD || it.type == TokType.NUMBER } && !peekTok().nlBefore) {
+                    unsupported(Features.ACCESSORS)
+                }
+                if (t.type == TokType.IDENT && t.text == "async" && peekTok().let { !it.isOp("(") && !it.isOp(":") && !it.isOp(",") && !it.isOp("}") }) unsupported(Features.ASYNC)
+                var computed: Expr? = null
+                val key: TsToken
+                if (atOp("[")) {
+                    next()
+                    computed = assignment()
+                    expectOp("]")
+                    key = toks[i - 1]
+                } else if (t.type == TokType.IDENT || t.type == TokType.KEYWORD || t.type == TokType.STRING || t.type == TokType.NUMBER) {
+                    key = next()
+                } else {
+                    error(Messages.unexpected(describe(t), "a property name", t.span))
+                }
+                val keyName = when (key.type) {
+                    TokType.STRING -> key.value!!
+                    TokType.NUMBER -> JsNumber.toString(key.number)
+                    else -> key.text
+                }
+                when {
+                    atOp("(") || atOp("<") -> {
+                        val typeParams = typeParamsOpt()
+                        val params = paramList()
+                        val ret = returnTypeOpt()
+                        val body = functionBody()
+                        val func = Func(FuncKind.METHOD, keyName, key.span, typeParams, params, ret, body, null, spanFrom(start))
+                        props.add(ObjProp(ObjProp.Kind.METHOD, keyName, key.span, computed, Expr.FuncExpr(func, func.span), spanFrom(start)))
+                    }
+                    atOp(":") -> {
+                        next()
+                        val value = assignment()
+                        props.add(ObjProp(ObjProp.Kind.VALUE, keyName, key.span, computed, value, spanFrom(start)))
+                    }
+                    key.type == TokType.IDENT && computed == null -> {
+                        props.add(ObjProp(ObjProp.Kind.SHORTHAND, keyName, key.span, null, Expr.Ident(key.text, key.span), spanFrom(start)))
+                    }
+                    else -> error(Messages.unexpected(describe(t), "':'", t.span))
+                }
+            }
+            if (!atOp("}")) expectOp(",")
+        }
+        expectOp("}")
+        return Expr.ObjectLit(props, spanFrom(open))
     }
 
     private fun isArrowAheadFrom(offset: Int): Boolean {
@@ -728,23 +1431,22 @@ internal class Parser(allTokens: List<TsToken>) {
 
     private fun newExpression(): Expr {
         val start = next()
-        if (t.type != TokType.IDENT) unsupported(Features.NEW)
+        if (t.type != TokType.IDENT) unsupported(Features.NEW_UNSUPPORTED)
         val name = next()
+        if (atOp(".")) unsupported(Features.NAMESPACED_NEW)
+        val callee = Expr.Ident(name.text, name.span)
+        if (atOp("<")) {
+            // `new Box<number>(1)`: the type arguments are read and dropped.
+            if (!tryTypeArguments()) unsupported(Features.GENERICS)
+        }
         if (!atOp("(")) {
             // `new Error` with no brackets is allowed in JavaScript; keep it plain.
-            return Expr.New(name.text, emptyList(), spanFrom(start))
+            return Expr.New(callee, emptyList(), spanFrom(start))
         }
         next()
-        val args = ArrayList<Expr>()
-        if (!atOp(")")) {
-            do {
-                if (atOp("...")) unsupported(Features.SPREAD)
-                if (atOp(")")) break
-                args.add(assignment())
-            } while (eatOp(","))
-        }
+        val args = arguments()
         expectOp(")")
-        return Expr.New(name.text, args, spanFrom(start))
+        return Expr.New(callee, args, spanFrom(start))
     }
 
     private fun template(): Expr {
@@ -767,5 +1469,10 @@ internal class Parser(allTokens: List<TsToken>) {
             if (piece.template == TemplatePart.TAIL) break
         }
         return Expr.Template(quasis, exprs, spanFrom(start))
+    }
+
+    private companion object {
+        val MODIFIERS = setOf("public", "private", "protected", "readonly")
+        val CLASS_MODIFIERS = setOf("public", "private", "protected", "readonly", "static", "override", "abstract", "declare", "accessor")
     }
 }

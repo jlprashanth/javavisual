@@ -1,9 +1,18 @@
 package com.javavisual.interp.ts.lib
 
+import com.javavisual.interp.ts.check.FnParam
+import com.javavisual.interp.ts.check.ObjInfo
 import com.javavisual.interp.ts.check.Ty
 
 /** The type of a call of a built-in: [params] are required up to [required], then optional, then any number of [rest]. */
-internal class Sig(val params: List<Ty>, val ret: Ty, val required: Int = params.size, val rest: Ty? = null)
+internal class Sig(
+    val params: List<Ty>,
+    val ret: Ty,
+    val required: Int = params.size,
+    val rest: Ty? = null,
+    /** Works out the type of the result from the types of the arguments (`map` gives an array of what the callback gives). */
+    val retFn: ((List<Ty>) -> Ty)? = null,
+)
 
 /** A member of a built-in: a function or a constant. */
 internal sealed class Member {
@@ -30,6 +39,7 @@ internal object Builtins {
         "Math", "Number", "String", "Boolean", "console", "NaN", "Infinity", "undefined",
         "parseInt", "parseFloat", "isNaN", "isFinite",
         "Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "EvalError", "URIError",
+        "Array", "Object", "JSON",
     )
 
     val ERROR_NAMES: Set<String> = setOf("Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "EvalError", "URIError")
@@ -83,6 +93,7 @@ internal object Builtins {
     )
 
     private val stringMembers: Map<String, Member> = mapOf(
+        "split" to fn(Ty.Arr(S), S, N, required = 1),
         "length" to Member.Const(N),
         "charAt" to fn(S, N, required = 0), "charCodeAt" to fn(N, N, required = 0),
         "codePointAt" to fn(Ty.union(listOf(N, Ty.Undef)), N, required = 0),
@@ -110,7 +121,77 @@ internal object Builtins {
         "Number" -> number[name]
         "String" -> stringNs[name]
         "console" -> consoleNs[name]
+        "Array" -> arrayNs[name]
+        "Object" -> objectNs[name]
+        "JSON" -> jsonNs[name]
         else -> null
+    }
+
+    private val arrayNs: Map<String, Member> = mapOf(
+        "isArray" to fn(B, U),
+        "from" to Member.Fn(Sig(listOf(A, Ty.Fn(listOf(FnParam("value", A), FnParam("index", N)), A)), Ty.Arr(A), required = 1)),
+    )
+
+    private val objectNs: Map<String, Member> = mapOf(
+        "keys" to fn(Ty.Arr(S), A),
+        "values" to fn(Ty.Arr(A), A),
+        "entries" to fn(Ty.Arr(Ty.Tuple(listOf(S, A))), A),
+        "assign" to Member.Fn(Sig(listOf(A), A, required = 1, rest = A)),
+        "fromEntries" to fn(Ty.Obj(ObjInfo(null).also { it.index = A }), A),
+    )
+
+    private val jsonNs: Map<String, Member> = mapOf(
+        "stringify" to Member.Fn(Sig(listOf(A, A, A), S, required = 1)),
+    )
+
+    private val arrayMemberNames: Set<String> = setOf(
+        "length", "push", "pop", "shift", "unshift", "slice", "splice", "concat", "join", "reverse", "sort", "indexOf", "lastIndexOf",
+        "includes", "find", "findIndex", "filter", "map", "forEach", "some", "every", "reduce", "flat", "flatMap", "fill", "at", "toString",
+    )
+
+    /** A method or property of an array or tuple whose elements have type [elem]. */
+    fun arrayMember(elem: Ty, name: String): Member? {
+        val t = elem
+        val callback = Ty.Fn(listOf(FnParam("value", t), FnParam("index", N), FnParam("array", Ty.Arr(t))), A)
+        val optional = Ty.union(listOf(t, Ty.Undef))
+        return when (name) {
+            "length" -> Member.Const(N)
+            "push", "unshift" -> Member.Fn(Sig(emptyList(), N, required = 0, rest = t))
+            "pop", "shift" -> Member.Fn(Sig(emptyList(), optional))
+            "slice" -> Member.Fn(Sig(listOf(N, N), Ty.Arr(t), required = 0))
+            "splice" -> Member.Fn(Sig(listOf(N, N), Ty.Arr(t), required = 1, rest = t))
+            "concat" -> Member.Fn(Sig(emptyList(), Ty.Arr(t), required = 0, rest = A))
+            "join" -> Member.Fn(Sig(listOf(S), S, required = 0))
+            "reverse" -> Member.Fn(Sig(emptyList(), Ty.Arr(t)))
+            "sort" -> Member.Fn(Sig(listOf(Ty.Fn(listOf(FnParam("a", t), FnParam("b", t)), A)), Ty.Arr(t), required = 0))
+            "indexOf", "lastIndexOf" -> Member.Fn(Sig(listOf(t, N), N, required = 1))
+            "includes" -> Member.Fn(Sig(listOf(t, N), B, required = 1))
+            "find" -> Member.Fn(Sig(listOf(callback), optional))
+            "findIndex" -> Member.Fn(Sig(listOf(callback), N))
+            "filter" -> Member.Fn(Sig(listOf(callback), Ty.Arr(t)))
+            "map" -> Member.Fn(Sig(listOf(callback), Ty.Arr(A), retFn = { args -> Ty.Arr(callbackResult(args.firstOrNull())) }))
+            "forEach" -> Member.Fn(Sig(listOf(callback), V))
+            "some", "every" -> Member.Fn(Sig(listOf(callback), B))
+            "reduce" -> Member.Fn(
+                Sig(
+                    listOf(Ty.Fn(listOf(FnParam("accumulator", A), FnParam("value", t), FnParam("index", N), FnParam("array", Ty.Arr(t))), A), A),
+                    A,
+                    required = 1,
+                    retFn = { args -> if (args.size >= 2) args[1].widen() else t },
+                ),
+            )
+            "flat" -> Member.Fn(Sig(listOf(N), Ty.Arr(A), required = 0))
+            "flatMap" -> Member.Fn(Sig(listOf(callback), Ty.Arr(A)))
+            "fill" -> Member.Fn(Sig(listOf(t, N, N), Ty.Arr(t), required = 1))
+            "at" -> Member.Fn(Sig(listOf(N), optional))
+            "toString" -> Member.Fn(Sig(emptyList(), S))
+            else -> null
+        }
+    }
+
+    private fun callbackResult(t: Ty?): Ty = when (t) {
+        is Ty.Fn -> t.ret.widen().let { if (it == Ty.Void) Ty.Undef else it }
+        else -> A
     }
 
     /** A method or property of a value of the primitive type [ty]; null when its type has no such member. */
@@ -130,8 +211,12 @@ internal object Builtins {
             "Number" -> number.keys
             "String" -> stringNs.keys
             "console" -> consoleNs.keys
+            "Array" -> arrayNs.keys
+            "Object" -> objectNs.keys
+            "JSON" -> jsonNs.keys
             else -> emptySet()
         }
+        ty is Ty.Arr || ty is Ty.Tuple -> arrayMemberNames
         else -> emptySet()
     }
 
@@ -151,6 +236,8 @@ internal object Builtins {
     }
 
     fun isRealMember(ty: Ty, name: String): Boolean {
+        if (ty is Ty.Arr || ty is Ty.Tuple) return "array.$name" in realMembers
+        if (ty is Ty.Fn || ty is Ty.ClassRef) return "function.$name" in realMembers
         val key = typeKey(ty) ?: return false
         return "$key.$name" in realMembers
     }

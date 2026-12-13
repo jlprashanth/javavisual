@@ -118,13 +118,13 @@ internal object Messages {
         compile("TS2365", span, "$op does not work on ${left.describe()} and ${right.describe()}.")
 
     fun noProperty(name: String, on: Ty, span: Span, similar: String?): Diagnostic =
-        compile("TS2339", span, "${on.describe()} has no property named $name.", similar?.let { "Did you mean $it?" })
+        compile(if (similar != null) "TS2551" else "TS2339", span, "${on.describe()} has no property named $name.", similar?.let { "Did you mean $it?" })
 
     fun badArgument(from: Ty, to: Ty, span: Span): Diagnostic =
         compile("TS2345", span, "${from.describe()} does not fit where ${to.describe()} is needed.")
 
-    fun argumentCount(expected: String, got: Int, span: Span): Diagnostic =
-        compile("TS2554", span, "This call needs $expected, but it was given $got.")
+    fun argumentCount(expected: String, got: Int, span: Span, atLeast: Boolean = false): Diagnostic =
+        compile(if (atLeast) "TS2555" else "TS2554", span, "This call needs $expected, but it was given $got.")
 
     fun notCallable(on: Ty, span: Span): Diagnostic = compile("TS2349", span, "${on.describe()} is not something you can call.")
 
@@ -135,7 +135,7 @@ internal object Messages {
         compile("TS2352", span, "${from.describe()} cannot be turned into ${to.describe()} with as.", "The two types do not overlap.")
 
     fun notIterable(on: Ty, span: Span): Diagnostic =
-        compile("TS2495", span, "${on.describe()} cannot be used in for...of. Only text can, so far.")
+        compile("TS2488", span, "${on.describe()} cannot be used in for...of. Only arrays and text can.")
 
     fun breakOutside(isContinue: Boolean, span: Span): Diagnostic = compile(
         if (isContinue) "TS1104" else "TS1105",
@@ -168,6 +168,65 @@ internal object Messages {
     fun assignToValue(span: Span): Diagnostic = compile("TS2364", span, "Only a variable can be assigned to.")
 
     fun notVoidValue(span: Span): Diagnostic = compile("TS1345", span, "A value of type void cannot be tested.")
+
+    fun missingProperties(missing: List<String>, from: Ty, to: Ty, span: Span, argument: Boolean = false): Diagnostic = when {
+        argument -> compile("TS2345", span, "${from.describe()} is missing ${missing.joinToString(", ")}, which ${to.describe()} needs.")
+        missing.size == 1 -> compile("TS2741", span, "${missing[0]} is missing, but ${to.describe()} needs it.")
+        missing.size <= 4 -> compile("TS2739", span, "${missing.joinToString(", ")} are missing, but ${to.describe()} needs them.")
+        else -> compile("TS2740", span, "${missing.take(4).joinToString(", ")} and ${missing.size - 4} more are missing, but ${to.describe()} needs them.")
+    }
+
+    fun excessProperty(name: String, to: Ty, span: Span): Diagnostic =
+        compile("TS2353", span, "$name is not a known property of ${to.describe()}.", "Remove it, or add it to the type.")
+
+    fun privateMember(name: String, cls: String, protectedMember: Boolean, span: Span): Diagnostic =
+        compile(if (protectedMember) "TS2445" else "TS2341", span, "$name is ${if (protectedMember) "protected" else "private"}: only code in class $cls can use it.")
+
+    fun readonlyProperty(name: String, span: Span): Diagnostic =
+        compile("TS2540", span, "$name is read-only. It cannot be changed.", "Remove readonly, or do not change it.")
+
+    fun notInitialized(name: String, span: Span): Diagnostic =
+        compile("TS2564", span, "$name has no starting value and is not set in the constructor.", "Give it a value, or allow undefined.")
+
+    fun lacksReturn(span: Span): Diagnostic =
+        compile("TS2366", span, "Some paths through this function end without returning a value.", "Return a value at the end too.")
+
+    fun mustReturn(span: Span): Diagnostic =
+        compile("TS2355", span, "This function says it gives back a value, but it never returns one.")
+
+    fun implicitAnyIndex(span: Span): Diagnostic =
+        compile("TS7015", span, "An array is indexed by numbers, so this index gives an untyped value.", "Use a number to pick an element.")
+
+    fun implicitAny(name: String, span: Span): Diagnostic =
+        compile("TS7006", span, "The parameter $name has no type, so it is any.", "Write its type after a colon.")
+
+    fun classUsedBeforeDeclared(name: String, span: Span): Diagnostic =
+        compile("TS2449", span, "The class $name is used before its declaration.")
+
+    fun thisBeforeSuper(span: Span): Diagnostic =
+        compile("TS17009", span, "this cannot be used before super(...) is called.")
+
+    fun superMissing(span: Span): Diagnostic =
+        compile("TS2377", span, "A class that extends another must call super(...) in its constructor.")
+
+    fun badImplements(cls: String, iface: String, span: Span): Diagnostic =
+        compile("TS2420", span, "Class $cls does not match the interface $iface it implements.")
+
+    fun classNeedsNew(span: Span): Diagnostic = compile("TS2348", span, "A class must be created with new.")
+
+    fun readonlyIndex(span: Span): Diagnostic = compile("TS2542", span, "Text is read-only. Its characters cannot be changed.")
+
+    fun unexpectedModifier(span: Span): Diagnostic = compile("TS2369", span, "Only a constructor can turn a parameter into a field.")
+
+    fun notConstructable(span: Span): Diagnostic = compile("TS2351", span, "Only a class can be used with new.")
+
+    fun redeclaredType(name: String, span: Span): Diagnostic = compile("TS2300", span, "$name is declared twice.")
+
+    fun typeNotFound(name: String, span: Span): Diagnostic = compile("TS2304", span, "There is no type named $name here.")
+
+    fun badSpread(span: Span): Diagnostic = compile("TS2488", span, "Only an array or text can be spread here.")
+
+    fun notVariableMember(span: Span): Diagnostic = compile("TS2339", span, "That member does not exist.")
 
     private fun compile(code: String, span: Span, message: String, hint: String? = null) =
         Diagnostic(DiagnosticKind.COMPILE, code, span, message, hint = hint)

@@ -4,6 +4,7 @@ import com.javavisual.interp.ts.narrate.Narrator
 import com.javavisual.trace.Event
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Limits
+import com.javavisual.trace.Loc
 import com.javavisual.trace.Span
 import com.javavisual.trace.Step
 
@@ -19,6 +20,9 @@ internal class TraceBuilder(private val machine: Machine, private val limits: Li
     /** Set when joining text would have made a string longer than `maxTextChars`: the text was cut and the next step is the last. */
     var textCut = false
 
+    /** The elements and fields read since the last step; the next step shows them (`Step.reads`). */
+    val reads = ArrayList<Loc>()
+
     fun emit(event: Event, span: Span, narration: String, line: Int = span.startLine, last: Boolean = false) {
         machine.setLine(line)
         val told = Narrator.withPrefix(fellInto?.let { Narrator.fallthrough(it) }, narration)
@@ -30,12 +34,14 @@ internal class TraceBuilder(private val machine: Machine, private val limits: Li
                 span = span,
                 event = event,
                 frames = machine.frames,
-                statics = emptyList(),
+                statics = machine.statics,
                 heap = machine.heap,
                 outLen = machine.out.length,
                 narration = told,
+                reads = if (reads.isEmpty()) emptyList() else reads.distinct(),
             ),
         )
+        reads.clear()
         if (last) return
         when {
             collected.size >= limits.maxSteps -> throw LimitSignal(LimitKind.STEPS)
@@ -71,6 +77,22 @@ internal class SourceText(private val source: String) {
             i++
         }
         lineStarts = starts.toIntArray()
+    }
+
+    /** The text under [span] as it is written. */
+    fun raw(span: Span): String {
+        val from = offset(span.startLine, span.startCol)
+        val to = offset(span.endLine, span.endCol)
+        return if (from >= to) "" else source.substring(from, to)
+    }
+
+    /** The column just after the last character of [line]. */
+    fun lineEndCol(line: Int): Int {
+        val i = (line - 1).coerceIn(0, lineStarts.lastIndex)
+        val end = if (i + 1 < lineStarts.size) lineStarts[i + 1] else source.length
+        var e = end
+        while (e > lineStarts[i] && (source[e - 1] == '\n' || source[e - 1] == '\r')) e--
+        return e - lineStarts[i] + 1
     }
 
     /** The text under [span], on one line: every run of blanks and line breaks becomes one space. */

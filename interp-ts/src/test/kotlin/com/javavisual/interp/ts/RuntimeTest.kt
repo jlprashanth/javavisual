@@ -127,15 +127,15 @@ class RuntimeTest {
 
     @Test
     fun unsupportedFeaturesWinOverMistakes() {
-        val d = rejected("let a: number = \"x\";\nfunction f() {}\n")
+        val d = rejected("let a: number = \"x\";\nenum E {}\n")
         assertTrue(d.all { it.kind == DiagnosticKind.UNSUPPORTED })
-        assertEquals("Not supported yet: functions.", d.first().message)
+        assertEquals("Not supported yet: enums.", d.first().message)
         assertEquals("U", d.first().code)
     }
 
     @Test
     fun unmodelledMembersAreNotSupportedNotMistakes() {
-        assertEquals("String.split", rejected("let a = \"x\".split(\",\");").first().feature)
+        assertEquals("String.localeCompare", rejected("let a = \"x\".localeCompare(\"y\");").first().feature)
         assertEquals("TS2339", rejected("let s: string = \"x\";\nconsole.log(s.nonsense);").first().code)
     }
 

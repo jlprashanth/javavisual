@@ -9,9 +9,8 @@ internal object Ops {
         is RV.Str -> JsNumber.fromString(v.s)
         is RV.Bool -> if (v.b) 1.0 else 0.0
         RV.Null -> 0.0
-        RV.Undef -> Double.NaN
-        is RV.Err -> Double.NaN
-        RV.Unset -> Double.NaN
+        RV.Undef, RV.Unset, RV.Short -> Double.NaN
+        is RV.Ref -> JsNumber.fromString(toStr(v))
     }
 
     /** `String(v)`. */
@@ -20,25 +19,59 @@ internal object Ops {
         is RV.Str -> v.s
         is RV.Bool -> if (v.b) "true" else "false"
         RV.Null -> "null"
-        RV.Undef -> "undefined"
+        RV.Undef, RV.Unset, RV.Short -> "undefined"
         is RV.Err -> if (v.message.isEmpty()) v.name else "${v.name}: ${v.message}"
-        RV.Unset -> "undefined"
+        is RV.Arr -> joinArray(v, ",", HashSet())
+        is RV.Rec -> "[object Object]"
+        is RV.Fn -> v.text
+        is RV.Cls -> v.rt.text
+    }
+
+    /** `Array.prototype.join`: null and undefined are empty, nested arrays are joined with commas. */
+    fun joinArray(a: RV.Arr, sep: String, seen: MutableSet<RV.Arr>): String {
+        if (!seen.add(a)) return ""
+        val sb = StringBuilder()
+        for ((i, item) in a.items.withIndex()) {
+            if (i > 0) sb.append(sep)
+            when (item) {
+                RV.Null, RV.Undef -> {}
+                is RV.Arr -> sb.append(joinArray(item, ",", seen))
+                else -> sb.append(toStr(item))
+            }
+        }
+        seen.remove(a)
+        return sb.toString()
     }
 
     fun truthy(v: RV): Boolean = when (v) {
         is RV.Num -> !(v.v == 0.0 || v.v.isNaN())
         is RV.Str -> v.s.isNotEmpty()
         is RV.Bool -> v.b
-        RV.Null, RV.Undef, RV.Unset -> false
-        is RV.Err -> true
+        RV.Null, RV.Undef, RV.Unset, RV.Short -> false
+        is RV.Ref -> true
     }
 
     fun typeOf(v: RV): String = when (v) {
         is RV.Num -> "number"
         is RV.Str -> "string"
         is RV.Bool -> "boolean"
-        RV.Undef, RV.Unset -> "undefined"
-        RV.Null, is RV.Err -> "object"
+        RV.Undef, RV.Unset, RV.Short -> "undefined"
+        RV.Null, is RV.Err, is RV.Arr, is RV.Rec -> "object"
+        is RV.Fn, is RV.Cls -> "function"
+    }
+
+    /** The type name a variable of an object shows for a value: `number`, `string`, the name of a class, ... */
+    fun typeName(v: RV): String = when (v) {
+        is RV.Num -> "number"
+        is RV.Str -> "string"
+        is RV.Bool -> "boolean"
+        RV.Null -> "null"
+        RV.Undef, RV.Unset, RV.Short -> "undefined"
+        is RV.Err -> v.name
+        is RV.Arr -> "Array"
+        is RV.Rec -> v.typeName
+        is RV.Fn -> "Function"
+        is RV.Cls -> "class"
     }
 
     // ---- Equality ----
@@ -49,7 +82,7 @@ internal object Ops {
         a is RV.Bool && b is RV.Bool -> a.b == b.b
         a === RV.Null && b === RV.Null -> true
         a === RV.Undef && b === RV.Undef -> true
-        a is RV.Err && b is RV.Err -> a.id == b.id
+        a is RV.Ref && b is RV.Ref -> a.id == b.id
         else -> false
     }
 
@@ -58,7 +91,13 @@ internal object Ops {
         val nullishA = a === RV.Null || a === RV.Undef
         val nullishB = b === RV.Null || b === RV.Undef
         if (nullishA || nullishB) return nullishA && nullishB
-        if (a is RV.Err || b is RV.Err) return strictEquals(a, b)
+        if (a is RV.Ref && b is RV.Ref) return a.id == b.id
+        if (a is RV.Ref || b is RV.Ref) {
+            // An object against a primitive: the object becomes its text.
+            val x: RV = if (a is RV.Ref) RV.Str(toStr(a)) else a
+            val y: RV = if (b is RV.Ref) RV.Str(toStr(b)) else b
+            return looseEquals(x, y)
+        }
         if (a is RV.Num && b is RV.Num) return a.v == b.v
         if (a is RV.Str && b is RV.Str) return a.s == b.s
         if (a is RV.Bool && b is RV.Bool) return a.b == b.b
@@ -69,7 +108,7 @@ internal object Ops {
     // ---- Operators ----
 
     fun add(a: RV, b: RV): RV =
-        if (a is RV.Str || b is RV.Str) RV.Str(toStr(a) + toStr(b)) else RV.Num(toNumber(a) + toNumber(b))
+        if (a is RV.Str || b is RV.Str || a is RV.Ref || b is RV.Ref) RV.Str(toStr(a) + toStr(b)) else RV.Num(toNumber(a) + toNumber(b))
 
     fun pow(base: Double, exp: Double): Double {
         if (exp.isNaN()) return Double.NaN
@@ -80,6 +119,7 @@ internal object Ops {
 
     /** `<`, `>`, `<=`, `>=`. Two strings compare by their UTF-16 code units; anything else compares as numbers. */
     fun compare(op: String, a: RV, b: RV): Boolean {
+        if (a is RV.Ref || b is RV.Ref) return compare(op, if (a is RV.Ref) RV.Str(toStr(a)) else a, if (b is RV.Ref) RV.Str(toStr(b)) else b)
         if (a is RV.Str && b is RV.Str) {
             val c = a.s.compareTo(b.s)
             return when (op) {
@@ -129,6 +169,7 @@ internal object Ops {
         is RV.Str -> quote(v.s)
         is RV.Err -> "${v.name}#${v.id.n}"
         RV.Unset -> "?"
+        is RV.Ref -> com.javavisual.interp.ts.lib.Inspect.short(v)
         else -> toStr(v)
     }
 
@@ -152,17 +193,19 @@ internal object Ops {
     fun logText(v: RV): String = when (v) {
         is RV.Str -> v.s
         is RV.Num -> if (v.v == 0.0 && 1.0 / v.v < 0) "-0" else JsNumber.toString(v.v)
+        is RV.Ref -> com.javavisual.interp.ts.lib.Inspect.inspect(v)
         else -> toStr(v)
     }
 
     /** `util.inspect` of a value nested in something (or after `%o`): strings in single quotes. */
     fun inspect(v: RV): String = when (v) {
         is RV.Str -> inspectString(v.s)
+        is RV.Ref -> com.javavisual.interp.ts.lib.Inspect.inspect(v)
         else -> logText(v)
     }
 
     /** Node picks the quote that needs the fewest escapes: single, else double, else backtick. */
-    private fun inspectString(s: String): String {
+    fun inspectString(s: String): String {
         val quote = when {
             '\'' !in s -> '\''
             '"' !in s -> '"'

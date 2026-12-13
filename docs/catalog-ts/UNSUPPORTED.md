@@ -2,7 +2,7 @@
 
 Programs are checked with the TypeScript compiler 5.9 (strict) and run with Node.js 22 (`scripts/ts-tools/oracle.mjs`); every `stdout` below was recorded from Node by `scripts/ts-tools/record-catalog.mjs`, never typed by hand. Format: `docs/INTERPRETER_SPEC.md` section 9.1, with a `ts` code block.
 
-### TC-U01 · Function declarations
+### TC-U01 · Getters and setters
 
 ```case
 id: TC-U01
@@ -11,17 +11,20 @@ kind: unsupported
 ```
 
 ```ts
-function add(a: number, b: number): number {
-  return a + b;
+class Box {
+  private _v: number = 1;
+  get value(): number {
+    return this._v;
+  }
 }
-console.log(add(1, 2));
+console.log(new Box().value);
 ```
 
 ```checks
-diag : UNSUPPORTED "functions"
+diag : UNSUPPORTED "getters and setters"
 ```
 
-### TC-U02 · Arrow functions
+### TC-U02 · Class expressions
 
 ```case
 id: TC-U02
@@ -30,15 +33,17 @@ kind: unsupported
 ```
 
 ```ts
-const double = (n: number) => n * 2;
-console.log(double(2));
+const Box = class {
+  x: number = 1;
+};
+console.log(new Box().x);
 ```
 
 ```checks
-diag : UNSUPPORTED "arrow functions"
+diag : UNSUPPORTED "class expressions"
 ```
 
-### TC-U03 · Arrays
+### TC-U03 · Array iterators
 
 ```case
 id: TC-U03
@@ -47,15 +52,15 @@ kind: unsupported
 ```
 
 ```ts
-const a: number[] = [1, 2, 3];
-console.log(a);
+const it = [1, 2].keys();
+console.log(it);
 ```
 
 ```checks
-diag : UNSUPPORTED "arrays"
+diag : UNSUPPORTED "array iterators (keys, values, entries)"
 ```
 
-### TC-U04 · Objects
+### TC-U04 · Object.freeze
 
 ```case
 id: TC-U04
@@ -64,15 +69,15 @@ kind: unsupported
 ```
 
 ```ts
-const o = { x: 1 };
-console.log(o.x);
+const o = Object.freeze({ a: 1 });
+console.log(o.a);
 ```
 
 ```checks
-diag : UNSUPPORTED "objects"
+diag : UNSUPPORTED "Object.freeze"
 ```
 
-### TC-U05 · Classes
+### TC-U05 · Abstract classes
 
 ```case
 id: TC-U05
@@ -81,17 +86,16 @@ kind: unsupported
 ```
 
 ```ts
-class A {
-  x: number = 1;
+abstract class Shape {
+  abstract area(): number;
 }
-console.log(new A().x);
 ```
 
 ```checks
-diag : UNSUPPORTED "classes"
+diag : UNSUPPORTED "abstract classes"
 ```
 
-### TC-U06 · Interfaces
+### TC-U06 · Utility types
 
 ```case
 id: TC-U06
@@ -100,17 +104,15 @@ kind: unsupported
 ```
 
 ```ts
-interface P {
-  x: number;
-}
-let p: P = { x: 1 };
+let p: Partial<{ a: number }> = {};
+console.log(p);
 ```
 
 ```checks
-diag : UNSUPPORTED "interfaces"
+diag : UNSUPPORTED "utility types such as Partial and Pick"
 ```
 
-### TC-U07 · Type aliases
+### TC-U07 · as const
 
 ```case
 id: TC-U07
@@ -119,12 +121,12 @@ kind: unsupported
 ```
 
 ```ts
-type N = number;
-let n: N = 1;
+let pair = [1, 2] as const;
+console.log(pair);
 ```
 
 ```checks
-diag : UNSUPPORTED "type aliases"
+diag : UNSUPPORTED "as const"
 ```
 
 ### TC-U08 · try and catch
@@ -181,7 +183,7 @@ const p = new Promise((resolve) => resolve(1));
 diag : UNSUPPORTED "Promises"
 ```
 
-### TC-U11 · Generics
+### TC-U11 · Generic arrow functions
 
 ```case
 id: TC-U11
@@ -190,11 +192,12 @@ kind: unsupported
 ```
 
 ```ts
-let a: number = identity<number>(1);
+const id = <T,>(x: T): T => x;
+console.log(id(1));
 ```
 
 ```checks
-diag : UNSUPPORTED "generics"
+diag : UNSUPPORTED "generic arrow functions and type assertions with <>"
 ```
 
 ### TC-U12 · Enums
@@ -214,7 +217,7 @@ console.log(Color.Red);
 diag : UNSUPPORTED "enums"
 ```
 
-### TC-U13 · Optional chaining
+### TC-U13 · this outside a class
 
 ```case
 id: TC-U13
@@ -223,15 +226,17 @@ kind: unsupported
 ```
 
 ```ts
-let s: any = null;
-console.log(s?.length);
+function show() {
+  console.log(this);
+}
+show();
 ```
 
 ```checks
-diag : UNSUPPORTED "optional chaining (?.)"
+diag : UNSUPPORTED "this outside a class"
 ```
 
-### TC-U14 · Destructuring
+### TC-U14 · call, apply and bind
 
 ```case
 id: TC-U14
@@ -240,14 +245,17 @@ kind: unsupported
 ```
 
 ```ts
-const [a, b] = [1, 2];
+function hi(): void {
+  console.log("hi");
+}
+hi.call(null);
 ```
 
 ```checks
-diag : UNSUPPORTED "destructuring"
+diag : UNSUPPORTED "call, apply and bind"
 ```
 
-### TC-U15 · Spread
+### TC-U15 · new Array(n)
 
 ```case
 id: TC-U15
@@ -256,11 +264,12 @@ kind: unsupported
 ```
 
 ```ts
-console.log(...[1, 2]);
+const a = new Array(3);
+console.log(a.length);
 ```
 
 ```checks
-diag : UNSUPPORTED "spread and rest"
+diag : UNSUPPORTED "new Array(n) (an array with empty slots)"
 ```
 
 ### TC-U16 · for...in
@@ -378,7 +387,7 @@ console.log(Math.random());
 diag : UNSUPPORTED "Math.random (it gives a different number each time)"
 ```
 
-### TC-U23 · JSON
+### TC-U23 · Object functions that are not modelled
 
 ```case
 id: TC-U23
@@ -387,11 +396,11 @@ kind: unsupported
 ```
 
 ```ts
-console.log(JSON.stringify(1));
+console.log(Object.getOwnPropertyNames({ a: 1 }));
 ```
 
 ```checks
-diag : UNSUPPORTED "JSON"
+diag : UNSUPPORTED "Object.getOwnPropertyNames"
 ```
 
 ### TC-U24 · Date
@@ -410,7 +419,7 @@ console.log(new Date());
 diag : UNSUPPORTED "Date"
 ```
 
-### TC-U25 · String.split
+### TC-U25 · String.localeCompare
 
 ```case
 id: TC-U25
@@ -419,9 +428,9 @@ kind: unsupported
 ```
 
 ```ts
-let p = "a,b".split(",");
+console.log("a".localeCompare("b"));
 ```
 
 ```checks
-diag : UNSUPPORTED "String.split"
+diag : UNSUPPORTED "String.localeCompare"
 ```

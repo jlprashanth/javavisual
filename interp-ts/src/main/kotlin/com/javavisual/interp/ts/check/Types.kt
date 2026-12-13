@@ -27,6 +27,35 @@ internal sealed class Ty {
     /** An object made by `new Error(...)`. */
     data class Err(val name: String) : Ty()
 
+    /** Only ever passed as an expected type: "this place has no type to give the expression" (an unannotated `const f = x => x`). */
+    data object NoCtx : Ty()
+
+    /** `T[]`. */
+    data class Arr(val elem: Ty) : Ty()
+
+    /** `[A, B]`. */
+    data class Tuple(val elems: List<Ty>) : Ty()
+
+    /** An object type: an interface, a type literal, an object literal, or the instances of a class. Compared by its members. */
+    class Obj(val info: ObjInfo, val fresh: Boolean = false) : Ty() {
+        override fun equals(other: kotlin.Any?): Boolean = other is Obj && other.info === info
+        override fun hashCode(): Int = System.identityHashCode(info)
+    }
+
+    /** A function type. [ret] can be set after the body has been checked. */
+    class Fn(val params: List<FnParam>, var ret: Ty) : Ty() {
+        override fun equals(other: kotlin.Any?): Boolean = this === other
+        override fun hashCode(): Int = System.identityHashCode(this)
+        val required: Int get() = params.indexOfLast { !it.optional && !it.rest } + 1
+        val hasRest: Boolean get() = params.lastOrNull()?.rest == true
+    }
+
+    /** A class used as a value: `new` makes its instances; its static members are read on it. */
+    class ClassRef(val cls: ClassInfo) : Ty() {
+        override fun equals(other: kotlin.Any?): Boolean = other is ClassRef && other.cls === cls
+        override fun hashCode(): Int = System.identityHashCode(cls)
+    }
+
     /** How the type is written in a message: `number`, `"a"`, `5`, `number | string`. */
     fun describe(): String = when (this) {
         Num -> "number"
@@ -44,10 +73,29 @@ internal sealed class Ty {
         is Union -> members.joinToString(" | ") { it.describe() }
         is Ns -> name
         is Err -> name
+        NoCtx -> "any"
+        is Arr -> (if (elem is Union || elem is Fn) "(" + elem.describe() + ")" else elem.describe()) + "[]"
+        is Tuple -> elems.joinToString(", ", "[", "]") { it.describe() }
+        is Obj -> info.describe()
+        is Fn -> "(" + params.joinToString(", ") { (if (it.rest) "..." else "") + it.name + (if (it.optional) "?" else "") + ": " + it.ty.describe() } + ") => " + ret.describe()
+        is ClassRef -> "typeof " + cls.name
     }
 
     /** The name the variables panel shows for a variable of this type. */
-    fun display(): String = widen().describe()
+    fun display(): String = when (val w = widen()) {
+        is Obj -> w.info.name ?: "object"
+        is Fn -> "function"
+        is ClassRef -> "class"
+        is Arr -> w.describe()
+        else -> w.describe()
+    }
+
+    /** What `const o = { a: 1 }` gives `o`: a fresh object literal loses its literal member types; a number stays `1` for a const. */
+    fun widenObjects(): Ty = when (this) {
+        is Obj -> if (fresh) Obj(info.widenedCopy()) else this
+        is Arr -> if (elem is Obj && elem.fresh) Arr(elem.widenObjects()) else this
+        else -> this
+    }
 
     /** `5` becomes `number`, `"a"` becomes `string`: what `let x = 5` gives `x`. */
     fun widen(): Ty = when (this) {
@@ -55,6 +103,8 @@ internal sealed class Ty {
         is StrLit -> Str
         is BoolLit -> Bool
         is Union -> union(members.map { it.widen() })
+        is Obj -> if (fresh) Obj(info.widenedCopy()) else this
+        is Arr -> if (elem is Obj && elem.fresh) Arr(elem.widen()) else this
         else -> this
     }
 
@@ -102,30 +152,26 @@ internal sealed class Ty {
         /** What `typeof x` is: a union of the eight words. */
         val TYPEOF: Ty = Union(listOf("string", "number", "bigint", "boolean", "symbol", "undefined", "object", "function").map { StrLit(it) })
 
-        fun of(node: TypeNode): Ty = when (node) {
-            is TypeNode.Keyword -> when (node.name) {
-                "number" -> Num
-                "string" -> Str
-                "boolean" -> Bool
-                "any" -> Any
-                "unknown" -> Unknown
-                "never" -> Never
-                "null" -> Null
-                "undefined" -> Undef
-                "void" -> Void
-                else -> Any
-            }
-            is TypeNode.StrLit -> StrLit(node.value)
-            is TypeNode.NumLit -> NumLit(node.value)
-            is TypeNode.BoolLit -> BoolLit(node.value)
-            is TypeNode.Union -> union(node.members.map { of(it) })
+        fun keyword(name: String): Ty = when (name) {
+            "number" -> Num
+            "string" -> Str
+            "boolean" -> Bool
+            "any" -> Any
+            "unknown" -> Unknown
+            "never" -> Never
+            "null" -> Null
+            "undefined" -> Undef
+            "void" -> Void
+            else -> Any
         }
+
+        private val visiting = ThreadLocal.withInitial { HashSet<Pair<ObjInfo, ObjInfo>>() }
 
         /** Can a value of type [from] be stored where [to] is wanted (strict null checks on)? */
         fun assignable(from: Ty, to: Ty): Boolean {
             if (from == to) return true
             if (to == Any || to == Unknown) return true
-            if (from == Any || from == Never) return true
+            if (from == Any || from == Never || from == NoCtx || to == NoCtx) return true
             if (from is Union) return from.members.all { assignable(it, to) }
             if (to is Union) return to.members.any { assignable(from, it) }
             return when (from) {
@@ -133,8 +179,77 @@ internal sealed class Ty {
                 is StrLit -> to == Str
                 is BoolLit -> to == Bool
                 Undef -> to == Void
+                is Arr -> when (to) {
+                    is Arr -> assignable(from.elem, to.elem)
+                    is Obj -> to.info.props.isEmpty() && to.info.index == null
+                    else -> false
+                }
+                is Tuple -> when (to) {
+                    is Arr -> from.elems.all { assignable(it, to.elem) }
+                    is Tuple -> from.elems.size == to.elems.size && from.elems.indices.all { assignable(from.elems[it], to.elems[it]) }
+                    is Obj -> to.info.props.isEmpty() && to.info.index == null
+                    else -> false
+                }
+                is Obj -> when (to) {
+                    is Obj -> objectAssignable(from, to)
+                    else -> false
+                }
+                is Fn -> when (to) {
+                    is Fn -> fnAssignable(from, to)
+                    is Obj -> to.info.props.isEmpty() && to.info.index == null
+                    else -> false
+                }
+                is ClassRef -> when (to) {
+                    is ClassRef -> from.cls.isSubclassOf(to.cls)
+                    is Fn -> true
+                    is Obj -> to.info.props.isEmpty() && to.info.index == null
+                    else -> false
+                }
+                Num, Str, Bool, is Err -> to is Obj && to.info.props.isEmpty() && to.info.index == null
                 else -> false
             }
+        }
+
+        private fun objectAssignable(from: Obj, to: Obj): Boolean {
+            if (from.info === to.info) return true
+            val key = from.info to to.info
+            val seen = visiting.get()
+            if (!seen.add(key)) return true
+            try {
+                for ((name, want) in to.info.allProps()) {
+                    val have = from.info.find(name)
+                    if (have == null) {
+                        val index = from.info.index
+                        if (want.optional) continue
+                        if (index != null && assignable(index, want.ty)) continue
+                        return false
+                    }
+                    if (have.optional && !want.optional) return false
+                    if (have.access != "public" || want.access != "public") {
+                        if (have.owner !== want.owner) return false
+                    }
+                    if (!assignable(have.ty, if (want.optional) union(listOf(want.ty, Undef)) else want.ty)) return false
+                }
+                val wantIndex = to.info.index
+                if (wantIndex != null) {
+                    for ((_, have) in from.info.allProps()) if (!assignable(have.ty, wantIndex)) return false
+                }
+                return true
+            } finally {
+                seen.remove(key)
+            }
+        }
+
+        /** Function types: the source may take fewer parameters; parameters match in either direction (the compiler is that loose for methods). */
+        private fun fnAssignable(from: Fn, to: Fn): Boolean {
+            if (from.required > to.params.size && !to.hasRest) return false
+            for ((i, p) in from.params.withIndex()) {
+                val q = to.params.getOrNull(i) ?: break
+                if (p.rest || q.rest) continue
+                if (!assignable(p.ty, q.ty) && !assignable(q.ty, p.ty)) return false
+            }
+            if (to.ret == Void) return true
+            return assignable(from.ret, to.ret)
         }
 
         /** The relation `===`, `==` and `case` need: could two values of these types ever be equal? */
@@ -151,9 +266,82 @@ internal sealed class Ty {
                 Str -> b.isStringLike
                 is BoolLit -> b == Bool || (b is BoolLit && b.b == a.b)
                 Bool -> b.isBooleanLike
+                is Arr, is Tuple, is Obj, is Fn, is ClassRef -> !(b.isNumberLike || b.isStringLike || b.isBooleanLike)
                 else -> a == b
             }
         }
+    }
+}
+
+/** One member of an object type. */
+internal class Prop(
+    val name: String,
+    var ty: Ty,
+    val optional: Boolean = false,
+    val readonly: Boolean = false,
+    val access: String = "public",
+    /** The class that declares it, for `private` and `protected`. */
+    val owner: ClassInfo? = null,
+    val isMethod: Boolean = false,
+)
+
+internal class FnParam(val name: String, val ty: Ty, val optional: Boolean = false, val rest: Boolean = false)
+
+/** The members of an object type. Shared by every [Ty.Obj] that names the same interface or class, so recursive types work. */
+internal class ObjInfo(val name: String?) {
+    val props = LinkedHashMap<String, Prop>()
+    var index: Ty? = null
+    var parents: List<ObjInfo> = emptyList()
+
+    /** True while the members are being worked out: a use inside them sees `any`. */
+    var resolving = false
+
+    /** The class this describes the instances of. */
+    var cls: ClassInfo? = null
+
+    fun find(name: String): Prop? = props[name] ?: parents.firstNotNullOfOrNull { it.find(name) }
+
+    fun allProps(): Map<String, Prop> {
+        if (parents.isEmpty()) return props
+        val all = LinkedHashMap<String, Prop>()
+        for (p in parents) all.putAll(p.allProps())
+        all.putAll(props)
+        return all
+    }
+
+    fun describe(): String {
+        if (name != null) return name
+        val all = allProps()
+        if (all.isEmpty() && index == null) return "{}"
+        val parts = ArrayList<String>()
+        for ((n, p) in all) parts.add((if (p.readonly) "readonly " else "") + n + (if (p.optional) "?" else "") + ": " + p.ty.describe() + ";")
+        index?.let { parts.add("[key: string]: ${it.describe()};") }
+        return "{ " + parts.joinToString(" ") + " }"
+    }
+
+    fun widenedCopy(): ObjInfo {
+        val copy = ObjInfo(name)
+        for ((n, p) in props) copy.props[n] = Prop(n, p.ty.widen(), p.optional, p.readonly, p.access, p.owner, p.isMethod)
+        copy.index = index
+        copy.parents = parents
+        return copy
+    }
+}
+
+/** A class of the program as the checker knows it. */
+internal class ClassInfo(val name: String, val decl: com.javavisual.interp.ts.ast.ClassDecl) {
+    val instance = ObjInfo(name)
+    val statics = ObjInfo(null)
+    var ctorParams: List<FnParam> = emptyList()
+    var parent: ClassInfo? = null
+
+    fun isSubclassOf(other: ClassInfo): Boolean {
+        var c: ClassInfo? = this
+        while (c != null) {
+            if (c === other) return true
+            c = c.parent
+        }
+        return false
     }
 }
 
@@ -183,6 +371,21 @@ internal class Sym(
 
     /** Declared as a union, `unknown` or `any`: tsc narrows these by assignment and `typeof`, which the checker does not follow. */
     var opaque = false
+
+    /** A function declaration: it has its value from the start of its scope. */
+    var isFunction = false
+
+    /** A class declaration. */
+    var isClass = false
+
+    /** A parameter of a function. */
+    var isParam = false
+
+    /** Declared in the top scope of the script: functions see it without capturing it. */
+    var moduleLevel = false
+
+    /** The function this variable belongs to; null for the script. */
+    var owner: com.javavisual.interp.ts.ast.Func? = null
 
     val isConst: Boolean get() = kind == VarKind.CONST
     val line: Int get() = declSpan.startLine

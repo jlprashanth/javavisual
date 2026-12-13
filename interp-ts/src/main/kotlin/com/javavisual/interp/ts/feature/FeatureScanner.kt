@@ -24,13 +24,9 @@ internal object FeatureScanner {
             val after = tokens.getOrNull(i + 1)
             when (t.type) {
                 TokType.KEYWORD -> when (t.text) {
-                    "function" -> note(Features.FUNCTIONS, t)
-                    "class" -> note(Features.CLASSES, t)
                     "enum" -> note(Features.ENUMS, t)
                     "import", "export" -> note(Features.MODULES, t)
                     "try", "catch", "finally" -> note(Features.TRY, t)
-                    "this" -> note(Features.THIS, t)
-                    "super" -> note(Features.CLASSES, t)
                     "delete" -> note(Features.DELETE, t)
                     "debugger" -> note(Features.DEBUGGER, t)
                     "with" -> note(Features.WITH, t)
@@ -45,18 +41,9 @@ internal object FeatureScanner {
                     t.text == "async" && after != null && !after.nlBefore &&
                         (after.isKeyword("function") || after.type == TokType.IDENT || after.isOp("(")) -> note(Features.ASYNC, t)
                     t.text == "await" && after != null && !after.isOp("=") && !after.isOp(";") && !after.isOp(")") -> note(Features.ASYNC, t)
-                    t.text == "interface" && after?.type == TokType.IDENT && !after.nlBefore -> note(Features.INTERFACES, t)
-                    t.text == "type" && after?.type == TokType.IDENT && !after.nlBefore && tokens.getOrNull(i + 2)?.let { it.isOp("=") || it.isOp("<") } == true ->
-                        note(Features.TYPE_ALIASES, t)
-                    // `f<number>(x)`: a call with type arguments, which would otherwise read as two comparisons.
-                    after?.isOp("<") == true && tokens.getOrNull(i + 2)?.type == TokType.IDENT && tokens.getOrNull(i + 3)?.isOp(">") == true &&
-                        tokens.getOrNull(i + 4)?.isOp("(") == true && tokens[i + 2].text in TYPE_ARGUMENT_NAMES -> note(Features.GENERICS, t)
                     t.text == "yield" && after != null && !after.nlBefore && after.type != TokType.OP -> note(Features.GENERATORS, t)
                 }
                 TokType.OP -> when (t.text) {
-                    "=>" -> note(Features.ARROWS, t)
-                    "..." -> note(Features.SPREAD, t)
-                    "?." -> note(Features.OPTIONAL_CHAINING, t)
                     "@" -> note(Features.DECORATORS, t)
                     "#" -> note(Features.PRIVATE_NAMES, t)
                 }
@@ -69,5 +56,4 @@ internal object FeatureScanner {
         return found.values.toList()
     }
 
-    private val TYPE_ARGUMENT_NAMES = setOf("number", "string", "boolean", "any", "unknown", "never", "void", "null", "undefined")
 }

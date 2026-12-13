@@ -59,10 +59,10 @@ class FrontEndTest {
 
     @Test
     fun theFeatureScanNamesEachFeatureOnceAndAtMostFive() {
-        val features = runtime.check("function f() {}\nfunction g() {}\nclass A {}\nenum E {}\ninterface I {}\ntype T = number;\nlet a = [1];\n").mapNotNull { it.feature }
+        val features = runtime.check("enum E {}\nenum F {}\ndebugger;\nlet b = 1n;\nlet r = /a/;\nwith (r) {}\nimport x from \"y\";\n").mapNotNull { it.feature }
         assertEquals(features.distinct(), features)
         assertTrue(features.size <= 5)
-        assertTrue("functions" in features)
+        assertTrue("enums" in features)
     }
 
     @Test

@@ -43,7 +43,7 @@ object CatalogParser {
      * Each interpreter milestone adds its level. Cases of level ALL (unsupported features) always run.
      * `CatalogTest` and the on-device check (`DeviceCheckGenerator`) both read this one list.
      */
-    val IMPLEMENTED_LEVELS = setOf("TS1")
+    val IMPLEMENTED_LEVELS = setOf("TS1", "TS2")
 
     /** Cases whose commentary asks for limits of their own (INTERPRETER_SPEC section 9.2). */
     val SPECIAL_LIMITS = mapOf("TC-T34" to Limits(maxSteps = 1000), "TC-T35" to Limits(maxOutputChars = 300))

@@ -1,6 +1,7 @@
 package com.javavisual.interp.ts.lib
 
 import com.javavisual.interp.ts.eval.JsNumber
+import com.javavisual.interp.ts.eval.Machine
 import com.javavisual.interp.ts.eval.Ops
 import com.javavisual.interp.ts.eval.RV
 
@@ -11,7 +12,7 @@ internal class LibError(val type: String, val msg: String) : RuntimeException(nu
  * The behaviour of the library the checker's types describe: `Math`, `Number`, `String`, the methods of numbers and strings,
  * and how `console.log` writes its arguments. Each follows ECMAScript, with the exact results Node.js gives.
  */
-internal class Lib(private val maxText: Int) {
+internal class Lib(private val maxText: Int, machine: Machine, call: (RV, List<RV>) -> RV) {
     /** Set when a string had to be cut at [maxText] characters: the run ends at the next step (rule 4.8). */
     var textCut = false
 
@@ -22,6 +23,11 @@ internal class Lib(private val maxText: Int) {
         }
         return RV.Str(s)
     }
+
+    private val collections = Collections(machine, maxText, call) { fit(it) }
+
+    /** The array methods that change their array: each makes one `Op` step. */
+    fun mutates(name: String): Boolean = name in ARRAY_MUTATORS
 
     private fun arg(args: List<RV>, i: Int): RV = args.getOrNull(i) ?: RV.Undef
 
@@ -94,6 +100,9 @@ internal class Lib(private val maxText: Int) {
             )
             else -> error("no function String.$name")
         }
+        "Array" -> collections.arrayStatic(name, args)
+        "Object" -> collections.objectStatic(name, args)
+        "JSON" -> collections.stringify(args)
         else -> error("no namespace $ns")
     }
 
@@ -186,6 +195,10 @@ internal class Lib(private val maxText: Int) {
     /** `value.name`: a property (only `length` of a string is one). */
     fun property(recv: RV, name: String): RV = when {
         recv is RV.Str && name == "length" -> RV.of(recv.s.length)
+        recv is RV.Arr && name == "length" -> RV.of(recv.items.size)
+        recv is RV.Fn && name == "name" -> RV.Str(recv.name)
+        recv is RV.Fn && name == "length" -> RV.of(recv.callable.func.params.count { !it.optional && it.default == null && !it.rest })
+        recv is RV.Cls && name == "name" -> RV.Str(recv.rt.name)
         else -> RV.Undef
     }
 
@@ -194,6 +207,7 @@ internal class Lib(private val maxText: Int) {
         is RV.Str -> name in STRING_METHODS
         is RV.Num -> name in NUMBER_METHODS
         is RV.Bool -> name == "toString" || name == "valueOf"
+        is RV.Arr -> name in ARRAY_METHODS
         else -> false
     }
 
@@ -213,6 +227,7 @@ internal class Lib(private val maxText: Int) {
             else -> recv
         }
         is RV.Bool -> if (name == "toString") RV.Str(Ops.toStr(recv)) else recv
+        is RV.Arr -> collections.arrayMethod(recv, name, args)
         else -> error("no methods on $recv")
     }
 
@@ -294,6 +309,7 @@ internal class Lib(private val maxText: Int) {
             "concat" -> fit(s + args.joinToString("") { Ops.toStr(it) })
             "replace" -> replace(s, str(args, 0), str(args, 1), all = false)
             "replaceAll" -> replace(s, str(args, 0), str(args, 1), all = true)
+            "split" -> collections.split(s, args)
             "toString", "valueOf" -> RV.Str(s)
             else -> error("no method String.$name")
         }
@@ -397,7 +413,7 @@ internal class Lib(private val maxText: Int) {
                     if (next < args.size && spec in "sdifjoOc") {
                         val a = args[next++]
                         when (spec) {
-                            's' -> sb.append(Ops.logText(a))
+                            's' -> sb.append(if (a is RV.Ref && a !is RV.Fn) Inspect.inspect(a, 0) else Ops.toStr(a))
                             'd' -> sb.append(Ops.logText(RV.Num(Ops.toNumber(a))))
                             'i' -> sb.append(Ops.logText(RV.Num(JsNumber.parseInt(Ops.toStr(a), 0))))
                             'f' -> sb.append(Ops.logText(RV.Num(JsNumber.parseFloat(Ops.toStr(a)))))
@@ -422,19 +438,22 @@ internal class Lib(private val maxText: Int) {
         return sb.toString()
     }
 
-    private fun json(v: RV): String = when (v) {
-        is RV.Str -> Ops.quote(v.s)
-        is RV.Num -> if (v.v.isNaN() || v.v.isInfinite()) "null" else JsNumber.toString(if (v.v == 0.0) 0.0 else v.v)
-        RV.Undef -> "undefined"
-        else -> Ops.toStr(v)
+    private fun json(v: RV): String = when (val r = collections.stringify(listOf(v))) {
+        is RV.Str -> r.s
+        else -> "undefined"
     }
 
     private companion object {
         val STRING_METHODS = setOf(
             "charAt", "charCodeAt", "codePointAt", "at", "indexOf", "lastIndexOf", "includes", "startsWith", "endsWith", "slice",
             "substring", "toUpperCase", "toLowerCase", "trim", "trimStart", "trimEnd", "padStart", "padEnd", "repeat", "concat",
-            "replace", "replaceAll", "toString", "valueOf",
+            "replace", "replaceAll", "toString", "valueOf", "split",
         )
+        val ARRAY_METHODS = setOf(
+            "push", "pop", "shift", "unshift", "slice", "splice", "concat", "join", "reverse", "sort", "indexOf", "lastIndexOf",
+            "includes", "find", "findIndex", "filter", "map", "forEach", "some", "every", "reduce", "flat", "flatMap", "fill", "at", "toString",
+        )
+        val ARRAY_MUTATORS = setOf("push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill")
         val NUMBER_METHODS = setOf("toFixed", "toString", "valueOf")
     }
 }

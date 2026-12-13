@@ -1,0 +1,548 @@
+=== fn-basic
+function add(a: number, b: number): number {
+  return a + b;
+}
+function greet(name: string): string {
+  return "Hello, " + name + "!";
+}
+console.log(add(2, 3));
+console.log(greet("Ada"));
+const total = add(add(1, 2), add(3, 4));
+console.log(total);
+=== fn-void-recursion
+function countdown(n: number): void {
+  if (n === 0) {
+    console.log("liftoff");
+    return;
+  }
+  console.log(n);
+  countdown(n - 1);
+}
+countdown(3);
+function fact(n: number): number {
+  return n <= 1 ? 1 : n * fact(n - 1);
+}
+console.log(fact(10), fact(20));
+function fib(n: number): number {
+  if (n < 2) return n;
+  return fib(n - 1) + fib(n - 2);
+}
+console.log(fib(15));
+=== fn-defaults-rest-optional
+function f(a: number, b: number = 10, ...rest: number[]): number {
+  return a + b + rest.length;
+}
+console.log(f(1), f(1, 2), f(1, 2, 3, 4, 5));
+function opt(x: number, y?: number): string {
+  return y === undefined ? "none" : "y=" + y;
+}
+console.log(opt(1), opt(1, 2));
+function sum(...nums: number[]): number {
+  let s = 0;
+  for (const n of nums) s += n;
+  return s;
+}
+console.log(sum(), sum(1), sum(1, 2, 3));
+const arr = [4, 5, 6];
+console.log(sum(...arr), sum(1, ...arr, 7));
+=== arrows
+const sq = (x: number): number => x * x;
+const add = (a: number, b: number) => a + b;
+const hello = () => "hi";
+const block = (n: number) => {
+  const d = n * 2;
+  return d + 1;
+};
+console.log(sq(5), add(1, 2), hello(), block(4));
+const nums = [1, 2, 3, 4];
+console.log(nums.map(n => n * 2));
+console.log(nums.filter(n => n % 2 === 0));
+console.log(nums.reduce((acc, n) => acc + n, 0));
+=== closures-counter
+function makeCounter() {
+  let count = 0;
+  return () => {
+    count++;
+    return count;
+  };
+}
+const c1 = makeCounter();
+const c2 = makeCounter();
+console.log(c1(), c1(), c1(), c2());
+function adder(n: number) {
+  return (x: number) => x + n;
+}
+const add5 = adder(5);
+console.log(add5(1), add5(10));
+=== closures-loop
+const fns: (() => number)[] = [];
+for (let i = 0; i < 3; i++) {
+  fns.push(() => i);
+}
+console.log(fns[0](), fns[1](), fns[2]());
+var gs: (() => number)[] = [];
+for (var j = 0; j < 3; j++) {
+  gs.push(() => j);
+}
+console.log(gs[0](), gs[1](), gs[2]());
+const hs: (() => string)[] = [];
+for (const w of ["a", "b", "c"]) {
+  hs.push(() => w + w);
+}
+console.log(hs.map(h => h()));
+=== closures-shared
+function pair() {
+  let n = 0;
+  const inc = () => { n += 1; };
+  const get = () => n;
+  return { inc, get };
+}
+const p = pair();
+p.inc();
+p.inc();
+console.log(p.get());
+console.log(p);
+=== objects-basic
+const point = { x: 1, y: 2 };
+point.x = 10;
+console.log(point, point.x + point.y);
+const user = { name: "Ann", age: 30, tags: ["a", "b"], address: { city: "Paris", zip: "75001" } };
+console.log(user);
+console.log(user.address.city, user.tags[1]);
+user.age++;
+user.age += 5;
+console.log(user.age);
+const key = "name";
+console.log(user[key]);
+const empty = {};
+console.log(empty);
+=== objects-nested-depth
+const deep = { a: { b: { c: { d: { e: 1 } } } } };
+console.log(deep);
+const arrs = [[1, [2, [3, [4]]]]];
+console.log(arrs);
+const mixed = { list: [1, 2, 3], obj: { k: "v" }, fn: (x: number) => x, n: null, u: undefined, t: true };
+console.log(mixed);
+=== arrays-basic
+const a = [1, 2, 3];
+a.push(4);
+a.push(5, 6);
+console.log(a, a.length);
+console.log(a.pop(), a.shift(), a);
+a.unshift(0);
+console.log(a);
+a[1] = 99;
+console.log(a, a[10]);
+console.log(a.indexOf(99), a.includes(3), a.join("-"), a.slice(1, 3), a.concat([7, 8]));
+const b = [3, 1, 2];
+b.sort();
+console.log(b, b.reverse());
+console.log([10, 9, 1].sort(), [10, 9, 1].sort((x, y) => x - y));
+const s = [1, 2, 3, 4, 5];
+console.log(s.splice(1, 2), s);
+console.log([[1, 2], [3]].flat(), [1, 2].flatMap(x => [x, x * 10]));
+console.log([1, 2, 3].find(x => x > 1), [1, 2, 3].findIndex(x => x > 1), [1, 2, 3].some(x => x > 2), [1, 2, 3].every(x => x > 2));
+console.log([1, 2, 3].at(-1), [1, 2, 3].fill(0), [1, 2, 3].lastIndexOf(3));
+=== arrays-long
+const big: number[] = [];
+for (let i = 0; i < 30; i++) big.push(i * i);
+console.log(big);
+const strs: string[] = [];
+for (let i = 0; i < 12; i++) strs.push("item" + i);
+console.log(strs);
+const over: number[] = [];
+for (let i = 0; i < 120; i++) over.push(i);
+console.log(over);
+console.log([1.5, 22.25, 333, 4, 5, 6, 7, 8]);
+console.log([true, false, true, false, true, false, true]);
+=== for-of-arrays
+const names = ["x", "y", "z"];
+for (const n of names) console.log(n);
+let total = 0;
+for (const v of [1, 2, 3]) {
+  total += v;
+}
+console.log(total);
+for (const ch of "hey") console.log(ch);
+=== destructuring
+const [a, b, ...rest] = [1, 2, 3, 4, 5];
+console.log(a, b, rest);
+const { x, y: why, z = 7 } = { x: 1, y: 2 } as { x: number; y: number; z?: number };
+console.log(x, why, z);
+const { p, ...others } = { p: 1, q: 2, r: 3 };
+console.log(p, others);
+let m = 1;
+let n = 2;
+[m, n] = [n, m];
+console.log(m, n);
+function area({ w, h }: { w: number; h: number }): number {
+  return w * h;
+}
+console.log(area({ w: 3, h: 4 }));
+const [first = 5, second = 6] = [undefined, 2];
+console.log(first, second);
+const nested: { a: { b: [number, number, { c: number }] } } = { a: { b: [1, 2, { c: 3 }] } };
+const { a: { b: [, two, { c }] } } = nested;
+console.log(two, c);
+=== spread
+const a = [1, 2];
+const b = [...a, 3, ...[4, 5]];
+console.log(b);
+const o1 = { x: 1, y: 2 };
+const o2 = { ...o1, y: 20, z: 30 };
+console.log(o2);
+console.log([..."abc"]);
+const copy = [...b];
+copy.push(6);
+console.log(b.length, copy.length);
+=== optional-chaining
+interface Node1 { value: number; next?: Node1 }
+const list: Node1 = { value: 1, next: { value: 2 } };
+console.log(list.next?.value, list.next?.next?.value, list.next?.next?.value ?? "none");
+const maybe: { f?: () => string } = {};
+console.log(maybe.f?.());
+function maybeArr(): number[] | undefined { return undefined; }
+const arr = maybeArr();
+console.log(arr?.[0], arr?.length);
+function maybeStr(): string | null { return null; }
+let un = maybeStr();
+console.log(un ?? "default", un?.length);
+const zero = 0;
+console.log(zero ?? 5, zero || 5);
+=== classes-basic
+class Point {
+  x: number;
+  y: number;
+  constructor(x: number, y: number) {
+    this.x = x;
+    this.y = y;
+  }
+  dist(): number {
+    return Math.sqrt(this.x * this.x + this.y * this.y);
+  }
+  move(dx: number, dy: number): void {
+    this.x += dx;
+    this.y += dy;
+  }
+  toString(): string {
+    return `(${this.x}, ${this.y})`;
+  }
+}
+const p = new Point(3, 4);
+console.log(p.dist(), p);
+p.move(1, 1);
+console.log(p.x, p.y, `${p}`);
+const pts = [new Point(1, 2), new Point(3, 4)];
+console.log(pts);
+=== classes-param-props-inherit
+class Animal {
+  constructor(public name: string, protected sound: string = "...") {}
+  speak(): string {
+    return this.name + " says " + this.sound;
+  }
+}
+class Dog extends Animal {
+  tricks: string[] = [];
+  constructor(name: string) {
+    super(name, "woof");
+    this.tricks.push("sit");
+  }
+  speak(): string {
+    return super.speak() + "!";
+  }
+  learn(t: string): Dog {
+    this.tricks.push(t);
+    return this;
+  }
+}
+const d = new Dog("Rex");
+console.log(d.speak(), d);
+const a = new Animal("Cat");
+console.log(a.speak(), a);
+console.log(d.learn("roll").tricks);
+=== classes-statics-fields
+class Counter {
+  static count = 0;
+  static label: string = "counter";
+  id: number = 0;
+  readonly created = "now";
+  constructor() {
+    Counter.count++;
+    this.id = Counter.count;
+  }
+  static make(): Counter {
+    return new Counter();
+  }
+}
+const c1 = new Counter();
+const c2 = Counter.make();
+console.log(c1.id, c2.id, Counter.count, Counter.label);
+console.log(c1);
+class Singleton {
+  static instance: Singleton = new Singleton();
+  value = 42;
+}
+console.log(Singleton.instance.value);
+=== interfaces-types
+interface Shape { name: string; area(): number }
+type Id = number | string;
+type Pair = [string, number];
+const sq: Shape = { name: "sq", area() { return 4; } };
+console.log(sq.name, sq.area());
+const id: Id = "abc";
+const pr: Pair = ["a", 1];
+console.log(id, pr, pr[0]);
+interface Cfg { readonly a: number; b?: string }
+const cfg: Cfg = { a: 1 };
+console.log(cfg);
+function describe(s: Shape): string {
+  return s.name + ":" + s.area();
+}
+console.log(describe({ name: "t", area: () => 3 }));
+=== object-statics
+const o = { b: 2, a: 1, 1: "x" };
+console.log(Object.keys(o), Object.values(o), Object.entries(o));
+const t = Object.assign({}, { a: 1 }, { b: 2 });
+console.log(t);
+console.log(Object.fromEntries([["k", 1], ["j", 2]]));
+console.log(Array.isArray([]), Array.isArray({}), Array.from("abc"), Array.from([1, 2], x => x * 2));
+=== json
+console.log(JSON.stringify({ a: 1, b: [1, 2, { c: null }], d: "x\ny", e: undefined, f: () => 1 }));
+console.log(JSON.stringify([1, "a", true, null, undefined]));
+console.log(JSON.stringify({ a: 1, b: [1, 2] }, null, 2));
+console.log(JSON.stringify("he said \"hi\""), JSON.stringify(5), JSON.stringify(undefined), JSON.stringify(NaN));
+console.log(JSON.stringify({ x: 1, y: 2, z: 3 }, ["x", "z"]));
+=== strings-split
+const words = "the quick brown fox".split(" ");
+console.log(words, words.length);
+console.log("a,b,,c".split(","), "abc".split(""), "a-b-c".split("-", 2));
+console.log(words.map(w => w.toUpperCase()).join(" "));
+=== higher-order
+function compose(f: (x: number) => number, g: (x: number) => number): (x: number) => number {
+  return x => f(g(x));
+}
+const inc = (x: number) => x + 1;
+const dbl = (x: number) => x * 2;
+console.log(compose(inc, dbl)(5), compose(dbl, inc)(5));
+function apply(fn: (n: number) => number, times: number, start: number): number {
+  let v = start;
+  for (let i = 0; i < times; i++) v = fn(v);
+  return v;
+}
+console.log(apply(dbl, 10, 1));
+const ops: { [k: string]: (a: number, b: number) => number } = {
+  add: (a, b) => a + b,
+  mul: (a, b) => a * b,
+};
+console.log(ops.add(2, 3), ops["mul"](2, 3));
+=== console-format-misc
+console.log([1, "a", null, undefined, true]);
+console.log({ s: "it's", d: 'say "x"', both: `it's "x"`, nl: "a\nb" });
+console.log("%s is %d years", "Ann", 30, "extra");
+console.log([[]], [{}], {}, [], [[], []], { a: [] });
+console.log(-0, [-0], 0.1 + 0.2, 1e21, 1e-7);
+console.log({ "a-b": 1, 2: 3, valid_id: 4 });
+const f = function named() {};
+const g = () => {};
+console.log(f, g, [f, g], { f });
+class K {}
+console.log(K, new K(), [new K()]);
+class K2 extends K { static z = 1; }
+console.log(K2, new K2());
+=== uncaught-in-function
+function inner(n: number): number {
+  if (n === 0) throw new Error("boom");
+  return inner(n - 1);
+}
+function outer(): number {
+  return inner(2);
+}
+console.log("start");
+console.log(outer());
+=== uncaught-type-error
+const o: { a?: { b: number } } = {};
+console.log("before");
+console.log((o.a as { b: number }).b);
+=== stack-overflow
+function forever(n: number): number {
+  return forever(n + 1);
+}
+console.log("go");
+forever(0);
+=== tdz-and-hoisting
+console.log(early(2));
+function early(x: number): number {
+  return x * 2;
+}
+const later = () => 1;
+console.log(later());
+function g() {
+  return h() + 1;
+}
+function h() {
+  return 10;
+}
+console.log(g());
+=== callbacks-order
+const log: string[] = [];
+function step(name: string, fn: () => void): void {
+  log.push("start " + name);
+  fn();
+  log.push("end " + name);
+}
+step("a", () => step("b", () => log.push("inner")));
+console.log(log);
+[3, 1, 2].forEach((v, i) => console.log(i, v));
+console.log([1, 2, 3].map((v, i, all) => v * i + all.length));
+=== tostring-and-concat
+class P { constructor(public n: string) {} toString(): string { return "P:" + this.n; } }
+const p = new P("a");
+console.log(`${p}`, "x" + p, p + "y", String(p), [1, 2].join("-"));
+let s = "s";
+s += p;
+console.log(s);
+console.log(p);
+=== array-methods-more
+const a = [5, 3, 8, 1];
+console.log(a.indexOf(8), a.includes(3), a.slice(1, 3), a.slice(-2), a.concat([9, 10]), a.reverse(), a);
+console.log(a.find(x => x > 4), a.findIndex(x => x > 4), a.some(x => x > 7), a.every(x => x > 0));
+console.log([3, 1, 2].sort(), [10, 9, 1].sort(), [10, 9, 1].sort((x, y) => x - y));
+const b = [1, 2, 3, 4, 5];
+console.log(b.splice(1, 2), b, b.shift(), b.unshift(0), b, b.pop(), b);
+console.log([[1, 2], [3]].flat(), [1, 2, 3].reduce((acc, x) => acc + x, 0), [1, 2, 3].fill(0));
+console.log(Array.from({ length: 3 }, (_, i) => i * 2), Array.isArray(a), Array.isArray("x"));
+=== closures-in-objects
+function makeAcc(start: number) {
+  let total = start;
+  return {
+    add(n: number): number { total += n; return total; },
+    get: () => total,
+  };
+}
+const acc = makeAcc(10);
+console.log(acc.add(5), acc.add(1), acc.get());
+const other = makeAcc(0);
+console.log(other.add(2), acc.get());
+console.log(acc);
+=== closures-compose
+const compose = (f: (x: number) => number, g: (x: number) => number) => (x: number) => f(g(x));
+const inc = (x: number) => x + 1;
+const dbl = (x: number) => x * 2;
+console.log(compose(inc, dbl)(5), compose(dbl, inc)(5));
+function counterFactory() {
+  let c = 0;
+  return function next() { c++; return c; };
+}
+const n1 = counterFactory();
+n1(); n1();
+console.log(n1(), counterFactory()());
+=== while-closures-var
+var fs: (() => number)[] = [];
+for (var i = 0; i < 3; i++) { fs.push(() => i); }
+console.log(fs.map(f => f()));
+let gs: (() => number)[] = [];
+for (let j = 0; j < 3; j++) { gs.push(() => j); }
+console.log(gs.map(f => f()));
+=== objects-computed-and-mutation
+const key = "dyn";
+const o: { [k: string]: number } = { a: 1, [key]: 2, [`${key}2`]: 3 };
+o.b = 4;
+o["c"] = 5;
+console.log(o, Object.keys(o), Object.values(o), Object.entries(o));
+console.log(o.zzz);
+const copy = { ...o, extra: true };
+console.log(copy, Object.assign({}, o, { b: 0 }));
+for (const k of Object.keys(o)) { console.log(k, o[k]); }
+=== error-property-access
+const user: { name: string; address?: { city: string } } = { name: "A" };
+console.log(user.address?.city);
+console.log(user.address!.city);
+=== error-call-undefined
+const handlers: { [k: string]: () => number } = {};
+console.log("before");
+handlers.go();
+=== error-null-read
+function first(a: number[] | null): number { return a![0]; }
+console.log(first([4]));
+console.log(first(null));
+=== error-thrown-in-nested
+function a(n: number): number { if (n === 0) throw new Error("bottom " + n); return a(n - 1) + 1; }
+console.log("start");
+a(3);
+=== error-const-in-class
+class Box { constructor(public v: number) {} bump() { this.v++; return this.v; } }
+const bx = new Box(1);
+console.log(bx.bump(), bx.bump(), bx);
+const u: Box | undefined = bx.v > 5 ? bx : undefined;
+console.log(u!.bump());
+=== strings-methods-chain
+const text = "  Hello, World  ";
+console.log(text.trim().toLowerCase().split(", "), text.length, text.trim().length);
+console.log("abc".repeat(2), "a-b".replace("-", "+"), "abc".at(-1), "abc".padStart(5, "*"), "x".padEnd(3, "."));
+console.log("Hello".charAt(1), "Hello"[1], "Hello".slice(1, 3), "Hello".substring(3, 1), "Hello".indexOf("l"), "Hello".lastIndexOf("l"));
+console.log("a1b2".split("").filter(c => c >= "0" && c <= "9"));
+=== number-formatting
+console.log(0.1 + 0.2, (0.1 + 0.2).toFixed(2), 1 / 3, 100 / 3, 2 ** 53, 2 ** 64, 1e100, -1e-10, 123456789012345680000);
+console.log([1.5, 2.25], { a: 1.0, b: -0 }, [NaN, Infinity, -Infinity]);
+console.log(Math.max(1, 2, 3), Math.min(), Math.round(2.5), Math.round(-2.5), Math.floor(-1.5), Math.trunc(-1.5));
+=== nested-arrays-objects-print
+const grid = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+console.log(grid);
+const deep = { l1: { l2: { l3: { l4: "x" } } }, arr: [[1, [2, [3, [4]]]]] };
+console.log(deep);
+const people = [{ name: "Ann", age: 30, tags: ["a", "b"] }, { name: "Bob", age: 25, tags: [] }];
+console.log(people);
+console.log(people.map(p => p.name), people.filter(p => p.age > 26));
+console.log(JSON.stringify(people), JSON.stringify(deep, null, 2));
+=== long-arrays-wrap
+const nums = Array.from({ length: 30 }, (_, i) => i * 3);
+console.log(nums);
+const words = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "kilo", "lima"];
+console.log(words);
+console.log({ words, nums: nums.slice(0, 5) });
+const big = Array.from({ length: 120 }, (_, i) => i);
+console.log(big);
+=== class-static-and-this
+class Counter {
+  static instances = 0;
+  count = 0;
+  constructor() { Counter.instances++; }
+  inc(): this_ { return this_; }
+  static make(): Counter { return new Counter(); }
+}
+type this_ = number;
+const this_ = 1;
+const c1 = Counter.make();
+const c2 = new Counter();
+console.log(Counter.instances, c1, c2);
+=== class-method-as-value
+class A { v = 1; get1() { return this.v; } }
+const a = new A();
+const f = a.get1;
+console.log(typeof f);
+console.log(a.get1());
+=== recursion-memo
+const memo: { [n: number]: number } = {};
+function fib(n: number): number {
+  if (n < 2) return n;
+  if (memo[n] !== undefined) return memo[n];
+  memo[n] = fib(n - 1) + fib(n - 2);
+  return memo[n];
+}
+console.log(fib(30), fib(50), Object.keys(memo).length);
+=== param-reassign-and-shadow
+let x = 1;
+function f(x: number) { x = x + 10; { let x = 99; } return x; }
+console.log(f(x), x);
+const g = (y = 3, ...r: number[]) => y + r.length;
+console.log(g(), g(1, 2, 3), g(undefined, 1));
+=== switch-return
+function name(n: number): string {
+  switch (n) {
+    case 1: return "one";
+    case 2:
+    case 3: return "few";
+    default: return "many";
+  }
+}
+console.log([0, 1, 2, 3, 4].map(name));
