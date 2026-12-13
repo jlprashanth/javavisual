@@ -1,0 +1,559 @@
+{
+  "schema": 1,
+  "id": "java-s07-l02",
+  "language": "java",
+  "stage": 7,
+  "day": 98,
+  "title": "Strings never change",
+  "goal": "A String never changes: methods give back a new one, and == asks for the same object.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s01-l11",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "toUpperCase gives back a new String",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"java\";",
+          "        s.toUpperCase();",
+          "        System.out.println(s);",
+          "        String t = s.toUpperCase();",
+          "        System.out.println(t);",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph",
+          "showStrings": true
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "s still holds \"java\". toUpperCase made a new String, and nothing kept it."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "This time the new String, \"JAVA\", is kept in t."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "s is still \"java\": a String never changes. s = s.toUpperCase() would point s at the new one."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "== asks: is it the same object?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String a = \"hi\";",
+          "        String b = \"hi\";",
+          "        String c = new String(\"hi\");",
+          "        System.out.println(a == b);",
+          "        System.out.println(a == c);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph",
+          "showStrings": true
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "Java keeps one object for each literal text, so a and b point to the same \"hi\"."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "new String makes a new object that holds the same characters."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "a == b is true: a and b are one object."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "a == c is false: c is another object, even though the text is the same."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: equals compares the characters",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String a = \"hi\";",
+          "        String b = \"hi\";",
+          "        String c = new String(\"hi\");",
+          "        System.out.println(a == b);",
+          "        System.out.println(a.equals(c));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph",
+          "showStrings": true
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "equals compares the characters, h and i against h and i: true. Compare text with equals."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "toUpperCase and replace give back a new String; store it or it is lost.",
+    "== asks if two Strings are one object; equals compares the characters.",
+    "Equal literals are one object; new String and joined text are new objects."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "replace('c', 'b') gives back the text with each c turned into b. What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String w = \"cat\";",
+          "        w.replace('c', 'b');",
+          "        String v = w.replace('t', 'r');",
+          "        System.out.println(w + \" \" + v);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "bat bar",
+          "why": "replace gives back a new String. Line 4 did not keep it, so w is still cat.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "cat cat",
+          "why": "v keeps the new String that replace gave back on line 5: car.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph",
+          "showStrings": true
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String a = \"sun\";",
+          "        String b = \"s\";",
+          "        String c = b + \"un\";",
+          "        System.out.println((a == c) + \" \" + a.equals(c));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "true true",
+          "why": "c is joined while the program runs, so it is a new object. == asks for the same object: false.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "false false",
+          "why": "equals compares the characters. Both are s, u, n, so it is true.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph",
+          "showStrings": true
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String[] w = {\"a\", \"a\", \"b\", \"b\", \"a\"};",
+          "        String out = w[0];",
+          "        for (int i = 1; i < w.length; i++) {",
+          "            if (!w[i].equals(w[i - 1])) {",
+          "                out = out + w[i];",
+          "            }",
+          "        }",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "ab",
+          "why": "Each word is compared only with the one just before it. The last a comes after a b, so it is kept.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "aabba",
+          "why": "A word that equals the one before it is skipped: the second a and the second b.",
+          "replay": {
+            "line": 6,
+            "hit": 1,
+            "event": "Condition"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "w"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "out"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i, s and t right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"ab\";",
+          "        String t = s;",
+          "        for (int i = 0; i < 3; i++) {",
+          "            s = s + i;",
+          "        }",
+          "        System.out.println(s + \" \" + t);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "s"
+        },
+        {
+          "var": "t"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i counts the rounds: 0, 1, 2.",
+        "s": "Each round s points to a new String: the old text with i on the end.",
+        "t": "t still points to \"ab\". s + i made new Strings for s; \"ab\" itself never changed."
+      },
+      "viz": [
+        {
+          "type": "heapGraph",
+          "showStrings": true
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "s",
+            "t"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "shout(s) should give back s in capital letters with ! on the end: shout(\"hi\") is HI!. Its small letters stay small.",
+    "mode": "functions",
+    "code": [
+      "static String shout(String s) {",
+      "    s.toUpperCase();",
+      "    return s + \"!\";",
+      "}"
+    ],
+    "fixed": [
+      "static String shout(String s) {",
+      "    s = s.toUpperCase();",
+      "    return s + \"!\";",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(shout(\"hi\"));"
+        ],
+        "show": "shout(\"hi\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(shout(\"OK\"));"
+        ],
+        "show": "shout(\"OK\")",
+        "edge": "already in capitals"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(shout(\"Go on\"));"
+        ],
+        "show": "shout(\"Go on\")"
+      }
+    ],
+    "bugWhy": "toUpperCase gives back a new String and does not change s. Store what it gives back: s = s.toUpperCase().",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph",
+        "showStrings": true
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named repeats. It is given an",
+      "array of words and gives back how many words",
+      "are the same as the word just before them: 2",
+      "for go go stop stop."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "String[] w = {\"go\", \"go\", \"stop\", \"stop\"};",
+          "System.out.println(repeats(w));"
+        ],
+        "show": "repeats({\"go\", \"go\", \"stop\", \"stop\"})",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "String[] w = {\"hi\"};",
+          "System.out.println(repeats(w));"
+        ],
+        "show": "repeats({\"hi\"})",
+        "edge": "one word"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "String[] w = {};",
+          "System.out.println(repeats(w));"
+        ],
+        "show": "repeats({})",
+        "edge": "no words"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "String[] w = {\"ab\", new String(\"ab\"), new String(\"ab\")};",
+          "System.out.println(repeats(w));"
+        ],
+        "show": "repeats({\"ab\", new String(\"ab\"), new String(\"ab\")})",
+        "edge": "words made while the program runs"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "String[] w = {\"a\", \"b\", \"a\", \"b\"};",
+          "System.out.println(repeats(w));"
+        ],
+        "show": "repeats({\"a\", \"b\", \"a\", \"b\"})"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "String[] w = {\"x\", \"x\", \"x\"};",
+          "int n = repeats(w);",
+          "System.out.println(n);"
+        ],
+        "show": "repeats({\"x\", \"x\", \"x\"})"
+      }
+    ],
+    "solution": [
+      "static int repeats(String[] words) {",
+      "    int n = 0;",
+      "    for (int i = 1; i < words.length; i++) {",
+      "        if (words[i].equals(words[i - 1])) {",
+      "            n++;",
+      "        }",
+      "    }",
+      "    return n;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "uses-==",
+        "line": 4,
+        "find": "words[i].equals(words[i - 1])",
+        "replace": "words[i] == words[i - 1]",
+        "why": "== asks whether two words are one object, and words made while the program runs are new objects. Compare the text with equals."
+      },
+      {
+        "id": "compares-first",
+        "line": 4,
+        "find": "words[i - 1]",
+        "replace": "words[0]",
+        "why": "Each word was compared with the first word. Compare it with the word just before it, in box i - 1."
+      },
+      {
+        "id": "stops-early",
+        "line": 3,
+        "find": "i < words.length",
+        "replace": "i < words.length - 1",
+        "why": "The last word was never compared with the one before it. Go on while i < words.length."
+      },
+      {
+        "id": "counts-different",
+        "line": 4,
+        "find": "if (words[i]",
+        "replace": "if (!words[i]",
+        "why": "This counts the words that differ from the one before. Count the ones that are the same."
+      }
+    ],
+    "hints": [
+      "Start at the second word. Compare each word with the one before it using equals, and add 1 to a count when they are the same. Give the count back.",
+      "go go stop stop. Word 1, go, is the same as word 0, go: count 1. Word 2, stop, is not the same as go. Word 3, stop, is the same as stop: count 2. Give back 2."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "words"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  }
+}

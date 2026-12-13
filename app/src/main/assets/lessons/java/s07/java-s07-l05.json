@@ -1,0 +1,612 @@
+{
+  "schema": 1,
+  "id": "java-s07-l05",
+  "language": "java",
+  "stage": 7,
+  "day": 101,
+  "title": "Reverse and palindrome",
+  "goal": "Reverse a word, and test a palindrome with two places moving in.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s06-l07",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Reading a word backwards",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"stone\";",
+          "        String r = \"\";",
+          "        for (int i = s.length() - 1; i >= 0; i--) {",
+          "            r = r + s.charAt(i);",
+          "        }",
+          "        System.out.println(r);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "r"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "i starts at the last place, s.length() - 1, which is 4."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Character 4, 'e', goes into r first."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": "last",
+            "event": "Condition"
+          },
+          "text": "i is -1. Place 0 was the first one, so the loop stops."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Two places move in from both ends",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"level\";",
+          "        int i = 0;",
+          "        int j = s.length() - 1;",
+          "        while (i < j && s.charAt(i) == s.charAt(j)) {",
+          "            i++;",
+          "            j--;",
+          "        }",
+          "        System.out.println(i >= j);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i",
+            "j"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "i is at the first letter and j at the last. Both are l, so the two move in."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 3,
+            "event": "Condition"
+          },
+          "text": "i and j are both 2: they met in the middle. i < j is false, so the loop ends."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "Every pair matched before they met: level is a palindrome."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: a word that is not a palindrome",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"lever\";",
+          "        int i = 0;",
+          "        int j = s.length() - 1;",
+          "        while (i < j && s.charAt(i) == s.charAt(j)) {",
+          "            i++;",
+          "            j--;",
+          "        }",
+          "        System.out.println(i >= j);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i",
+            "j"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "l and r differ, so the loop stops at once, with i still below j."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "i >= j is false: lever is not a palindrome."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "To reverse, read the characters from length - 1 down to 0.",
+    "Two places, one from each end, move in until they meet.",
+    "A palindrome has equal letters in every pair of places."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"drawer\";",
+          "        String r = \"\";",
+          "        for (int i = s.length() - 1; i >= 3; i--) {",
+          "            r = r + s.charAt(i);",
+          "        }",
+          "        System.out.println(r);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "wer",
+          "why": "The loop starts at the last place and goes down, so r gets r first, then e, then w.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "rewa",
+          "why": "The loop stops when i goes below 3: places 5, 4 and 3 only.",
+          "replay": {
+            "line": 5,
+            "hit": "last",
+            "event": "Condition"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "r"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"rotator\";",
+          "        int i = 0;",
+          "        int j = s.length() - 1;",
+          "        int rounds = 0;",
+          "        while (i < j) {",
+          "            rounds++;",
+          "            i++;",
+          "            j--;",
+          "        }",
+          "        System.out.println(rounds + \" \" + s.charAt(i));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7 r",
+          "why": "The two places move in together, one pair a round. 7 letters make 3 pairs.",
+          "replay": {
+            "line": 12,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "3 t",
+          "why": "After 3 rounds, i and j are both 3, the middle: the letter a.",
+          "replay": {
+            "line": 12,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i",
+            "j"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "i",
+            "j",
+            "rounds"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 11 runs. Write i, j and sb right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        StringBuilder sb = new StringBuilder(\"planet\");",
+          "        int i = 0;",
+          "        int j = sb.length() - 1;",
+          "        while (i < j) {",
+          "            char t = sb.charAt(i);",
+          "            sb.setCharAt(i, sb.charAt(j));",
+          "            sb.setCharAt(j, t);",
+          "            i++;",
+          "            j--;",
+          "        }",
+          "        System.out.println(sb);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 11
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        },
+        {
+          "var": "sb"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i moves up one place each round, from the front.",
+        "j": "j starts at the last place, 5, and moves down one place each round.",
+        "sb": "Each round swaps the characters at i and j of the same StringBuilder."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "sb"
+          ],
+          "pointers": [
+            "i",
+            "j"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "isPal(s) should answer whether s reads the same from both ends. It says false for some words that do.",
+    "mode": "functions",
+    "code": [
+      "static boolean isPal(String s) {",
+      "    int i = 0;",
+      "    int j = s.length() - 1;",
+      "    while (i < j) {",
+      "        if (s.charAt(i) != s.charAt(j)) {",
+      "            return false;",
+      "        }",
+      "        i++;",
+      "    }",
+      "    return true;",
+      "}"
+    ],
+    "fixed": [
+      "static boolean isPal(String s) {",
+      "    int i = 0;",
+      "    int j = s.length() - 1;",
+      "    while (i < j) {",
+      "        if (s.charAt(i) != s.charAt(j)) {",
+      "            return false;",
+      "        }",
+      "        i++;",
+      "        j--;",
+      "    }",
+      "    return true;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(isPal(\"level\"));"
+        ],
+        "show": "isPal(\"level\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(isPal(\"abca\"));"
+        ],
+        "show": "isPal(\"abca\")"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(isPal(\"x\"));"
+        ],
+        "show": "isPal(\"x\")",
+        "edge": "one letter"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "System.out.println(isPal(\"noon\"));"
+        ],
+        "show": "isPal(\"noon\")"
+      }
+    ],
+    "bugWhy": "Only i moved, so every letter was compared with the last one. Both places must move in: j-- after i++.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "i",
+          "j"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named fixes. It is given a word",
+      "and gives back how many letters must change",
+      "to make it a palindrome: rover needs 1."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(fixes(\"rover\"));"
+        ],
+        "show": "fixes(\"rover\")",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(fixes(\"level\"));"
+        ],
+        "show": "fixes(\"level\")",
+        "edge": "a palindrome already"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(fixes(\"\"));"
+        ],
+        "show": "fixes(\"\")",
+        "edge": "an empty word"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(fixes(\"x\"));"
+        ],
+        "show": "fixes(\"x\")",
+        "edge": "one letter"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(fixes(\"ab\"));"
+        ],
+        "show": "fixes(\"ab\")",
+        "edge": "two letters"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "System.out.println(fixes(\"abcdef\"));"
+        ],
+        "show": "fixes(\"abcdef\")"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "int c = fixes(\"java\");",
+          "System.out.println(c);"
+        ],
+        "show": "fixes(\"java\")"
+      }
+    ],
+    "solution": [
+      "static int fixes(String s) {",
+      "    int count = 0;",
+      "    int i = 0;",
+      "    int j = s.length() - 1;",
+      "    while (i < j) {",
+      "        if (s.charAt(i) != s.charAt(j)) {",
+      "            count++;",
+      "        }",
+      "        i++;",
+      "        j--;",
+      "    }",
+      "    return count;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "stops-at-first",
+        "line": 7,
+        "find": "count++;",
+        "replace": "return 1;",
+        "why": "This answers 1 as soon as one pair differs. Go on to the middle and count every pair that differs."
+      },
+      {
+        "id": "counts-same",
+        "line": 6,
+        "find": "!=",
+        "replace": "==",
+        "why": "This counts the pairs that are already the same. Count the pairs whose letters differ."
+      },
+      {
+        "id": "counts-twice",
+        "line": 5,
+        "find": "i < j",
+        "replace": "j >= 0",
+        "why": "Every pair was counted twice: the places went on past the middle. Stop when i and j meet."
+      },
+      {
+        "id": "only-i-moves",
+        "line": 10,
+        "find": "j--;",
+        "replace": "",
+        "why": "Only i moved, so every letter was compared with the last one. Move j down too."
+      }
+    ],
+    "hints": [
+      "Put one place at the first letter and one at the last. While the first is below the last, add 1 to a count when their letters differ, then move both in. Give the count back.",
+      "rover: places 0 and 4 hold r and r, the same. Places 1 and 3 hold o and e, which differ: count 1. Place 2, v, is the middle and has no partner. Give back 1."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "i",
+          "j"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "i",
+          "j",
+          "count"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,578 @@
+{
+  "schema": 1,
+  "id": "java-s07-l03",
+  "language": "java",
+  "stage": 7,
+  "day": 99,
+  "title": "The core methods",
+  "goal": "The core String methods: substring, indexOf, contains and compareTo.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s07-l01",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "substring: from a up to, not including, b",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"sunflower\";",
+          "        int cut = 3;",
+          "        String a = s.substring(0, cut);",
+          "        String b = s.substring(cut);",
+          "        System.out.println(a + \" \" + b);",
+          "        System.out.println(s.substring(3, 7).length());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "cut"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "substring(0, 3) takes characters 0, 1 and 2: \"sun\". Place 3 is left out."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "substring(3) takes from character 3 to the end: \"flower\"."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "From 3 up to 7 is 7 - 3 = 4 characters: \"flow\"."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: indexOf finds the place to cut",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"sunflower\";",
+          "        int cut = s.indexOf('f');",
+          "        String a = s.substring(0, cut);",
+          "        String b = s.substring(cut);",
+          "        System.out.println(a + \" \" + b);",
+          "        System.out.println(s.substring(3, 7).length());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "cut"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "indexOf('f') looks for the first 'f' and gives back its place: 3."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "The same cut as before, but found, not typed in, so it works for other words too."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Not there, and dictionary order",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"sunflower\";",
+          "        System.out.println(s.indexOf('z'));",
+          "        System.out.println(s.contains(\"flow\"));",
+          "        System.out.println(\"bat\".compareTo(\"cat\"));",
+          "        System.out.println(\"cat\".compareTo(\"bat\"));",
+          "        System.out.println(\"cat\".compareTo(\"cat\"));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "There is no 'z' in s, so indexOf gives back -1. Check for -1 before using a place."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "contains answers true or false: \"flow\" is in s."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "compareTo is below 0: bat comes before cat in a dictionary."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "Equal words give 0."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "substring(a, b) goes from a up to, but not including, b.",
+    "indexOf gives the place of the first match, or -1 when it is not there.",
+    "compareTo compares letter by letter, in dictionary order."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"keyboard\";",
+          "        String a = s.substring(2, 5);",
+          "        String b = s.substring(5);",
+          "        System.out.println(a + \" \" + b + \" \" + a.length());",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "yboa ard 4",
+          "why": "The end, 5, is left out: substring(2, 5) is characters 2, 3 and 4.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "eyb ard 3",
+          "why": "The characters are numbered from 0: k is 0, e is 1 and y is 2.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String t = \"10:45\";",
+          "        int k = t.indexOf(':');",
+          "        String h = t.substring(0, k);",
+          "        String m = t.substring(k + 1);",
+          "        System.out.println(\"[\" + h + \"][\" + m + \"]\");",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[10][:45]",
+          "why": "k is the place of the colon, 2. substring(k + 1) starts just after it.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "[10:][45]",
+          "why": "substring(0, k) stops before place k, so the colon is left out.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "t"
+          ],
+          "pointers": [
+            "k"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String a = \"pear\";",
+          "        String b = \"peach\";",
+          "        if (a.compareTo(b) < 0) {",
+          "            System.out.println(a);",
+          "        } else {",
+          "            System.out.println(b);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "pear",
+          "why": "Words are compared letter by letter, not by length. At place 3, c comes before r, so peach comes first.",
+          "replay": {
+            "line": 5,
+            "hit": 1,
+            "event": "Condition"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write s and k right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"a,bb,ccc,d\";",
+          "        int k = s.indexOf(',');",
+          "        while (k != -1) {",
+          "            s = s.substring(k + 1);",
+          "            k = s.indexOf(',');",
+          "        }",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "s"
+        },
+        {
+          "var": "k"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "s": "s.substring(k + 1) keeps what comes after the comma, so s loses its first part each round.",
+        "k": "k is the place of the first comma in the new s, or -1 when none is left."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "k"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "s",
+            "k"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "before(s, c) should give back the part of s before the first c, or all of s when c is not in s.",
+    "mode": "functions",
+    "code": [
+      "static String before(String s, char c) {",
+      "    int k = s.indexOf(c);",
+      "    if (k > 0) {",
+      "        return s.substring(0, k);",
+      "    }",
+      "    return s;",
+      "}"
+    ],
+    "fixed": [
+      "static String before(String s, char c) {",
+      "    int k = s.indexOf(c);",
+      "    if (k >= 0) {",
+      "        return s.substring(0, k);",
+      "    }",
+      "    return s;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(\"[\" + before(\"ab-cd\", '-') + \"]\");"
+        ],
+        "show": "before(\"ab-cd\", '-')"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(\"[\" + before(\"-x\", '-') + \"]\");"
+        ],
+        "show": "before(\"-x\", '-')",
+        "edge": "c is the first character"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(\"[\" + before(\"abc\", '-') + \"]\");"
+        ],
+        "show": "before(\"abc\", '-')",
+        "edge": "c is not in s"
+      }
+    ],
+    "bugWhy": "-1 means not there, but 0 is a real place: the first character. k > 0 missed it, so test k >= 0.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "k"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named swap. It is given a text.",
+      "Give back the part after the first -, then -,",
+      "then the part before: ice-cream gives cream-ice.",
+      "A text with no - comes back as it is."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(swap(\"ice-cream\"));"
+        ],
+        "show": "swap(\"ice-cream\")",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(swap(\"hello\"));"
+        ],
+        "show": "swap(\"hello\")",
+        "edge": "no dash"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(swap(\"-up\"));"
+        ],
+        "show": "swap(\"-up\")",
+        "edge": "the dash comes first"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(swap(\"up-\"));"
+        ],
+        "show": "swap(\"up-\")",
+        "edge": "the dash comes last"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(swap(\"a-b-c\"));"
+        ],
+        "show": "swap(\"a-b-c\")",
+        "edge": "two dashes"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "String r = swap(\"x-y\");",
+          "System.out.println(r);"
+        ],
+        "show": "swap(\"x-y\")"
+      }
+    ],
+    "solution": [
+      "static String swap(String s) {",
+      "    int k = s.indexOf('-');",
+      "    if (k >= 0) {",
+      "        return s.substring(k + 1) + \"-\" + s.substring(0, k);",
+      "    }",
+      "    return s;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "keeps-dash",
+        "line": 4,
+        "find": "s.substring(k + 1)",
+        "replace": "s.substring(k)",
+        "why": "The part after starts with the dash, so there are two dashes. Start one place after the dash: k + 1."
+      },
+      {
+        "id": "above-0",
+        "line": 3,
+        "find": "k >= 0",
+        "replace": "k > 0",
+        "why": "A dash at place 0 was missed. -1 means no dash; 0 is the first place, so test k >= 0."
+      },
+      {
+        "id": "no-dash",
+        "line": 4,
+        "find": " + \"-\" + ",
+        "replace": " + ",
+        "why": "The two parts came back with no dash between them. Put - between the part after and the part before."
+      },
+      {
+        "id": "last-dash",
+        "line": 2,
+        "find": "indexOf",
+        "replace": "lastIndexOf",
+        "why": "The text was cut at the last dash. Cut it at the first one: indexOf."
+      },
+      {
+        "id": "same-order",
+        "line": 4,
+        "find": "s.substring(k + 1) + \"-\" + s.substring(0, k)",
+        "replace": "s.substring(0, k) + \"-\" + s.substring(k + 1)",
+        "why": "The parts came back in the same order, so nothing moved. The part after the dash goes first."
+      }
+    ],
+    "hints": [
+      "Find the place of the first dash. If there is one, give back the part after it, a dash, then the part before it. If there is none, give back the text as it is.",
+      "ice-cream: the dash is at place 3. The part before is places 0 to 2: ice. The part after starts at place 4: cream. Give back cream, a dash, then ice: cream-ice."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "k"
+        ]
+      }
+    ]
+  }
+}

@@ -169,7 +169,8 @@ class Stage6Days83To87Test {
     /** Each lesson marks the Predict item that a later lesson uses as its warm-up (Day 83 `p1`, Day 84 `p1`, Day 85 `p2`, Day 86 `p2`, Day 87 `p3`). */
     @Test
     fun theWarmUpItemsOfLaterLessonsAreMarked() {
-        assertEquals(listOf("p1", "p1", "p2", "p2", "p3"), days.map { l -> l.predict.single { it.warmupOk }.id })
+        // Day 83 also marks `p2` since M35 (Day 97's warm-up), so it ends with two marked items.
+        assertEquals(listOf(listOf("p1", "p2"), listOf("p1"), listOf("p2"), listOf("p2"), listOf("p3")), days.map { l -> l.predict.filter { it.warmupOk }.map { it.id } })
         // Day 86's warm-up is Day 69's `p1`, which M31 marked (Day 69 has two marked items: `p1` for Day 86, `p2` for Day 70).
         val day69 = TestLessons.lesson("java-s05-l07")
         assertEquals(listOf("p1", "p2"), day69.predict.filter { it.warmupOk }.map { it.id })
@@ -178,12 +179,12 @@ class Stage6Days83To87Test {
     @Test
     fun theLearnListShowsStageSixAfterStageFiveInOrder() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
-        val stage = course.stages.last()
+        val stage = course.stages.single { it.id == "s06" }
         assertEquals("s06", stage.id)
         assertEquals(6, stage.number)
         assertEquals("Arrays", stage.title)
         assertEquals((1..14).map { "java-s06-l%02d".format(it) }, stage.lessons) // Days 88 to 96 are M32 and M33's
-        assertEquals((1..96).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..101).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     private fun programsOf(l: Lesson) = l.watch.map { it.id to (it.program to it.viz) } + l.predict.map { it.id to (it.program to it.viz) } + l.trace.map { it.id to (it.program to it.viz) }

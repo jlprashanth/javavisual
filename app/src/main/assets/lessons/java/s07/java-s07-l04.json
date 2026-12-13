@@ -1,0 +1,551 @@
+{
+  "schema": 1,
+  "id": "java-s07-l04",
+  "language": "java",
+  "stage": 7,
+  "day": 100,
+  "title": "StringBuilder",
+  "goal": "StringBuilder changes text in place, where a String makes a new one every time.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s07-l02",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A String in a loop: a new String every round",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"\";",
+          "        for (int i = 1; i <= 4; i++) {",
+          "            s = s + i;",
+          "        }",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i",
+            "s"
+          ]
+        },
+        {
+          "type": "heapGraph",
+          "showStrings": true
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "s + i makes a new String, \"1\", and s now points to it."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "Another new String, \"12\". The String \"1\" is left behind, unused."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "Four rounds made four new Strings. Only the last one is kept."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: a StringBuilder changes in place",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        StringBuilder sb = new StringBuilder();",
+          "        for (int i = 1; i <= 4; i++) {",
+          "            sb.append(i);",
+          "        }",
+          "        System.out.println(sb);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "sb"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "An empty StringBuilder: one object whose text can change."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "append(1) adds 1 to the end of the same StringBuilder. No new object is made."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "One object, changed four times. println prints its text: 1234."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Changing text in the middle",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        StringBuilder sb = new StringBuilder(\"code\");",
+          "        sb.insert(0, \"my \");",
+          "        sb.setCharAt(3, 'C');",
+          "        sb.deleteCharAt(2);",
+          "        sb.reverse();",
+          "        String s = sb.toString();",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "sb"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "insert(0, \"my \") puts the text in at place 0: \"my code\"."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "setCharAt(3, 'C') changes character 3, the c, into C."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "deleteCharAt(2) takes out character 2, the space: \"myCode\"."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "reverse turned it round. toString gives back its text as a String: \"edoCym\"."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A StringBuilder is one object that changes: append, insert, setCharAt.",
+    "Joining Strings in a loop makes a new String every round.",
+    "toString gives back the finished text."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        StringBuilder sb = new StringBuilder(\"ab\");",
+          "        sb.append(\"c\");",
+          "        sb.insert(0, \"x\");",
+          "        sb.append(sb.length());",
+          "        System.out.println(sb);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "xabc3",
+          "why": "sb.length() is read after the insert: x, a, b and c are 4 characters.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "abcx4",
+          "why": "insert(0, \"x\") puts x in at place 0, the front.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "sb"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"lemon\";",
+          "        String r = \"\";",
+          "        for (int i = 0; i < s.length() - 2; i++) {",
+          "            r = r + s.charAt(i);",
+          "        }",
+          "        System.out.println(r);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "le",
+          "why": "s.length() - 2 is 3, so i goes 0, 1 and 2: three characters.",
+          "replay": {
+            "line": 6,
+            "hit": 3
+          }
+        },
+        {
+          "answer": "lemo",
+          "why": "The loop stops when i reaches s.length() - 2, which is 3. Places 3 and 4 are left out.",
+          "replay": {
+            "line": 5,
+            "hit": "last",
+            "event": "Condition"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "r"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write i and sb right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        StringBuilder sb = new StringBuilder(\"banana!\");",
+          "        for (int i = 1; i < sb.length(); i += 2) {",
+          "            sb.setCharAt(i, '_');",
+          "        }",
+          "        System.out.println(sb);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "sb"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i goes up by 2: 1, 3, 5. It stops when it is not below sb.length(), 7.",
+        "sb": "setCharAt changes one character of the same StringBuilder: the one at place i."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "sb"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "fill(s, c) should give back s with every space turned into c: fill(\"a b\", '_') is a_b. The spaces are still there.",
+    "mode": "functions",
+    "code": [
+      "static String fill(String s, char c) {",
+      "    StringBuilder sb = new StringBuilder(s);",
+      "    for (int i = 0; i < sb.length(); i++) {",
+      "        if (sb.charAt(i) == ' ') {",
+      "            sb.setCharAt(i, c);",
+      "        }",
+      "    }",
+      "    return s;",
+      "}"
+    ],
+    "fixed": [
+      "static String fill(String s, char c) {",
+      "    StringBuilder sb = new StringBuilder(s);",
+      "    for (int i = 0; i < sb.length(); i++) {",
+      "        if (sb.charAt(i) == ' ') {",
+      "            sb.setCharAt(i, c);",
+      "        }",
+      "    }",
+      "    return sb.toString();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(fill(\"a b c\", '_'));"
+        ],
+        "show": "fill(\"a b c\", '_')"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(fill(\"ab\", '_'));"
+        ],
+        "show": "fill(\"ab\", '_')",
+        "edge": "no spaces"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(fill(\" x \", '.'));"
+        ],
+        "show": "fill(\" x \", '.')",
+        "edge": "spaces at both ends"
+      }
+    ],
+    "bugWhy": "The changes were made in sb. s is a String, and a String never changes. Give back the text of sb: sb.toString().",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "sb"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named hide. It is given a text",
+      "and a number k. Give back the text with every",
+      "character but the last k turned into *:",
+      "12345678 with k 4 gives ****5678."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(hide(\"12345678\", 4));"
+        ],
+        "show": "hide(\"12345678\", 4)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(hide(\"abc\", 0));"
+        ],
+        "show": "hide(\"abc\", 0)",
+        "edge": "k is 0"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(hide(\"abc\", 3));"
+        ],
+        "show": "hide(\"abc\", 3)",
+        "edge": "k is the length"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(hide(\"ab\", 5));"
+        ],
+        "show": "hide(\"ab\", 5)",
+        "edge": "k is more than the length"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(hide(\"\", 2));"
+        ],
+        "show": "hide(\"\", 2)",
+        "edge": "an empty text"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "String r = hide(\"secret\", 1);",
+          "System.out.println(r);"
+        ],
+        "show": "hide(\"secret\", 1)"
+      }
+    ],
+    "solution": [
+      "static String hide(String s, int k) {",
+      "    StringBuilder sb = new StringBuilder(s);",
+      "    for (int i = 0; i < s.length() - k; i++) {",
+      "        sb.setCharAt(i, '*');",
+      "    }",
+      "    return sb.toString();",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "returns-s",
+        "line": 6,
+        "find": "sb.toString()",
+        "replace": "s",
+        "why": "The text came back unchanged: the stars went into sb, and s never changes. Give back the text of sb."
+      },
+      {
+        "id": "one-less",
+        "line": 3,
+        "find": "i < s.length() - k",
+        "replace": "i < s.length() - k - 1",
+        "why": "One character too few was hidden. Hide every place before the last k: go on while i < s.length() - k."
+      },
+      {
+        "id": "keeps-first",
+        "line": 3,
+        "find": "int i = 0",
+        "replace": "int i = 1",
+        "why": "The first character was never hidden: the places start at 0."
+      }
+    ],
+    "hints": [
+      "Make a StringBuilder from the text. Turn each character into * with setCharAt, from place 0 up to, but not including, place length - k. Give back its text.",
+      "12345678 with k 4: the length is 8, and 8 - 4 = 4. Places 0, 1, 2 and 3 become stars. Places 4 to 7 keep 5678. Give back ****5678."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "sb"
+        ],
+        "pointers": [
+          "i"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "i"
+        ]
+      }
+    ]
+  }
+}

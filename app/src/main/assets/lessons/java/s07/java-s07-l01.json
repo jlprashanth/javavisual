@@ -1,0 +1,566 @@
+{
+  "schema": 1,
+  "id": "java-s07-l01",
+  "language": "java",
+  "stage": 7,
+  "day": 97,
+  "title": "A String is indexed characters",
+  "goal": "A String is a row of numbered characters, read with charAt.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s06-l01",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "The characters of a word, numbered from 0",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"code\";",
+          "        System.out.println(s.length());",
+          "        System.out.println(s.charAt(0));",
+          "        System.out.println(s.charAt(2));",
+          "        char last = s.charAt(s.length() - 1);",
+          "        System.out.println(last);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "A String is a row of characters, numbered from 0 like the boxes of an array."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "s.length() is 4, the number of characters. For a String, length has brackets."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "s.charAt(0) reads character 0, the first one: 'c'."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "The last character is number s.length() - 1, which is 3: 'e'."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A loop visits every character",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"code\";",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            System.out.println(i + \" \" + s.charAt(i));",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "i starts at 0, the first character."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 3
+          },
+          "text": "i is 2, so s.charAt(i) reads character 2: 'd'."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": "last",
+            "event": "Condition"
+          },
+          "text": "i is 4, and 4 < 4 is false. There is no character 4, so the loop stops."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: <= goes one past the end",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"code\";",
+          "        for (int i = 0; i <= s.length(); i++) {",
+          "            System.out.println(i + \" \" + s.charAt(i));",
+          "        }",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:StringIndexOutOfBoundsException"
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 5,
+            "event": "Condition"
+          },
+          "text": "i is 4, and 4 <= 4 is true, so the loop runs once more."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "There is no character 4. charAt(4) stops the run with StringIndexOutOfBoundsException."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A String's characters are numbered from 0; s.length() counts them.",
+    "s.charAt(i) reads character i, so the last one is s.length() - 1.",
+    "Going one past the end stops the run with StringIndexOutOfBoundsException."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String w = \"planet\";",
+          "        char a = w.charAt(2);",
+          "        char b = w.charAt(w.length() - 1);",
+          "        System.out.println(w.length() + \" \" + a + b);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "6 lt",
+          "why": "The characters are numbered from 0: p is 0, l is 1 and a is 2.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "5 at",
+          "why": "length() counts the characters: there are 6. The last one is number 5.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "w"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"bookkeeper\";",
+          "        int n = 0;",
+          "        for (int i = 0; i < s.length() - 1; i++) {",
+          "            if (s.charAt(i) == s.charAt(i + 1)) {",
+          "                n++;",
+          "            }",
+          "        }",
+          "        System.out.println(n);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "0",
+          "why": "charAt gives back a char, and == on two chars compares the letters: o and o are the same.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "6",
+          "why": "Each round compares a letter with the next one. Only oo, kk and ee are two equal letters side by side.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "n"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write i and r right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String a = \"java\";",
+          "        String b = \"code\";",
+          "        String r = \"\";",
+          "        for (int i = 0; i < a.length(); i++) {",
+          "            r = r + a.charAt(i) + b.charAt(i);",
+          "        }",
+          "        System.out.println(r);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "r"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the number of the character. It is the same for both words: 0, 1, 2, 3.",
+        "r": "Each round adds character i of a, then character i of b, to the end of r."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "b"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "count(s, c) should give back how many times the character c is in s. Its answer is sometimes one short.",
+    "mode": "functions",
+    "code": [
+      "static int count(String s, char c) {",
+      "    int n = 0;",
+      "    for (int i = 1; i < s.length(); i++) {",
+      "        if (s.charAt(i) == c) {",
+      "            n++;",
+      "        }",
+      "    }",
+      "    return n;",
+      "}"
+    ],
+    "fixed": [
+      "static int count(String s, char c) {",
+      "    int n = 0;",
+      "    for (int i = 0; i < s.length(); i++) {",
+      "        if (s.charAt(i) == c) {",
+      "            n++;",
+      "        }",
+      "    }",
+      "    return n;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(count(\"banana\", 'b'));"
+        ],
+        "show": "count(\"banana\", 'b')"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(count(\"level\", 'l'));"
+        ],
+        "show": "count(\"level\", 'l')"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(count(\"abc\", 'x'));"
+        ],
+        "show": "count(\"abc\", 'x')",
+        "edge": "c is not in s"
+      }
+    ],
+    "bugWhy": "The characters are numbered from 0, so starting at 1 skipped the first one. The loop must start at 0.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named differ. It is given two",
+      "words of the same length and gives back at how",
+      "many places their letters differ: 3 for",
+      "karolin and kathrin."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(differ(\"karolin\", \"kathrin\"));"
+        ],
+        "show": "differ(\"karolin\", \"kathrin\")",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(differ(\"same\", \"same\"));"
+        ],
+        "show": "differ(\"same\", \"same\")",
+        "edge": "the same word twice"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(differ(\"\", \"\"));"
+        ],
+        "show": "differ(\"\", \"\")",
+        "edge": "two empty words"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(differ(\"a\", \"b\"));"
+        ],
+        "show": "differ(\"a\", \"b\")",
+        "edge": "one letter each"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(differ(\"cat\", \"bat\"));"
+        ],
+        "show": "differ(\"cat\", \"bat\")",
+        "edge": "only the first letters differ"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "System.out.println(differ(\"cat\", \"car\"));"
+        ],
+        "show": "differ(\"cat\", \"car\")",
+        "edge": "only the last letters differ"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "int d = differ(\"1011101\", \"1001001\");",
+          "System.out.println(d);"
+        ],
+        "show": "differ(\"1011101\", \"1001001\")"
+      }
+    ],
+    "solution": [
+      "static int differ(String a, String b) {",
+      "    int count = 0;",
+      "    for (int i = 0; i < a.length(); i++) {",
+      "        if (a.charAt(i) != b.charAt(i)) {",
+      "            count++;",
+      "        }",
+      "    }",
+      "    return count;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "counts-same",
+        "line": 4,
+        "find": "!=",
+        "replace": "==",
+        "why": "This counts the places where the letters are the same. Count the places where they differ."
+      },
+      {
+        "id": "starts-at-1",
+        "line": 3,
+        "find": "int i = 0",
+        "replace": "int i = 1",
+        "why": "The first letters are never compared: the letters are numbered from 0."
+      },
+      {
+        "id": "stops-early",
+        "line": 3,
+        "find": "i < a.length()",
+        "replace": "i < a.length() - 1",
+        "why": "The last letters are never compared. The last place is a.length() - 1, so go on while i < a.length()."
+      },
+      {
+        "id": "one-word",
+        "line": 4,
+        "find": "b.charAt(i)",
+        "replace": "a.charAt(i)",
+        "why": "Each letter of a is compared with itself, so nothing ever differs. Compare letter i of a with letter i of b."
+      }
+    ],
+    "hints": [
+      "Go through the places from 0 to the last. At each place read the letter of both words, and add 1 to a count when they differ. Give the count back.",
+      "karolin and kathrin. Place 0: k and k, the same. Place 1: a and a. Place 2: r and t differ, count 1. Place 3: o and h, count 2. Place 4: l and r, count 3. Places 5 and 6 are the same. Give back 3."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "a",
+          "b"
+        ],
+        "pointers": [
+          "i"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "i",
+          "count"
+        ]
+      }
+    ]
+  }
+}
