@@ -1,0 +1,508 @@
+{
+  "schema": 1,
+  "id": "java-s05-l10",
+  "language": "java",
+  "stage": 5,
+  "day": 72,
+  "title": "Overloading",
+  "goal": "Use two methods with one name and different parameters.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s05-l09",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "add with two values and with three",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int add(int a, int b) {",
+          "        return a + b;",
+          "    }",
+          "",
+          "    static int add(int a, int b, int c) {",
+          "        return a + b + c;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(add(2, 3));",
+          "        System.out.println(add(2, 3, 4));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "Two values in the call: Java picks the add with two parameters."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Three values: the other add runs. Same name, different parameter lists."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the three-value add calls the two-value add",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int add(int a, int b) {",
+          "        return a + b;",
+          "    }",
+          "",
+          "    static int add(int a, int b, int c) {",
+          "        return add(a, b) + c;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(add(2, 3));",
+          "        System.out.println(add(2, 3, 4));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 2
+          },
+          "text": "add(a, b) inside the three-value add has two values, so it calls the two-value add."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "The two-value add gave back 5, so this one gives back 5 + 4 = 9."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The type of the value picks the method",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void show(int n) {",
+          "        System.out.println(\"int \" + n);",
+          "    }",
+          "",
+          "    static void show(double n) {",
+          "        System.out.println(\"double \" + n);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        show(7 / 2);",
+          "        show(7 / 2.0);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "7 / 2 is an int, 3, so show(int n) runs."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "7 / 2.0 is a double, 3.5, so the double version runs."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Two methods can share a name if their parameters differ in number or in types.",
+    "Java picks the method that matches the values in the call, types included.",
+    "One version can call the other, so the work is written once."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void hi(int n) {",
+          "        System.out.println(\"one \" + n);",
+          "    }",
+          "",
+          "    static void hi(int a, int b) {",
+          "        System.out.println(\"two \" + a + \" \" + b);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        hi(5);",
+          "        hi(5, 6);",
+          "        hi(5 + 6);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "one 5\ntwo 5 6\ntwo 5 6",
+          "why": "5 + 6 is worked out first: one value, 11, so the one-value hi runs.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "one 5\none 6\none 11",
+          "why": "hi(5, 6) passes two values, so the two-value hi runs.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int half(int n) {",
+          "        return n / 2;",
+          "    }",
+          "",
+          "    static double half(double n) {",
+          "        return n / 2;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(half(9) + \" \" + half(9.0));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4.5 4.5",
+          "why": "9 is an int, so half(int n) runs, and int division gives 4.",
+          "replay": {
+            "line": 3,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "4 4",
+          "why": "9.0 is a double, so the double half runs: 9.0 / 2 is 4.5.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 13, 14, 15 or 16 runs. Write x and y right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int pay(int hours) {",
+          "        return hours * 10;",
+          "    }",
+          "",
+          "    static int pay(int hours, int extra) {",
+          "        return pay(hours) + extra * 15;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int x = 0;",
+          "        int y = 0;",
+          "        x = pay(4);",
+          "        y = pay(4, 2);",
+          "        x = pay(y / 10);",
+          "        y = pay(x / 10, 1);",
+          "        System.out.println(x + y);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "lines": [
+          13,
+          14,
+          15,
+          16
+        ]
+      },
+      "columns": [
+        {
+          "var": "x"
+        },
+        {
+          "var": "y"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "x": "pay with one value runs the one-parameter pay: 4 x 10 = 40, then 7 x 10 = 70.",
+        "y": "pay with two values runs the other, which calls the first: pay(4) + 2 x 15 = 70."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "max with three values should give back the largest of the three. max(2, 5, 9) gives back 5.",
+    "mode": "functions",
+    "code": [
+      "static int max(int a, int b) {",
+      "    if (a > b) {",
+      "        return a;",
+      "    }",
+      "    return b;",
+      "}",
+      "",
+      "static int max(int a, int b, int c) {",
+      "    return max(a, b);",
+      "}"
+    ],
+    "fixed": [
+      "static int max(int a, int b) {",
+      "    if (a > b) {",
+      "        return a;",
+      "    }",
+      "    return b;",
+      "}",
+      "",
+      "static int max(int a, int b, int c) {",
+      "    return max(max(a, b), c);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(max(2, 5, 9));"
+        ],
+        "show": "max(2, 5, 9)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(max(9, 5, 2));"
+        ],
+        "show": "max(9, 5, 2)",
+        "edge": "the largest first"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(max(4, 7) + \" \" + max(1, 2, 3));"
+        ],
+        "show": "max(4, 7), max(1, 2, 3)"
+      }
+    ],
+    "bugWhy": "The three-value max passed only a and b on, so c was never looked at. Take the larger of a and b, then compare it with c.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write two methods, both named sumOf. Given a",
+      "and b, sumOf gives back a + (a + 1) + ... + b,",
+      "or 0 if a is above b. Given only n, it gives",
+      "back 1 + 2 + ... + n."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(sumOf(3, 5));"
+        ],
+        "show": "sumOf(3, 5)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(sumOf(4));"
+        ],
+        "show": "sumOf(4)"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(sumOf(5, 5));"
+        ],
+        "show": "sumOf(5, 5)",
+        "edge": "a equals b"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(sumOf(6, 2));"
+        ],
+        "show": "sumOf(6, 2)",
+        "edge": "a above b"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(sumOf(0));"
+        ],
+        "show": "sumOf(0)",
+        "edge": "n is 0"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int a = sumOf(3);",
+          "int b = sumOf(4, 6);",
+          "System.out.println(a + b);"
+        ],
+        "show": "sumOf(3) + sumOf(4, 6)"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "System.out.println(sumOf(10));"
+        ],
+        "show": "sumOf(10)"
+      }
+    ],
+    "solution": [
+      "static int sumOf(int a, int b) {",
+      "    int sum = 0;",
+      "    for (int i = a; i <= b; i++) {",
+      "        sum = sum + i;",
+      "    }",
+      "    return sum;",
+      "}",
+      "",
+      "static int sumOf(int n) {",
+      "    return sumOf(1, n);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "one-short",
+        "line": 3,
+        "find": "i <= b",
+        "replace": "i < b",
+        "why": "b is missing from every sum. Go up to and including b."
+      },
+      {
+        "id": "from-one",
+        "line": 3,
+        "find": "int i = a",
+        "replace": "int i = 1",
+        "why": "sumOf(3, 5) added 1 and 2 as well. The loop starts at a."
+      },
+      {
+        "id": "starts-at-a",
+        "line": 2,
+        "find": "int sum = 0",
+        "replace": "int sum = a",
+        "why": "a is counted twice: the sum starts at a and the loop adds a again. Start the sum at 0."
+      },
+      {
+        "id": "n-minus-1",
+        "line": 10,
+        "find": "sumOf(1, n)",
+        "replace": "sumOf(1, n - 1)",
+        "why": "sumOf(4) gave back 6: 4 is missing. The one-value sumOf adds from 1 up to and including n."
+      }
+    ],
+    "hints": [
+      "Write the two-value sumOf with a loop from a to b. The one-value sumOf can call it with 1 and n.",
+      "For 3 and 5 the loop adds 3, then 4, then 5: 3 + 4 + 5 = 12. For n = 4, the one-value sumOf asks the other one for 1 to 4 and gives back 10."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "i",
+          "sum"
+        ]
+      }
+    ]
+  }
+}

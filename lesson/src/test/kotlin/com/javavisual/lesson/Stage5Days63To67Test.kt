@@ -128,8 +128,8 @@ class Stage5Days63To67Test {
         assertEquals("s05", stage.id)
         assertEquals(5, stage.number)
         assertEquals("Methods and recursion", stage.title)
-        assertEquals((1..5).map { "java-s05-l%02d".format(it) }, stage.lessons)
-        assertEquals((1..67).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..5).map { "java-s05-l%02d".format(it) }, stage.lessons.take(5))
+        assertEquals((1..67).toList(), course.lessonIds.take(67).map { TestLessons.lesson(it).day })
     }
 
     @Test

@@ -1,0 +1,526 @@
+{
+  "schema": 1,
+  "id": "java-s05-l09",
+  "language": "java",
+  "stage": 5,
+  "day": 71,
+  "title": "boolean methods and early return",
+  "goal": "Answer yes or no with a boolean method and an early return.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s05-l08",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "isPrime(9): a no comes early",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static boolean isPrime(int n) {",
+          "        if (n < 2) {",
+          "            return false;",
+          "        }",
+          "        for (int d = 2; d * d <= n; d++) {",
+          "            if (n % d == 0) {",
+          "                return false;",
+          "            }",
+          "        }",
+          "        return true;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(isPrime(9));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "d"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "9 % 3 == 0, so the answer is known: return false ends the method at once."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: isPrime(11), a yes only at the end",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static boolean isPrime(int n) {",
+          "        if (n < 2) {",
+          "            return false;",
+          "        }",
+          "        for (int d = 2; d * d <= n; d++) {",
+          "            if (n % d == 0) {",
+          "                return false;",
+          "            }",
+          "        }",
+          "        return true;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(isPrime(11));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "d"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": "last"
+          },
+          "text": "d is 4 and 4 x 4 > 11: no d has divided 11, and the loop is over."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "Only after the loop can the answer be true."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "isPalindrome as the condition of an if",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static boolean isPalindrome(int n) {",
+          "        int rev = 0;",
+          "        int m = n;",
+          "        while (m > 0) {",
+          "            rev = rev * 10 + m % 10;",
+          "            m = m / 10;",
+          "        }",
+          "        return rev == n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int n = 1221;",
+          "        if (isPalindrome(n)) {",
+          "            System.out.println(n + \" reads the same both ways\");",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "digitPeel",
+          "numberVar": "m"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "rev == n is a boolean, true for 1221, and it is given back as the answer."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1
+          },
+          "text": "main uses the answer as the if's condition: no == true is needed."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A method that answers yes or no returns boolean. Its call can be the condition of an if.",
+    "return false can come as soon as one check fails.",
+    "return true comes only after the loop, when every check has passed."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static boolean anyMultiple(int a, int b, int k) {",
+          "        for (int i = a; i <= b; i++) {",
+          "            if (i % k == 0) {",
+          "                return true;",
+          "            }",
+          "        }",
+          "        return false;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        boolean x = anyMultiple(11, 13, 4);",
+          "        boolean y = anyMultiple(13, 15, 4);",
+          "        System.out.println(x + \" \" + y);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "true true",
+          "why": "13, 14 and 15 are not multiples of 4. Only after trying all three does it give back false.",
+          "replay": {
+            "line": 8,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "false false",
+          "why": "12 is a multiple of 4, so the first call gives back true as soon as i is 12.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static boolean lastTwoUp(int n) {",
+          "        return n / 10 % 10 < n % 10;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        boolean a = lastTwoUp(358);",
+          "        boolean b = lastTwoUp(853);",
+          "        boolean c = lastTwoUp(77);",
+          "        System.out.println(a + \" \" + b + \" \" + c);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "true false true",
+          "why": "7 < 7 is false: the digits must go up, and equal digits do not.",
+          "replay": {
+            "line": 3,
+            "hit": 3
+          }
+        },
+        {
+          "answer": "false true false",
+          "why": "n / 10 % 10 is the tens digit, n % 10 the last. For 358: 5 < 8 is true.",
+          "replay": {
+            "line": 3,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write n and d just before the check.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static boolean allOdd(int n) {",
+          "        while (n > 0) {",
+          "            int d = n % 10;",
+          "            if (d % 2 == 0) {",
+          "                return false;",
+          "            }",
+          "            n = n / 10;",
+          "        }",
+          "        return true;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(allOdd(7531));",
+          "        System.out.println(allOdd(3749));",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "d"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "n loses its last digit each round. In the second call it stops at 374.",
+        "d": "d is the last digit. 4 is even, so allOdd(3749) gives back false at once."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "digitPeel",
+          "numberVar": "n",
+          "digitVar": "d"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "isPrime(n) should answer whether n, 2 or more, is prime. It says 9 is prime.",
+    "mode": "functions",
+    "code": [
+      "static boolean isPrime(int n) {",
+      "    for (int d = 2; d * d <= n; d++) {",
+      "        if (n % d == 0) {",
+      "            return false;",
+      "        } else {",
+      "            return true;",
+      "        }",
+      "    }",
+      "    return true;",
+      "}"
+    ],
+    "fixed": [
+      "static boolean isPrime(int n) {",
+      "    for (int d = 2; d * d <= n; d++) {",
+      "        if (n % d == 0) {",
+      "            return false;",
+      "        }",
+      "    }",
+      "    return true;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(isPrime(9));"
+        ],
+        "show": "isPrime(9)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(isPrime(7));"
+        ],
+        "show": "isPrime(7)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(isPrime(4) + \" \" + isPrime(25));"
+        ],
+        "show": "isPrime(4), isPrime(25)",
+        "edge": "squares"
+      }
+    ],
+    "bugWhy": "It answered after trying only d = 2. A no can come early, but a yes only after every d has been tried, after the loop.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 3,
+        "columns": [
+          "d"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named isIncreasing. It is given",
+      "a whole number above 0 and answers whether each",
+      "digit is smaller than the next: true for 1357,",
+      "false for 1337."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(isIncreasing(1357));"
+        ],
+        "show": "isIncreasing(1357)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(isIncreasing(7));"
+        ],
+        "show": "isIncreasing(7)",
+        "edge": "one digit"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(isIncreasing(1337));"
+        ],
+        "show": "isIncreasing(1337)",
+        "edge": "two equal digits"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(isIncreasing(4321));"
+        ],
+        "show": "isIncreasing(4321)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(isIncreasing(1289));"
+        ],
+        "show": "isIncreasing(1289)"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "System.out.println(isIncreasing(10));"
+        ],
+        "show": "isIncreasing(10)",
+        "edge": "ends in 0"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "boolean a = isIncreasing(21);",
+          "boolean b = isIncreasing(12);",
+          "System.out.println(a + \" \" + b);"
+        ],
+        "show": "isIncreasing(21), isIncreasing(12)"
+      }
+    ],
+    "solution": [
+      "static boolean isIncreasing(int n) {",
+      "    while (n >= 10) {",
+      "        if (n / 10 % 10 >= n % 10) {",
+      "            return false;",
+      "        }",
+      "        n = n / 10;",
+      "    }",
+      "    return true;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "allows-equal",
+        "line": 3,
+        "find": ">= n % 10",
+        "replace": "> n % 10",
+        "why": "1337 counted as increasing. Equal digits do not go up: stop at a digit that is not smaller than the next."
+      },
+      {
+        "id": "decreasing",
+        "line": 3,
+        "find": ">= n % 10",
+        "replace": "<= n % 10",
+        "why": "It answers for digits that go down. Each digit must be smaller than the one after it."
+      },
+      {
+        "id": "whole-rest",
+        "line": 3,
+        "find": "n / 10 % 10",
+        "replace": "n / 10",
+        "why": "It compared the last digit with all the digits before it. The digit before the last is n / 10 % 10."
+      },
+      {
+        "id": "answer-false",
+        "line": 8,
+        "find": "return true;",
+        "replace": "return false;",
+        "why": "Every answer is false. A yes comes after the loop, when every pair of digits has gone up."
+      }
+    ],
+    "hints": [
+      "Look at the last two digits. If they do not go up, answer false at once. Otherwise drop the last digit and look again. With one digit left, answer true.",
+      "n is 1357. 5 is below 7, so drop the 7: 135. 3 is below 5, so drop the 5: 13. 1 is below 3, so drop the 3: 1. One digit is left and nothing failed, so the answer is true."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "digitPeel",
+        "numberVar": "n"
+      }
+    ]
+  }
+}

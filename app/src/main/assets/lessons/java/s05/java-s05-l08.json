@@ -1,0 +1,535 @@
+{
+  "schema": 1,
+  "id": "java-s05-l08",
+  "language": "java",
+  "stage": 5,
+  "day": 70,
+  "title": "Methods calling methods",
+  "goal": "Follow a call made inside a method, and the value that goes back.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s05-l07",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "a calls b, b calls c",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void c() {",
+          "        System.out.println(\"in c\");",
+          "    }",
+          "",
+          "    static void b() {",
+          "        System.out.println(\"b starts\");",
+          "        c();",
+          "        System.out.println(\"b ends\");",
+          "    }",
+          "",
+          "    static void a() {",
+          "        System.out.println(\"a starts\");",
+          "        b();",
+          "        System.out.println(\"a ends\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        a();",
+          "        System.out.println(\"main ends\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "Four frames: main, a, b and c. Only c runs; the others wait at their calls."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "c is finished. Back to b, the method that called it, not to main."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1
+          },
+          "text": "b has finished too. a goes on after its call of b."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: a calls c",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void c() {",
+          "        System.out.println(\"in c\");",
+          "    }",
+          "",
+          "    static void b() {",
+          "        System.out.println(\"b starts\");",
+          "        c();",
+          "        System.out.println(\"b ends\");",
+          "    }",
+          "",
+          "    static void a() {",
+          "        System.out.println(\"a starts\");",
+          "        c();",
+          "        System.out.println(\"a ends\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        a();",
+          "        System.out.println(\"main ends\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "Now a calls c directly. Three frames: main, a and c."
+        },
+        {
+          "at": {
+            "line": 20,
+            "hit": 1
+          },
+          "text": "b is never called, so none of its lines run."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A value comes back through two frames",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int square(int x) {",
+          "        return x * x;",
+          "    }",
+          "",
+          "    static int cube(int x) {",
+          "        int s = square(x);",
+          "        return s * x;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int c = cube(3);",
+          "        System.out.println(c);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "cube waits at its call while square runs. Each frame has its own x, both 3."
+        },
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "square gives 9 back to cube, the method that called it, not to main."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "cube gives back 9 x 3 = 27 to main."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A method can call another method. The stack holds a frame for each call that has not finished.",
+    "Only the top frame runs. When it returns, its caller goes on from the call.",
+    "A returned value goes to the method that called it, not to main."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void inner() {",
+          "        System.out.println(\"2\");",
+          "    }",
+          "",
+          "    static void outer() {",
+          "        System.out.println(\"1\");",
+          "        inner();",
+          "        System.out.println(\"3\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        outer();",
+          "        inner();",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1\n3\n2\n2",
+          "why": "inner runs at the moment outer calls it, between 1 and 3.",
+          "replay": {
+            "line": 3,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "1\n2\n3",
+          "why": "main calls inner again after outer is done, so 2 is printed once more.",
+          "replay": {
+            "line": 3,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int twice(int n) {",
+          "        return n * 2;",
+          "    }",
+          "",
+          "    static int quad(int n) {",
+          "        return twice(twice(n));",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(quad(3) + 1);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7",
+          "why": "twice(twice(3)) is twice(6) = 12: the inner call's answer goes into the outer one.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "12",
+          "why": "quad gives back 12, then main adds 1.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 4 runs. Write the w, h and a of area just before it gives a back.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int area(int w, int h) {",
+          "        int a = w * h;",
+          "        return a;",
+          "    }",
+          "",
+          "    static int boxArea(int w, int h, int d) {",
+          "        int top = area(w, h);",
+          "        int side = area(w, d);",
+          "        int end = area(h, d);",
+          "        return 2 * (top + side + end);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(boxArea(2, 3, 4));",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 4
+      },
+      "columns": [
+        {
+          "var": "w"
+        },
+        {
+          "var": "h"
+        },
+        {
+          "var": "a"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "w": "area's w is the first value boxArea passes: its w, its w, then its h.",
+        "h": "area's h is the second value: boxArea's h, then d, then d.",
+        "a": "a is w x h in area's own frame: 6, 8, 12."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "minutesBetween should give back the minutes from h1:m1 to h2:m2: 90 from 9:30 to 11:00. The answers are far off.",
+    "mode": "functions",
+    "code": [
+      "static int toMinutes(int h, int m) {",
+      "    return h * 60 + m;",
+      "}",
+      "",
+      "static int minutesBetween(int h1, int m1, int h2, int m2) {",
+      "    int start = toMinutes(m1, h1);",
+      "    int end = toMinutes(h2, m2);",
+      "    return end - start;",
+      "}"
+    ],
+    "fixed": [
+      "static int toMinutes(int h, int m) {",
+      "    return h * 60 + m;",
+      "}",
+      "",
+      "static int minutesBetween(int h1, int m1, int h2, int m2) {",
+      "    int start = toMinutes(h1, m1);",
+      "    int end = toMinutes(h2, m2);",
+      "    return end - start;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(minutesBetween(9, 30, 11, 0));"
+        ],
+        "show": "minutesBetween(9, 30, 11, 0)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(minutesBetween(0, 0, 1, 0));"
+        ],
+        "show": "minutesBetween(0, 0, 1, 0)",
+        "edge": "from midnight"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(minutesBetween(8, 15, 8, 45));"
+        ],
+        "show": "minutesBetween(8, 15, 8, 45)"
+      }
+    ],
+    "bugWhy": "toMinutes takes the hours first, then the minutes. start passed them the other way round, so 9:30 became 30 hours and 9 minutes.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write digitSquares: given n, it gives back the",
+      "sum of the squares of its digits (130 for 97).",
+      "Write isHappy: replace n by its digitSquares",
+      "until n is 1 or 4, and answer whether it is 1."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(isHappy(7));"
+        ],
+        "show": "isHappy(7)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(isHappy(1));"
+        ],
+        "show": "isHappy(1)",
+        "edge": "already 1"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(isHappy(4));"
+        ],
+        "show": "isHappy(4)",
+        "edge": "already 4"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(digitSquares(97));"
+        ],
+        "show": "digitSquares(97)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(isHappy(2));"
+        ],
+        "show": "isHappy(2)"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "System.out.println(isHappy(19));"
+        ],
+        "show": "isHappy(19)"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "int s = digitSquares(5);",
+          "boolean h = isHappy(20);",
+          "System.out.println(s + \" \" + h);"
+        ],
+        "show": "digitSquares(5), isHappy(20)"
+      }
+    ],
+    "solution": [
+      "static int digitSquares(int n) {",
+      "    int sum = 0;",
+      "    while (n > 0) {",
+      "        int d = n % 10;",
+      "        sum = sum + d * d;",
+      "        n = n / 10;",
+      "    }",
+      "    return sum;",
+      "}",
+      "",
+      "static boolean isHappy(int n) {",
+      "    while (n != 1 && n != 4) {",
+      "        n = digitSquares(n);",
+      "    }",
+      "    return n == 1;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "if-once",
+        "line": 12,
+        "find": "while",
+        "replace": "if",
+        "why": "isHappy stopped after one step. Keep replacing n until it is 1 or 4."
+      },
+      {
+        "id": "inverted",
+        "line": 15,
+        "find": "n == 1",
+        "replace": "n == 4",
+        "why": "The answers are the wrong way round. A number is happy when the steps reach 1."
+      },
+      {
+        "id": "assign",
+        "line": 5,
+        "find": "sum = sum + d * d",
+        "replace": "sum = d * d",
+        "why": "digitSquares(97) gave back 81, one square only. Add each square to the sum."
+      },
+      {
+        "id": "doubles",
+        "line": 5,
+        "find": "d * d",
+        "replace": "d * 2",
+        "why": "digitSquares(97) gave back 32: d * 2 doubles a digit. Square it, d times d."
+      }
+    ],
+    "hints": [
+      "digitSquares peels the digits and adds each one squared. isHappy calls digitSquares on n again and again while n is neither 1 nor 4.",
+      "n is 7. 7 x 7 = 49. Then 4 x 4 + 9 x 9 = 97, then 81 + 49 = 130, then 1 + 9 + 0 = 10, then 1 + 0 = 1. n is 1, so 7 is happy: true."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

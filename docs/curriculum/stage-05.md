@@ -27,7 +27,11 @@ These counts follow the specification's rules; the interpreter has not produced 
 - Day 67, Watch 3, first note: it said "6 % 2 == 0 is true" on the `Call` step of `isEven(6)`, before the check is worked out. It is on the `Return` step now (line 3, hit 1, was line 2, hit 1); the text is the same.
 - Day 67, Write test 6: its driver stores the two fares in `double` variables (`double day = fare(4, false);` and `double night = fare(4, true);`, then prints their sum) instead of printing the sum of the two calls. A driver that only prints takes any kind of value, so a method that returns a `String` (`return "" + cost;`) passed every test; the typed lines make the run tell the learner the return type is wrong (`wrong-return-type`). Days 65 and 66 already had such a line (`int s = ...`, `int z = ...`); Days 63 and 64 are `void`. The expected output is the same, `25.0`, and so are the tests each mutant fails.
 
-Days 68 to 82 are still counted by the counter only.
+**M27 (Days 68 to 72) did the same.** All 30 Watch, Predict and Trace programs of these five days take exactly the number of steps given here on the interpreter's real traces, and every note (31) and replay (19) lands on the step it describes, so none was moved; `Stage5Days68To72Test` pins each landing. One change came out of it, for the driver rule M26 found:
+
+- Day 70 test 7, Day 71 test 7 and Day 72 test 6: the driver stores each value in a variable of its type (`int s = digitSquares(5);` and `boolean h = isHappy(20);`; `boolean a = isIncreasing(21);` and `boolean b = isIncreasing(12);`; `int a = sumOf(3);` and `int b = sumOf(4, 6);`), then prints, so a method of the wrong return type is told `wrong-return-type` and not only a wrong output. The expected outputs (`25 false`, `false true`, `21`) and the tests every mutant fails are unchanged. Days 68 and 69 already had a typed line (`int p = digitProduct(n);`, `int f = firstDigit(n);`).
+
+Days 73 to 82 are still counted by the counter only.
 
 The script that ran the programs also checked the rules that `stage-03.md` lists:
 
@@ -2574,7 +2578,15 @@ Test 5: `isHappy(2)`. Driver: `System.out.println(isHappy(2));` → `false`
 
 Test 6: `isHappy(19)`. Driver: `System.out.println(isHappy(19));` → `true`
 
-Test 7: `digitSquares(5), isHappy(20)`. Driver: `System.out.println(digitSquares(5) + " " + isHappy(20));` → `25 false`
+Test 7: `digitSquares(5), isHappy(20)`. Driver:
+
+```java
+int s = digitSquares(5);
+boolean h = isHappy(20);
+System.out.println(s + " " + h);
+```
+
+Expected: `25 false`.
 
 Reference solution (the largest run is 76 steps):
 
@@ -2884,7 +2896,15 @@ Test 5: `isIncreasing(1289)`. Driver: `System.out.println(isIncreasing(1289));` 
 
 Test 6: `isIncreasing(10)` [edge: ends in 0]. Driver: `System.out.println(isIncreasing(10));` → `false`
 
-Test 7: `isIncreasing(21), isIncreasing(12)`. Driver: `System.out.println(isIncreasing(21) + " " + isIncreasing(12));` → `false true`
+Test 7: `isIncreasing(21), isIncreasing(12)`. Driver:
+
+```java
+boolean a = isIncreasing(21);
+boolean b = isIncreasing(12);
+System.out.println(a + " " + b);
+```
+
+Expected: `false true`.
 
 Reference solution (the largest run is 15 steps):
 
@@ -3201,7 +3221,15 @@ Test 4: `sumOf(6, 2)` [edge: a above b]. Driver: `System.out.println(sumOf(6, 2)
 
 Test 5: `sumOf(0)` [edge: n is 0]. Driver: `System.out.println(sumOf(0));` → `0`
 
-Test 6: `sumOf(3) + sumOf(4, 6)`. Driver: `System.out.println(sumOf(3) + sumOf(4, 6));` → `21`
+Test 6: `sumOf(3) + sumOf(4, 6)`. Driver:
+
+```java
+int a = sumOf(3);
+int b = sumOf(4, 6);
+System.out.println(a + b);
+```
+
+Expected: `21`.
 
 Test 7: `sumOf(10)`. Driver: `System.out.println(sumOf(10));` → `55`
 
