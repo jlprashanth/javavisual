@@ -253,6 +253,16 @@ Strings and wrapper objects are drawn inline as values unless `showStrings` is t
 
 **Driven by:** `step.frames[*].scopes[*].variables`, `step.statics`, `step.heap` (`RecordObj.fields`, `ArrayObj.elements`, and with `showStrings` also `TextObj` and `BoxObj`), `Event.New`, `Event.Assign` with `Loc.Field`. Reachability is computed from frames and statics. Layout is deterministic: object cards in `HeapId` order top to bottom; arrows are curves from the variable row to the card edge. No physics.
 
+**Built in M34b** (`HeapGraphViz.kt`; the pure `buildHeapGraph(trace, stepIndex, spec)` is what the JVM tests read). Decisions the text above leaves open:
+
+- **Left column.** One box per frame, the executing frame first (as on the Stack tab), then one box per class that has static fields. A box has the frame name and a row for each variable (`this` first, then every scope in order): the name, and the value written inline for a number, a `char`, a `boolean`, and for a String or wrapper when `showStrings` is off. A reference is a name and a dot at the right edge of the row; `null` is a crossed circle. Frames that are not executing are slightly dimmed. A variable that the step declared or assigned has the changed color, and so does its arrow.
+- **Right column.** One card per object in the step's heap, in `HeapId` order, so a card keeps its place for the whole run. The title is the type (`Counter`, `int[]`, `String`, `Integer`, `StringBuilder`), then one row per field (`name`) or element (`[0]`). A card shows at most 10 rows and ends with `+n` for the rest. A String card has its text in quotes and the small tag `literal` when the object is the one Java keeps for a literal text (`TextObj.interned`); a wrapper card has the number; a builder card has its current text. Texts longer than 22 characters end with `…`.
+- **`showStrings` off.** A String or wrapper (not an `Optional`) has no card; where it is held its value is written inline. **On:** each is a card, so `"hi"` twice as literals is one card with two arrows, `new String("hi")` is a second card with the same text, two `Integer` of 128 are two cards and two of 127 are one.
+- **Arrows.** A curve from the dot of each reference (variable, field or element) to the left edge of its card, drawn under the boxes. A reference to a missing object has no arrow.
+- **Greyed.** A card is greyed when no variable reaches it: the roots are the variables of every frame, `this`, the static fields, the value a frame is returning and the exception in flight, followed through fields, elements, entries and captured variables (`reachableIds`). An object stays on the screen after it is dropped (the interpreter never removes one), greyed, together with the arrows that point at it. A result that a statement throws away (`s.toUpperCase();`) is never put on the heap by the interpreter, so it has no card.
+- **Fresh and written.** A card that was not in the previous step's heap (or is the `New` step's object) fades in during the move to its step (at most 250 ms); the field or element that an `Assign` wrote has the changed color and a short flash. The pan scrolls to the written slot, else to the new card.
+- **Index.** `buildHeapGraph` is tested against TC-H01 (literals and `new String`), the `Integer` 127 and 128 case, the String methods that give back the same object, TC-H02, arrays, builders, `null`, static fields and frames that call each other. It is checked on the JVM only: the drawing was never seen on a screen (see `PROGRESS.md`).
+
 ---
 
 ## 12. HashMap buckets
@@ -373,7 +383,7 @@ All twelve are declared in M1 even though their composables arrive over many mil
 | 4 | any `HashObj` on any heap | `HashBuckets(variable)` for the first variable that refers to one |
 | 5 | some frame name appears twice on the stack at once | `CallTree()` |
 | 6 | largest `frames.size` is 2 or more | `StackFrames` |
-| 7 | any `RecordObj` that is not an exception or iterator | `HeapGraph()` |
+| 7 | any `RecordObj` that is not an exception or iterator; or (M34b) a source `a == b` or `a != b` at a step whose two names are variables of the executing frame that hold a `String` or a wrapper object (not `a == b.intern()`, not an `int`) | `HeapGraph(showStrings)`: `showStrings` is true exactly when the second condition held |
 | 8 | any variable refers to an `ArrayObj` or a `BuilderObj` (M34), or an `Element` location is read or written, or a step's source text indexes a `String` or `StringBuilder` variable (`w.charAt(i)`, `sb.setCharAt(i, c)`, `deleteCharAt`, `substring`, `insert`; M34) | `IndexedBoxes(vars, pointers)`: `vars` = up to two such variables (a printed-only `String` does not count); `pointers` = `int` variables of the same frame whose values were used as indexes |
 | 9 | some frame has two entries in `loops` at once | `CounterGrid(outerLine, innerLine)` for the pair with the most inner body steps |
 | 10 | some variable has a `Declare` or `Assign` whose source text contains `% 10` and the same or another step divides that variable by 10 | `DigitPeel(numberVar)` |

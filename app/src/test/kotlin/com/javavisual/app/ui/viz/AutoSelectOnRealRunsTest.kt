@@ -14,6 +14,8 @@ import org.junit.Test
 class AutoSelectOnRealRunsTest {
     private fun select(body: String): List<VizSpec> = VizAutoSelect.select(VizTestPrograms.run(body))
 
+    private fun heap(body: String): List<VizSpec> = select(body).filterIsInstance<VizSpec.HeapGraph>()
+
     @Test
     fun nestedLoopsThatPrintLinesGetTheGridAndTheCharacterGrid() {
         assertEquals(listOf(VizSpec.CounterGrid(4, 5), VizSpec.CharGrid), select(VizTestPrograms.TRIANGLE))
@@ -71,7 +73,7 @@ class AutoSelectOnRealRunsTest {
     }
 
     @Test
-    fun onlyTheSixVisualizersBuiltSoFarHaveAView() {
+    fun onlyTheVisualizersBuiltSoFarHaveAView() {
         assertTrue(hasView(VizSpec.IterationTable(1, emptyList())))
         assertTrue(hasView(VizSpec.CounterGrid(1, 2)))
         assertTrue(hasView(VizSpec.CharGrid))
@@ -79,6 +81,7 @@ class AutoSelectOnRealRunsTest {
         assertTrue(hasView(VizSpec.StackFrames))
         assertTrue(hasView(VizSpec.CallTree()))
         assertTrue(hasView(VizSpec.IndexedBoxes(listOf("a"))))
+        assertTrue(hasView(VizSpec.HeapGraph(showStrings = true)))
         assertFalse(hasView(VizSpec.ExceptionUnwind))
         assertFalse(hasView(VizSpec.EventLoop))
     }
@@ -106,5 +109,32 @@ class AutoSelectOnRealRunsTest {
         val boxes = specs.filterIsInstance<VizSpec.IndexedBoxes>().single()
         assertEquals(listOf("sb", "s"), boxes.vars.sorted().reversed())
         assertEquals(setOf("a", "b", "k"), boxes.pointers.toSet())
+    }
+
+    // ---- Identity (M34b): rule 7 also fires for == between two Strings or wrapper objects ----
+
+    @Test
+    fun comparingTwoStringsWithEqualsEqualsGetsTheHeapGraphWithStrings() {
+        // TC-H01: `a == b`, `a == c`, ... on Strings. It has no class of its own, so only this rule can offer the Heap tab.
+        val specs = VizAutoSelect.select(VizTestPrograms.runCatalog("TC-H01"))
+        assertEquals(listOf(VizSpec.HeapGraph(showStrings = true)), specs.filterIsInstance<VizSpec.HeapGraph>())
+        assertTrue(specs.all { hasView(it) })
+    }
+
+    @Test
+    fun comparingTwoWrapperObjectsGetsItToo() {
+        val specs = select("Integer p = 128;\nInteger q = 128;\nSystem.out.println(p == q);")
+        assertEquals(listOf(VizSpec.HeapGraph(showStrings = true)), specs)
+        assertEquals(listOf(VizSpec.HeapGraph(showStrings = true)), heap("Integer p = 128;\nInteger q = 128;\nboolean b = p != q;"))
+    }
+
+    @Test
+    fun numbersEqualsAndMethodResultsDoNotGetIt() {
+        // int == int compares values; equals asks about the values inside; `a == b.intern()` is not a comparison of a and b.
+        assertEquals(emptyList<VizSpec>(), heap("int a = 5;\nint b = 5;\nSystem.out.println(a == b);"))
+        assertEquals(emptyList<VizSpec>(), heap("String a = \"hi\";\nString b = \"hi\";\nSystem.out.println(a.equals(b));"))
+        assertEquals(emptyList<VizSpec>(), heap("Integer p = 128;\nint q = 128;\nSystem.out.println(p == q);"))
+        assertEquals(emptyList<VizSpec>(), heap("String a = \"hi\";\nString s = null;\nSystem.out.println(s == null);\nSystem.out.println(a.length() == 2);"))
+        assertEquals(emptyList<VizSpec>(), heap("String a = \"hi\";\nString e = \"h\" + a.substring(1);\nSystem.out.println(a != e.intern());"))
     }
 }

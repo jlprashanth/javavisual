@@ -1,6 +1,7 @@
 package com.javavisual.trace.viz
 
 import com.javavisual.trace.ArrayObj
+import com.javavisual.trace.BoxObj
 import com.javavisual.trace.Event
 import com.javavisual.trace.BuilderObj
 import com.javavisual.trace.Frame
@@ -37,7 +38,7 @@ object VizAutoSelect {
         facts.hashVariable?.let { out.add(VizSpec.HashBuckets(it)) } // 4
         if (facts.sameNameTwice) out.add(VizSpec.CallTree()) // 5
         if (facts.maxDepth >= 2) out.add(VizSpec.StackFrames) // 6
-        if (facts.hasPlainRecord()) out.add(VizSpec.HeapGraph()) // 7
+        if (facts.hasPlainRecord() || facts.identity) out.add(VizSpec.HeapGraph(showStrings = facts.identity)) // 7
         if (facts.boxes) { // 8
             out.add(VizSpec.IndexedBoxes(facts.boxVars.take(MAX_BOX_VARS), facts.pointers.toList()))
         }
@@ -61,6 +62,9 @@ object VizAutoSelect {
         var hashVariable: String? = null
         var sameNameTwice = false
         var maxDepth = 0
+
+        /** Rule 7 (M34b): a `==` or `!=` between two variables that hold Strings or wrapper objects. */
+        var identity = false
 
         /** Rule 8. */
         var boxes = false
@@ -87,7 +91,8 @@ object VizAutoSelect {
         /** Rule 10: `d = n % 10` seen as (d, n), and `rev = rev * 10 + d` seen as (rev, d), in order. */
         private val digitTakes = LinkedHashSet<Pair<String, String>>()
         private val digitJoins = LinkedHashSet<Pair<String, String>>()
-        private val lines: SourceLines? = if ('%' in trace.source || INDEXED_TEXT.containsMatchIn(trace.source)) SourceLines(trace.source) else null
+        private val lines: SourceLines? =
+            if ('%' in trace.source || INDEXED_TEXT.containsMatchIn(trace.source) || SAME_OBJECT.containsMatchIn(trace.source)) SourceLines(trace.source) else null
 
         init {
             var lastHeap: Map<HeapId, HeapObject>? = null
@@ -106,6 +111,7 @@ object VizAutoSelect {
                 variables(step, frame)
                 elements(step, frame)
                 indexedText(step, frame)
+                sameObject(step, frame)
                 loops(step, frame)
             }
         }
@@ -186,6 +192,27 @@ object VizAutoSelect {
                 }
             }
         }
+
+        /**
+         * Rule 7 (M34b): `a == b` or `a != b` where both names are variables of the executing frame that hold a String or a wrapper
+         * object. Whether they are one object is the question the heap graph with `showStrings` answers. `a == b.intern()` is not read
+         * as `a == b`, and two `int`s are not objects.
+         */
+        private fun sameObject(step: Step, frame: Frame) {
+            if (identity || step.heap.isEmpty()) return
+            val text = lines?.text(step.span) ?: return
+            if ("==" !in text && "!=" !in text) return
+            for (match in SAME_OBJECT.findAll(text)) {
+                val left = step.heap[(lookup(frame, match.groupValues[1]) as? Value.Ref)?.id]
+                val right = step.heap[(lookup(frame, match.groupValues[2]) as? Value.Ref)?.id]
+                if (isStringOrWrapper(left) && isStringOrWrapper(right)) {
+                    identity = true
+                    return
+                }
+            }
+        }
+
+        private fun isStringOrWrapper(obj: HeapObject?): Boolean = obj is TextObj || (obj is BoxObj && !obj.typeName.startsWith("Optional"))
 
         private fun lookup(frame: Frame, name: String): Value? {
             for (scope in frame.scopes.asReversed()) scope.variables.lastOrNull { it.name == name }?.let { return it.value }
@@ -288,6 +315,9 @@ object VizAutoSelect {
 
     /** `word.charAt(i)`, `sb.setCharAt(i, c)`, `sb.deleteCharAt(i)`, `s.substring(i, j)`, `sb.insert(i, x)`: the text, the method, then up to two names. */
     private val INDEXED_TEXT = Regex("""($NAME)\s*\.\s*(charAt|setCharAt|deleteCharAt|substring|insert)\s*\(\s*($NAME)\s*(?:,\s*($NAME)\s*)?[,)]""")
+
+    /** `a == b` or `a != b` between two plain names: not `a.size() == b`, not `a == b.intern()`, not `a == b[0]`. */
+    private val SAME_OBJECT = Regex("""(?<![\w$.\])])($NAME)\s*[=!]=\s*($NAME)(?![\w$.(\[])""")
 
     /** `n % 10`, but not `n % 100` and not `n % 10.5`. */
     private val MOD_TEN = Regex("""($NAME)\s*%\s*10(?![\w.])""")

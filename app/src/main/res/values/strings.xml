@@ -136,6 +136,7 @@
     <string name="viz_grid_counter">%1$s = %2$s</string>
     <string name="viz_grid_check">%1$s: %2$s</string>
     <string name="viz_boxes_empty">Nothing to show yet.</string>
+    <string name="viz_heap_empty">Nothing to show yet.</string>
     <string name="viz_boxes_null">null: no array yet</string>
     <string name="viz_boxes_empty_array">no elements</string>
     <string name="viz_boxes_past_end">%1$s is %2$s: past the end</string>

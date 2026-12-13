@@ -43,7 +43,7 @@
           "System.out.println(p.equals(q));"
         ]
       },
-      "viz": [ { "type": "charGrid" } ],
+      "viz": [ { "type": "heapGraph", "showStrings": true } ],
       "notes": [
         { "at": { "line": 3, "event": "Declare" }, "text": "An Integer variable points to an object that holds the number. x points to the object for 127." },
         { "at": { "line": 5, "event": "Print" }, "text": "== asks if both variables point to one object. Java reuses one for each value from -128 to 127: true." },
@@ -138,7 +138,7 @@
           "replay": { "line": 7 }
         }
       ],
-      "viz": [ { "type": "charGrid" } ],
+      "viz": [ { "type": "heapGraph", "showStrings": true } ],
       "review": "w2",
       "warmupOk": false
     },
