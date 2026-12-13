@@ -1,0 +1,580 @@
+{
+  "schema": 1,
+  "id": "java-s07-l07",
+  "language": "java",
+  "stage": 7,
+  "day": 103,
+  "title": "Character arithmetic",
+  "goal": "Use a character as a number: its code, its value as a digit, and its case.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s03-l16",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Small and capital letters",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        char c = 'g';",
+          "        char up = Character.toUpperCase(c);",
+          "        System.out.println(up);",
+          "        System.out.println(Character.isUpperCase(up) + \" \" + Character.isLowerCase(up));",
+          "        System.out.println(c - 'a');",
+          "        System.out.println((char) ('A' + (c - 'a')));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "toUpperCase gives back the capital of c: 'G'. c itself stays 'g'."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "isUpperCase answers true: 'G' is a capital."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "c - 'a' is 6: g comes 6 letters after a."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "'A' + 6 is the capital 6 letters after A. The cast turns the number back into a char: G."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The digits inside a text",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"a1b22c3\";",
+          "        int sum = 0;",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            if (Character.isDigit(c)) {",
+          "                sum += c - '0';",
+          "            }",
+          "        }",
+          "        System.out.println(sum);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "c",
+            "sum"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "'a' is not a digit, so it is skipped."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "c is '1'. '1' - '0' is 49 - 48 = 1, the value of the digit."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "1 + 2 + 2 + 3 = 8."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: the digit's code, not its value",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"a1b22c3\";",
+          "        int sum = 0;",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            if (Character.isDigit(c)) {",
+          "                sum += c;",
+          "            }",
+          "        }",
+          "        System.out.println(sum);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "c",
+            "sum"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "c is '1', whose code is 49. Without - '0', the code is added, not the digit."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "49 + 50 + 50 + 51 = 200: the codes of the digits, not their values."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A char is a number: 'a' is 97, 'A' is 65 and '0' is 48.",
+    "c - '0' is the value of a digit. c alone is its code.",
+    "n * 10 + (c - '0') puts one more digit on the end of n."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        char c = 'm';",
+          "        char d = Character.toUpperCase(c);",
+          "        System.out.println(d + \" \" + (c - 'a') + \" \" + (char) (c + 1));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "M 13 n",
+          "why": "a is 0 letters after a, so m, the 13th letter, is 12 letters after it.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "M 12 110",
+          "why": "c + 1 is the number 110. The cast (char) turns it back into the letter n.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int n = 0;",
+          "        n = n * 10 + ('4' - '0');",
+          "        n = n * 10 + ('2' - '0');",
+          "        System.out.println(n + 1);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7",
+          "why": "Each line multiplies n by 10 first: 0 * 10 + 4 = 4, then 4 * 10 + 2 = 42. 42 + 1 = 43.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "421",
+          "why": "n is a number, not text, so n + 1 adds 1: 42 + 1 = 43.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 or line 11 runs. Write c, up and digits right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"Go2Uni\";",
+          "        int up = 0;",
+          "        int digits = 0;",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            if (Character.isUpperCase(c)) {",
+          "                up++;",
+          "            } else if (Character.isDigit(c)) {",
+          "                digits++;",
+          "            }",
+          "        }",
+          "        System.out.println(up + \" \" + digits);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "lines": [
+          9,
+          11
+        ]
+      },
+      "columns": [
+        {
+          "var": "c"
+        },
+        {
+          "var": "up"
+        },
+        {
+          "var": "digits"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "c": "Only a capital or a digit makes a row. o, n and i are small letters.",
+        "up": "up counts the capitals: G and U.",
+        "digits": "digits counts the digit characters: only 2."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "c",
+            "up",
+            "digits"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "lastDigit(s) should give back the value of the last digit in s, or -1 when s has none: lastDigit(\"ab3c\") is 3. Its numbers are too big.",
+    "mode": "functions",
+    "code": [
+      "static int lastDigit(String s) {",
+      "    for (int i = s.length() - 1; i >= 0; i--) {",
+      "        char c = s.charAt(i);",
+      "        if (Character.isDigit(c)) {",
+      "            return c;",
+      "        }",
+      "    }",
+      "    return -1;",
+      "}"
+    ],
+    "fixed": [
+      "static int lastDigit(String s) {",
+      "    for (int i = s.length() - 1; i >= 0; i--) {",
+      "        char c = s.charAt(i);",
+      "        if (Character.isDigit(c)) {",
+      "            return c - '0';",
+      "        }",
+      "    }",
+      "    return -1;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(lastDigit(\"ab3c\"));"
+        ],
+        "show": "lastDigit(\"ab3c\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(lastDigit(\"x\"));"
+        ],
+        "show": "lastDigit(\"x\")"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(lastDigit(\"7\"));"
+        ],
+        "show": "lastDigit(\"7\")"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "System.out.println(lastDigit(\"2024\"));"
+        ],
+        "show": "lastDigit(\"2024\")"
+      }
+    ],
+    "bugWhy": "c is the digit character, and its code is 48 more than its value: '3' is 51. Give back c - '0'.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named number. It is given a",
+      "text. Give back the whole number its digits",
+      "make, read from the left: a1b2c3 gives 123.",
+      "A text with no digits gives 0."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(number(\"a1b2c3\"));"
+        ],
+        "show": "number(\"a1b2c3\")",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(number(\"abc\"));"
+        ],
+        "show": "number(\"abc\")",
+        "edge": "no digits"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(number(\"\"));"
+        ],
+        "show": "number(\"\")",
+        "edge": "an empty text"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(number(\"007\"));"
+        ],
+        "show": "number(\"007\")",
+        "edge": "zeros first"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(number(\"x9\"));"
+        ],
+        "show": "number(\"x9\")"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "System.out.println(number(\"2 0 2 6\"));"
+        ],
+        "show": "number(\"2 0 2 6\")"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "int n = number(\"9z9z9\");",
+          "System.out.println(n);"
+        ],
+        "show": "number(\"9z9z9\")"
+      }
+    ],
+    "solution": [
+      "static int number(String s) {",
+      "    int n = 0;",
+      "    for (int i = 0; i < s.length(); i++) {",
+      "        char c = s.charAt(i);",
+      "        if (Character.isDigit(c)) {",
+      "            n = n * 10 + (c - '0');",
+      "        }",
+      "    }",
+      "    return n;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "codes",
+        "line": 6,
+        "find": "(c - '0')",
+        "replace": "c",
+        "why": "The digits' codes were used, not their values: '1' is 49. A digit's value is c - '0'."
+      },
+      {
+        "id": "adds",
+        "line": 6,
+        "find": "n * 10 + ",
+        "replace": "n + ",
+        "why": "The digits were added: 1 + 2 + 3 = 6. To put a digit on the end of n, multiply n by 10 first."
+      },
+      {
+        "id": "from-the-right",
+        "line": 3,
+        "find": "int i = 0; i < s.length(); i++",
+        "replace": "int i = s.length() - 1; i >= 0; i--",
+        "why": "The digits came out in the other order: the text was read from the right. Read it from place 0."
+      },
+      {
+        "id": "skips-first",
+        "line": 3,
+        "find": "int i = 0",
+        "replace": "int i = 1",
+        "why": "The first character was never read: the places start at 0."
+      }
+    ],
+    "hints": [
+      "Start with 0. For each character that is a digit, multiply what you have by 10 and add the digit's value. Give the number back.",
+      "a1b2c3: a is not a digit. 1 is: 0 x 10 + 1 = 1. b is skipped. 2: 1 x 10 + 2 = 12. c is skipped. 3: 12 x 10 + 3 = 123. Give back 123."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "i"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "i",
+          "n"
+        ]
+      }
+    ]
+  }
+}

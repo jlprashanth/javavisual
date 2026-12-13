@@ -213,7 +213,7 @@ internal class Parser(tokens: List<JavaToken>) {
     }
 
     private fun canStartExpression(token: JavaToken): Boolean = when (token.type) {
-        TokType.KEYWORD -> token.text == "true" || token.text == "false" || token.text == "null"
+        TokType.KEYWORD -> token.text == "true" || token.text == "false" || token.text == "null" || token.text == "new"
         TokType.OP -> token.text in EXPRESSION_START_OPS
         TokType.EOF -> false
         // Literals and names start one; an ERROR token reports its own message.

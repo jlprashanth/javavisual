@@ -434,4 +434,17 @@ class J7Test {
         assertTrue(end.heap.values.filterIsInstance<TextObj>().any { it.text == "abc" && !it.interned })
         assertFalse(end.heap.values.filterIsInstance<TextObj>().any { it.text == "abcd" && it.interned.not() && false })
     }
+
+    // ---- A statement that starts with `new` (found by Day 104's mutant `not-stored`, M36) ----
+
+    /** javac accepts `new X(...).m();` as a statement; the result is thrown away. (`new X();` alone, which javac also accepts, stays "expected a statement".) */
+    @Test
+    fun aStatementMayStartWithNew() {
+        sameBody("String[] w = {\"ab\", \"cd\"};\nfor (int i = 0; i < w.length; i++) {\n    new StringBuilder(w[i]).reverse();\n}\nSystem.out.println(w[0] + w[1]);")
+        // One `Op` step for the `reverse`, as for any call that changes a builder.
+        val t = body("new StringBuilder(\"ab\").reverse();")
+        assertEquals(1, t.steps.count { it.line == 3 && it.event is Event.Op })
+        // `new int[3];` is still not a statement, as in javac.
+        assertTrue(codes(wrap("new int[3];")).isNotEmpty())
+    }
 }

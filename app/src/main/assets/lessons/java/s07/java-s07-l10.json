@@ -1,0 +1,685 @@
+{
+  "schema": 1,
+  "id": "java-s07-l10",
+  "language": "java",
+  "stage": 7,
+  "day": 106,
+  "title": "Stage 7 finale: compress a String",
+  "goal": "Put it all together: compress a text into its runs of one letter.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s07-l04",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A run grows while the letter stays the same",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"aaabcc\";",
+          "        int run = 1;",
+          "        for (int i = 1; i < s.length(); i++) {",
+          "            if (s.charAt(i) == s.charAt(i - 1)) {",
+          "                run++;",
+          "            } else {",
+          "                run = 1;",
+          "            }",
+          "        }",
+          "        System.out.println(run);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "run"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "i starts at 1, so every letter it reads has one before it to compare with."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "The third a: run is 3."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "b is a new letter. It starts a new run, of 1."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1
+          },
+          "text": "After the loop, run holds the last run: the two c's."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: print each run when the letter changes",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"aaabcc\";",
+          "        int run = 1;",
+          "        for (int i = 1; i < s.length(); i++) {",
+          "            if (s.charAt(i) == s.charAt(i - 1)) {",
+          "                run++;",
+          "            } else {",
+          "                System.out.print(run + \" \");",
+          "                run = 1;",
+          "            }",
+          "        }",
+          "        System.out.println(run);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "run"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "a changes to b, so the run of a's has ended: print 3."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "The last run, the c's, never meets a change. It is printed after the loop."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A letter, then a number",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        char c = 'a';",
+          "        int n = 3;",
+          "        System.out.println(c + n);",
+          "        StringBuilder sb = new StringBuilder();",
+          "        sb.append(c).append(n);",
+          "        System.out.println(sb);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "sb"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "c + n adds two numbers: 'a' is 97, and 97 + 3 = 100."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "append(c) wrote the letter a, then append(n) wrote 3 after it."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "The letter and the number side by side: a3."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A run counter goes up for the same letter and starts again at 1 for a new one.",
+    "When the letter changes at i, the run that ended is the letter at i - 1.",
+    "The last run never meets a change: write it after the loop."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "How many times does line 9 run?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"aabccc\";",
+          "        int run = 1;",
+          "        for (int i = 1; i < s.length(); i++) {",
+          "            if (s.charAt(i) == s.charAt(i - 1)) {",
+          "                run++;",
+          "            } else {",
+          "                run = 1;",
+          "            }",
+          "        }",
+          "        System.out.println(run);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 9,
+        "event": "Assign"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3",
+          "why": "Line 9 runs only when the letter changes: a to b, then b to c. There are 3 runs, but 2 changes.",
+          "replay": {
+            "line": 9,
+            "hit": "last"
+          }
+        },
+        {
+          "answer": "5",
+          "why": "Line 9 runs only for a new letter. When the letter is the same, line 7 runs instead.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "run"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"ppqrr\";",
+          "        String r = \"\";",
+          "        for (int i = 1; i < s.length(); i++) {",
+          "            if (s.charAt(i) != s.charAt(i - 1)) {",
+          "                r = r + s.charAt(i - 1);",
+          "            }",
+          "        }",
+          "        r = r + s.charAt(s.length() - 1);",
+          "        System.out.println(r);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "qr",
+          "why": "When the letter changes at i, the run that ended is the letter at i - 1.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "pq",
+          "why": "The last run, rr, never meets a change, so line 10 adds its letter after the loop.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "r"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        StringBuilder sb = new StringBuilder();",
+          "        char c = 'x';",
+          "        sb.append(c + 1);",
+          "        sb.append(c).append(1);",
+          "        System.out.println(sb);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "x1x1",
+          "why": "c + 1 is worked out before append sees it, and it is a number: 'x' is 120, so 121.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "yx1",
+          "why": "c + 1 is the number 121, not a letter: nothing turns it back into a char.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "sb"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 or line 9 runs. Write i and run right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"aabbbc\";",
+          "        int run = 1;",
+          "        for (int i = 1; i < s.length(); i++) {",
+          "            if (s.charAt(i) == s.charAt(i - 1)) {",
+          "                run++;",
+          "            } else {",
+          "                run = 1;",
+          "            }",
+          "        }",
+          "        System.out.println(run);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "lines": [
+          7,
+          9
+        ]
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "run"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i goes from 1 to the last place, 5: one row for each letter after the first.",
+        "run": "run goes up by 1 for the same letter and starts again at 1 for a new one."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "run"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "longest(s) should give back the length of the longest run of one letter: longest(\"aabbb\") is 3. s has at least one letter.",
+    "mode": "functions",
+    "code": [
+      "static int longest(String s) {",
+      "    int best = 1;",
+      "    int run = 1;",
+      "    for (int i = 1; i < s.length(); i++) {",
+      "        if (s.charAt(i) == s.charAt(i - 1)) {",
+      "            run++;",
+      "        } else {",
+      "            run = 0;",
+      "        }",
+      "        if (run > best) {",
+      "            best = run;",
+      "        }",
+      "    }",
+      "    return best;",
+      "}"
+    ],
+    "fixed": [
+      "static int longest(String s) {",
+      "    int best = 1;",
+      "    int run = 1;",
+      "    for (int i = 1; i < s.length(); i++) {",
+      "        if (s.charAt(i) == s.charAt(i - 1)) {",
+      "            run++;",
+      "        } else {",
+      "            run = 1;",
+      "        }",
+      "        if (run > best) {",
+      "            best = run;",
+      "        }",
+      "    }",
+      "    return best;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(longest(\"aabbb\"));"
+        ],
+        "show": "longest(\"aabbb\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(longest(\"abc\"));"
+        ],
+        "show": "longest(\"abc\")"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(longest(\"zz\"));"
+        ],
+        "show": "longest(\"zz\")"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "System.out.println(longest(\"abbbb\"));"
+        ],
+        "show": "longest(\"abbbb\")"
+      }
+    ],
+    "bugWhy": "The new letter is the first of its own run, so a new run starts at 1, not 0. Every run after the first was one short.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "i"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "i",
+          "run",
+          "best"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "Write a program. main starts with a text s of",
+      "small letters, at least one. Print each run",
+      "of one letter as the letter and how many times",
+      "it comes: aaabb gives a3b2, abc gives a1b1c1."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "s": "\"aaabb\""
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "s": "\"a\""
+        },
+        "edge": "one letter"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "s": "\"abc\""
+        },
+        "edge": "no letter repeats"
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "s": "\"zzzz\""
+        },
+        "edge": "one run"
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "s": "\"aabbaa\""
+        },
+        "edge": "a letter comes back later"
+      },
+      {
+        "id": "t6",
+        "inputs": {
+          "s": "\"abbbbbbbbbbbc\""
+        },
+        "edge": "a run of more than 9"
+      }
+    ],
+    "solution": [
+      "public class Main {",
+      "    public static void main(String[] args) {",
+      "        String s = \"aaabb\";",
+      "        StringBuilder sb = new StringBuilder();",
+      "        int run = 1;",
+      "        for (int i = 1; i < s.length(); i++) {",
+      "            if (s.charAt(i) == s.charAt(i - 1)) {",
+      "                run++;",
+      "            } else {",
+      "                sb.append(s.charAt(i - 1)).append(run);",
+      "                run = 1;",
+      "            }",
+      "        }",
+      "        sb.append(s.charAt(s.length() - 1)).append(run);",
+      "        System.out.println(sb);",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-last-run",
+        "line": 14,
+        "find": "sb.append(s.charAt(s.length() - 1)).append(run);",
+        "replace": "",
+        "why": "The last run is missing: it never meets a change. Write it after the loop."
+      },
+      {
+        "id": "letter-i",
+        "line": 10,
+        "find": "s.charAt(i - 1)",
+        "replace": "s.charAt(i)",
+        "why": "Each count went with the next letter. When the letter changes at i, the run that ended is the letter at i - 1."
+      },
+      {
+        "id": "restart-0",
+        "line": 11,
+        "find": "run = 1;",
+        "replace": "run = 0;",
+        "why": "Every run after the first is one short. The new letter is the first of its run, so start again at 1."
+      },
+      {
+        "id": "adds-codes",
+        "line": 10,
+        "find": "s.charAt(i - 1)).append(run)",
+        "replace": "s.charAt(i - 1) + run)",
+        "why": "A number came out where a letter should be: the letter's code was added to the count. Append the letter, then the count."
+      },
+      {
+        "id": "never-restarts",
+        "line": 11,
+        "find": "run = 1;",
+        "replace": "",
+        "why": "The count never starts again, so it keeps growing from run to run. Start a new run at 1 when the letter changes."
+      }
+    ],
+    "hints": [
+      "Count the run of the current letter: one more when a letter is the same as the one before, back to 1 when it changes. At each change, write the letter before and its run. After the loop, write the last run.",
+      "aaabb: places 1 and 2 are a again, so the run is 3. Place 3 is b, a change: write a3 and start again at 1. Place 4 is b: run 2. The loop ends, so write b2. The answer is a3b2."
+    ],
+    "viz": [
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s",
+          "sb"
+        ],
+        "pointers": [
+          "i"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "i",
+          "run"
+        ]
+      }
+    ]
+  }
+}

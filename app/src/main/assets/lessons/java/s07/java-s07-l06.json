@@ -1,0 +1,598 @@
+{
+  "schema": 1,
+  "id": "java-s07-l06",
+  "language": "java",
+  "stage": 7,
+  "day": 102,
+  "title": "Counting characters",
+  "goal": "Count letters: a test on each character, and a box for each of the 26 letters.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s06-l06",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Counting the vowels",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"education\";",
+          "        int v = 0;",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            if (\"aeiou\".indexOf(c) >= 0) {",
+          "                v++;",
+          "            }",
+          "        }",
+          "        System.out.println(v);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "c",
+            "v"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "c is 'e'. \"aeiou\".indexOf('e') is 1, not -1, so 'e' is a vowel."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2,
+            "event": "Condition"
+          },
+          "text": "'d' is not in \"aeiou\": indexOf gives back -1, so it is not counted."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "e, u, a, i and o: 5 vowels."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A box for each letter",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"banana\";",
+          "        int[] count = new int[26];",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            count[c - 'a']++;",
+          "        }",
+          "        System.out.println(count[0] + \" \" + count[1] + \" \" + count[13]);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s",
+            "count"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "26 boxes, one for each letter from a to z. Each starts at 0."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "c is 'b'. 'b' - 'a' is 1, so box 1 counts the b."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2
+          },
+          "text": "'a' - 'a' is 0: the a's are counted in box 0."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Box 13 is n, because n comes 13 letters after a."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: a space has no box",
+      "program": {
+        "frame": "file",
+        "ends": "crash:ArrayIndexOutOfBoundsException",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"ban ana\";",
+          "        int[] count = new int[26];",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            count[c - 'a']++;",
+          "        }",
+          "        System.out.println(count[0] + \" \" + count[1] + \" \" + count[13]);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s",
+            "count"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 4
+          },
+          "text": "c is a space. A space is a character, but it is not a letter."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "' ' - 'a' is 32 - 97 = -65. There is no box -65, so the run stops."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "\"aeiou\".indexOf(c) >= 0 asks whether c is a vowel.",
+    "c - 'a' is the box of a small letter, 0 to 25. A space has no box.",
+    "(char) ('a' + k) turns a box number back into its letter."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"rhythm and blues\";",
+          "        int n = 0;",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            if (\"aeiou\".indexOf(s.charAt(i)) >= 0) {",
+          "                n++;",
+          "            }",
+          "        }",
+          "        System.out.println(n);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "y is not in \"aeiou\", so it is not counted: only a, u and e.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "13",
+          "why": "indexOf gives back -1 for a character that is not in \"aeiou\", and -1 >= 0 is false.",
+          "replay": {
+            "line": 6,
+            "hit": 1,
+            "event": "Condition"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "n"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"dad\";",
+          "        int[] count = new int[26];",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            count[s.charAt(i) - 'a']++;",
+          "        }",
+          "        System.out.println(count[3] + \" \" + count[0] + \" \" + count[25]);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "0 1 0",
+          "why": "d comes 3 letters after a, so the two d's are counted in box 3.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "2 1 1",
+          "why": "Box 25 is z, and dad has no z: it stays 0.",
+          "replay": {
+            "line": 8,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s",
+            "count"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 10 runs. Write i, c and letters right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"a cab\";",
+          "        int[] count = new int[26];",
+          "        int letters = 0;",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            if (c != ' ') {",
+          "                count[c - 'a']++;",
+          "                letters++;",
+          "            }",
+          "        }",
+          "        System.out.println(letters + \" \" + count[0]);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 10
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "c"
+        },
+        {
+          "var": "letters"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i = 1 is the space: the if skips it, so line 10 does not run for it.",
+        "c": "c is the character at place i.",
+        "letters": "letters counts only the letters, not the space."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s",
+            "count"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "c",
+            "letters"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "first(s) should give back the letter of s that comes first from a to z: first(\"cab\") is a. s has only small letters.",
+    "mode": "functions",
+    "code": [
+      "static char first(String s) {",
+      "    int[] count = new int[26];",
+      "    for (int i = 0; i < s.length(); i++) {",
+      "        count[s.charAt(i) - 'a']++;",
+      "    }",
+      "    for (int k = 1; k < 26; k++) {",
+      "        if (count[k] > 0) {",
+      "            return (char) ('a' + k);",
+      "        }",
+      "    }",
+      "    return '-';",
+      "}"
+    ],
+    "fixed": [
+      "static char first(String s) {",
+      "    int[] count = new int[26];",
+      "    for (int i = 0; i < s.length(); i++) {",
+      "        count[s.charAt(i) - 'a']++;",
+      "    }",
+      "    for (int k = 0; k < 26; k++) {",
+      "        if (count[k] > 0) {",
+      "            return (char) ('a' + k);",
+      "        }",
+      "    }",
+      "    return '-';",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(first(\"cab\"));"
+        ],
+        "show": "first(\"cab\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(first(\"zoo\"));"
+        ],
+        "show": "first(\"zoo\")"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(first(\"apple\"));"
+        ],
+        "show": "first(\"apple\")"
+      }
+    ],
+    "bugWhy": "Box 0 is the letter a, and starting at 1 never looked at it. Go over the boxes from 0.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s",
+          "count"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named missing. It is given a",
+      "text of small letters and spaces. Give back",
+      "the letters from a to z that are not in it,",
+      "in order, as one text."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(missing(\"hello world\"));"
+        ],
+        "show": "missing(\"hello world\")",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(missing(\"the quick brown fox jumps over the lazy dog\"));"
+        ],
+        "show": "missing(\"the quick brown fox jumps over the lazy dog\")",
+        "edge": "every letter is there"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(missing(\"\"));"
+        ],
+        "show": "missing(\"\")",
+        "edge": "an empty text"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(missing(\"abcdefghijklmnopqrstuvwxy\"));"
+        ],
+        "show": "missing(\"abcdefghijklmnopqrstuvwxy\")",
+        "edge": "only z is missing"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(missing(\"zzz a\"));"
+        ],
+        "show": "missing(\"zzz a\")"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "String r = missing(\"a b c\");",
+          "System.out.println(r);"
+        ],
+        "show": "missing(\"a b c\")"
+      }
+    ],
+    "solution": [
+      "static String missing(String s) {",
+      "    int[] count = new int[26];",
+      "    for (int i = 0; i < s.length(); i++) {",
+      "        char c = s.charAt(i);",
+      "        if (c != ' ') {",
+      "            count[c - 'a']++;",
+      "        }",
+      "    }",
+      "    String r = \"\";",
+      "    for (int k = 0; k < 26; k++) {",
+      "        if (count[k] == 0) {",
+      "            r = r + (char) ('a' + k);",
+      "        }",
+      "    }",
+      "    return r;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "present",
+        "line": 11,
+        "find": "count[k] == 0",
+        "replace": "count[k] > 0",
+        "why": "These are the letters that are in the text. Give back the letters whose box is still 0."
+      },
+      {
+        "id": "no-cast",
+        "line": 12,
+        "find": "(char) ('a' + k)",
+        "replace": "('a' + k)",
+        "why": "Numbers came out: 'a' + k is a number, 97 and up. Turn it back into a letter with (char)."
+      },
+      {
+        "id": "stops-at-y",
+        "line": 10,
+        "find": "k < 26",
+        "replace": "k < 25",
+        "why": "z is never checked: there are 26 boxes, 0 to 25. Go on while k < 26."
+      },
+      {
+        "id": "skips-a",
+        "line": 10,
+        "find": "int k = 0",
+        "replace": "int k = 1",
+        "why": "a is never checked: box 0 is the letter a. Start the boxes at 0."
+      }
+    ],
+    "hints": [
+      "Count each letter in 26 boxes, skipping the spaces. Then go over the boxes from a to z, and add the letter of every box that is still 0 to the answer.",
+      "hello world: the boxes of d, e, h, l, o, r and w count above 0. Box 0, a, is 0, so a goes into the answer, then b and c. d and e are skipped, f and g go in, and so on: abcfgijkmnpqstuvxyz."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s",
+          "count"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  }
+}

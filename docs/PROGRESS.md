@@ -89,6 +89,15 @@ Device steps skipped in cloud sessions (no phone attached; see "Cloud sessions" 
 - M35: check app, the Write screens of Days 97 to 101 (`differ`, `repeats`, `swap`, `hide`, `fixes`): the prompt fits four lines, the last test of each shows a typed driver line (`int d = differ(...)`), and a wrong return type (for example `static boolean differ`) is told as a return-type mistake on the driver line.
 - M35: check app, Day 101 Watch 2 (`i` and `j` closing in on `level`) and the Trace table (`sb` cells as text: `tlanep`, `teanlp`, `tenalp`); Day 99 Trace (`s` cells `"bb,ccc,d"` with the quotes, `k` cells as numbers): typing a cell with or without quotes is accepted.
 - M35: Warm-up screen: Day 97 shows Day 83's `p2`, Day 98 shows Day 11's `p2` (`==` on two Integer objects), Day 101 shows Day 89's `p1`, and each is taken only once the earlier lesson is done.
+- M36: on-device JDK check with the five new lessons in it (`devicecheck.json` now has 4336 programs and 41 rejected cases), including `Arrays.sort` and `new String(char[])` (Day 105) and `new StringBuilder(w[i]).reverse();` as a statement: `adb shell svc power stayon usb`, then `.\gradlew.bat :app:connectedDebugAndroidTest -PdeviceCheck=true` (check app only), then `adb shell svc power stayon false`. Must show 0 failures.
+- M36: Learn, check app locked (`-PdeviceCheck=true`): the stage "Strings" lists Days 97 to 106 in order; Day 102 opens only after Day 101's Write is passed.
+- M36: check app (`-PunlockAll=true`), Day 102 Watch 3: the Boxes tab shows `count` with 26 boxes and the run stops with the red crash at `count[c - 'a']++` (Index -65).
+- M36: check app, Day 103 Watch 1, `p1`, `p2`: the **Chars** tab (charGrid) shows single characters and codes; Day 103 Trace rows use two lines (9 and 11).
+- M36: check app, Day 104 Watch 1 to 3: the Boxes tab shows `w` as boxes holding words (text in a box may be cut); Fix: the planted bug stops with ArrayIndexOutOfBoundsException on tests 1 and 3.
+- M36: check app, Day 105 Watch 1 (`Arrays.sort` flashes the sorted letters), Watch 2 (113 steps, two arrays and `count`) and the Trace (`seen` as a `boolean[]` of 26 boxes).
+- M36: check app, Day 106 Watch 3 and `p3`: `sb.append(c).append(n)` shows two Op steps and the builder boxes grow `a`, `a3`; Predict `p1` asks "how many times does line 9 run" (a count question).
+- M36: check app, the Write screens of Days 102 to 106: the prompts fit four lines; Day 106 is a `file` Write (a whole program, the input is `s`); the last test of Days 102 to 105 shows a typed driver line.
+- M36: Warm-up screen: Day 102 shows Day 88's `p1`, Day 103 Day 48's `p2`, Day 104 Day 99's `p1`, Day 105 Day 102's `p2`, Day 106 Day 100's `p1`.
 
 ## M0: Project skeleton (2026-11-11)
 Result: done with notes
@@ -1618,3 +1627,27 @@ Known issues:
 - Day 98's heap graph keeps a card for each String that was made (the interpreter never frees one); fine for these 6 to 21 step programs.
 - Open from earlier: FEEDBACK question 4; P5's open question about typing a method header.
 Next: M36 (Stage 7, Days 102 to 106).
+
+---
+## M36: Stage 7, Days 102 to 106 (2026-12-13)
+Result: done with notes (cloud session: no phone, so the on-device JDK check was NOT run and no lesson was seen on a screen; see "Device checks pending")
+Built:
+- Five lesson files, `app/src/main/assets/lessons/java/s07/java-s07-l06.json` to `l10.json` (Day 102 Counting characters, Day 103 Character arithmetic, Day 104 Words, Day 105 Classic problems, Day 106 Stage 7 finale: compress a String), added to stage `s07` in `course.json` (the course is now Days 1 to 106; Stage 7 is complete). Each lesson: 3 Watch segments, 2 Predict items (Day 106: 3), 1 trace table, a Fix (3 tests; Day 103 and 106: 4) and a Write (6 or 7 tests, 4 mutants; Day 106: 5). Fix is `functions` mode on every day; Write is `functions` for Days 102 to 105 and `file` (input `String s`) for Day 106. Every program, note, replay, answer, wrong answer, trace row, fix, test, mutant and hint is the specification's (`docs/curriculum/stage-07.md`), read by a scratch converter (outside the repository, not kept) that wrote the JSON; `goal` and `takeaways` are not in the spec and were written from its Concept lines.
+- **Parser fix (found by Day 104's mutant `not-stored`).** A statement may now start with `new`: `new StringBuilder(w[i]).reverse();` is legal Java and javac accepts it, but the parser said "Java did not expect 'new' here". It makes one `Op` step (reverse) like any builder call. `new X();` alone, which javac also accepts, is still "expected a statement" (known gap, below). Test: `J7Test.aStatementMayStartWithNew`.
+- **The recount P7 asked for.** On the interpreter's real traces (dumped by a temporary test, removed) all 15 Watch, 14 Predict and 5 Trace programs take exactly the specification's number of steps (for example 48, 31, 20 for Day 102's Watch; 8, 113, 31 for Day 105's), the Predict answers and the trace-table cells equal the spec's, and the output, fixed-code output, planted-bug behaviour, solution output and the tests each of the 22 mutants fail equal the spec's. Every note (37) and replay (19) lands on the step the spec means (read against the line, hit and event); **no note, replay or row had to move.** Landings worth a look on the phone: Day 106 Watch 3's second note is on the second `Op` of line 7; Day 105 Watch 1's first note is on the `Op`-free `toCharArray` declare step.
+- **Typed driver lines.** Each `functions` Write's last test stores the value in a typed variable: Day 102 `String r = missing(...)`, Day 103 `int n = number(...)`, Day 104 `String r = mirror(...)`, Day 105 `char c = firstAgain(...)`; outputs and failing tests are unchanged. The tests show a wrong return type told `wrong-return-type` for each. Day 106 is a `file` Write and has no driver.
+- **Warm-ups.** Days 102 to 106 use the items of the spec's table; the six items named are marked `warmupOk` (the three new ones in these files: Day 102 `p2`, Day 103 `p1`, Day 104 `p1`, Day 105 `p2`, Day 106 `p2`; Day 105's warm-up, Day 102's `p2`, and Day 106's, Day 100's `p1`, were marked by M35).
+- Tests: `Stage7Days102To106Test` (new, 22 tests, on the real interpreter and files). Course tests updated to Day 106 and ten lessons in `s07` (`LessonAssetsTest`, `LessonRepositoryTest`, the three Stage 6 tests, `Stage7Days97To101Test`).
+Tests: `./gradlew check :app:assembleDebug --max-workers=2`: 1054 passed (trace 37, interp-java 278, lesson 461, app 278), 0 failed, 0 skipped, build successful. `:lesson:generateDeviceCheckData` ran (desktop half only): 4336 programs and 41 rejected cases (4105 and 41 before).
+On-device JDK check: **not run** (cloud session, no phone). Not reported as passed. The APK built here is signed with a throwaway key and must never be installed on the phone, in either app.
+Deviations from the documents:
+1. `new X();` alone as a statement stays rejected, though javac accepts it (no lesson uses it; the evaluator has no case for it). Only `new X(...).m();` was added.
+2. Five items marked as in the spec; Day 102's Write test 6, Day 103's test 7, Day 104's test 6 and Day 105's test 7 changed their driver to a typed variable (the user's standing rule); `stage-07.md` is not edited for it.
+3. `goal` and `takeaways` were written for M36 (not in the spec).
+4. No JDK or javac difference showed up beyond the parser fix above: V13 passes for every program.
+Trace model changes: none
+Known issues:
+- NOT checked on the phone: the on-device JDK check of the five lessons (`Arrays.sort`, `Arrays.equals`, `new String(char[])`, `boolean[]`, `String.join`, `split` on ART), the Learn list, the Boxes, Chars and Heap tabs on these lessons, the Fix and Write screens (the first `file` Write with a String input), the locked build, the light theme. No lesson was played through (content-milestone rule); nothing was drawn on a screen.
+- Note texts were not measured for the two-line limit on the phone (they are within 120 characters, which the validator checks).
+- Stage 7 is complete (Days 97 to 106). Open from earlier: FEEDBACK question 4; P5's open question about typing a method header.
+Next: M37 (J8a classes and objects).

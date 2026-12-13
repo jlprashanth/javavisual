@@ -43,7 +43,8 @@
       "id": "s07",
       "number": 7,
       "title": "Strings",
-      "lessons": ["java-s07-l01", "java-s07-l02", "java-s07-l03", "java-s07-l04", "java-s07-l05"]
+      "lessons": ["java-s07-l01", "java-s07-l02", "java-s07-l03", "java-s07-l04", "java-s07-l05",
+        "java-s07-l06", "java-s07-l07", "java-s07-l08", "java-s07-l09", "java-s07-l10"]
     }
   ]
 }

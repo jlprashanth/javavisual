@@ -1,0 +1,583 @@
+{
+  "schema": 1,
+  "id": "java-s07-l09",
+  "language": "java",
+  "stage": 7,
+  "day": 105,
+  "title": "Classic problems",
+  "goal": "Solve two classic problems: anagrams, and the first letter that does not repeat.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s07-l06",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Anagrams: sort the letters and compare",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.Arrays;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        char[] a = \"listen\".toCharArray();",
+          "        char[] b = \"silent\".toCharArray();",
+          "        Arrays.sort(a);",
+          "        Arrays.sort(b);",
+          "        System.out.println(new String(a) + \" \" + new String(b));",
+          "        System.out.println(Arrays.equals(a, b));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "toCharArray puts the letters of \"listen\" into an array of chars."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "Arrays.sort puts the letters in order from a to z: e, i, l, n, s, t."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "The same letters in the same order: the two words are anagrams."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Anagrams: count up, then count down",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String a = \"listen\";",
+          "        String b = \"silent\";",
+          "        int[] count = new int[26];",
+          "        for (int i = 0; i < a.length(); i++) {",
+          "            count[a.charAt(i) - 'a']++;",
+          "            count[b.charAt(i) - 'a']--;",
+          "        }",
+          "        boolean same = true;",
+          "        for (int k = 0; k < 26; k++) {",
+          "            if (count[k] != 0) {",
+          "                same = false;",
+          "            }",
+          "        }",
+          "        System.out.println(same);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "b",
+            "count"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "l, a letter of a, is counted up in its box."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "s, a letter of b, is counted down in its box."
+        },
+        {
+          "at": {
+            "line": 16,
+            "hit": 1
+          },
+          "text": "Every box is back at 0: each letter came as often in both words."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The first letter that does not repeat",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"swiss\";",
+          "        int[] count = new int[26];",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            count[s.charAt(i) - 'a']++;",
+          "        }",
+          "        char first = '-';",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            if (count[s.charAt(i) - 'a'] == 1) {",
+          "                first = s.charAt(i);",
+          "                break;",
+          "            }",
+          "        }",
+          "        System.out.println(first);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s",
+            "count"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "The first pass counted every letter: s 3 times, w once and i once."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "s has a count of 3, so it repeats. Go on."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "w has a count of 1: the first letter that does not repeat. break ends the search."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Two words are anagrams if their sorted letters are equal, or if every count is back at 0.",
+    "Count first, then read the word again: that is two passes.",
+    "A boolean box for each letter remembers whether it was seen."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.Arrays;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        char[] c = \"stop\".toCharArray();",
+          "        Arrays.sort(c);",
+          "        System.out.println(new String(c));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "post",
+          "why": "sort puts the letters in order from a to z: o, p, s, t.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "c"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"racecar\";",
+          "        int[] count = new int[26];",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            count[s.charAt(i) - 'a']++;",
+          "        }",
+          "        char first = '-';",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            if (count[s.charAt(i) - 'a'] == 1) {",
+          "                first = s.charAt(i);",
+          "                break;",
+          "            }",
+          "        }",
+          "        System.out.println(first);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "r",
+          "why": "r comes twice, so its count is 2. The search goes on to the first letter with a count of 1.",
+          "replay": {
+            "line": 10,
+            "hit": 1,
+            "event": "Condition"
+          }
+        },
+        {
+          "answer": "-",
+          "why": "e comes only once: its count is 1, so it is found.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s",
+            "count"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write i, c and r right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"banana\";",
+          "        boolean[] seen = new boolean[26];",
+          "        String r = \"\";",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            if (!seen[c - 'a']) {",
+          "                r = r + c;",
+          "                seen[c - 'a'] = true;",
+          "            }",
+          "        }",
+          "        System.out.println(r);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "c"
+        },
+        {
+          "var": "r"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "From i = 3 on, every letter has been seen, so line 9 does not run again.",
+        "c": "c is the letter at place i, the first time it is met.",
+        "r": "r gets each letter the first time it is seen. Its box is marked just after."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s",
+            "seen"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "c",
+            "r"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "firstVowel(s) should give back the first vowel of s, or - when s has none. It gives back - for some words that have a vowel.",
+    "mode": "functions",
+    "code": [
+      "static char firstVowel(String s) {",
+      "    for (int i = 0; i < s.length(); i++) {",
+      "        char c = s.charAt(i);",
+      "        if (\"aeiou\".indexOf(c) >= 0) {",
+      "            return c;",
+      "        }",
+      "        return '-';",
+      "    }",
+      "    return '-';",
+      "}"
+    ],
+    "fixed": [
+      "static char firstVowel(String s) {",
+      "    for (int i = 0; i < s.length(); i++) {",
+      "        char c = s.charAt(i);",
+      "        if (\"aeiou\".indexOf(c) >= 0) {",
+      "            return c;",
+      "        }",
+      "    }",
+      "    return '-';",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(firstVowel(\"string\"));"
+        ],
+        "show": "firstVowel(\"string\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(firstVowel(\"sky\"));"
+        ],
+        "show": "firstVowel(\"sky\")"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(firstVowel(\"apple\"));"
+        ],
+        "show": "firstVowel(\"apple\")"
+      }
+    ],
+    "bugWhy": "The return inside the loop gave up after the first letter. - is the answer only after the loop has looked at every letter.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named firstAgain. It is given a",
+      "word of small letters. Read it from the left",
+      "and give back the first letter you meet for",
+      "the second time, or - if none: b for abcbad."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(firstAgain(\"abcbad\"));"
+        ],
+        "show": "firstAgain(\"abcbad\")",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(firstAgain(\"abc\"));"
+        ],
+        "show": "firstAgain(\"abc\")",
+        "edge": "no letter comes again"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(firstAgain(\"\"));"
+        ],
+        "show": "firstAgain(\"\")",
+        "edge": "an empty word"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(firstAgain(\"aa\"));"
+        ],
+        "show": "firstAgain(\"aa\")",
+        "edge": "two equal letters"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(firstAgain(\"abba\"));"
+        ],
+        "show": "firstAgain(\"abba\")"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "System.out.println(firstAgain(\"dabcda\"));"
+        ],
+        "show": "firstAgain(\"dabcda\")"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "char c = firstAgain(\"xyzzy\");",
+          "System.out.println(c);"
+        ],
+        "show": "firstAgain(\"xyzzy\")"
+      }
+    ],
+    "solution": [
+      "static char firstAgain(String s) {",
+      "    boolean[] seen = new boolean[26];",
+      "    for (int i = 0; i < s.length(); i++) {",
+      "        int k = s.charAt(i) - 'a';",
+      "        if (seen[k]) {",
+      "            return s.charAt(i);",
+      "        }",
+      "        seen[k] = true;",
+      "    }",
+      "    return '-';",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "marks-first",
+        "line": 8,
+        "find": "seen[k] = true;",
+        "replace": "",
+        "also": {
+          "line": 4,
+          "find": "int k = s.charAt(i) - 'a';",
+          "replace": "int k = s.charAt(i) - 'a'; seen[k] = true;"
+        },
+        "why": "Each letter was marked as seen before the check, so the first letter is always found. Check the box first, then mark it."
+      },
+      {
+        "id": "never-marks",
+        "line": 8,
+        "find": "seen[k] = true;",
+        "replace": "",
+        "why": "No box was ever set to true, so no letter was ever seen before. Mark each letter after checking its box."
+      },
+      {
+        "id": "from-the-right",
+        "line": 3,
+        "find": "int i = 0; i < s.length(); i++",
+        "replace": "int i = s.length() - 1; i >= 0; i--",
+        "why": "The word was read from the right. Read it from the left, place 0 first."
+      },
+      {
+        "id": "skips-first",
+        "line": 3,
+        "find": "int i = 0",
+        "replace": "int i = 1",
+        "why": "The first letter was never read, so it was never marked: the places start at 0."
+      }
+    ],
+    "hints": [
+      "Keep a true or false box for each letter: seen or not. For each letter, if its box is already true, give the letter back. If not, set its box to true. After the loop, give back -.",
+      "abcbad: place 0, a, is new, so mark it. Places 1 and 2, b and c, are new: mark them. Place 3 is b again, and b is already marked: give back b."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s",
+          "seen"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  }
+}
