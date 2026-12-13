@@ -131,9 +131,9 @@ internal object Messages {
     fun constructorReturnsValue(span: Span) =
         compile("E012", span, "A constructor cannot return a value.")
 
-    /** `this(...)` anywhere but first in a constructor. */
-    fun thisCallNotFirst(span: Span) =
-        compile("E033", span, "this(...) can only be the first statement of a constructor.")
+    /** `this(...)` or `super(...)` anywhere but first in a constructor. */
+    fun thisCallNotFirst(span: Span, keyword: String = "this") =
+        compile("E033", span, "$keyword(...) can only be the first statement of a constructor.")
 
     /** `Counter() { this(); }` */
     fun constructorCallsItself(span: Span) =
@@ -142,6 +142,87 @@ internal object Messages {
     /** `String toString()` without `public`: it replaces a method of `Object`, which is public (javac: attempting to assign weaker access privileges). */
     fun weakerAccess(span: Span, signature: String) =
         compile("E035", span, "$signature replaces a method of Object, so it must be public.", "Write public in front of it.")
+
+    /** The same for a method that replaces one of a parent class or an interface, whose access was [was] (`public`, `protected` or `package`). */
+    fun weakerAccess(span: Span, signature: String, owner: String, was: String) = when (was) {
+        "public" -> compile("E035", span, "$signature replaces a public method of $owner, so it must be public.", "Write public in front of it.")
+        "protected" -> compile("E035", span, "$signature replaces a protected method of $owner, so it must be protected or public.", "Write protected or public in front of it.")
+        else -> compile("E035", span, "$signature replaces a method of $owner, so it cannot be private.", "Take private away.")
+    }
+
+    // ---- Inheritance and interfaces (J8b) ----
+
+    /** `new Animal()` where Animal is abstract, or an interface. */
+    fun abstractNew(span: Span, name: String, isInterface: Boolean) = compile(
+        "E020", span, if (isInterface) "$name is an interface. It cannot be created with new." else "$name is abstract. It cannot be created with new.",
+        "Make an object of a class that extends or implements it.",
+    )
+
+    /** A class that is not abstract and lacks a body for a method it inherits without one. [from] is the class or interface that declares it. */
+    fun mustImplement(span: Span, name: String, method: String, from: String) =
+        compile("E021", span, "$name must implement $method from $from.", "Write $method in $name, or declare $name abstract.")
+
+    /** `class Dog { abstract void bark(); }`: the class has an abstract method of its own and is not abstract. */
+    fun mustBeAbstract(span: Span, name: String, method: String) =
+        compile("E021", span, "$name has the abstract method $method, so $name must be declared abstract.", "Write abstract in front of class $name.")
+
+    /** A value of a parent type put into a variable of a child type with no cast: `Dog d = animal;`. */
+    fun needsDowncast(span: Span, from: String, to: String) =
+        compile("E027", span, "$from is not always a $to.", "Add a cast: ($to).")
+
+    /** `class A extends B` and `class B extends A`. */
+    fun cyclicInheritance(span: Span, name: String) =
+        compile("E036", span, "$name cannot extend itself, even through other classes.", "Follow the extends and implements: they must never lead back to $name.")
+
+    /** `class Dog extends Animal` where Animal is final. */
+    fun finalClass(span: Span, name: String) =
+        compile("E037", span, "$name is final. No class can extend it.", "Take final away from $name, or do not extend it.")
+
+    /** `class A extends Shape` where Shape is an interface. */
+    fun useImplements(span: Span, name: String) =
+        compile("E038", span, "$name is an interface, so a class cannot extend it.", "Write implements $name instead of extends $name.")
+
+    /** `class A implements Animal` where Animal is a class, and `interface A extends Animal` the same. */
+    fun useExtends(span: Span, name: String, fromInterface: Boolean) = compile(
+        "E038", span, "$name is a class, so it cannot be " + if (fromInterface) "extended by an interface." else "implemented.",
+        if (fromInterface) "An interface can only extend interfaces." else "Write extends $name, and a class can extend only one.",
+    )
+
+    /** A method that replaces another with a different return type: `int speak()` where the parent's `speak` gives a String. */
+    fun badOverrideReturn(span: Span, signature: String, owner: String, parentType: String, ownType: String) = compile(
+        "E039", span, "$signature must give back $parentType, as the $signature of $owner does, not $ownType.", "Use the same return type as the method it replaces.",
+    )
+
+    /** A method that replaces a `final` one. */
+    fun overridesFinal(span: Span, signature: String, owner: String) =
+        compile("E040", span, "$signature is final in $owner, so it cannot be replaced.", "Take final away in $owner, or use another name.")
+
+    /** `@Override` on a method that replaces nothing. */
+    fun nothingToOverride(span: Span, signature: String) = compile(
+        "E041", span, "$signature has @Override, but no parent class or interface has a method like it.",
+        "Check the name and the parameter types against the parent's method.",
+    )
+
+    /** A method with no body that is not abstract, or an abstract one with a body, or an interface method with a body and no default. */
+    fun bodyProblem(span: Span, signature: String, what: BodyProblem) = compile(
+        "E042", span,
+        when (what) {
+            BodyProblem.MISSING -> "$signature has no body."
+            BodyProblem.ABSTRACT_HAS_BODY -> "$signature is abstract, so it cannot have a body."
+            BodyProblem.INTERFACE_HAS_BODY -> "$signature is in an interface, so it needs default to have a body."
+            BodyProblem.DEFAULT_NO_BODY -> "$signature is a default method, so it needs a body."
+        },
+        when (what) {
+            BodyProblem.MISSING -> "Give it { }, or write abstract in front of it."
+            BodyProblem.ABSTRACT_HAS_BODY -> "Take the { } away and end it with ;, or take abstract away."
+            BodyProblem.INTERFACE_HAS_BODY -> "Write default in front of it."
+            BodyProblem.DEFAULT_NO_BODY -> "Give it { }, or take default away."
+        },
+    )
+
+    /** `super.area()` where the parent's `area()` is abstract. */
+    fun abstractViaSuper(span: Span, signature: String, owner: String) =
+        compile("E043", span, "$signature is abstract in $owner, so super cannot run it.", "Only a method with a body can be called with super.")
 
     /** `final int x;` that a constructor leaves without a value. */
     fun finalFieldNotSet(span: Span, name: String) =
@@ -198,3 +279,6 @@ internal object Messages {
     private fun compile(code: String, span: Span, message: String, hint: String? = null) =
         Diagnostic(DiagnosticKind.COMPILE, code, span, message, hint = hint)
 }
+
+/** What is wrong with the body of a method (E042). */
+internal enum class BodyProblem { MISSING, ABSTRACT_HAS_BODY, INTERFACE_HAS_BODY, DEFAULT_NO_BODY }

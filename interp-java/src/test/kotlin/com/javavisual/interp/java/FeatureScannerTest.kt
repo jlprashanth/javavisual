@@ -132,11 +132,11 @@ class FeatureScannerTest {
 
     @Test
     fun everyFeatureAboveJ1bIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a), Features.implementedLevels)
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a, Level.J8b), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
         assertEquals(listOf("methods other than main", "static fields", "return"), Features.rules.filter { it.level == Level.J5 }.map { it.name })
-        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a }.map { it.name }.toSet()
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a || it.level == Level.J8b }.map { it.name }.toSet()
         assertEquals(
             Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
@@ -281,14 +281,12 @@ class FeatureScannerTest {
     @Test
     fun inheritanceAndInterfaces() {
         val base = inMain("")
-        assertFeatures(setOf("inheritance (extends)"), base + "class A { }\nclass B extends A { }\n")
-        assertFeatures(setOf("abstract classes"), base + "abstract class A { }\n")
-        assertFeatures(setOf("interfaces"), base + "interface Shape { }\n")
-        assertFeatures(setOf("interfaces"), base + "class A implements Runner { }\n")
-        assertFeatures(
-            setOf("inheritance (extends)"),
-            base + "class B extends A {\n    void go() { super.go(); }\n}\n",
-        )
+        // J8b (M38) accepts all of these: the features are found, and no longer reported.
+        assertFeatures(emptySet(), base + "class A { }\nclass B extends A { }\n")
+        assertFeatures(emptySet(), base + "abstract class A { }\n")
+        assertFeatures(emptySet(), base + "interface Shape { }\n")
+        assertFeatures(emptySet(), base + "class A implements Runner { }\n")
+        assertFeatures(emptySet(), base + "class B extends A {\n    void go() { super.go(); }\n}\n")
     }
 
     @Test

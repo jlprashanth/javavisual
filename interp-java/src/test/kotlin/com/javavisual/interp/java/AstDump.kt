@@ -9,6 +9,7 @@ internal object AstDump {
         is Expr.Literal -> e.text
         is Expr.Name -> e.name
         is Expr.This -> "this"
+        is Expr.Super -> (e.qualifier?.let { "$it." } ?: "") + "super"
         is Expr.InstanceOf -> "(${expr(e.operand)} instanceof ${e.type.name})"
         is Expr.Unary -> "(${e.op}${expr(e.operand)})"
         is Expr.IncDec -> if (e.prefix) "(${e.op}${expr(e.target)})" else "(${expr(e.target)}${e.op})"

@@ -63,8 +63,11 @@ internal class ExprEval(
      */
     lateinit var invoke: (Span, MethodDecl, RValue.ObjV?, List<RValue>) -> RValue?
 
-    /** Gives a new object the starting values of its fields (the evaluator's side of making an object of a class with no constructor). */
-    lateinit var initFields: (RValue.ObjV, ClassInfo) -> Unit
+    /**
+     * What Java's empty constructor does for a class that writes none (the evaluator's side): its parent's constructor with no
+     * values, then the starting values of its own fields. The [Span] is the line the work is done for.
+     */
+    lateinit var implicitConstruct: (RValue.ObjV, ClassInfo, Span) -> Unit
 
     /** The expression that is being turned into text, so a `toString()` that runs for it has a line to stand on. */
     var textSpan: Span = Span(1, 1, 1, 1)
@@ -87,6 +90,13 @@ internal class ExprEval(
             skipped = outerSkipped
             indexes = outerIndexes
         }
+    }
+
+    /** What `Object.toString()` gives for an object that does not write its own, or when `super.toString()` reaches it: `Name@hash`. */
+    private fun objectDefaultText(v: RValue.ObjV): RValue {
+        val hashCode = v.cls.find("hashCode", emptyList())
+        val hash = if (hashCode == null) (v.heapId?.n ?: 0) * 31 else (isolated { invoke(textSpan, hashCode, v, emptyList()) } as RValue.IntV).v
+        return libEnv.text(Format.defaultText(v, hash))
     }
 
     /** `toString()` of an object of the program, as `+` and `println` ask for it: the class's own if it wrote one, else `Name@hash`. */
@@ -184,6 +194,7 @@ internal class ExprEval(
         }.also { seen[e] = it }
         is Expr.Name -> readName(e).also { seen[e] = it }
         is Expr.This -> (machine.receiver ?: error("this in static code")).also { seen[e] = it }
+        is Expr.Super -> (machine.receiver ?: error("super in static code")).also { seen[e] = it }
         is Expr.InstanceOf -> {
             val v = eval(e.operand)
             RValue.BoolV(v !== RValue.NullV && isInstance(v, e.tested)).also { seen[e] = it }
@@ -258,7 +269,8 @@ internal class ExprEval(
             }
             receiver = holder
         }
-        val run = if (receiver != null) receiver.cls.dispatch(method) else method
+        // `super.m()` runs the parent's version, not the object's own.
+        val run = if (receiver != null && target !is Expr.Super) receiver.cls.dispatch(method) else method
         // A void method gives nothing; only a statement can call one, and it never looks at the value.
         return isolated { invoke(e.span, run, receiver, args) } ?: RValue.NullV
     }
@@ -283,8 +295,11 @@ internal class ExprEval(
         }
         // An object of the program that wrote its own `equals`, `hashCode` or `toString` answers with that.
         if (method.owner == "Object" && receiver is RValue.ObjV) {
-            val own = receiver.cls.find(method.name, method.params)
+            // `super.toString()` looks from the parent up; any other call starts at the object's own class.
+            val start = if (e.target is Expr.Super) e.target.from else receiver.cls
+            val own = start?.find(method.name, method.params)
             if (own != null) return isolated { invoke(e.span, own, receiver, args) } ?: RValue.NullV
+            if (e.target is Expr.Super && method.name == "toString") return objectDefaultText(receiver)
         }
         textSpan = e.span
         val result = try {
@@ -322,7 +337,7 @@ internal class ExprEval(
         val args = ArrayList<RValue>(e.args.size)
         for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), ctor!!.paramTypes[i], arg))
         isolated {
-            if (ctor != null) invoke(e.span, ctor, obj, args) else initFields(obj, cls)
+            if (ctor != null) invoke(e.span, ctor, obj, args) else implicitConstruct(obj, cls, e.span)
         }
         return obj
     }
@@ -335,7 +350,7 @@ internal class ExprEval(
     }
 
     private fun readField(obj: RValue.ObjV, symbol: VarSymbol): RValue {
-        trace.noteRead(Loc.Field(obj.heapId!!, symbol.name))
+        trace.noteRead(machine.fieldLoc(obj, symbol))
         return obj.fields[symbol.slot]
     }
 

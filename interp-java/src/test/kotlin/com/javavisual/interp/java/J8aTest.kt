@@ -557,7 +557,8 @@ class J8aTest {
         refused(main("        Acct a = new Acct();\n        int x = a.nothing;", classes), "E018@4")
         refused(main("        Acct a = new Acct();\n        a.nothing();", classes), "E018@4")
         refused(main("        Acct a = new Acct();\n        String s = a;", classes), "E003@4")
-        refused(main("        Acct a = new Acct();\n        Object o = a;\n        Acct b = o;", classes), "E003@5")
+        // A parent's value (an Object) where a child is wanted needs a cast: E027 (J8b, TC-E27).
+        refused(main("        Acct a = new Acct();\n        Object o = a;\n        Acct b = o;", classes), "E027@5")
     }
 
     @Test
@@ -645,8 +646,8 @@ class J8aTest {
 
     @Test
     fun aLaterLevelFeatureIsNotSupportedYetNotAMistake() {
-        val diagnostics = runtime.check(main("", "class A { }\nclass B extends A { }\n"))
-        assertEquals(listOf("inheritance (extends)"), diagnostics.map { it.feature })
+        val diagnostics = runtime.check(main("        LinkedHashMap m;"))
+        assertEquals(listOf("LinkedHashMap"), diagnostics.map { it.feature })
         assertTrue(diagnostics.single().message.startsWith("Not supported yet"))
     }
 }

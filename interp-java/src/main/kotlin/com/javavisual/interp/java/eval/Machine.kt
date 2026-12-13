@@ -353,8 +353,12 @@ internal class Machine {
     fun newObject(cls: ClassInfo): RValue.ObjV {
         val values = Array(cls.instanceFields.size) { defaultValue(cls.instanceFields[it].type) }
         val obj = RValue.ObjV(cls, values)
-        val shown = cls.instanceFields.mapIndexed { i, f ->
-            Variable(f.name, f.type.display, toValue(values[i]), f.declLine, f.isFinal)
+        val all = cls.instanceFields
+        val shown = all.mapIndexed { i, f ->
+            // A field a child class hides is shown with its class's name (`Parent.name`), so the two are told apart.
+            val hidden = (i + 1 until all.size).any { all[it].name == f.name }
+            val name = if (hidden) "${f.owner?.name}.${f.name}" else f.name
+            Variable(name, f.type.display, toValue(values[i]), f.declLine, f.isFinal)
         }
         obj.heapId = allocate { id -> RecordObj(id, cls.name, shown) }
         return obj
@@ -370,7 +374,13 @@ internal class Machine {
         val fields = record.fields.toMutableList()
         fields[symbol.slot] = old.copy(value = shown)
         heap = heap.put(id, record.copy(fields = fields))
-        return Triple(Loc.Field(id, symbol.name), old.value, shown)
+        return Triple(Loc.Field(id, old.name), old.value, shown)
+    }
+
+    /** Where the field [symbol] of [obj] is on the heap (a hidden field has its class's name in front, as the card shows it). */
+    fun fieldLoc(obj: RValue.ObjV, symbol: VarSymbol): Loc {
+        val id = obj.heapId ?: error("An object without a place on the heap")
+        return Loc.Field(id, (heap[id] as RecordObj).fields[symbol.slot].name)
     }
 
     // ---- StringBuilder (J7) ----

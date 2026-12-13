@@ -54,7 +54,7 @@ internal class Evaluator(
     init {
         machine.elementBudget = limits.maxArrayElements
         exprs.invoke = ::invoke
-        exprs.initFields = ::initFields
+        exprs.implicitConstruct = ::implicitConstruct
     }
 
     fun run(): Trace {
@@ -176,20 +176,41 @@ internal class Evaluator(
 
     /**
      * The body of a constructor (rule 4.5): `this(...)` first if it starts with one, which makes another constructor of the class
-     * do the work; otherwise the fields get their written starting values; then the rest of the statements.
+     * do the work; `super(...)` (written, or the one Java adds) makes the parent's constructor run first, then the class's own
+     * fields get their written starting values; then the rest of the statements.
      */
     private fun constructorBody(ctor: MethodDecl, obj: RValue.ObjV) {
         val statements = ctor.body.statements
-        val first = statements.firstOrNull()
-        if (first is Stmt.CtorCall) {
-            val target = first.target!!
-            val args = exprs.arguments(first.args, target.paramTypes)
-            invoke(first.span, target, obj, args)
-            statements(statements.drop(1))
-        } else {
-            initFields(obj, ctor.owner!!)
+        val first = statements.firstOrNull() as? Stmt.CtorCall
+        val owner = ctor.owner!!
+        if (first == null) {
+            runParent(obj, owner, ctor.nameSpan)
+            initFields(obj, owner)
             statements(statements)
+            return
         }
+        val target = first.target
+        val args = exprs.arguments(first.args, target?.paramTypes ?: emptyList())
+        if (first.isSuper) {
+            if (target != null) invoke(first.span, target, obj, args) else owner.superclass?.let { implicitConstruct(obj, it, first.span) }
+            initFields(obj, owner)
+        } else {
+            invoke(first.span, target!!, obj, args)
+        }
+        statements(statements.drop(1))
+    }
+
+    /** The parent's constructor with no values (a class that writes none gives only its starting values), as Java does when no `super(...)` is written. */
+    private fun runParent(obj: RValue.ObjV, cls: ClassInfo, span: Span) {
+        val parent = cls.superclass ?: return
+        val ctor = parent.constructors.firstOrNull { it.params.isEmpty() }?.decl
+        if (ctor != null) invoke(span, ctor, obj, emptyList()) else implicitConstruct(obj, parent, span)
+    }
+
+    /** Java's empty constructor of a class that writes none: no frame of its own; the parent's constructor runs, then the starting values. */
+    private fun implicitConstruct(obj: RValue.ObjV, cls: ClassInfo, span: Span) {
+        runParent(obj, cls, span)
+        initFields(obj, cls)
     }
 
     /** The fields of [obj] that were written with a starting value get it, one step each, in the order they are declared. */

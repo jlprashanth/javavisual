@@ -120,7 +120,14 @@ internal object Types {
     /** Can a value of reference type [a] and one of [b] be the same object? (`==`, `instanceof` and casts need this.) */
     fun related(a: JType, b: JType): Boolean = when {
         a == JType.NULL || b == JType.NULL || a == JType.OBJECT || b == JType.OBJECT -> true
-        a is JType.Obj && b is JType.Obj -> a.info.isSubclassOf(b.info) || b.info.isSubclassOf(a.info)
+        a is JType.Obj && b is JType.Obj -> when {
+            a.info.isSubclassOf(b.info) || b.info.isSubclassOf(a.info) -> true
+            // Two interfaces can always meet in one class; a class and an interface unless the class is final (it cannot have a child that implements it).
+            a.info.isInterface && b.info.isInterface -> true
+            a.info.isInterface -> !b.info.isFinal
+            b.info.isInterface -> !a.info.isFinal
+            else -> false
+        }
         else -> a == b
     }
 

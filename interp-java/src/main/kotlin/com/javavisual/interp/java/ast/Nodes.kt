@@ -41,6 +41,12 @@ internal class ClassDecl(
     /** The constructors, in source order (J8a). */
     val constructors: List<MethodDecl> = emptyList(),
     override val span: Span,
+    /** `interface Shape { ... }` (J8b). */
+    val isInterface: Boolean = false,
+    /** `class Dog extends Animal`: the parent as written (J8b). */
+    val superclass: TypeNode? = null,
+    /** `class A implements B, C`, or `interface A extends B, C`: the interfaces as written (J8b). */
+    val interfaces: List<TypeNode> = emptyList(),
 ) : Node() {
     /** Set by the checker: what the class has and how a call finds it. */
     var info: ClassInfo? = null
@@ -64,9 +70,14 @@ internal class MethodDecl(
     override val span: Span,
     /** A constructor (J8a): [name] is the class's name and [returnType] is `void`. */
     val isConstructor: Boolean = false,
+    /** False for `abstract void f();` and an interface's `double area();`: [body] is then an empty block on the `;`. */
+    val hasBody: Boolean = true,
+    /** Where `@Override` stood in front of the method, if it did (J8b). */
+    val overrideSpan: Span? = null,
 ) : Node() {
     val isStatic: Boolean get() = "static" in modifiers
     val isPrivate: Boolean get() = "private" in modifiers
+    val isAbstract: Boolean get() = !hasBody
 
     /** Set by the checker: the class this method is declared in. */
     var owner: ClassInfo? = null
@@ -153,9 +164,9 @@ internal sealed class Stmt : Node() {
     /** `return;` or `return value;`. */
     class Return(val value: Expr?, override val span: Span) : Stmt()
 
-    /** `this(args);` as the first statement of a constructor (J8a). */
-    class CtorCall(val args: List<Expr>, val keywordSpan: Span, override val span: Span) : Stmt() {
-        /** Set by the checker: the constructor of the same class this runs. */
+    /** `this(args);` as the first statement of a constructor (J8a), or `super(args);` (J8b, [isSuper]). */
+    class CtorCall(val args: List<Expr>, val keywordSpan: Span, override val span: Span, val isSuper: Boolean = false) : Stmt() {
+        /** Set by the checker: the constructor this runs (of the same class, or of the parent for `super`). Null for a parent that writes none. */
         var target: MethodDecl? = null
     }
 
@@ -295,6 +306,12 @@ internal sealed class Expr : Node() {
 
     /** `this` (J8a). */
     class This(override val span: Span) : Expr()
+
+    /** `super` (J8b), or `Shape.super` ([qualifier] names the interface): only ever in front of `.name` or `.name(args)`. */
+    class Super(val qualifier: String?, override val span: Span) : Expr() {
+        /** Set by the checker: the class whose methods `super.` reaches: the parent class, or the named interface. Null when the parent is `Object`. */
+        var from: ClassInfo? = null
+    }
 
     /** `value instanceof Type` (J8a). */
     class InstanceOf(val operand: Expr, val type: TypeNode, override val span: Span) : Expr() {

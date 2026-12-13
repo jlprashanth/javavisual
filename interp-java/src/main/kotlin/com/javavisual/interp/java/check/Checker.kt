@@ -101,7 +101,7 @@ internal class Checker(
             infos.add(info)
         }
         // The class whose `main` runs: `Main`, else the first class that has one.
-        val hasMain = { c: ClassInfo -> c.decl.methods.any { it.name == "main" } }
+        val hasMain = { c: ClassInfo -> !c.isInterface && c.decl.methods.any { it.name == "main" } }
         val entryClass = classes["Main"]?.takeIf(hasMain) ?: infos.firstOrNull(hasMain)
         unit.entry = entryClass?.decl
         val main = entryClass?.decl?.methods?.firstOrNull { it.name == "main" }
@@ -111,11 +111,21 @@ internal class Checker(
         } else if (entry == null) {
             errors.add(Messages.unknownMethod(main.nameSpan, "main", MAIN_SIGNATURE))
         }
+        linkHierarchy(infos)
         for (info in infos) {
             cur = info
             declareMethods(info, entryClass, entry)
+        }
+        // A class's objects have the fields of its parents first, so a parent is declared before its children.
+        val declared = HashSet<ClassInfo>()
+        fun declareFieldsFirst(info: ClassInfo) {
+            if (!declared.add(info)) return
+            info.superclass?.let { declareFieldsFirst(it) }
+            info.interfaces.forEach { declareFieldsFirst(it) }
+            cur = info
             declareFields(info)
         }
+        infos.forEach { declareFieldsFirst(it) }
         for (info in infos) {
             cur = info
             checkInitializers(info)
@@ -125,7 +135,9 @@ internal class Checker(
             for (ctor in info.decl.constructors) method(ctor, isEntry = false)
             checkConstructorChains(info)
             checkBlankFinals(info)
+            checkClassRules(info)
             for (method in info.decl.methods) {
+                if (!method.hasBody) continue
                 if (method === entry || method !== main || info !== entryClass) method(method, isEntry = method === entry)
             }
         }
@@ -141,6 +153,154 @@ internal class Checker(
         val param = main.params.singleOrNull() ?: return false
         return "static" in main.modifiers && main.returnType.name == "void" && main.returnType.dims == 0 &&
             param.type.name == "String" && param.type.dims == 1
+    }
+
+    // ---- Inheritance and interfaces (J8b) ----
+
+    /** Finds the parent class and the interfaces each class names; a name that is not a class of the program is reported. */
+    private fun linkHierarchy(infos: List<ClassInfo>) {
+        for (info in infos) {
+            cur = info
+            val decl = info.decl
+            decl.superclass?.let { node ->
+                if (node.name == "Object") return@let
+                val parent = parentNamed(node) ?: return@let
+                when {
+                    parent.isInterface -> errors.add(Messages.useImplements(node.span, parent.name))
+                    parent.isFinal -> errors.add(Messages.finalClass(node.span, parent.name))
+                    else -> info.superclass = parent
+                }
+            }
+            for (node in decl.interfaces) {
+                if (node.name == "Object") {
+                    errors.add(Messages.useExtends(node.span, "Object", decl.isInterface))
+                    continue
+                }
+                val parent = parentNamed(node) ?: continue
+                when {
+                    !parent.isInterface -> errors.add(Messages.useExtends(node.span, parent.name, decl.isInterface))
+                    parent !in info.interfaces -> info.interfaces.add(parent)
+                }
+            }
+        }
+        // A class that leads back to itself through its parents makes every search of the hierarchy go round forever: cut it open.
+        fun reaches(from: ClassInfo, target: ClassInfo, seen: HashSet<ClassInfo>): Boolean {
+            val parents = listOfNotNull(from.superclass) + from.interfaces
+            return parents.any { it === target || (seen.add(it) && reaches(it, target, seen)) }
+        }
+        val cycle = infos.filter { reaches(it, it, HashSet()) }
+        if (cycle.isNotEmpty()) {
+            errors.add(Messages.cyclicInheritance(cycle.first().decl.nameSpan, cycle.first().name))
+            for (info in cycle) {
+                info.superclass = null
+                info.interfaces.clear()
+            }
+        }
+    }
+
+    /** The class of the program a `extends` or `implements` names. A JDK class is not supported yet; anything else is not a type. */
+    private fun parentNamed(node: TypeNode): ClassInfo? {
+        classes[node.name]?.let { return it }
+        val simple = node.name.substringAfterLast('.')
+        if (simple in Features.MODELLED_CLASSES || simple in JdkNames.classes) {
+            unsupported(node.span, "class $simple")
+        } else {
+            errors.add(Messages.unknownType(node.span, node.name, Similar.to(node.name, classes.keys)))
+        }
+        return null
+    }
+
+    /** A method has a body if it is not abstract; an interface's method has one only if it is `default`. */
+    private fun checkBodyForm(info: ClassInfo, method: MethodDecl, sym: MethodSym) {
+        val problem = when {
+            info.isInterface && method.hasBody && "default" !in method.modifiers && !method.isStatic -> BodyProblem.INTERFACE_HAS_BODY
+            info.isInterface && !method.hasBody && "default" in method.modifiers -> BodyProblem.DEFAULT_NO_BODY
+            !info.isInterface && method.hasBody && "abstract" in method.modifiers -> BodyProblem.ABSTRACT_HAS_BODY
+            !info.isInterface && !method.hasBody && "abstract" !in method.modifiers -> BodyProblem.MISSING
+            else -> return
+        }
+        errors.add(Messages.bodyProblem(method.nameSpan, sym.signature, problem))
+    }
+
+    /** What javac checks about a class and its parents: replaced methods, what a class that is not abstract must write, the parent's constructor. */
+    private fun checkClassRules(info: ClassInfo) {
+        checkOverrides(info)
+        if (!info.isAbstract) checkImplementsAll(info)
+        if (!info.isInterface) checkSuperConstructors(info)
+    }
+
+    private fun accessRank(modifiers: Set<String>): Int = when {
+        "public" in modifiers -> 3
+        "protected" in modifiers -> 2
+        "private" in modifiers -> 0
+        else -> 1
+    }
+
+    /** The methods of the parents and interfaces of [info] that a method with these parameters replaces. */
+    private fun replaced(info: ClassInfo, name: String, params: List<JType>): List<MethodSym> {
+        val found = ArrayList<MethodSym>()
+        val parentClass = info.superclass?.classChain?.firstNotNullOfOrNull { c ->
+            c.methods[name]?.firstOrNull { it.params == params && !it.isStatic && !it.decl.isPrivate }
+        }
+        if (parentClass != null) found.add(parentClass)
+        for (i in info.allInterfaces) i.methods[name]?.firstOrNull { it.params == params && !it.isStatic }?.let { found.add(it) }
+        return found
+    }
+
+    /** A method that replaces another: no weaker access, the same kind of return value, and not a `final` one. `@Override` needs something to replace. */
+    private fun checkOverrides(info: ClassInfo) {
+        for (method in info.decl.methods) {
+            if (method.isStatic) continue
+            val sym = info.methods[method.name]?.firstOrNull { it.decl === method } ?: continue
+            if (ERROR in sym.params) continue
+            val above = replaced(info, method.name, sym.params)
+            val ofObject = !method.isPrivate && sym.params in OBJECT_METHODS[method.name].orEmpty()
+            for (parent in above) {
+                val owner = parent.decl.owner?.name ?: "its parent"
+                if ("final" in parent.decl.modifiers) errors.add(Messages.overridesFinal(method.nameSpan, sym.signature, owner))
+                if (accessRank(method.modifiers) < accessRank(parent.decl.modifiers)) {
+                    val was = when (accessRank(parent.decl.modifiers)) {
+                        3 -> "public"
+                        2 -> "protected"
+                        else -> "package"
+                    }
+                    errors.add(Messages.weakerAccess(method.nameSpan, sym.signature, owner, was))
+                }
+                val ours = method.returns
+                val theirs = parent.decl.returns
+                val fine = ours == theirs || ours == ERROR || theirs == ERROR ||
+                    (ours.isReference && theirs.isReference && Types.refAssignable(ours, theirs))
+                if (!fine) errors.add(Messages.badOverrideReturn(method.nameSpan, sym.signature, owner, theirs.display, ours.display))
+            }
+            val override = method.overrideSpan
+            if (override != null && above.isEmpty() && !ofObject) errors.add(Messages.nothingToOverride(override, sym.signature))
+        }
+    }
+
+    /** A class that is not abstract has a body for every method it inherits without one. javac names the first it finds. */
+    private fun checkImplementsAll(info: ClassInfo) {
+        val missing = info.unimplemented().firstOrNull { it.params !in OBJECT_METHODS[it.decl.name].orEmpty() } ?: return
+        val holder = missing.decl.owner ?: info
+        errors.add(
+            if (holder === info) Messages.mustBeAbstract(info.decl.nameSpan, info.name, missing.signature)
+            else Messages.mustImplement(info.decl.nameSpan, info.name, missing.signature, holder.name),
+        )
+    }
+
+    /** Every constructor that does not start with `this(...)` or `super(...)` calls the parent's constructor with nothing, which has to exist. */
+    private fun checkSuperConstructors(info: ClassInfo) {
+        val parent = info.superclass ?: return
+        if (parent.constructors.isEmpty()) return
+        val noArg = parent.constructors.firstOrNull { it.params.isEmpty() }
+        val starting = info.decl.constructors.filter { it.body.statements.firstOrNull() !is Stmt.CtorCall }
+        val spans = if (info.decl.constructors.isEmpty()) listOf(info.decl.nameSpan) else starting.map { it.nameSpan }
+        for (span in spans) {
+            if (noArg == null) {
+                errors.add(Messages.noSuchVersion(span, parent.name, "", parent.constructors.joinToString(", ") { it.signature }))
+            } else {
+                checkAccess(noArg.decl.isPrivate, parent, span, noArg.signature)
+            }
+        }
     }
 
     /** Works out what each method and constructor of [info] takes and gives back, so a call can be checked before the body is. */
@@ -174,6 +334,7 @@ internal class Checker(
             method.paramSymbols = symbols
             method.paramTypes = symbols.map { it.type }
             val sym = MethodSym(method, method.isStatic)
+            if (!method.isConstructor) checkBodyForm(info, method, sym)
             // `toString()`, `hashCode()` and `equals(Object)` replace a public method of Object: without `public` javac refuses them.
             if (!method.isConstructor && !method.isStatic && "public" !in method.modifiers && sym.params in OBJECT_METHODS[method.name].orEmpty()) {
                 errors.add(Messages.weakerAccess(method.nameSpan, sym.signature))
@@ -187,6 +348,8 @@ internal class Checker(
 
     /** The fields of [info]: each one's type and place. Their starting values are checked later, when every class is known. */
     private fun declareFields(info: ClassInfo) {
+        // The objects of this class start with the fields of the parent class (J8b); a field of the same name here hides the parent's.
+        info.superclass?.let { info.instanceFields.addAll(it.instanceFields) }
         for (field in info.decl.fields) {
             val isStatic = "static" in field.modifiers
             val base = resolveType(field.type)
@@ -311,7 +474,7 @@ internal class Checker(
         }
     }
 
-    /** `this(args);`: it must be the first statement of a constructor, and name another constructor of the class. */
+    /** `this(args);` or `super(args);`: it must be the first statement of a constructor, and name a constructor of the class or of its parent. */
     private fun ctorCall(s: Stmt.CtorCall) {
         // Nothing of the new object can be used in the arguments yet, as in Java.
         val wasStatic = inStatic
@@ -319,18 +482,26 @@ internal class Checker(
         val args = s.args.map { value(it) }
         inStatic = wasStatic
         val method = currentMethod
+        val keyword = if (s.isSuper) "super" else "this"
         if (!inConstructor || method == null || method.body.statements.firstOrNull() !== s) {
-            errors.add(Messages.thisCallNotFirst(s.keywordSpan))
+            errors.add(Messages.thisCallNotFirst(s.keywordSpan, keyword))
             return
         }
         if (args.any { it == ERROR }) return
-        val candidates = cur.constructors
-        val chosen = Overloads.resolve(candidates, args)
-        if (chosen == null) {
-            val given = args.joinToString(", ") { it.display }
-            errors.add(Messages.noSuchVersion(s.span, cur.name, given, candidates.joinToString(", ") { it.signature }))
+        val given = args.joinToString(", ") { it.display }
+        val owner = if (s.isSuper) cur.superclass else cur
+        // The parent that writes no constructor (and `Object`) has the empty one Java adds: it takes nothing.
+        if (owner == null || owner.constructors.isEmpty()) {
+            if (args.isNotEmpty()) errors.add(Messages.noSuchVersion(s.span, owner?.name ?: "Object", given, "${owner?.name ?: "Object"}()"))
             return
         }
+        val candidates = owner.constructors
+        val chosen = Overloads.resolve(candidates, args)
+        if (chosen == null) {
+            errors.add(Messages.noSuchVersion(s.span, owner.name, given, candidates.joinToString(", ") { it.signature }))
+            return
+        }
+        if (s.isSuper) checkAccess(chosen.decl.isPrivate, owner, s.span, chosen.signature)
         s.target = chosen.decl
     }
 
@@ -341,7 +512,8 @@ internal class Checker(
             var at: MethodDecl? = ctor
             while (at != null && seen.add(at)) {
                 val call = at.body.statements.firstOrNull() as? Stmt.CtorCall
-                at = call?.target
+                // `super(...)` goes to a parent's constructor, which cannot lead back here.
+                at = if (call?.isSuper == false) call.target else null
             }
             if (at != null) {
                 // One report for the class, as javac gives one.
@@ -360,7 +532,7 @@ internal class Checker(
             return
         }
         for (ctor in info.decl.constructors) {
-            if (ctor.body.statements.firstOrNull() is Stmt.CtorCall) continue
+            if ((ctor.body.statements.firstOrNull() as? Stmt.CtorCall)?.isSuper == false) continue
             val close = ctor.body.span
             val brace = Span(close.endLine, maxOf(close.endCol - 1, 1), close.endLine, close.endCol)
             for (field in blank) if (field !in ctor.assignedFinals) errors.add(Messages.finalFieldNotSet(brace, field.name))
@@ -716,6 +888,7 @@ internal class Checker(
             is Expr.NewArray -> newArray(e)
             is Expr.NewObject -> newObject(e)
             is Expr.This -> thisValue(e)
+            is Expr.Super -> superValue(e)
             is Expr.InstanceOf -> instanceOf(e)
             is Expr.ArrayInit -> {
                 // A list only stands after `=` in a declaration or inside another list; the parser sees to that.
@@ -838,6 +1011,7 @@ internal class Checker(
         }
         e.symbol = symbol
         useField(symbol, e.span, e.name)
+        inheritedPrivate(symbol, e.span, e.name)
         requireValue(symbol, e.span)
         e.constant = symbol.constant
         return symbol.type
@@ -854,10 +1028,20 @@ internal class Checker(
         if (symbol.isStatic && inStaticInitializer && owner != null && owner !== cur) cur.staticDependencies.add(owner)
     }
 
-    /** A local variable or parameter, else a field of this class. A local hides a field of the same name (TC-D14). */
-    private fun lookup(name: String): VarSymbol? = scopes.lookup(name) ?: cur.fields[name]?.takeIf { cur.allFieldsInScope || name in cur.fieldsInScope }
+    /** A bare name that is a `private` field of a parent: the parent's code can use it, this class's cannot (E019). */
+    private fun inheritedPrivate(symbol: VarSymbol, span: Span, name: String) {
+        val owner = symbol.owner ?: return
+        if (symbol.isPrivate && owner !== cur) errors.add(Messages.privateMember(span, name, owner.name))
+    }
 
-    private fun fieldNamesInScope(): List<String> = cur.fields.keys.filter { cur.allFieldsInScope || it in cur.fieldsInScope }
+    /** A local variable or parameter, else a field of this class. A local hides a field of the same name (TC-D14). */
+    private fun lookup(name: String): VarSymbol? = scopes.lookup(name)
+        ?: cur.fields[name]?.takeIf { cur.allFieldsInScope || name in cur.fieldsInScope }
+        // A field of a parent class, or a constant of an interface (J8b).
+        ?: (cur.superclass?.findField(name) ?: cur.interfaces.firstNotNullOfOrNull { it.findField(name) })
+
+    private fun fieldNamesInScope(): List<String> =
+        cur.fields.keys.filter { cur.allFieldsInScope || it in cur.fieldsInScope } + cur.superclass?.allFieldNames.orEmpty() + cur.interfaces.flatMap { it.allFieldNames }
 
     /** Reading a variable that might have no value yet is E005. Said once per variable. A field always has one. */
     private fun requireValue(symbol: VarSymbol, span: Span) {
@@ -929,6 +1113,7 @@ internal class Checker(
         target.symbol = symbol
         target.jtype = symbol.type
         useField(symbol, target.span, target.name)
+        inheritedPrivate(symbol, target.span, target.name)
         return symbol
     }
 
@@ -1136,6 +1321,10 @@ internal class Checker(
         // Making an object takes steps (rule 4.5), which a starting value of a static field cannot have.
         if (inStaticInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
         e.cls = cls
+        if (cls.isAbstract) {
+            errors.add(Messages.abstractNew(e.span, cls.name, cls.isInterface))
+            return cls.type
+        }
         if (types.any { it == ERROR }) return cls.type
         val given = types.joinToString(", ") { it.display }
         // A class with no constructor gets one from Java that takes nothing and does nothing.
@@ -1166,6 +1355,11 @@ internal class Checker(
                 unsupported(span, "an array of ${from.element.display} used as an Object[]")
                 return false
             }
+            // An array of a child class used as an array of its parent would need ArrayStoreException: not run yet.
+            to is JType.Arr && from is JType.Arr && to.element is JType.Obj && from.element is JType.Obj && Types.refAssignable(from.element, to.element) -> {
+                unsupported(span, "an array of ${from.element.display} used as an ${to.display}")
+                return false
+            }
             to is JType.Arr -> from == NULL
             to == STRING || to == JType.STRING_BUILDER -> from == NULL
             // Anything that is an object goes into an Object; a number or a truth value is boxed on the way.
@@ -1179,7 +1373,17 @@ internal class Checker(
                     return false
                 }
             }
-            to is JType.Obj -> Types.refAssignable(from, to)
+            to is JType.Obj -> {
+                if (Types.refAssignable(from, to)) {
+                    true
+                } else if ((from is JType.Obj || from == JType.OBJECT) && Types.related(from, to)) {
+                    // A parent's value where a child is wanted: it might be one, so javac asks for a cast.
+                    errors.add(Messages.needsDowncast(span, from.display, to.display))
+                    return false
+                } else {
+                    false
+                }
+            }
             // null goes into any wrapper; a primitive is boxed when it is exactly the wrapper's primitive.
             to.isBox -> from == NULL || from == to.unboxed || (to == JType.CHARACTER && Types.constantFits(constant, CHAR))
             from.isBox && to.isNumeric -> from.unboxed == to || Types.widens(from.unboxed!!, to)
@@ -1219,6 +1423,8 @@ internal class Checker(
             b is JType.Arr && a == NULL -> b
             a is JType.Obj && b == NULL -> a
             b is JType.Obj && a == NULL -> b
+            a is JType.Obj && b is JType.Obj && b.info.isSubclassOf(a.info) -> a
+            a is JType.Obj && b is JType.Obj && a.info.isSubclassOf(b.info) -> b
             (a == STRING || a == NULL) && (b == STRING || b == NULL) -> STRING
             else -> {
                 // Java allows this by wrapping both values into objects, which arrives much later.
@@ -1282,6 +1488,17 @@ internal class Checker(
         return cur.type
     }
 
+    /** `super.name` (a field of the parent, as the object sees it): its type is the parent class. `Shape.super` is only for calls. */
+    private fun superValue(e: Expr.Super): JType {
+        if (inStatic) errors.add(Messages.notStatic(e.span, "super"))
+        e.from = cur.superclass
+        if (e.qualifier != null) {
+            errors.add(Messages.noSuchMember(e.span, e.qualifier, "field", "super", null))
+            return ERROR
+        }
+        return cur.superclass?.type ?: JType.OBJECT
+    }
+
     /** `target.name` used as a value: a static field (`Main.count`), the field of an object (`c.count`), a constant (`Integer.MAX_VALUE`) or `array.length`. */
     private fun select(e: Expr.Select): JType {
         val className = classNameOf(e.target)
@@ -1321,16 +1538,16 @@ internal class Checker(
 
     /** `Counter.total`: a static field of a class of the program. */
     private fun staticField(e: Expr.Select, cls: ClassInfo): JType {
-        val field = cls.fields[e.name]
+        val field = cls.findField(e.name)
         if (field == null) {
-            errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "field", e.name, Similar.to(e.name, cls.fields.keys)))
+            errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "field", e.name, Similar.to(e.name, cls.allFieldNames)))
             return ERROR
         }
         if (!field.isStatic) {
             errors.add(Messages.notStatic(e.nameSpan, e.name))
             return ERROR
         }
-        checkAccess(field.isPrivate, cls, e.nameSpan, e.name)
+        checkAccess(field.isPrivate, field.owner ?: cls, e.nameSpan, e.name)
         e.symbol = field
         e.constant = field.constant
         useField(field, e.nameSpan, e.name)
@@ -1339,14 +1556,14 @@ internal class Checker(
 
     /** `c.count`, `this.label`: a field of the object [e]'s target gives. */
     private fun objectField(e: Expr.Select, cls: ClassInfo): JType {
-        val field = cls.fields[e.name]
+        val field = cls.findField(e.name)
         if (field == null) {
             // A method name without ( ) is the usual slip.
-            val method = if (cls.methods.containsKey(e.name)) "${e.name}()" else null
-            errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "field", e.name, method ?: Similar.to(e.name, cls.fields.keys)))
+            val method = if (cls.visibleMethods(e.name).isNotEmpty()) "${e.name}()" else null
+            errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "field", e.name, method ?: Similar.to(e.name, cls.allFieldNames)))
             return ERROR
         }
-        checkAccess(field.isPrivate, cls, e.nameSpan, e.name)
+        checkAccess(field.isPrivate, field.owner ?: cls, e.nameSpan, e.name)
         e.symbol = field
         return field.type
     }
@@ -1359,6 +1576,7 @@ internal class Checker(
     private fun call(e: Expr.Call): JType {
         val target = e.target
         if (target == null) return userCall(e, cur, Via.NAME)
+        if (target is Expr.Super) return superCall(e, target)
         if (isSystemOut(target)) return printCall(e)
         val className = classNameOf(target)
         val cls = className?.let { classes[it] }
@@ -1384,7 +1602,38 @@ internal class Checker(
     }
 
     /** How a call of a method of the program names it. */
-    private enum class Via { NAME, OWN_CLASS, CLASS, OBJECT }
+    private enum class Via { NAME, OWN_CLASS, CLASS, OBJECT, SUPER }
+
+    /**
+     * `super.describe()` runs the parent's version of a method, `Shape.super.describe()` the default method of an interface the class
+     * implements: the object's own class is not asked again (no dispatch).
+     */
+    private fun superCall(e: Expr.Call, target: Expr.Super): JType {
+        if (inStatic) errors.add(Messages.notStatic(target.span, "super"))
+        val qualifier = target.qualifier
+        val from: ClassInfo?
+        if (qualifier != null) {
+            val named = classes[qualifier]
+            if (named == null || !named.isInterface || named !in cur.interfaces) {
+                e.args.forEach { value(it) }
+                errors.add(
+                    if (named == null) Messages.unknownType(target.span, qualifier, Similar.to(qualifier, classes.keys))
+                    else Messages.noSuchMember(target.span, cur.name, "interface", qualifier, null),
+                )
+                return ERROR
+            }
+            from = named
+        } else {
+            from = cur.superclass
+        }
+        target.from = from
+        if (from == null) {
+            // The parent is Object: `super.toString()`, `super.equals(o)`, `super.hashCode()`.
+            val types = e.args.map { value(it) }
+            return libCall(e, "Object", isStatic = false, types)
+        }
+        return userCall(e, from, Via.SUPER)
+    }
 
     /** A method called on an array: `a.length()` is a slip, the methods every object has are not supported yet. */
     private fun arrayMethod(e: Expr.Call, type: JType.Arr) {
@@ -1412,7 +1661,7 @@ internal class Checker(
 
     /** The methods of [cls] called [name]: its own, and the ones every object has (`equals`, `hashCode`, `toString`) that it does not replace. */
     private fun candidatesOf(cls: ClassInfo, name: String): List<Overloadable> {
-        val own = cls.methods[name].orEmpty()
+        val own = cls.visibleMethods(name)
         val inherited = Library.candidates("Object", name, isStatic = false).filter { lib -> own.none { it.params == lib.params } }
         return own + inherited
     }
@@ -1428,14 +1677,27 @@ internal class Checker(
         if (candidates.isEmpty()) {
             when {
                 "Object.${e.name}" in JdkNames.members -> unsupported(e.nameSpan, "Object.${e.name}()")
-                via == Via.NAME || via == Via.OWN_CLASS -> errors.add(Messages.unknownMethod(e.nameSpan, e.name, Similar.to(e.name, cls.methods.keys)))
-                else -> errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "method", e.name, Similar.to(e.name, cls.methods.keys)))
+                via == Via.NAME || via == Via.OWN_CLASS -> errors.add(Messages.unknownMethod(e.nameSpan, e.name, Similar.to(e.name, cls.allMethodNames)))
+                else -> errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "method", e.name, Similar.to(e.name, cls.allMethodNames)))
             }
             return ERROR
         }
         if (args.any { it == ERROR }) return ERROR
         val method = Overloads.resolve(candidates, args)
         if (method == null) {
+            // An array of children where an array of the parent is asked for is fine in Java but not run yet.
+            val covariant = candidates.firstOrNull { c ->
+                c.params.size == args.size && c.params.indices.any { i ->
+                    val a = args[i]
+                    val p = c.params[i]
+                    a is JType.Arr && p is JType.Arr && a.element is JType.Obj && p.element is JType.Obj && Types.refAssignable(a.element, p.element)
+                }
+            }
+            if (covariant != null) {
+                val i = covariant.params.indices.first { covariant.params[it] is JType.Arr && args[it] is JType.Arr && (args[it] as JType.Arr).element is JType.Obj && (covariant.params[it] as JType.Arr).element is JType.Obj && Types.refAssignable((args[it] as JType.Arr).element, (covariant.params[it] as JType.Arr).element) }
+                unsupported(e.span, "an array of ${(args[i] as JType.Arr).element.display} used as an ${covariant.params[i].display}")
+                return ERROR
+            }
             val given = args.joinToString(", ") { it.display }
             val signatures = candidates.joinToString(", ") { (it as? MethodSym)?.signature ?: (it as LibMethod).signature }
             errors.add(Messages.noSuchVersion(e.span, e.name, given, signatures))
@@ -1447,6 +1709,9 @@ internal class Checker(
             is MethodSym -> {
                 checkAccess(method.decl.isPrivate, method.decl.owner ?: cls, e.nameSpan, method.signature)
                 if (!method.isStatic && needsObject) errors.add(Messages.notStatic(e.nameSpan, e.name))
+                if (via == Via.SUPER && !method.decl.hasBody) {
+                    errors.add(Messages.abstractViaSuper(e.nameSpan, method.signature, method.decl.owner?.name ?: cls.name))
+                }
                 e.method = method.decl
                 method.decl.returns
             }

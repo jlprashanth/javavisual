@@ -140,6 +140,12 @@ internal class ExprParser(private val ts: TokenStream) {
             when (token.text) {
                 "." -> {
                     ts.next()
+                    // `Shape.super.describe()`: the default method of a named interface.
+                    if (ts.at("super") && expr is Expr.Name) {
+                        val keyword = ts.next()
+                        expr = Expr.Super(expr.name, spanOf(expr.span, keyword))
+                        continue
+                    }
                     val name = ts.expectIdent()
                     expr = if (ts.at("(")) {
                         val args = arguments()
@@ -177,6 +183,7 @@ internal class ExprParser(private val ts: TokenStream) {
                 "true", "false" -> literal(LiteralKind.BOOLEAN)
                 "null" -> literal(LiteralKind.NULL)
                 "this" -> Expr.This(ts.next().span)
+                "super" -> Expr.Super(null, ts.next().span)
                 "new" -> if (isObjectCreation()) newObject() else newArray()
                 else -> ts.fail("a value")
             }
