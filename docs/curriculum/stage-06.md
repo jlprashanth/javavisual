@@ -5377,7 +5377,7 @@ The titles and ideas of the day list are kept. The Writes avoid every Write of S
 The other Writes are new problems on the day's idea. Two are close to an earlier program, and the closeness is chosen:
 
 - **Day 83:** `cycle(n, k)` fills an array by `i % k`. Watch 3 fills squares, and the Fix fills squares from 1, so the Write is the fill loop with a new expression.
-- **Day 84:** `stats` prints the sum and the average of an array. Day 74's Write is an average too, kept in two static fields while numbers are given one at a time. By the user's decision (2026-12-10) Day 84 keeps this Write, and Day 74's Write will be changed when Stage 5 is built (M28). Until then, the two Writes overlap in the average.
+- **Day 84:** `stats` prints the sum and the average of an array. Day 74's Write was an average too, kept in two static fields while numbers are given one at a time. By the user's decision (2026-12-10) Day 84 keeps this Write, and M28 replaced Day 74's Write on 2026-12-13 with a wallet (a static field of coins, `spend` and `left`), so the two Writes no longer overlap.
 
 Two lessons differ from the day list in what they show, not the Write:
 

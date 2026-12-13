@@ -31,7 +31,13 @@ These counts follow the specification's rules; the interpreter has not produced 
 
 - Day 70 test 7, Day 71 test 7 and Day 72 test 6: the driver stores each value in a variable of its type (`int s = digitSquares(5);` and `boolean h = isHappy(20);`; `boolean a = isIncreasing(21);` and `boolean b = isIncreasing(12);`; `int a = sumOf(3);` and `int b = sumOf(4, 6);`), then prints, so a method of the wrong return type is told `wrong-return-type` and not only a wrong output. The expected outputs (`25 false`, `false true`, `21`) and the tests every mutant fails are unchanged. Days 68 and 69 already had a typed line (`int p = digitProduct(n);`, `int f = firstDigit(n);`).
 
-Days 73 to 82 are still counted by the counter only.
+**M28 (Days 73 to 77) did the same.** All 30 Watch, Predict and Trace programs of these five days take exactly the number of steps given here on the interpreter's real traces (the counts of Day 74's Write are the wallet's, below), and every note (28) and replay (19) was read against the step it lands on; `Stage5Days73To77Test` pins each landing. Three changes came out of M28:
+
+- Day 77, Watch 3, first note ("Three frames wait at their calls. Nothing after a call has run yet."): it was on the third print before the call (line 6, hit 3), where only two frames wait and the third is about to call. It is on the check of the call with n = 0 now (line 3, hit 4), where three frames wait and nothing after a call has run; the text is the same.
+- Day 76, Write test 6: its driver stores the two products in `int` variables (`int a = multiply(2, 3);` and `int b = multiply(3, 2);`, then prints `a + b`) instead of printing the sum of the two calls, so a method of the wrong return type is told `wrong-return-type`. The output (`12`) and the tests every mutant fails are unchanged. Days 73, 75 and 77 print and give nothing back; Day 74's new Write stores every value in a typed variable.
+- Day 74, Write: replaced, by the user's decision of 2026-12-13. The first Write (`add` and `average` over two static fields) overlapped Stage 6's Day 84, whose Write is the sum and the average of an array. The new Write is a wallet: `spend(price)` takes the price off 100 coins kept in a static field if there are enough and answers whether it did, and `left()` gives back the coins that are left. It is a different problem of the same size: two methods and a static field that both use, a check before the field changes, and a `boolean` answer, with no `double`. Its ideas are practised in the same lesson (see the table in the entry). The Write's prompt, six tests, reference solution, four mutants and two hints are rewritten, and the Fix, the Watch, Predict and Trace items of Day 74 are unchanged. `QualityBarTest` item 7 holds: the solution is no program of the lesson's own items.
+
+Days 78 to 82 are still counted by the counter only.
 
 The script that ran the programs also checked the rules that `stage-03.md` lists:
 
@@ -93,7 +99,7 @@ Three rules were checked by hand, because no test reads them:
   - Day 64: parameters. Day 65: a return type and `return`. Day 66: returning without printing. Day 67: a type other than `int`.
   - Day 70: the first Write with two methods. On Day 70 the Fix has two methods too, and on Day 73 the helper is the one from that lesson's Watch, `p1`, `p2`, the Trace and the Fix. Day 74's second method only reads the fields. On Day 81 the two methods do the same job, which Watches 1 and 2 and `p1` and `p2` show both ways.
   - The recursion Writes (Days 75 to 80) are 6 to 11 lines each.
-- **No signature in a prompt.** Every prompt names the method and says in words what it is given and what it gives back or prints. "Gives back" is always said for a returned value, "prints" for printed output, and "answers whether" for a `boolean`. No prompt shows a parameter type or a return type. Day 67's prompt says that the fare can have a fraction, and Day 74's says "with its fraction", so the return type is the learner's choice from the sentence.
+- **No signature in a prompt.** Every prompt names the method and says in words what it is given and what it gives back or prints. "Gives back" is always said for a returned value, "prints" for printed output, and "answers whether" for a `boolean`. No prompt shows a parameter type or a return type. Day 67's prompt says that the fare can have a fraction, and Day 74's says "answers whether" and "gives back the coins", so the return types are the learner's choice from the sentences.
 - **Visualizers.**
   - `stackFrames` on every program from Day 63 on.
   - `callTree` on every program that calls itself (Days 75 to 81), except Day 78's Fix: its planted bug calls itself until the stack is full, and a call tree of 200 calls in one line shows nothing the stack frames do not.
@@ -155,7 +161,7 @@ The notation of `stage-04.md` is kept, with these changes for methods:
 | 81 | `java-s04-l11` `p1` | Day 61: Euclid's method by a loop |
 | 82 | `java-s05-l19` `p1` | Day 81: a loop that changes n in place |
 
-The four Stage 4 items are marked `warmupOk: true` in `stage-04.md`, which leaves them for later stages, and no lesson uses them yet. Each Stage 5 source item is marked `warmupOk: true` in its entry below. Of the Stage 5 items marked, Day 75 `p2`, Day 79 `p1`, Day 80 `p2` and Day 82 `p1` are left for later stages, as is Stage 4's Day 58 `p2`.
+The four Stage 4 items are marked `warmupOk: true` in `stage-04.md`, which leaves them for later stages, and no lesson uses them yet. Each Stage 5 source item is marked `warmupOk: true` in its entry below. M28 marked Day 74's `p2` too (Day 109 uses it, as `stage-08.md` asks), so Day 74 has two marked items. Of the Stage 5 items marked, Day 75 `p2`, Day 79 `p1`, Day 80 `p2` and Day 82 `p1` are left for later stages, as is Stage 4's Day 58 `p2`.
 
 ## Interpreter features
 
@@ -179,7 +185,7 @@ Four points need the interpreter's milestones to confirm or decide. None is assu
 2. **Day 78's Fix and V13.** The planted bug crashes with `StackOverflowError` on Fix tests 1 and 3, and prints nothing before it. V13 compares buggy programs with the JDK too; it leaves out only runs that hit the step limit. The JDK's stack overflows after thousands of frames and the interpreter's after 200, but the run ends the same way, with the same exception and the same (empty) output.
    - The JDK's `StackOverflowError` has no message. If V13 compares messages, the interpreter's must be null too, or V13 must leave this exception's message out.
    - M24 should make sure such a run passes V13. TC-D12 in the catalog covers the depth limit itself.
-3. **A static field in `functions`-mode code.** Day 74's Fix fixed code starts with a field (`static int number = 100;`) and its Write solution with two (`static int sum = 0;`, `static int count = 0;`), before the methods. Section 10.1 places the code as it is inside the class, so this compiles. The `functions`-mode checks (M25) must accept a field as well as methods, and must not report it as a misplaced statement.
+3. **A static field in `functions`-mode code.** Day 74's Fix fixed code starts with a field (`static int number = 100;`) and its Write solution with one (`static int coins = 100;`, M28's wallet; the first Write had two fields), before the methods. Section 10.1 places the code as it is inside the class, so this compiles. The `functions`-mode checks (M25) must accept a field as well as methods, and must not report it as a misplaced statement.
 4. **`QualityBarTest` and `file` mode with methods.** `noWriteIsAProgramShownEarlierInItsLesson` and `noWriteRepeatsAnotherLessonsWrite` drop the first two and the last two lines of a `file` solution, which assumes `main` is the only method. Day 82's solution starts with `isPrime`, so the comparison drops its header line instead of `main`'s. That still compares the programs, but M29 may want the test to drop only the class line and `main`'s frame.
 
 The stack frames and call tree visualizers (`VISUALIZERS.md` sections 8 and 9) do not exist yet: M25 creates them. Everything else named in the `Viz:` lines exists.
@@ -3826,7 +3832,7 @@ Wrong answer 1: `11 11 1`. Why: "count keeps its value between calls: the second
 
 Wrong answer 2: `11 12 13`. Why: "reset set the same field to 0, so the next call gives back 1." Replay line 10, hit 1.
 
-`p2` · "What does this print?" Asks the output; input `choice`, review `w2`; 7 steps. Viz: stackFrames. Practises: a parameter with the field's name hides the field.
+`p2` · "What does this print?" Asks the output; input `choice`, review `w2`, `warmupOk: true`; 7 steps. Viz: stackFrames. Practises: a parameter with the field's name hides the field.
 
 ```java
 public class Main {
@@ -3959,110 +3965,119 @@ The planted bug prints `0`.
 
 **From scratch** (`functions`). Viz: stackFrames.
 
+(M28, by the user's decision of 2026-12-13: this Write replaces the first one, `add` and `average` over two static fields, which overlapped Stage 6's Day 84 "sum and average". `stage-06.md` keeps Day 84's Write. The wallet below is a static field that two methods share, as the lesson's idea needs, with a check before the field changes and a `boolean` answer.)
+
 Prompt (one line each, at most 50 characters):
 
 ```text
-Write two methods. add is given a whole number
-and remembers it. average gives back the
-average of every number added so far, with its
-fraction. Tests always add a number first.
+Write two methods. A wallet starts with 100 coins.
+spend is given a price. It takes the price off
+if there are enough coins, and answers whether
+it did. left gives back the coins that are left.
 ```
 
-Tests (expected outputs from the reference solution run with JDK 21; trailing spaces are not shown):
+Tests (expected outputs from the reference solution run with JDK 21; trailing spaces are not shown). Every test stores each value in a variable of its type, so a method of the wrong return type is told so:
 
-Test 1: `add 4 and 6, then average()` [example]. Driver:
+Test 1: `spend(30), left()` [example]. Driver:
 
 ```java
-add(4);
-add(6);
-System.out.println(average());
+boolean ok = spend(30);
+int c = left();
+System.out.println(ok + " " + c);
 ```
 
-Expected: `5.0`.
+Expected: `true 70`.
 
-Test 2: `add 7, then average()` [edge: one number]. Driver:
+Test 2: `left()` [edge: nothing spent]. Driver:
 
 ```java
-add(7);
-System.out.println(average());
+int c = left();
+System.out.println(c);
 ```
 
-Expected: `7.0`.
+Expected: `100`.
 
-Test 3: `add 1, 2 and 2, then average()` [edge: a fraction]. Driver:
+Test 3: `spend(150), left()` [edge: more than the wallet holds]. Driver:
 
 ```java
-add(1);
-add(2);
-add(2);
-System.out.println(average());
+boolean ok = spend(150);
+int c = left();
+System.out.println(ok + " " + c);
 ```
 
-Expected: `1.6666666666666667`.
+Expected: `false 100`.
 
-Test 4: `average() after 3, then after 5`. Driver:
+Test 4: `spend(100), left()` [edge: exactly what is left]. Driver:
 
 ```java
-add(3);
-System.out.println(average());
-add(5);
-System.out.println(average());
+boolean ok = spend(100);
+int c = left();
+System.out.println(ok + " " + c);
 ```
 
-Expected:
+Expected: `true 0`.
 
-```text
-3.0
-4.0
-```
-
-
-Test 5: `add 0, 0 and 9, then average()` [edge: zeros count too]. Driver:
+Test 5: `spend(60) twice, left()`. Driver:
 
 ```java
-add(0);
-add(0);
-add(9);
-System.out.println(average());
+boolean a = spend(60);
+boolean b = spend(60);
+int c = left();
+System.out.println(a + " " + b + " " + c);
 ```
 
-Expected: `3.0`.
+Expected: `true false 40`.
 
-Reference solution (the largest run is 17 steps):
+Test 6: `spend(10), spend(20), spend(30), left()`. Driver:
 
 ```java
-static int sum = 0;
-static int count = 0;
+boolean a = spend(10);
+boolean b = spend(20);
+boolean c = spend(30);
+int d = left();
+System.out.println(a + " " + b + " " + c + " " + d);
+```
 
-static void add(int n) {
-    sum = sum + n;
-    count = count + 1;
+Expected: `true true true 40`.
+
+Reference solution (the largest run is 33 steps):
+
+```java
+static int coins = 100;
+
+static boolean spend(int price) {
+    if (price > coins) {
+        return false;
+    }
+    coins = coins - price;
+    return true;
 }
 
-static double average() {
-    return sum * 1.0 / count;
+static int left() {
+    return coins;
 }
 ```
 
 Mutants (line numbers count the solution's lines from 1):
 
-- `int-division`: line 10: `sum * 1.0 / count` → `sum / count`. Fails test 3. Why: "1, 2 and 2 gave 1.0: sum / count is int division. Multiply by 1.0 first, as on Day 67."
-- `no-count`: line 6: `count = count + 1;` → nothing (the text is removed). Fails tests 1, 2, 3, 4, 5. Why: "The average is Infinity: count stayed 0. Each add must count its number too."
-- `local-sum`: line 5: `sum = sum + n;` → `int sum = 0; sum = sum + n;`. Fails tests 1, 2, 3, 4, 5. Why: "Every average is 0.0. The sum declared inside add hides the field, which stays 0."
-- `count-by-n`: line 6: `count + 1` → `count + n`. Fails tests 1, 2, 3, 4, 5. Why: "Every average is 1.0: count went up by n. It goes up by 1 for each number."
+- `strict`: line 4: `price > coins` → `price >= coins`. Fails test 4. Why: "Spending exactly what is left was refused. Only a price above the coins is too much."
+- `inverted`: line 4: `price > coins` → `price < coins`. Fails tests 1, 3, 5, 6. Why: "It refuses what the wallet can pay and accepts what it cannot. The price is too much when it is more than the coins."
+- `local-coins`: line 7: `coins = coins - price;` → `int coins = 100 - price;`. Fails tests 1, 4, 5, 6. Why: "The coins never go down: the coins declared inside spend hide the field. Change the field itself."
+- `adds`: line 7: `coins - price` → `coins + price`. Fails tests 1, 4, 5, 6. Why: "The wallet got fuller when it spent. Spending takes the price off the coins."
 
-Hint 1: "Keep two static fields: the sum and how many numbers there are. add changes both; average divides the sum by the count, as a double."
+Hint 1: "Keep the coins in a static field that starts at 100. spend changes nothing and gives back false if the price is more than the coins; otherwise it takes the price off and gives back true. left gives back the field."
 
-Hint 2 (the worked example): "add 4: the sum is 4 and the count 1. add 6: the sum is 10 and the count 2. average: 10 divided by 2 is 5.0."
+Hint 2 (the worked example): "You have 100 coins. spend 30: the price is not more than 100, so 70 are left and the answer is true. left then gives back 70."
 
 Ideas the Write needs, and where each is practised:
 
 | Idea | Practised in |
 |---|---|
-| static fields keep their values between calls; a variable of the method starts again | p1, the Fix, the Trace |
-| two methods that change and read the same fields | p1 |
+| a static field that starts at a value and keeps its changes between calls | p1, the Fix, the Trace |
+| two methods that change and read the same field | p1 |
+| the field changes only if a check passes, as in `offer` | the Trace |
 | a local variable with the field's name hides the field | p2 |
-| an average with its fraction from whole numbers, `* 1.0` | plain use (Day 67) |
+| a method that answers `true` or `false`, ending early with `return false` | plain use (Day 71) |
 
 ---
 
@@ -4638,7 +4653,15 @@ Test 4: `multiply(6, 1)`. Driver: `System.out.println(multiply(6, 1));` → `6`
 
 Test 5: `multiply(1, 9)`. Driver: `System.out.println(multiply(1, 9));` → `9`
 
-Test 6: `multiply(2, 3) + multiply(3, 2)`. Driver: `System.out.println(multiply(2, 3) + multiply(3, 2));` → `12`
+Test 6: `multiply(2, 3) + multiply(3, 2)`. Driver:
+
+```java
+int a = multiply(2, 3);
+int b = multiply(3, 2);
+System.out.println(a + b);
+```
+
+Expected: `12`.
 
 Reference solution (the largest run is 33 steps):
 
@@ -4772,7 +4795,7 @@ up 3
 ```
 
 Notes:
-- line 6, hit 3: "Three frames wait at their calls. Nothing after a call has run yet."
+- line 3, hit 4: "Three frames wait at their calls. Nothing after a call has run yet."
 - line 8, hit 1: "The frame with n = 1 has finished its call: its line after the call runs first."
 
 **Predict**
@@ -6443,7 +6466,7 @@ These are added to the table of Writes used in `CURRICULUM.md`.
 |---|---|
 | 63 to 67 | a method that prints the odd numbers 1 to 15 on one line; the first `count` multiples of n on one line; 1 x 1 + 2 x 2 + ... + n x n given back; how many zeros a number ends with; a taxi fare with a night rate, as a `double` |
 | 68 to 72 | the product of the digits; the first digit; happy numbers (the sum of the squares of the digits, repeated until 1 or 4); whether each digit is smaller than the next; the sum from a to b and from 1 to n, as two overloads |
-| 73 to 77 | a centred pyramid with a trunk of two rows, from `printRow`; `add` and `average` over two static fields; n, 2n, 4n ... up to a limit, by recursion; a times b with only `+`, by recursion; n in base 2, by recursion |
+| 73 to 77 | a centred pyramid with a trunk of two rows, from `printRow`; a wallet of 100 coins in a static field, `spend` answering whether it could and `left` giving back what is left; n, 2n, 4n ... up to a limit, by recursion; a times b with only `+`, by recursion; n in base 2, by recursion |
 | 78 to 82 | the steps that take n to 0 (halve if even, else take away 1), by recursion; the largest digit, by recursion; the ways from one corner of a grid to the other (r steps down, c right), by two recursive calls; whether n is a power of 2, by a loop and by recursion; the emirps from 2 to n (`file`) |
 
 ## Where this differs from the day list in `CURRICULUM.md`
@@ -6457,6 +6480,7 @@ The titles and ideas of the day list are kept. The Writes avoid every Write of S
 - **Day 81** (the same problem both ways): whether n is a power of 2, by a loop and by recursion. The digit sum both ways is Watch 1 and 2, counting down by k both ways is `p1` and `p2`, and Euclid's method is the Trace.
 - **Day 82** ("a program of three methods"): the emirps up to n. The program has three methods counting `main`: `isPrime`, `reverse` and `main`. A third helper would only split `main`'s loop, which the learner can do but no test can ask for. Primes up to n is Day 32's Write, and a number plus its reverse is part of Day 54's. An emirp needs both, and a check that the reverse is a different number.
 - **Day 73** (`printRow`): a pyramid with a trunk. The right-aligned triangle is Watch 1, the left one Watch 2, a slope the Fix. The pyramids of Days 39 and 40 are of digits and `#`, upside down, without the helper.
+- **Day 74** ("static fields and hiding"): a wallet. The day list gave no Write. The first one, an average kept in two static fields, was replaced by the user's decision of 2026-12-13 because Stage 6's Day 84 is "sum and average" of an array. A coin counter that changes only if a check passes, with a `boolean` answer, uses the lesson's idea (a field two methods share) and none of Stage 6's or of the earlier Writes' problems; the counter field of Watch 1, `ticket()` of the Fix and `offer` of the Trace are different programs.
 - **Day 70** ("three frames deep"): happy numbers, which need `isHappy` to call `digitSquares` again and again. Watch 3 and `p2` are a method that calls another (`cube` calls `square`, `quad` calls `twice` twice), and the Trace and the Fix are three frames deep.
 
 The other Writes are new problems on the day's idea. Some are close to an earlier program, and the closeness is chosen:
@@ -6471,4 +6495,4 @@ Two lessons differ from the day list in the program they show, not the Write:
 - **Day 69**'s Fix is in `file` mode, not `functions`. Its bug, a returned value that `main` does not store, can only be fixed in `main`.
 - **Day 78**'s Watch 2 ends at the step limit, not with `StackOverflowError` (see "Interpreter features", point 1). The exception itself is met in the Fix.
 
-**For P6.** Stage 6 (arrays) meets several Stage 5 problems again with arrays: the largest of several values (Day 79's largest digit), an average (Day 74), a sum over a range (Day 72). Those are new with arrays, but P6 must check its Writes against the Stage 5 Writes above and not repeat them. Day 74's Write is an average of numbers given one at a time, kept in two static fields; Day 84's "sum and average" walks an array, and its Write must not be the same average through a static field. Digits stay Stage 4's and 5's: an array of the digits of a number would repeat Days 68 and 79.
+**For P6.** Stage 6 (arrays) meets several Stage 5 problems again with arrays: the largest of several values (Day 79's largest digit), an average (Day 74's first Write, since replaced), a sum over a range (Day 72). Those are new with arrays, but P6 must check its Writes against the Stage 5 Writes above and not repeat them. Day 74's Write is a wallet (M28; the first Write, an average of numbers given one at a time in two static fields, was replaced because it overlapped Day 84); Day 84's "sum and average" walks an array and keeps its Write. Digits stay Stage 4's and 5's: an array of the digits of a number would repeat Days 68 and 79.

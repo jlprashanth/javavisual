@@ -1,0 +1,492 @@
+{
+  "schema": 1,
+  "id": "java-s05-l15",
+  "language": "java",
+  "stage": 5,
+  "day": 77,
+  "title": "Before or after the call",
+  "goal": "Choose whether work happens before or after the recursive call.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s05-l14",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Print before the call: on the way down",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void show(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        System.out.println(n);",
+          "        show(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        show(3);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "The print comes before the call, so it runs on the way down: 3 first."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: print after the call",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void show(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        show(n - 1);",
+          "        System.out.println(n);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        show(3);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "The print waits until the call below is done. The deepest call with a print, n = 1, goes first."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 3
+          },
+          "text": "On the way back up: 1, 2, then 3 in the first frame."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Both: down, then up",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void show(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        System.out.println(\"down \" + n);",
+          "        show(n - 1);",
+          "        System.out.println(\"up \" + n);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        show(3);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 4
+          },
+          "text": "Three frames wait at their calls. Nothing after a call has run yet."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "The frame with n = 1 has finished its call: its line after the call runs first."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Lines before the call run on the way down, the largest n first.",
+    "Lines after the call run on the way back, the smallest n first.",
+    "Moving a print to after the call turns the order round."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void f(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        System.out.print(n);",
+          "        f(n - 1);",
+          "        System.out.print(n);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        f(3);",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "321321",
+          "why": "The second print runs as each frame finishes, deepest first: 1, 2, 3.",
+          "replay": {
+            "line": 8,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "123321",
+          "why": "The first print is before the call, so it runs on the way down: 3 first.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void f(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        f(n - 1);",
+          "        System.out.print(n * n + \" \");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        f(4);",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "16 9 4 1",
+          "why": "The print is after the call, so f(1) prints first, on the way back up.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write n and depth just before it prints.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void walk(int n, int depth) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        walk(n / 3, depth + 1);",
+          "        System.out.println(depth + \": \" + n);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        walk(45, 1);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "depth"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "The prints run on the way back: the deepest frame with a print, n = 1, first.",
+        "depth": "depth counts the frames: 1 for main's call, one more for each call below it."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "upTo(n) should print 1 to n on one line, smallest first. It prints them largest first.",
+    "mode": "functions",
+    "code": [
+      "static void upTo(int n) {",
+      "    if (n == 0) {",
+      "        return;",
+      "    }",
+      "    System.out.print(n + \" \");",
+      "    upTo(n - 1);",
+      "}"
+    ],
+    "fixed": [
+      "static void upTo(int n) {",
+      "    if (n == 0) {",
+      "        return;",
+      "    }",
+      "    upTo(n - 1);",
+      "    System.out.print(n + \" \");",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "upTo(3);",
+          "System.out.println();"
+        ],
+        "show": "upTo(3)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "upTo(1);",
+          "System.out.println();"
+        ],
+        "show": "upTo(1)",
+        "edge": "one number"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "upTo(5);",
+          "System.out.println();"
+        ],
+        "show": "upTo(5)"
+      }
+    ],
+    "bugWhy": "The print came before the call, so it ran on the way down, largest first. Print after the call to get the smallest first.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named binary. It is given a whole",
+      "number above 0 and prints it in base 2, without",
+      "ending the line: 110 for 6. It calls itself."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "binary(6)",
+        "driver": [
+          "binary(6);",
+          "System.out.println();"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "binary(1)",
+        "driver": [
+          "binary(1);",
+          "System.out.println();"
+        ],
+        "edge": "n is 1"
+      },
+      {
+        "id": "t3",
+        "show": "binary(8)",
+        "driver": [
+          "binary(8);",
+          "System.out.println();"
+        ],
+        "edge": "a power of 2"
+      },
+      {
+        "id": "t4",
+        "show": "binary(13)",
+        "driver": [
+          "binary(13);",
+          "System.out.println();"
+        ]
+      },
+      {
+        "id": "t5",
+        "show": "binary(255)",
+        "driver": [
+          "binary(255);",
+          "System.out.println();"
+        ]
+      },
+      {
+        "id": "t6",
+        "show": "binary(5), binary(2)",
+        "driver": [
+          "binary(5);",
+          "System.out.print(\" \");",
+          "binary(2);",
+          "System.out.println();"
+        ]
+      }
+    ],
+    "solution": [
+      "static void binary(int n) {",
+      "    if (n == 0) {",
+      "        return;",
+      "    }",
+      "    binary(n / 2);",
+      "    System.out.print(n % 2);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "before",
+        "line": 5,
+        "find": "binary(n / 2);",
+        "replace": "System.out.print(n % 2);",
+        "also": {
+          "line": 6,
+          "find": "System.out.print(n % 2);",
+          "replace": "binary(n / 2);"
+        },
+        "why": "The bits come out backwards: 6 gave 011. Print after the call, so the first bit comes out first."
+      },
+      {
+        "id": "prints-n",
+        "line": 6,
+        "find": "n % 2",
+        "replace": "n",
+        "why": "It printed the halves, 1 3 6, not the bits. Each call prints n % 2, the last bit of its n."
+      },
+      {
+        "id": "base-1",
+        "line": 2,
+        "find": "n == 0",
+        "replace": "n == 1",
+        "why": "The first 1 is missing. Stop at 0, so that the call with n = 1 prints its 1."
+      },
+      {
+        "id": "line-each",
+        "line": 6,
+        "find": "print(",
+        "replace": "println(",
+        "why": "Each bit is on its own line. Print the bits with print, on one line."
+      }
+    ],
+    "hints": [
+      "Base case: n is 0, so stop. Otherwise call binary with half of n first, then print the remainder of n by 2, after the call.",
+      "n is 6. The call with 3 runs first, inside it the call with 1, and inside that the call with 0, which stops. On the way back, 1 prints 1, 3 prints 1 and 6 prints 0: 110."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  }
+}

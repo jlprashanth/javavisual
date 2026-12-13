@@ -1,0 +1,528 @@
+{
+  "schema": 1,
+  "id": "java-s05-l14",
+  "language": "java",
+  "stage": 5,
+  "day": 76,
+  "title": "Recursion: values coming back",
+  "goal": "Give back a value from a method that calls itself.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s04-l09",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "f(n) = n + f(n - 1), base 0: a sum",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int f(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return n + f(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(f(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "The base case: f(0) gives back 0 without calling again."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "f(1) gets 0 back and gives back 1 + 0 = 1 to the frame below it."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 4
+          },
+          "text": "The last frame, n = 4, gives back 4 + 6 = 10 to main."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: n * f(n - 1), still base 0",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int f(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return n * f(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(f(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "The base case still gives back 0."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 4
+          },
+          "text": "Every product has that 0 in it: 4 x 3 x 2 x 1 x 0 = 0."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: base 1, a product: 4!",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int f(int n) {",
+          "        if (n == 0) {",
+          "            return 1;",
+          "        }",
+          "        return n * f(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(f(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "Now the base case gives back 1, which does not change a product."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 4
+          },
+          "text": "4 x 6 = 24: this is 4!, the factorial."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Each call uses what the smaller call gives back: n + f(n - 1).",
+    "The base value must fit the job: 0 for a sum, 1 for a product.",
+    "Values come back from the deepest call first."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int f(int n) {",
+          "        if (n == 1) {",
+          "            return 2;",
+          "        }",
+          "        return 2 * f(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(f(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "f(1) already gives back 2, and the three calls above it double it: 4, 8, 16.",
+          "replay": {
+            "line": 6,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int sum(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        int s = n + sum(n - 1);",
+          "        System.out.println(s);",
+          "        return s;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        sum(3);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "6\n3\n1",
+          "why": "Each print waits until the call below has given back. The deepest call with a sum, n = 1, prints first.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "3\n2\n1",
+          "why": "s is not n: it is n plus what the smaller call gave back, 2 + 1 = 3.",
+          "replay": {
+            "line": 7,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int total(int n) {",
+          "        if (n == 0) {",
+          "            return 1;",
+          "        }",
+          "        return n + total(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(total(3));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "6",
+          "why": "The base case gives back 1, and it is added too: 3 + 2 + 1 + 1 = 7.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write n and r just before r is given back.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int fact(int n) {",
+          "        if (n == 1) {",
+          "            return 1;",
+          "        }",
+          "        int r = n * fact(n - 1);",
+          "        return r;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(fact(5));",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "r"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "The frames give back in the reverse order of their calls: n = 2 first, n = 5 last.",
+        "r": "r is n times what fact(n - 1) gave back: 3 x 2 = 6."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "sum(n) should give back 1 + 2 + ... + n: 10 for 4. It gives back 4.",
+    "mode": "functions",
+    "code": [
+      "static int sum(int n) {",
+      "    if (n == 0) {",
+      "        return 0;",
+      "    }",
+      "    sum(n - 1);",
+      "    return n;",
+      "}"
+    ],
+    "fixed": [
+      "static int sum(int n) {",
+      "    if (n == 0) {",
+      "        return 0;",
+      "    }",
+      "    return n + sum(n - 1);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(sum(4));"
+        ],
+        "show": "sum(4)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(sum(0) + \" \" + sum(1));"
+        ],
+        "show": "sum(0), sum(1)",
+        "edge": "n is 0 or 1"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(sum(3) * 2);"
+        ],
+        "show": "sum(3) x 2"
+      }
+    ],
+    "bugWhy": "The smaller call's answer was thrown away. Each call must use what the call below gives back: n plus it.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named multiply. It is given a and",
+      "b (b is 0 or more) and gives back a times b,",
+      "using only + and calls to itself: no loop."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "multiply(4, 3)",
+        "driver": [
+          "System.out.println(multiply(4, 3));"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "multiply(7, 0)",
+        "driver": [
+          "System.out.println(multiply(7, 0));"
+        ],
+        "edge": "b is 0"
+      },
+      {
+        "id": "t3",
+        "show": "multiply(0, 5)",
+        "driver": [
+          "System.out.println(multiply(0, 5));"
+        ],
+        "edge": "a is 0"
+      },
+      {
+        "id": "t4",
+        "show": "multiply(6, 1)",
+        "driver": [
+          "System.out.println(multiply(6, 1));"
+        ]
+      },
+      {
+        "id": "t5",
+        "show": "multiply(1, 9)",
+        "driver": [
+          "System.out.println(multiply(1, 9));"
+        ]
+      },
+      {
+        "id": "t6",
+        "show": "multiply(2, 3) + multiply(3, 2)",
+        "driver": [
+          "int a = multiply(2, 3);",
+          "int b = multiply(3, 2);",
+          "System.out.println(a + b);"
+        ]
+      }
+    ],
+    "solution": [
+      "static int multiply(int a, int b) {",
+      "    if (b == 0) {",
+      "        return 0;",
+      "    }",
+      "    return a + multiply(a, b - 1);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "base-one",
+        "line": 3,
+        "find": "return 0;",
+        "replace": "return 1;",
+        "why": "Every answer is 1 too many. a times 0 is 0: nothing has been added yet."
+      },
+      {
+        "id": "base-a",
+        "line": 3,
+        "find": "return 0;",
+        "replace": "return a;",
+        "why": "One a too many: multiply(4, 3) gave back 16. With b equal to 0 there are no a's to add."
+      },
+      {
+        "id": "adds-b",
+        "line": 5,
+        "find": "return a + multiply",
+        "replace": "return b + multiply",
+        "why": "It added b, b times. Each call adds a and leaves one fewer to add."
+      },
+      {
+        "id": "drops-a",
+        "line": 5,
+        "find": "return a + multiply",
+        "replace": "return multiply",
+        "why": "Every answer is 0: each call passes on what the smaller call gave back without adding a."
+      }
+    ],
+    "hints": [
+      "Base case: b is 0, so give back 0. Otherwise give back a plus what multiply gives back for a and one less than b.",
+      "a is 4 and b is 3. The call with b equal to 0 gives back 0. Then b equal to 1 gives back 4 + 0 = 4, b equal to 2 gives back 4 + 4 = 8, and b equal to 3 gives back 4 + 8 = 12."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  }
+}

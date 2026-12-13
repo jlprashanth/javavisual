@@ -1,0 +1,520 @@
+{
+  "schema": 1,
+  "id": "java-s05-l11",
+  "language": "java",
+  "stage": 5,
+  "day": 73,
+  "title": "Splitting a problem into methods",
+  "goal": "Split a pattern into a helper that prints one row and a method that calls it.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s05-l10",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "printRow makes each row; main decides the numbers",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void printRow(int spaces, int stars) {",
+          "        for (int i = 0; i < spaces; i++) {",
+          "            System.out.print(\" \");",
+          "        }",
+          "        for (int i = 0; i < stars; i++) {",
+          "            System.out.print(\"*\");",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        for (int r = 1; r <= 3; r++) {",
+          "            printRow(3 - r, r);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "Row 1: main passes 3 - 1 = 2 spaces and 1 star. printRow does one row and nothing else."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 3
+          },
+          "text": "Each call ends its own row. main only works out the spaces and stars of each row."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: no spaces, so the rows line up on the left",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void printRow(int spaces, int stars) {",
+          "        for (int i = 0; i < spaces; i++) {",
+          "            System.out.print(\" \");",
+          "        }",
+          "        for (int i = 0; i < stars; i++) {",
+          "            System.out.print(\"*\");",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        for (int r = 1; r <= 3; r++) {",
+          "            printRow(0, r);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 3
+          },
+          "text": "Row 3: 0 spaces and 3 stars. Only the numbers main passes have changed."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 3
+          },
+          "text": "The same helper, a new shape: printRow itself did not change at all."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A helper does one small job, such as printing one row.",
+    "Another method works out the numbers and calls the helper once per row.",
+    "The helper ends its own row, so the caller adds no line end."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void printRow(int spaces, int stars) {",
+          "        for (int i = 0; i < spaces; i++) {",
+          "            System.out.print(\" \");",
+          "        }",
+          "        for (int i = 0; i < stars; i++) {",
+          "            System.out.print(\"*\");",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        printRow(0, 3);",
+          "        printRow(2, 1);",
+          "        printRow(1, 2);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "***\n*\n**",
+          "why": "printRow(2, 1) prints 2 spaces before its star: the first value is the spaces.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "***\n **\n  *",
+          "why": "The first value is the number of spaces and the second the stars: printRow(2, 1) is two spaces and one star.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "charGrid"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "How many times does printRow start (line 2)?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void printRow(int spaces, int stars) {",
+          "        for (int i = 0; i < spaces; i++) {",
+          "            System.out.print(\" \");",
+          "        }",
+          "        for (int i = 0; i < stars; i++) {",
+          "            System.out.print(\"*\");",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "",
+          "    static void triangle(int n) {",
+          "        for (int r = 1; r <= n; r++) {",
+          "            printRow(n - r, r);",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        triangle(2);",
+          "        triangle(3);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 2,
+        "event": "Call"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3",
+          "why": "triangle is called twice: 2 rows, then 3 rows. Each row is one call of printRow.",
+          "replay": {
+            "line": 2,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "2",
+          "why": "triangle calls printRow once per row, in its loop, not once per call of triangle.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time printRow starts (line 2). Write spaces and stars as that call gives them.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void printRow(int spaces, int stars) {",
+          "        for (int i = 0; i < spaces; i++) {",
+          "            System.out.print(\" \");",
+          "        }",
+          "        for (int i = 0; i < stars; i++) {",
+          "            System.out.print(\"*\");",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "",
+          "    static void slant(int h, int w) {",
+          "        for (int r = 1; r <= h; r++) {",
+          "            printRow(h - r, w);",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        slant(3, 4);",
+          "        slant(2, 1);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 2
+      },
+      "columns": [
+        {
+          "var": "spaces"
+        },
+        {
+          "var": "stars"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "spaces": "slant passes h - r: 3 - 1 = 2 first, then 1 and 0. The second slant has h = 2.",
+        "stars": "slant passes w on unchanged: 4 in the first slant, 1 in the second."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "charGrid"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "slope(n) should print n rows of stars that get shorter, lined up on the right. There is an empty line after every row.",
+    "mode": "functions",
+    "code": [
+      "static void printRow(int spaces, int stars) {",
+      "    for (int i = 0; i < spaces; i++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int i = 0; i < stars; i++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}",
+      "",
+      "static void slope(int n) {",
+      "    for (int r = n; r >= 1; r--) {",
+      "        printRow(n - r, r);",
+      "        System.out.println();",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "static void printRow(int spaces, int stars) {",
+      "    for (int i = 0; i < spaces; i++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int i = 0; i < stars; i++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}",
+      "",
+      "static void slope(int n) {",
+      "    for (int r = n; r >= 1; r--) {",
+      "        printRow(n - r, r);",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "slope(3);"
+        ],
+        "show": "slope(3)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "slope(1);"
+        ],
+        "show": "slope(1)",
+        "edge": "one row"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "slope(2);",
+          "slope(1);"
+        ],
+        "show": "slope(2), slope(1)"
+      }
+    ],
+    "bugWhy": "printRow already ends its row. The extra line end in slope printed an empty line after each one.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write printRow: given a number of spaces and of",
+      "stars, it prints that row. Write tree: given n,",
+      "it prints a centred pyramid of n rows, then two",
+      "rows of one star, under the top star."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "tree(3)",
+        "driver": [
+          "tree(3);"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "tree(1)",
+        "driver": [
+          "tree(1);"
+        ],
+        "edge": "one row"
+      },
+      {
+        "id": "t3",
+        "show": "printRow(2, 3)",
+        "driver": [
+          "printRow(2, 3);"
+        ]
+      },
+      {
+        "id": "t4",
+        "show": "printRow(0, 4)",
+        "driver": [
+          "printRow(0, 4);"
+        ],
+        "edge": "no spaces"
+      },
+      {
+        "id": "t5",
+        "show": "tree(2)",
+        "driver": [
+          "tree(2);"
+        ]
+      },
+      {
+        "id": "t6",
+        "show": "printRow(3, 0), printRow(1, 1)",
+        "driver": [
+          "printRow(3, 0);",
+          "printRow(1, 1);"
+        ],
+        "edge": "no stars"
+      },
+      {
+        "id": "t7",
+        "show": "tree(4)",
+        "driver": [
+          "tree(4);"
+        ]
+      }
+    ],
+    "solution": [
+      "static void printRow(int spaces, int stars) {",
+      "    for (int i = 0; i < spaces; i++) {",
+      "        System.out.print(\" \");",
+      "    }",
+      "    for (int i = 0; i < stars; i++) {",
+      "        System.out.print(\"*\");",
+      "    }",
+      "    System.out.println();",
+      "}",
+      "",
+      "static void tree(int n) {",
+      "    for (int r = 1; r <= n; r++) {",
+      "        printRow(n - r, 2 * r - 1);",
+      "    }",
+      "    printRow(n - 1, 1);",
+      "    printRow(n - 1, 1);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "trunk-shift",
+        "line": 15,
+        "find": "n - 1",
+        "replace": "n",
+        "also": {
+          "line": 16,
+          "find": "n - 1",
+          "replace": "n"
+        },
+        "why": "The trunk is one place right of the top star. The top row has n - 1 spaces before its star; so does the trunk."
+      },
+      {
+        "id": "even-rows",
+        "line": 13,
+        "find": "2 * r - 1",
+        "replace": "2 * r",
+        "why": "The rows have 2, 4, 6 stars, so the pyramid has no single top star. Row r has 2 x r - 1 stars."
+      },
+      {
+        "id": "spaces-grow",
+        "line": 13,
+        "find": "n - r",
+        "replace": "r - 1",
+        "why": "The rows move right as they grow. The spaces shrink as r goes up: n - r."
+      },
+      {
+        "id": "no-line-end",
+        "line": 8,
+        "find": "System.out.println();",
+        "replace": "",
+        "why": "Everything came out on one line. printRow must end its own row."
+      },
+      {
+        "id": "one-trunk-row",
+        "line": 16,
+        "find": "printRow(n - 1, 1);",
+        "replace": "",
+        "why": "The trunk is one row short: it has two rows of one star."
+      }
+    ],
+    "hints": [
+      "printRow prints the spaces, then the stars, then ends the row. tree calls it once per row: row r has n - r spaces and 2 x r - 1 stars. The trunk rows have n - 1 spaces.",
+      "n is 3. Row 1: 2 spaces and 1 star. Row 2: 1 space and 3 stars. Row 3: no spaces and 5 stars. Then the trunk, twice: 2 spaces and 1 star, under the top star."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "charGrid"
+      }
+    ]
+  }
+}

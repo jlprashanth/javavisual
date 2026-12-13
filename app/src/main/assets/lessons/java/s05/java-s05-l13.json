@@ -1,0 +1,463 @@
+{
+  "schema": 1,
+  "id": "java-s05-l13",
+  "language": "java",
+  "stage": 5,
+  "day": 75,
+  "title": "Recursion: a method that calls itself",
+  "goal": "Write a method that calls itself and stops at a base case.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s05-l12",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "countdown calls itself until n is 0",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void countdown(int n) {",
+          "        if (n == 0) {",
+          "            System.out.println(\"Go!\");",
+          "            return;",
+          "        }",
+          "        System.out.println(n);",
+          "        countdown(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        countdown(3);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "main calls countdown with n = 3."
+        },
+        {
+          "at": {
+            "line": 2,
+            "hit": 2
+          },
+          "text": "countdown(n - 1) calls the same method: a new frame with n = 2. The frame with n = 3 waits."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "n is 0: the base case. It prints Go! and does not call again."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Now the frames come off one by one: each waiting call has nothing left to do."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the base case only stops",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void countdown(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        System.out.println(n);",
+          "        countdown(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        countdown(3);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "The base case only stops the calls. Without it, n would go on to -1, -2 and on."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Each call gets its own frame with its own n.",
+    "The base case is the call that does not call again: check it first.",
+    "Every other call passes a value closer to the base case."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void down(int n) {",
+          "        if (n < 1) {",
+          "            System.out.println(\"|\");",
+          "            return;",
+          "        }",
+          "        System.out.print(n + \" \");",
+          "        down(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        down(7);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7 5 3 1 -1 |",
+          "why": "When n is -1, n < 1 is true: the base case prints | and stops before -1 is printed.",
+          "replay": {
+            "line": 3,
+            "hit": 5
+          }
+        },
+        {
+          "answer": "7 6 5 4 3 2 1 |",
+          "why": "Each call passes n - 2, so n goes 7, 5, 3, 1.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "How many times does countdown start (line 2)?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void countdown(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        System.out.println(n);",
+          "        countdown(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        countdown(4);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 2,
+        "event": "Call"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "The call with n = 0 is a call too: it is the one that stops.",
+          "replay": {
+            "line": 2,
+            "hit": 5
+          }
+        },
+        {
+          "answer": "1",
+          "why": "countdown calls itself: each call with n above 0 makes one more call.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time meet starts (line 2). Write a and b for that call.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void meet(int a, int b) {",
+          "        if (a >= b) {",
+          "            return;",
+          "        }",
+          "        System.out.print(a + \"-\" + b + \" \");",
+          "        meet(a + 1, b - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        meet(1, 9);",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 2
+      },
+      "columns": [
+        {
+          "var": "a"
+        },
+        {
+          "var": "b"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "a": "Each call passes a + 1: 1, 2, 3, 4, 5.",
+        "b": "Each call passes b - 1. With 5 and 5, a >= b: the base case, and nothing more is printed."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "countdown(n) should print n down to 1, one per line, and nothing at all for 0. It prints a 0 at the end.",
+    "mode": "functions",
+    "code": [
+      "static void countdown(int n) {",
+      "    System.out.println(n);",
+      "    if (n == 0) {",
+      "        return;",
+      "    }",
+      "    countdown(n - 1);",
+      "}"
+    ],
+    "fixed": [
+      "static void countdown(int n) {",
+      "    if (n == 0) {",
+      "        return;",
+      "    }",
+      "    System.out.println(n);",
+      "    countdown(n - 1);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "countdown(3);"
+        ],
+        "show": "countdown(3)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "countdown(0);"
+        ],
+        "show": "countdown(0)",
+        "edge": "n is 0"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "countdown(1);",
+          "System.out.println(\"end\");"
+        ],
+        "show": "countdown(1), then end"
+      }
+    ],
+    "bugWhy": "The print came before the check, so the call with n = 0 printed 0 before it stopped. Check the base case first.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named doubling. It is given n and",
+      "a limit, and prints n, 2n, 4n ... on one line",
+      "while they are at most the limit, then ends the",
+      "line. It calls itself instead of using a loop."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "doubling(3, 50)",
+        "driver": [
+          "doubling(3, 50);"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "doubling(1, 1)",
+        "driver": [
+          "doubling(1, 1);"
+        ],
+        "edge": "n equals the limit"
+      },
+      {
+        "id": "t3",
+        "show": "doubling(10, 5)",
+        "driver": [
+          "doubling(10, 5);"
+        ],
+        "edge": "n above the limit"
+      },
+      {
+        "id": "t4",
+        "show": "doubling(1, 100)",
+        "driver": [
+          "doubling(1, 100);"
+        ]
+      },
+      {
+        "id": "t5",
+        "show": "doubling(5, 40)",
+        "driver": [
+          "doubling(5, 40);"
+        ],
+        "edge": "ends exactly at the limit"
+      },
+      {
+        "id": "t6",
+        "show": "doubling(1, 4), doubling(2, 8)",
+        "driver": [
+          "doubling(1, 4);",
+          "doubling(2, 8);"
+        ]
+      }
+    ],
+    "solution": [
+      "static void doubling(int n, int limit) {",
+      "    if (n > limit) {",
+      "        System.out.println();",
+      "        return;",
+      "    }",
+      "    System.out.print(n + \" \");",
+      "    doubling(n * 2, limit);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "base-equal",
+        "line": 2,
+        "find": "n > limit",
+        "replace": "n >= limit",
+        "why": "A number equal to the limit is missing: 5 10 20 for 40. Stop only when n is above the limit."
+      },
+      {
+        "id": "no-line-end",
+        "line": 3,
+        "find": "System.out.println();",
+        "replace": "",
+        "why": "Two calls ran together on one line. The base case is the last call: let it end the line."
+      },
+      {
+        "id": "adds",
+        "line": 7,
+        "find": "n * 2",
+        "replace": "n + 2",
+        "why": "The numbers go up by 2. Each call passes on twice n."
+      },
+      {
+        "id": "print-after",
+        "line": 6,
+        "find": "System.out.print(n + \" \");",
+        "replace": "",
+        "also": {
+          "line": 7,
+          "find": "doubling(n * 2, limit);",
+          "replace": "doubling(n * 2, limit); System.out.print(n + \" \");"
+        },
+        "why": "The numbers come out largest first, after the line end. Print n before the call, on the way down."
+      }
+    ],
+    "hints": [
+      "Base case: n is above the limit, so end the line and stop. Otherwise print n, then call doubling with 2 x n and the same limit.",
+      "n is 3 and the limit 50. Print 3, then the call with 6 prints 6, then 12, 24 and 48. The call with 96 is above 50: it ends the line and stops."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  }
+}

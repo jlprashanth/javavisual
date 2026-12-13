@@ -1,0 +1,513 @@
+{
+  "schema": 1,
+  "id": "java-s05-l12",
+  "language": "java",
+  "stage": 5,
+  "day": 74,
+  "title": "Static fields and hiding",
+  "goal": "Keep a value in a static field that every method shares.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s05-l11",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A field counts the calls",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int calls = 0;",
+          "",
+          "    static void hello() {",
+          "        calls = calls + 1;",
+          "        System.out.println(\"hello \" + calls);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        hello();",
+          "        hello();",
+          "        hello();",
+          "        System.out.println(calls);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "calls is a static field: declared in the class, outside every method. It is not in hello's frame."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 3
+          },
+          "text": "calls kept its value between calls: 2 becomes 3. A variable of hello would start again."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "main sees the same field: 3."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: a local calls hides the field",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int calls = 0;",
+          "",
+          "    static void hello() {",
+          "        int calls = 0;",
+          "        calls = calls + 1;",
+          "        System.out.println(\"hello \" + calls);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        hello();",
+          "        hello();",
+          "        hello();",
+          "        System.out.println(calls);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "This local calls hides the field: inside hello, calls now means the local."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1
+          },
+          "text": "The field was never changed, so main prints 0."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Two methods share one field",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int total = 0;",
+          "",
+          "    static void add(int n) {",
+          "        total = total + n;",
+          "    }",
+          "",
+          "    static void show() {",
+          "        System.out.println(\"total \" + total);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        add(5);",
+          "        add(7);",
+          "        show();",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "add changes the field itself, not a copy: 5 + 7 = 12."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "show reads the same field: every method of the class can."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A static field is declared in the class, outside every method.",
+    "It keeps its value between calls; a method's own variables start again.",
+    "A local variable or parameter with the field's name hides the field."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int count = 10;",
+          "",
+          "    static int next() {",
+          "        count = count + 1;",
+          "        return count;",
+          "    }",
+          "",
+          "    static void reset() {",
+          "        count = 0;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int a = next();",
+          "        int b = next();",
+          "        reset();",
+          "        int c = next();",
+          "        System.out.println(a + \" \" + b + \" \" + c);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "11 11 1",
+          "why": "count keeps its value between calls: the second call starts from 11 and gives back 12.",
+          "replay": {
+            "line": 5,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "11 12 13",
+          "why": "reset set the same field to 0, so the next call gives back 1.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int x = 1;",
+          "",
+          "    static void show(int x) {",
+          "        x = x + 1;",
+          "        System.out.println(x);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        show(5);",
+          "        System.out.println(x);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "6\n2",
+          "why": "The parameter x hides the field inside show: x = x + 1 changes the parameter. The field stays 1.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "2\n2",
+          "why": "show(5) makes its parameter x 5; that x, not the field, is changed and printed.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write n and the field best just before the check.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int best = 0;",
+          "",
+          "    static void offer(int n) {",
+          "        if (n > best) {",
+          "            best = n;",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        offer(4);",
+          "        offer(9);",
+          "        offer(2);",
+          "        offer(9);",
+          "        offer(11);",
+          "        System.out.println(best);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "best"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "n is the value of this call.",
+        "best": "best is the field: it keeps the largest n so far from one call to the next."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Each call of ticket() should give back the next number: 101, then 102, then 103. Every call gives back 101.",
+    "mode": "functions",
+    "code": [
+      "static int ticket() {",
+      "    int number = 100;",
+      "    number = number + 1;",
+      "    return number;",
+      "}"
+    ],
+    "fixed": [
+      "static int number = 100;",
+      "static int ticket() {",
+      "    number = number + 1;",
+      "    return number;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(ticket());",
+          "System.out.println(ticket());",
+          "System.out.println(ticket());"
+        ],
+        "show": "ticket() three times"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(ticket());"
+        ],
+        "show": "ticket() once",
+        "edge": "one call"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int a = ticket();",
+          "int b = ticket();",
+          "System.out.println(b - a);"
+        ],
+        "show": "ticket() - ticket()"
+      }
+    ],
+    "bugWhy": "number was a local, so every call made a new one at 100. A static field, outside the method, keeps its value between calls.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write two methods. A wallet starts with 100 coins.",
+      "spend is given a price. It takes the price off",
+      "if there are enough coins, and answers whether",
+      "it did. left gives back the coins that are left."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "spend(30), left()",
+        "driver": [
+          "boolean ok = spend(30);",
+          "int c = left();",
+          "System.out.println(ok + \" \" + c);"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "left()",
+        "driver": [
+          "int c = left();",
+          "System.out.println(c);"
+        ],
+        "edge": "nothing spent"
+      },
+      {
+        "id": "t3",
+        "show": "spend(150), left()",
+        "driver": [
+          "boolean ok = spend(150);",
+          "int c = left();",
+          "System.out.println(ok + \" \" + c);"
+        ],
+        "edge": "more than the wallet holds"
+      },
+      {
+        "id": "t4",
+        "show": "spend(100), left()",
+        "driver": [
+          "boolean ok = spend(100);",
+          "int c = left();",
+          "System.out.println(ok + \" \" + c);"
+        ],
+        "edge": "exactly what is left"
+      },
+      {
+        "id": "t5",
+        "show": "spend(60) twice, left()",
+        "driver": [
+          "boolean a = spend(60);",
+          "boolean b = spend(60);",
+          "int c = left();",
+          "System.out.println(a + \" \" + b + \" \" + c);"
+        ]
+      },
+      {
+        "id": "t6",
+        "show": "spend(10), spend(20), spend(30), left()",
+        "driver": [
+          "boolean a = spend(10);",
+          "boolean b = spend(20);",
+          "boolean c = spend(30);",
+          "int d = left();",
+          "System.out.println(a + \" \" + b + \" \" + c + \" \" + d);"
+        ]
+      }
+    ],
+    "solution": [
+      "static int coins = 100;",
+      "",
+      "static boolean spend(int price) {",
+      "    if (price > coins) {",
+      "        return false;",
+      "    }",
+      "    coins = coins - price;",
+      "    return true;",
+      "}",
+      "",
+      "static int left() {",
+      "    return coins;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "strict",
+        "line": 4,
+        "find": "price > coins",
+        "replace": "price >= coins",
+        "why": "Spending exactly what is left was refused. Only a price above the coins is too much."
+      },
+      {
+        "id": "inverted",
+        "line": 4,
+        "find": "price > coins",
+        "replace": "price < coins",
+        "why": "It refuses what the wallet can pay and accepts what it cannot. The price is too much when it is more than the coins."
+      },
+      {
+        "id": "local-coins",
+        "line": 7,
+        "find": "coins = coins - price;",
+        "replace": "int coins = 100 - price;",
+        "why": "The coins never go down: the coins declared inside spend hide the field. Change the field itself."
+      },
+      {
+        "id": "adds",
+        "line": 7,
+        "find": "coins - price",
+        "replace": "coins + price",
+        "why": "The wallet got fuller when it spent. Spending takes the price off the coins."
+      }
+    ],
+    "hints": [
+      "Keep the coins in a static field that starts at 100. spend changes nothing and gives back false if the price is more than the coins; otherwise it takes the price off and gives back true. left gives back the field.",
+      "You have 100 coins. spend 30: the price is not more than 100, so 70 are left and the answer is true. left then gives back 70."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}
