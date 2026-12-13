@@ -1,0 +1,691 @@
+{
+ "schema": 1,
+ "id": "java-s06-l08",
+ "language": "java",
+ "stage": 6,
+ "day": 90,
+ "title": "Two pointers on sorted data",
+ "goal": "Use two pointers on sorted data, moving the one that the comparison says.",
+ "minutes": 25,
+ "warmup": {
+  "lesson": "java-s06-l05",
+  "item": "p3"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "A pair with the sum 10",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 3, 4, 6, 8, 11};",
+     "        int target = 10;",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        while (lo < hi && a[lo] + a[hi] != target) {",
+     "            if (a[lo] + a[hi] < target) {",
+     "                lo++;",
+     "            } else {",
+     "                hi--;",
+     "            }",
+     "        }",
+     "        if (lo < hi) {",
+     "            System.out.println(a[lo] + \" + \" + a[hi]);",
+     "        } else {",
+     "            System.out.println(\"none\");",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 8,
+      "hit": 1
+     },
+     "text": "1 + 11 = 12 is too big. 11 is too big for any partner, so hi moves down."
+    },
+    {
+     "at": {
+      "line": 8,
+      "hit": 2
+     },
+     "text": "1 + 8 = 9 is too small. 1 is too small for any partner left, so lo moves up."
+    },
+    {
+     "at": {
+      "line": 7,
+      "event": "Condition",
+      "hit": "last"
+     },
+     "text": "4 + 6 = 10: found. Each step ruled out one box."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: no pair adds up to 13",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 3, 4, 6, 8, 11};",
+     "        int target = 13;",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        while (lo < hi && a[lo] + a[hi] != target) {",
+     "            if (a[lo] + a[hi] < target) {",
+     "                lo++;",
+     "            } else {",
+     "                hi--;",
+     "            }",
+     "        }",
+     "        if (lo < hi) {",
+     "            System.out.println(a[lo] + \" + \" + a[hi]);",
+     "        } else {",
+     "            System.out.println(\"none\");",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 8,
+      "hit": 2
+     },
+     "text": "3 + 11 = 14 is too big, so hi moves down."
+    },
+    {
+     "at": {
+      "line": 7,
+      "event": "Condition",
+      "hit": "last"
+     },
+     "text": "lo and hi meet at box 3. No two boxes add up to 13."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "Does it read the same from both ends?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {2, 7, 5, 7, 2};",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        boolean same = true;",
+     "        while (lo < hi && same) {",
+     "            if (a[lo] != a[hi]) {",
+     "                same = false;",
+     "            }",
+     "            lo++;",
+     "            hi--;",
+     "        }",
+     "        System.out.println(same);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 8,
+      "hit": 1
+     },
+     "text": "Box 0 and the last box both hold 2: the ends match."
+    },
+    {
+     "at": {
+      "line": 7,
+      "event": "Condition",
+      "hit": "last"
+     },
+     "text": "lo and hi meet at the middle: every pair matched, so it reads the same both ways."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "On sorted data a comparison tells which pointer to move.",
+  "Each step rules out one box, so the search ends when they meet.",
+  "Two arrays can have a pointer each: move the one at the smaller value."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {2, 5, 6, 9, 12};",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        while (a[lo] + a[hi] != 11) {",
+     "            if (a[lo] + a[hi] < 11) {",
+     "                lo++;",
+     "            } else {",
+     "                hi--;",
+     "            }",
+     "        }",
+     "        System.out.println(lo + \" \" + hi);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "1 4",
+     "why": "2 + 12 = 14 is too big, so hi moves down, not lo. Then 2 + 9 = 11.",
+     "replay": {
+      "line": 10,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "2 9",
+     "why": "This prints lo and hi, the box numbers, not the values in them.",
+     "replay": {
+      "line": 6,
+      "event": "Condition",
+      "hit": "last"
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ],
+   "review": "w1",
+   "warmupOk": false
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {3, 8, 2, 8, 5};",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        boolean same = true;",
+     "        while (lo < hi && same) {",
+     "            if (a[lo] != a[hi]) {",
+     "                same = false;",
+     "            }",
+     "            lo++;",
+     "            hi--;",
+     "        }",
+     "        System.out.println(same + \" \" + lo);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "true 2",
+     "why": "Box 0 holds 3 and the last box 5: they differ, so same is false after the first round.",
+     "replay": {
+      "line": 8,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "false 2",
+     "why": "same becomes false in the first round, so the loop stops with lo at 1. The 8s are never compared.",
+     "replay": {
+      "line": 8,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": true
+  },
+  {
+   "id": "p3",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 4, 6};",
+     "        int[] b = {2, 3, 7};",
+     "        int i = 0;",
+     "        int j = 0;",
+     "        while (i < a.length && j < b.length) {",
+     "            if (a[i] < b[j]) {",
+     "                System.out.print(a[i] + \" \");",
+     "                i++;",
+     "            } else {",
+     "                System.out.print(b[j] + \" \");",
+     "                j++;",
+     "            }",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "1 2 3 4 6 7",
+     "why": "The loop stops as soon as i reaches the end of a, after 6. 7 is still in b, but it is never printed.",
+     "replay": {
+      "line": 7,
+      "event": "Condition",
+      "hit": "last"
+     }
+    },
+    {
+     "answer": "1 4 6 2 3 7",
+     "why": "Each round prints only the smaller of a[i] and b[j], then moves only that pointer on.",
+     "replay": {
+      "line": 7,
+      "event": "Condition",
+      "hit": 2
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a",
+      "b"
+     ],
+     "pointers": [
+      "i",
+      "j"
+     ]
+    }
+   ],
+   "review": "w1",
+   "warmupOk": false
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 13 runs. Write lo, hi and sum right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 2, 4, 7, 11, 15};",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        int sum = a[lo] + a[hi];",
+     "        while (sum != 9) {",
+     "            if (sum < 9) {",
+     "                lo++;",
+     "            } else {",
+     "                hi--;",
+     "            }",
+     "            sum = a[lo] + a[hi];",
+     "        }",
+     "        System.out.println(a[lo] + \" + \" + a[hi]);",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 13
+   },
+   "columns": [
+    {
+     "var": "lo"
+    },
+    {
+     "var": "hi"
+    },
+    {
+     "var": "sum"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "columnWhy": {
+    "lo": "lo moves up only when the sum was too small.",
+    "hi": "hi moves down only when the sum was too big.",
+    "sum": "sum is a[lo] + a[hi] for the new lo and hi."
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "isMirror(a) should answer whether the array reads the same from both ends: true for 1, 2, 1. It answers false.",
+  "mode": "functions",
+  "code": [
+   "static boolean isMirror(int[] a) {",
+   "    int lo = 0;",
+   "    int hi = a.length - 1;",
+   "    while (lo < hi) {",
+   "        if (a[lo] != a[hi]) {",
+   "            return false;",
+   "        }",
+   "        lo++;",
+   "    }",
+   "    return true;",
+   "}"
+  ],
+  "fixed": [
+   "static boolean isMirror(int[] a) {",
+   "    int lo = 0;",
+   "    int hi = a.length - 1;",
+   "    while (lo < hi) {",
+   "        if (a[lo] != a[hi]) {",
+   "            return false;",
+   "        }",
+   "        lo++;",
+   "        hi--;",
+   "    }",
+   "    return true;",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "int[] a = {1, 2, 1};",
+     "System.out.println(isMirror(a));"
+    ],
+    "show": "isMirror({1, 2, 1})"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "int[] a = {5};",
+     "System.out.println(isMirror(a));"
+    ],
+    "show": "isMirror({5})",
+    "edge": "one value"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "int[] a = {2, 7, 7, 2};",
+     "System.out.println(isMirror(a));"
+    ],
+    "show": "isMirror({2, 7, 7, 2})"
+   },
+   {
+    "id": "f4",
+    "driver": [
+     "int[] a = {3, 4};",
+     "System.out.println(isMirror(a));"
+    ],
+    "show": "isMirror({3, 4})",
+    "edge": "the ends differ"
+   }
+  ],
+  "bugWhy": "hi never moved, so every box was compared with the last one. After each pair both ends move in: lo up and hi down.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "lo",
+     "hi"
+    ]
+   }
+  ]
+ },
+ "write": {
+  "mode": "functions",
+  "prompt": [
+   "Write a method named common. It is given two",
+   "arrays, each sorted from small to large with no",
+   "value twice. It gives back how many values are",
+   "in both arrays: 2 for 1, 3, 5, 8 and 3, 4, 8."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "int[] a = {1, 3, 5, 8};",
+     "int[] b = {3, 4, 8};",
+     "System.out.println(common(a, b));"
+    ],
+    "show": "common({1, 3, 5, 8}, {3, 4, 8})",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "int[] a = {1, 2};",
+     "int[] b = {3, 4};",
+     "System.out.println(common(a, b));"
+    ],
+    "show": "common({1, 2}, {3, 4})",
+    "edge": "no value in both"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "int[] a = {};",
+     "int[] b = {1, 2};",
+     "System.out.println(common(a, b));"
+    ],
+    "show": "common({}, {1, 2})",
+    "edge": "one array is empty"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "int[] a = {2, 4, 6};",
+     "int[] b = {2, 4, 6};",
+     "System.out.println(common(a, b));"
+    ],
+    "show": "common({2, 4, 6}, {2, 4, 6})",
+    "edge": "the same values"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "int[] a = {4, 10};",
+     "int[] b = {1, 2, 3, 4};",
+     "System.out.println(common(a, b));"
+    ],
+    "show": "common({4, 10}, {1, 2, 3, 4})"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "int[] a = {0, 5, 9, 12, 20};",
+     "int[] b = {-3, 5, 12, 30};",
+     "int c = common(a, b);",
+     "System.out.println(c);"
+    ],
+    "show": "common({0, 5, 9, 12, 20}, {-3, 5, 12, 30})"
+   }
+  ],
+  "solution": [
+   "static int common(int[] a, int[] b) {",
+   "    int i = 0;",
+   "    int j = 0;",
+   "    int count = 0;",
+   "    while (i < a.length && j < b.length) {",
+   "        if (a[i] == b[j]) {",
+   "            count++;",
+   "            i++;",
+   "            j++;",
+   "        } else if (a[i] < b[j]) {",
+   "            i++;",
+   "        } else {",
+   "            j++;",
+   "        }",
+   "    }",
+   "    return count;",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "moves-larger",
+    "line": 10,
+    "find": "a[i] < b[j]",
+    "replace": "a[i] > b[j]",
+    "why": "The pointer at the larger value moved, so it ran past values that were in both. Move on the one with the smaller value."
+   },
+   {
+    "id": "else-moves-i",
+    "line": 13,
+    "find": "j++;",
+    "replace": "i++;",
+    "why": "When b[j] is smaller, i moved on instead of j, so values of a were skipped. Move on in the array with the smaller value."
+   },
+   {
+    "id": "j-starts-at-1",
+    "line": 3,
+    "find": "int j = 0;",
+    "replace": "int j = 1;",
+    "why": "The first value of the second array is never compared: both pointers start at box 0."
+   },
+   {
+    "id": "found-only",
+    "line": 7,
+    "find": "count++;",
+    "replace": "count = 1;",
+    "why": "It gives back 1 whenever some value is in both: count = 1 does not count. Add one for each value in both."
+   }
+  ],
+  "hints": [
+   "Put i at box 0 of the first array and j at box 0 of the second. If the two values are equal, count one and move both on. If not, move on the one with the smaller value.",
+   "1 3 5 8 and 3 4 8. 1 is below 3: move on in the first. 3 and 3 are equal: count 1, move both. 5 is above 4: move on in the second. 5 is below 8: move on in the first. 8 and 8: count 2. Give back 2."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a",
+     "b"
+    ],
+    "pointers": [
+     "i",
+     "j"
+    ]
+   },
+   {
+    "type": "iterationTable",
+    "loopLine": 6,
+    "columns": [
+     "i",
+     "j",
+     "count"
+    ]
+   }
+  ]
+ }
+}

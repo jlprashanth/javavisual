@@ -1,0 +1,636 @@
+{
+ "schema": 1,
+ "id": "java-s06-l10",
+ "language": "java",
+ "stage": 6,
+ "day": 92,
+ "title": "Selection sort and insertion sort",
+ "goal": "Sort with selection and insertion: find the smallest, or shift and put in.",
+ "minutes": 30,
+ "warmup": {
+  "lesson": "java-s06-l09",
+  "item": "p2"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "Selection: the smallest goes to the front",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {5, 3, 8, 1};",
+     "        for (int i = 0; i < a.length - 1; i++) {",
+     "            int min = i;",
+     "            for (int j = i + 1; j < a.length; j++) {",
+     "                if (a[j] < a[min]) {",
+     "                    min = j;",
+     "                }",
+     "            }",
+     "            int t = a[i];",
+     "            a[i] = a[min];",
+     "            a[min] = t;",
+     "        }",
+     "        System.out.println(Arrays.toString(a));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i",
+      "j",
+      "min"
+     ]
+    },
+    {
+     "type": "counterGrid",
+     "outerLine": 6,
+     "innerLine": 8
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "Round 0: min starts at box i, 0. It will become the box of the smallest from box 0 on."
+    },
+    {
+     "at": {
+      "line": 13,
+      "hit": 1
+     },
+     "text": "The smallest, 1, was in box 3. One swap puts it in box 0."
+    },
+    {
+     "at": {
+      "line": 13,
+      "hit": 2
+     },
+     "text": "Round 1 looks only from box 1 on: the smallest left, 3, is already in box 1."
+    },
+    {
+     "at": {
+      "line": 17,
+      "hit": 1
+     },
+     "text": "Each round put one value in its place at the front."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: > sorts from large to small",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {5, 3, 8, 1};",
+     "        for (int i = 0; i < a.length - 1; i++) {",
+     "            int min = i;",
+     "            for (int j = i + 1; j < a.length; j++) {",
+     "                if (a[j] > a[min]) {",
+     "                    min = j;",
+     "                }",
+     "            }",
+     "            int t = a[i];",
+     "            a[i] = a[min];",
+     "            a[min] = t;",
+     "        }",
+     "        System.out.println(Arrays.toString(a));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i",
+      "j",
+      "min"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 10,
+      "hit": 1
+     },
+     "text": "With > the box of the largest is kept: 8 is in box 2."
+    },
+    {
+     "at": {
+      "line": 17,
+      "hit": 1
+     },
+     "text": "Now the largest goes to the front each round."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "Insertion: shift, then put in",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 6, 9, 5};",
+     "        int x = a[3];",
+     "        int j = 2;",
+     "        while (j >= 0 && a[j] > x) {",
+     "            a[j + 1] = a[j];",
+     "            j--;",
+     "        }",
+     "        a[j + 1] = x;",
+     "        System.out.println(Arrays.toString(a));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "j"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "x keeps 5, the value of box 3. Boxes 0 to 2 are already sorted."
+    },
+    {
+     "at": {
+      "line": 9,
+      "hit": 1
+     },
+     "text": "9 > 5: 9 moves one box right, into box 3. The old 5 is safe in x."
+    },
+    {
+     "at": {
+      "line": 8,
+      "event": "Condition",
+      "hit": 3
+     },
+     "text": "4 > 5 is false: the gap is box 1, right after the 4."
+    },
+    {
+     "at": {
+      "line": 12,
+      "hit": 1
+     },
+     "text": "x goes into the gap: 4, 5, 6, 9."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Selection finds the box of the smallest from box i on, then swaps once.",
+  "Insertion shifts larger values one box right, from the back.",
+  "The value taken out goes into the gap that is left."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print? It is one round of selection sort.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {3, 8, 1, 5};",
+     "        int min = 0;",
+     "        for (int j = 1; j < a.length; j++) {",
+     "            if (a[j] < a[min]) {",
+     "                min = j;",
+     "            }",
+     "        }",
+     "        int t = a[0];",
+     "        a[0] = a[min];",
+     "        a[min] = t;",
+     "        for (int x : a) {",
+     "            System.out.print(x + \" \");",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "1 3 5 8",
+     "why": "One round swaps only two boxes: box 0 and the box of the smallest. 8 and 5 do not move.",
+     "replay": {
+      "line": 12,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "1 3 8 5",
+     "why": "Nothing shifts: only box 0 and the box of the smallest swap. 3 goes to box 2, where the 1 was, and 8 stays in box 1.",
+     "replay": {
+      "line": 12,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "j",
+      "min"
+     ]
+    }
+   ],
+   "review": "w1",
+   "warmupOk": false
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 2, 3, 0};",
+     "        for (int k = 0; k < 3; k++) {",
+     "            a[k + 1] = a[k];",
+     "        }",
+     "        for (int x : a) {",
+     "            System.out.print(x + \" \");",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "1 1 2 3",
+     "why": "Going from the front, box 1 gets 1 before the 2 has moved. Then box 2 copies that 1, and so on. Shifting right goes from the back.",
+     "replay": {
+      "line": 5,
+      "hit": 2
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "k"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": true
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 11 runs. Write i, x and j right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {7, 2, 5, 1};",
+     "        for (int i = 1; i < a.length; i++) {",
+     "            int x = a[i];",
+     "            int j = i - 1;",
+     "            while (j >= 0 && a[j] > x) {",
+     "                a[j + 1] = a[j];",
+     "                j--;",
+     "            }",
+     "            a[j + 1] = x;",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 11
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "x"
+    },
+    {
+     "var": "j"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "columnWhy": {
+    "i": "i is the box whose value is put in this round: 1, 2, 3.",
+    "x": "x is the value taken out of box i.",
+    "j": "j stopped at the box before the gap: -1 when x went to the front."
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i",
+      "j"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "sort(a) should sort the array from small to large by selection sort. 3, 1, 2 comes out as 2, 3, 1.",
+  "mode": "functions",
+  "code": [
+   "static void sort(int[] a) {",
+   "    for (int i = 0; i < a.length - 1; i++) {",
+   "        int min = 0;",
+   "        for (int j = i + 1; j < a.length; j++) {",
+   "            if (a[j] < a[min]) {",
+   "                min = j;",
+   "            }",
+   "        }",
+   "        int t = a[i];",
+   "        a[i] = a[min];",
+   "        a[min] = t;",
+   "    }",
+   "}"
+  ],
+  "fixed": [
+   "static void sort(int[] a) {",
+   "    for (int i = 0; i < a.length - 1; i++) {",
+   "        int min = i;",
+   "        for (int j = i + 1; j < a.length; j++) {",
+   "            if (a[j] < a[min]) {",
+   "                min = j;",
+   "            }",
+   "        }",
+   "        int t = a[i];",
+   "        a[i] = a[min];",
+   "        a[min] = t;",
+   "    }",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "int[] a = {3, 1, 2};",
+     "sort(a);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "sort({3, 1, 2})"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "int[] a = {1, 2};",
+     "sort(a);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "sort({1, 2})",
+    "edge": "already sorted"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "int[] a = {4, 3, 2, 1};",
+     "sort(a);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "sort({4, 3, 2, 1})"
+   }
+  ],
+  "bugWhy": "min started at box 0 every round, so the sorted value in box 0 could be taken back out. Each round looks from box i on: min starts at i.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "i",
+     "j",
+     "min"
+    ]
+   }
+  ]
+ },
+ "write": {
+  "mode": "functions",
+  "prompt": [
+   "Write a method named insert. It is given an array",
+   "sorted from small to large and a value x. It gives",
+   "back a new array, one box longer, with x put in",
+   "its place: 1 4 5 9 for 1, 4, 9 and x = 5."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "int[] b = insert(new int[] {1, 4, 9}, 5);",
+     "for (int i = 0; i < b.length; i++) {",
+     "    System.out.print(b[i] + \" \");",
+     "}"
+    ],
+    "show": "insert({1, 4, 9}, 5)",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "int[] b = insert(new int[] {1, 4, 9}, 0);",
+     "for (int i = 0; i < b.length; i++) {",
+     "    System.out.print(b[i] + \" \");",
+     "}"
+    ],
+    "show": "insert({1, 4, 9}, 0)",
+    "edge": "x goes first"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "int[] b = insert(new int[] {1, 4, 9}, 12);",
+     "for (int i = 0; i < b.length; i++) {",
+     "    System.out.print(b[i] + \" \");",
+     "}"
+    ],
+    "show": "insert({1, 4, 9}, 12)",
+    "edge": "x goes last"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "int[] b = insert(new int[] {}, 7);",
+     "for (int i = 0; i < b.length; i++) {",
+     "    System.out.print(b[i] + \" \");",
+     "}"
+    ],
+    "show": "insert({}, 7)",
+    "edge": "an empty array"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "int[] b = insert(new int[] {2, 6, 6}, 6);",
+     "for (int i = 0; i < b.length; i++) {",
+     "    System.out.print(b[i] + \" \");",
+     "}"
+    ],
+    "show": "insert({2, 6, 6}, 6)",
+    "edge": "x is already there"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "int[] b = insert(new int[] {-5, -1, 3, 8}, 2);",
+     "for (int i = 0; i < b.length; i++) {",
+     "    System.out.print(b[i] + \" \");",
+     "}"
+    ],
+    "show": "insert({-5, -1, 3, 8}, 2)"
+   }
+  ],
+  "solution": [
+   "static int[] insert(int[] a, int x) {",
+   "    int[] b = new int[a.length + 1];",
+   "    for (int i = 0; i < a.length; i++) {",
+   "        b[i] = a[i];",
+   "    }",
+   "    int j = a.length - 1;",
+   "    while (j >= 0 && b[j] > x) {",
+   "        b[j + 1] = b[j];",
+   "        j--;",
+   "    }",
+   "    b[j + 1] = x;",
+   "    return b;",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "copies-short",
+    "line": 3,
+    "find": "i < a.length",
+    "replace": "i < a.length - 1",
+    "why": "The last value was not copied, so a 0 took its place. Copy every value of a first."
+   },
+   {
+    "id": "wrong-comparison",
+    "line": 7,
+    "find": "b[j] > x",
+    "replace": "b[j] < x",
+    "why": "x went to the wrong place: the values that move right are the ones larger than x."
+   },
+   {
+    "id": "x-at-end",
+    "line": 11,
+    "find": "b[j + 1] = x;",
+    "replace": "b[a.length] = x;",
+    "why": "x always went into the last box, after the shifts. x goes into the gap, box j + 1."
+   },
+   {
+    "id": "stops-before-0",
+    "line": 7,
+    "find": "j >= 0",
+    "replace": "j > 0",
+    "why": "A value smaller than every other did not go first: the loop stopped before box 0. Go on while j >= 0."
+   }
+  ],
+  "hints": [
+   "Make an array one box longer and copy a into it. Then, as in insertion sort, start at the last value: while it is larger than x, move it one box right. Put x in the gap.",
+   "a is 1 4 9 and x is 5. Copy: 1 4 9 0. Start at box 2: 9 > 5, so 9 moves right: 1 4 9 9. Box 1 holds 4, not larger than 5: stop. The gap is box 2: 1 4 5 9."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a",
+     "b"
+    ],
+    "pointers": [
+     "i",
+     "j"
+    ]
+   },
+   {
+    "type": "iterationTable",
+    "loopLine": 8,
+    "columns": [
+     "j"
+    ]
+   }
+  ]
+ }
+}

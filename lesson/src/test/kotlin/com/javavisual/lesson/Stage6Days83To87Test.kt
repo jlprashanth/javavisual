@@ -182,8 +182,8 @@ class Stage6Days83To87Test {
         assertEquals("s06", stage.id)
         assertEquals(6, stage.number)
         assertEquals("Arrays", stage.title)
-        assertEquals((1..5).map { "java-s06-l%02d".format(it) }, stage.lessons)
-        assertEquals((1..87).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..10).map { "java-s06-l%02d".format(it) }, stage.lessons) // Days 88 to 92 are M32's
+        assertEquals((1..92).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     private fun programsOf(l: Lesson) = l.watch.map { it.id to (it.program to it.viz) } + l.predict.map { it.id to (it.program to it.viz) } + l.trace.map { it.id to (it.program to it.viz) }

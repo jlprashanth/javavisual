@@ -5391,3 +5391,10 @@ Two lessons differ from the day list in what they show, not the Write:
 - **Typed driver lines.** Day 85's test 6 is `int[] a = {10, 8, 3, 2}; int s = spread(a); System.out.println(s);` and Day 87's test 6 is `int[] a = {5, 8, 5, 1}; int i = lastIndex(a, 5); System.out.println(i);`, so a method of another return type is told `wrong-return-type` on the driver line. Days 83 and 86 already type every driver line; Day 84's `stats` prints and gives nothing back. Outputs and the tests every mutant fails are as given above.
 - **Day 86's warm-up.** `java-s05-l07` (Day 69) `p1` is now `warmupOk: true`, so Day 69 has two marked items (`p1` for Day 86, `p2` for Day 70), as point 6 of "Interpreter features" asked.
 
+## Built in M32 (Days 88 to 92)
+
+- The five lessons are `java-s06-l06` to `l10`; `course.json` holds them in the stage `s06`.
+- All 15 Watch, 11 Predict and 5 Trace programs take exactly the step counts given here (recounted on the interpreter's real traces); no note, replay or trace row had to move.
+- **Typed driver line.** Day 90's test 6 is `int[] a = {0, 5, 9, 12, 20}; int[] b = {-3, 5, 12, 30}; int c = common(a, b); System.out.println(c);`, so a method of another return type is told `wrong-return-type` on the driver line. Days 91 and 92 already type every test; Days 88 and 89 give nothing back. Outputs and the tests every mutant fails are as given above.
+- Day 91's `counts-checks` has two edits on two lines (`also`), as given above.
+

@@ -1,0 +1,576 @@
+{
+ "schema": 1,
+ "id": "java-s06-l07",
+ "language": "java",
+ "stage": 6,
+ "day": 89,
+ "title": "Reversing in place",
+ "goal": "Swap two boxes with a third variable, and reverse an array in place.",
+ "minutes": 25,
+ "warmup": {
+  "lesson": "java-s06-l04",
+  "item": "p2"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "Swapping two boxes",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 9};",
+     "        int t = a[0];",
+     "        a[0] = a[1];",
+     "        a[1] = t;",
+     "        System.out.println(a[0] + \" \" + a[1]);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 4,
+      "hit": 1
+     },
+     "text": "t keeps 4, the value of box 0, before box 0 is written."
+    },
+    {
+     "at": {
+      "line": 5,
+      "hit": 1
+     },
+     "text": "Box 0 gets 9. The 4 is gone from the array, but t still has it."
+    },
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "Box 1 gets t, the old box 0: the two values have swapped."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: no third variable",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 9};",
+     "        a[0] = a[1];",
+     "        a[1] = a[0];",
+     "        System.out.println(a[0] + \" \" + a[1]);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 4,
+      "hit": 1
+     },
+     "text": "Box 0 gets 9, and the 4 is lost: nothing kept it."
+    },
+    {
+     "at": {
+      "line": 5,
+      "hit": 1
+     },
+     "text": "Box 1 gets box 0, which is already 9. Both boxes hold 9."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "Reversing with lo and hi",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 2, 3, 4, 5};",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        while (lo < hi) {",
+     "            int t = a[lo];",
+     "            a[lo] = a[hi];",
+     "            a[hi] = t;",
+     "            lo++;",
+     "            hi--;",
+     "        }",
+     "        System.out.println(Arrays.toString(a));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "lo is the first box and hi the last."
+    },
+    {
+     "at": {
+      "line": 9,
+      "hit": 1
+     },
+     "text": "lo is 0 and hi is 4: boxes 0 and 4 swap."
+    },
+    {
+     "at": {
+      "line": 8,
+      "event": "Condition",
+      "hit": 3
+     },
+     "text": "lo and hi meet at box 2. 2 < 2 is false: the middle box stays where it is."
+    },
+    {
+     "at": {
+      "line": 15,
+      "hit": 1
+     },
+     "text": "Two swaps reversed the five boxes."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A swap needs a third variable to keep the first value.",
+  "lo and hi move towards each other, one box at a time.",
+  "Stop when lo is no longer below hi: the middle needs no partner."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 2, 3, 4};",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            int j = a.length - 1 - i;",
+     "            int t = a[i];",
+     "            a[i] = a[j];",
+     "            a[j] = t;",
+     "        }",
+     "        System.out.println(a[0] + \" \" + a[3]);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "4 1",
+     "why": "The loop goes past the middle: i = 2 and i = 3 swap the same pairs back. Stop where the two meet.",
+     "replay": {
+      "line": 8,
+      "hit": 3
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i",
+      "j"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": false
+  },
+  {
+   "id": "p2",
+   "prompt": "How many times does line 7 run?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 2, 3, 4, 5, 6, 7};",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        while (lo < hi) {",
+     "            int t = a[lo];",
+     "            a[lo] = a[hi];",
+     "            a[hi] = t;",
+     "            lo++;",
+     "            hi--;",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "count",
+    "line": 7,
+    "event": "Declare"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "4",
+     "why": "After 3 swaps lo and hi are both 3, the middle box. 3 < 3 is false: the middle needs no partner.",
+     "replay": {
+      "line": 6,
+      "event": "Condition",
+      "hit": "last"
+     }
+    },
+    {
+     "answer": "7",
+     "why": "Each swap puts two boxes in place, one at each end: 3 swaps for 6 boxes, and the middle stays.",
+     "replay": {
+      "line": 7,
+      "hit": 3
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": true
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 11 runs. Write lo, hi and t right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {10, 20, 30, 40, 50, 60};",
+     "        int lo = 0;",
+     "        int hi = a.length - 1;",
+     "        while (lo < hi) {",
+     "            int t = a[lo];",
+     "            a[lo] = a[hi];",
+     "            a[hi] = t;",
+     "            lo++;",
+     "            hi--;",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 11
+   },
+   "columns": [
+    {
+     "var": "lo"
+    },
+    {
+     "var": "hi"
+    },
+    {
+     "var": "t"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "columnWhy": {
+    "lo": "lo moves up one box after each swap.",
+    "hi": "hi moves down one box after each swap.",
+    "t": "t holds the value box lo had before the swap."
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "lo",
+      "hi"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "swapEnds(a) should swap the first and last values: 1, 2, 3 becomes 3, 2, 1. It gives 3, 2, 3.",
+  "mode": "functions",
+  "code": [
+   "static void swapEnds(int[] a) {",
+   "    int last = a.length - 1;",
+   "    a[0] = a[last];",
+   "    a[last] = a[0];",
+   "}"
+  ],
+  "fixed": [
+   "static void swapEnds(int[] a) {",
+   "    int last = a.length - 1;",
+   "    int t = a[0];",
+   "    a[0] = a[last];",
+   "    a[last] = t;",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "int[] a = {1, 2, 3};",
+     "swapEnds(a);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "swapEnds({1, 2, 3})"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "int[] a = {7};",
+     "swapEnds(a);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "swapEnds({7})",
+    "edge": "one value"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "int[] a = {4, 9};",
+     "swapEnds(a);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "swapEnds({4, 9})"
+   }
+  ],
+  "bugWhy": "Box 0 was written first, so its old value was lost before the last box could get it. Keep it in t first.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "last"
+    ]
+   }
+  ]
+ },
+ "write": {
+  "mode": "functions",
+  "prompt": [
+   "Write a method named reversePart. It is given an",
+   "array and two box numbers, from and to, with",
+   "from <= to. It reverses the boxes from to to in",
+   "that array and leaves the other boxes as they are."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "int[] a = {1, 2, 3, 4, 5, 6};",
+     "reversePart(a, 1, 4);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "reversePart({1, 2, 3, 4, 5, 6}, 1, 4)",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "int[] a = {1, 2, 3, 4, 5, 6};",
+     "reversePart(a, 0, 5);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "reversePart({1, 2, 3, 4, 5, 6}, 0, 5)",
+    "edge": "the whole array"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "int[] a = {1, 2, 3, 4, 5, 6};",
+     "reversePart(a, 2, 2);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "reversePart({1, 2, 3, 4, 5, 6}, 2, 2)",
+    "edge": "one box"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "int[] a = {1, 2, 3, 4, 5, 6};",
+     "reversePart(a, 0, 1);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "reversePart({1, 2, 3, 4, 5, 6}, 0, 1)",
+    "edge": "the first two boxes"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "int[] a = {9, 8, 7, 6, 5};",
+     "reversePart(a, 1, 3);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "reversePart({9, 8, 7, 6, 5}, 1, 3)"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "int[] a = {3, 1, 4, 1, 5};",
+     "reversePart(a, 3, 4);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "reversePart({3, 1, 4, 1, 5}, 3, 4)"
+   }
+  ],
+  "solution": [
+   "static void reversePart(int[] a, int from, int to) {",
+   "    int lo = from;",
+   "    int hi = to;",
+   "    while (lo < hi) {",
+   "        int t = a[lo];",
+   "        a[lo] = a[hi];",
+   "        a[hi] = t;",
+   "        lo++;",
+   "        hi--;",
+   "    }",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "whole-array-end",
+    "line": 3,
+    "find": "int hi = to;",
+    "replace": "int hi = a.length - 1;",
+    "why": "The boxes after to moved too: hi started at the last box. Start hi at to."
+   },
+   {
+    "id": "starts-at-0",
+    "line": 2,
+    "find": "int lo = from;",
+    "replace": "int lo = 0;",
+    "why": "The boxes before from moved too: lo started at box 0. Start lo at from."
+   },
+   {
+    "id": "hi-stays",
+    "line": 9,
+    "find": "hi--;",
+    "replace": "",
+    "why": "Every box was swapped with box to, so the values went round instead of reversing. Move hi down after each swap."
+   },
+   {
+    "id": "lost-value",
+    "line": 7,
+    "find": "a[hi] = t;",
+    "replace": "a[hi] = a[lo];",
+    "why": "Box hi got back the value it already had, so a value was lost. Box hi gets t, the old value of box lo."
+   }
+  ],
+  "hints": [
+   "Start lo at from and hi at to. While lo is below hi, swap boxes lo and hi with a third variable, then move lo up and hi down.",
+   "The array is 1 2 3 4 5 6, from is 1 and to is 4. Swap boxes 1 and 4: 1 5 3 4 2 6. Swap boxes 2 and 3: 1 5 4 3 2 6. Now lo is 3 and hi is 2, so stop."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "lo",
+     "hi"
+    ]
+   }
+  ]
+ }
+}
