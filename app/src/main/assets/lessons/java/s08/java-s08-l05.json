@@ -1,0 +1,600 @@
+{
+  "schema": 1,
+  "id": "java-s08-l05",
+  "language": "java",
+  "stage": 8,
+  "day": 111,
+  "title": "static and instance",
+  "goal": "A static field is one value shared by the whole class; other fields belong to each object.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l03",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "One count for the whole class",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Ticket a = new Ticket();",
+          "        Ticket b = new Ticket();",
+          "        Ticket c = new Ticket();",
+          "        System.out.println(a.number + \" \" + c.number + \" \" + Ticket.sold);",
+          "    }",
+          "}",
+          "",
+          "class Ticket {",
+          "    static int sold = 0;",
+          "    int number;",
+          "",
+          "    Ticket() {",
+          "        sold = sold + 1;",
+          "        number = sold;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 15,
+            "hit": 1
+          },
+          "text": "sold is static: one variable for the whole class, not one per ticket."
+        },
+        {
+          "at": {
+            "line": 16,
+            "hit": 3
+          },
+          "text": "number belongs to each ticket. It keeps the count as it was when that ticket was made: 3."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Ticket.sold is read through the class name: there is only one sold."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: sold without static",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Ticket a = new Ticket();",
+          "        Ticket b = new Ticket();",
+          "        Ticket c = new Ticket();",
+          "        System.out.println(a.number + \" \" + c.number + \" \" + c.sold);",
+          "    }",
+          "}",
+          "",
+          "class Ticket {",
+          "    int sold = 0;",
+          "    int number;",
+          "",
+          "    Ticket() {",
+          "        sold = sold + 1;",
+          "        number = sold;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 11,
+            "hit": 3
+          },
+          "text": "Without static, each ticket gets a sold of its own, set to 0 when it is made."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 3
+          },
+          "text": "So every constructor adds 1 to a new 0, and every ticket says 1."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A static method and a method of each object",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Ticket a = new Ticket();",
+          "        Ticket b = new Ticket();",
+          "        System.out.println(Ticket.count() + \" \" + a.last() + \" \" + b.last());",
+          "    }",
+          "}",
+          "",
+          "class Ticket {",
+          "    static int sold = 0;",
+          "    int number;",
+          "",
+          "    Ticket() {",
+          "        sold = sold + 1;",
+          "        number = sold;",
+          "    }",
+          "",
+          "    static int count() {",
+          "        return sold;",
+          "    }",
+          "",
+          "    boolean last() {",
+          "        return number == sold;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 18,
+            "hit": 1
+          },
+          "text": "count is static: it is called on the class, with no object, so it can use only static fields."
+        },
+        {
+          "at": {
+            "line": 23,
+            "hit": 1
+          },
+          "text": "last belongs to a ticket. It reads its own number and the shared sold: 1 == 2 is false."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A static field is one variable for the class, read as Ticket.sold.",
+    "A field without static is a separate variable in each object.",
+    "A static method has no object, so it can use only static fields."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Jar a = new Jar();",
+          "        Jar b = new Jar();",
+          "        a.add(3);",
+          "        b.add(4);",
+          "        a.add(1);",
+          "        System.out.println(a.mine + \" \" + b.mine + \" \" + Jar.all);",
+          "    }",
+          "}",
+          "",
+          "class Jar {",
+          "    static int all = 0;",
+          "    int mine;",
+          "",
+          "    void add(int n) {",
+          "        mine = mine + n;",
+          "        all = all + n;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4 4 4",
+          "why": "all is static: one for the class. Every add, on a or on b, changes the same all: 3 + 4 + 1.",
+          "replay": {
+            "line": 18,
+            "hit": 3
+          }
+        },
+        {
+          "answer": "8 8 8",
+          "why": "mine has no static: each jar has its own. a got 3 and 1, b got 4.",
+          "replay": {
+            "line": 17,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Coin a = new Coin(5);",
+          "        Coin b = new Coin(2);",
+          "        System.out.println(Coin.total() + \" \" + a.share());",
+          "    }",
+          "}",
+          "",
+          "class Coin {",
+          "    static int sum = 0;",
+          "    int value;",
+          "",
+          "    Coin(int value) {",
+          "        this.value = value;",
+          "        sum = sum + value;",
+          "    }",
+          "",
+          "    static int total() {",
+          "        return sum;",
+          "    }",
+          "",
+          "    int share() {",
+          "        return value * 100 / sum;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7 100",
+          "why": "sum is shared: when share runs it holds 5 + 2 = 7, not a's 5 alone. 500 / 7 is 71.",
+          "replay": {
+            "line": 23,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "5 100",
+          "why": "Coin.total() gives back the one static sum, after both Coins added to it: 7.",
+          "replay": {
+            "line": 19,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 16 runs. Write n and seats right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Guest a = new Guest(2);",
+          "        Guest b = new Guest(3);",
+          "        Guest c = new Guest(1);",
+          "        System.out.println(a.first + \" \" + c.first + \" \" + Guest.seats);",
+          "    }",
+          "}",
+          "",
+          "class Guest {",
+          "    static int seats = 0;",
+          "    int first;",
+          "",
+          "    Guest(int n) {",
+          "        first = seats + 1;",
+          "        seats = seats + n;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 16
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "seats"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "n is the number of seats this guest takes.",
+        "seats": "seats is static: one count that every new Guest adds to."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Each Voter may vote once: a second vote() by the same Voter changes nothing. votes counts the votes of all Voters.",
+    "mode": "types",
+    "code": [
+      "class Voter {",
+      "    static int votes = 0;",
+      "    boolean voted;",
+      "",
+      "    void vote() {",
+      "        if (!voted) {",
+      "            votes = votes + 1;",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Voter {",
+      "    static int votes = 0;",
+      "    boolean voted;",
+      "",
+      "    void vote() {",
+      "        if (!voted) {",
+      "            votes = votes + 1;",
+      "            voted = true;",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Voter a = new Voter();",
+          "Voter b = new Voter();",
+          "a.vote();",
+          "b.vote();",
+          "System.out.println(Voter.votes);"
+        ],
+        "show": "a votes, b votes"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Voter a = new Voter();",
+          "a.vote();",
+          "a.vote();",
+          "System.out.println(Voter.votes);"
+        ],
+        "show": "a votes twice",
+        "edge": "one Voter, two votes"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Voter a = new Voter();",
+          "Voter b = new Voter();",
+          "a.vote();",
+          "a.vote();",
+          "b.vote();",
+          "System.out.println(Voter.votes + \" \" + a.voted);"
+        ],
+        "show": "a, a, b vote"
+      }
+    ],
+    "bugWhy": "voted was never set, so the check let the same Voter vote again. Set voted = true when the vote counts.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Light with methods turnOn",
+      "and turnOff. Light.lit() gives back how many",
+      "Lights are on now. Turning on a Light that is",
+      "on, or off one that is off, changes nothing."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Light a = new Light();",
+          "Light b = new Light();",
+          "a.turnOn();",
+          "b.turnOn();",
+          "System.out.println(Light.lit());"
+        ],
+        "show": "a.turnOn(), b.turnOn()",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Light a = new Light();",
+          "System.out.println(Light.lit());"
+        ],
+        "show": "no Light turned on",
+        "edge": "nothing on"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Light a = new Light();",
+          "a.turnOn();",
+          "a.turnOn();",
+          "System.out.println(Light.lit());"
+        ],
+        "show": "a.turnOn() twice",
+        "edge": "turned on when on"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Light a = new Light();",
+          "Light b = new Light();",
+          "a.turnOn();",
+          "b.turnOn();",
+          "a.turnOff();",
+          "System.out.println(Light.lit());"
+        ],
+        "show": "a on, b on, a off"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Light a = new Light();",
+          "a.turnOff();",
+          "System.out.println(Light.lit());"
+        ],
+        "show": "a.turnOff()",
+        "edge": "turned off when off"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Light a = new Light();",
+          "Light b = new Light();",
+          "Light c = new Light();",
+          "a.turnOn();",
+          "b.turnOn();",
+          "c.turnOn();",
+          "b.turnOff();",
+          "b.turnOff();",
+          "int n = Light.lit();",
+          "System.out.println(n);"
+        ],
+        "show": "a, b, c on, b off twice"
+      }
+    ],
+    "solution": [
+      "class Light {",
+      "    static int onNow = 0;",
+      "    boolean on;",
+      "",
+      "    void turnOn() {",
+      "        if (!on) {",
+      "            on = true;",
+      "            onNow = onNow + 1;",
+      "        }",
+      "    }",
+      "",
+      "    void turnOff() {",
+      "        if (on) {",
+      "            on = false;",
+      "            onNow = onNow - 1;",
+      "        }",
+      "    }",
+      "",
+      "    static int lit() {",
+      "        return onNow;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "on-not-set",
+        "line": 7,
+        "find": "on = true;",
+        "replace": "",
+        "why": "The Light never knew it was on, so turning it on again counted again, and turning it off did nothing."
+      },
+      {
+        "id": "off-unchecked",
+        "line": 13,
+        "find": "if (on) {",
+        "replace": "{",
+        "why": "Turning off a Light that was already off took 1 away. Change the count only when the Light was on."
+      },
+      {
+        "id": "off-adds",
+        "line": 15,
+        "find": "onNow = onNow - 1;",
+        "replace": "onNow = onNow + 1;",
+        "why": "Turning a Light off added 1. One less Light is on: take 1 away."
+      },
+      {
+        "id": "on-unchecked",
+        "line": 6,
+        "find": "if (!on) {",
+        "replace": "{",
+        "why": "Turning on a Light that was already on added 1 again. Change the count only when the Light was off."
+      }
+    ],
+    "hints": [
+      "Keep one static count for all Lights and a boolean of its own in each Light. turnOn changes both only when the Light is off, turnOff only when it is on. lit gives back the count.",
+      "a turns on: a was off, so a is on and the count goes from 0 to 1. b turns on: b was off, so the count is 2. lit gives back 2."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

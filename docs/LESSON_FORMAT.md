@@ -458,7 +458,7 @@ A lesson is ready when all of these are true. The validator checks what it can; 
 4. **Wrong answers are real.** Each `wrong` answer and each mutant is a mistake a person would plausibly make, with a `why` that names the thought behind it and a `replay` step where that thought visibly fails.
 5. **The table is short and honest.** 3 to 12 rows. The first row is given. The columns are the variables that carry the idea.
 6. **The bug is a thinking error** from this lesson's idea, fixable by changing, adding or removing one or two lines.
-7. **The from-scratch problem is new.** It needs this lesson's idea but is not a program the learner has already seen in the lesson. It can be solved in about 5 to 10 lines.
+7. **The from-scratch problem is new.** It needs this lesson's idea but is not a program the learner has already seen in the lesson. It can be solved in about 5 to 10 lines. A `types`-mode Write is a class, and the fields, the constructors that only store their parameters and the braces do not count: it counts only the lines that solve the problem (an `if`, a loop, an assignment that works something out), which stay about 5 to 10.
 8. **Edge cases are tested**: the smallest input, zero or empty if it makes sense, and a boundary of the idea (first row, last row, equal values).
 9. **Plain words.** Short sentences. No "simply", no "obviously", no jargon the course has not introduced. Nothing longer than two lines on screen.
 10. **Twenty to thirty minutes**: 2 to 4 segments, 2 to 4 predict items, 1 or 2 tables, one bug, one problem.

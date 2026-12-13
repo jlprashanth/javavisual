@@ -1,0 +1,579 @@
+{
+  "schema": 1,
+  "id": "java-s08-l02",
+  "language": "java",
+  "stage": 8,
+  "day": 108,
+  "title": "Instance methods and this",
+  "goal": "A method without static works on the object it is called on.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l01",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A method that works on its own object",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Counter c = new Counter();",
+          "        c.add(5);",
+          "        c.add(2);",
+          "        System.out.println(c.total);",
+          "    }",
+          "}",
+          "",
+          "class Counter {",
+          "    int total;",
+          "",
+          "    void add(int n) {",
+          "        total = total + n;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "c.add(5) runs add on the object c points to. add has no static: it belongs to each object."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1
+          },
+          "text": "total here is the total of the object add was called on: 0 + 5 = 5."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 2
+          },
+          "text": "The field kept its 5 between the calls: 5 + 2 = 7."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: two counters, one method",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Counter c = new Counter();",
+          "        Counter d = new Counter();",
+          "        c.add(5);",
+          "        d.add(10);",
+          "        c.add(2);",
+          "        System.out.println(c.total + \" \" + d.total);",
+          "    }",
+          "}",
+          "",
+          "class Counter {",
+          "    int total;",
+          "",
+          "    void add(int n) {",
+          "        total = total + n;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 15,
+            "hit": 2
+          },
+          "text": "d.add(10) runs the same method, but on d's object, with its own total, still 0."
+        },
+        {
+          "at": {
+            "line": 16,
+            "hit": 3
+          },
+          "text": "c.add(2) is back on c's object: 5 + 2 = 7. d's total stays 10."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "this, and a method that gives back a value",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Rect r = new Rect();",
+          "        r.set(4, 3);",
+          "        System.out.println(r.area());",
+          "    }",
+          "}",
+          "",
+          "class Rect {",
+          "    int w;",
+          "    int h;",
+          "",
+          "    void set(int w, int h) {",
+          "        this.w = w;",
+          "        this.h = h;",
+          "    }",
+          "",
+          "    int area() {",
+          "        return w * h;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 14,
+            "hit": 1
+          },
+          "text": "The parameter w hides the field w. this is the object set runs on, so this.w is its field."
+        },
+        {
+          "at": {
+            "line": 19,
+            "hit": 1
+          },
+          "text": "area gives back a value worked out from this object's fields: 4 * 3 = 12."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "c.add(5) runs add on the object c points to, so fields keep their values between calls.",
+    "Two objects of one class have one method and separate fields.",
+    "this is the object the method runs on; this.w is its field."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "!on is the opposite of on. What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Lamp a = new Lamp();",
+          "        Lamp b = new Lamp();",
+          "        a.press();",
+          "        b.press();",
+          "        a.press();",
+          "        System.out.println(a.on + \" \" + b.on);",
+          "    }",
+          "}",
+          "",
+          "class Lamp {",
+          "    boolean on;",
+          "",
+          "    void press() {",
+          "        on = !on;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "true true",
+          "why": "Each press flips the lamp it was called on. a was pressed twice: true, then back to false.",
+          "replay": {
+            "line": 16,
+            "hit": 3
+          }
+        },
+        {
+          "answer": "false false",
+          "why": "b.press() flips b's own on field, so b is on: true.",
+          "replay": {
+            "line": 16,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Trip t = new Trip();",
+          "        t.drive(30);",
+          "        t.drive(50);",
+          "        t.restart();",
+          "        t.drive(20);",
+          "        System.out.println(t.km + \" \" + t.legs);",
+          "    }",
+          "}",
+          "",
+          "class Trip {",
+          "    int km;",
+          "    int legs;",
+          "",
+          "    void drive(int d) {",
+          "        km = km + d;",
+          "        legs = legs + 1;",
+          "    }",
+          "",
+          "    void restart() {",
+          "        km = 0;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "20 1",
+          "why": "restart sets only km back to 0. legs keeps its value, so three drives make 3.",
+          "replay": {
+            "line": 22,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "100 3",
+          "why": "restart set km back to 0 after the first two drives, so only the last 20 is in km.",
+          "replay": {
+            "line": 22,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 10 runs. Write i, t and m right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Steps s = new Steps();",
+          "        int[] days = {4, 9, 2, 6};",
+          "        int t = 0;",
+          "        int m = 0;",
+          "        for (int i = 0; i < 4; i++) {",
+          "            s.walk(days[i]);",
+          "            t = s.total;",
+          "            m = s.top;",
+          "        }",
+          "        System.out.println(t + \" \" + m);",
+          "    }",
+          "}",
+          "",
+          "class Steps {",
+          "    int total;",
+          "    int top;",
+          "",
+          "    void walk(int n) {",
+          "        total = total + n;",
+          "        if (n > top) {",
+          "            top = n;",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 10
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "t"
+        },
+        {
+          "var": "m"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of days walked this round.",
+        "t": "t reads the field total, which keeps growing from one walk to the next.",
+        "m": "m reads the field top: the largest day so far. 2 and 6 are not above 9."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "spend(c) should take c cents out of the wallet: a wallet with 500 cents that spends 120 has 380 left.",
+    "mode": "types",
+    "code": [
+      "class Wallet {",
+      "    int cents;",
+      "",
+      "    void spend(int c) {",
+      "        int left = cents - c;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Wallet {",
+      "    int cents;",
+      "",
+      "    void spend(int c) {",
+      "        cents = cents - c;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Wallet w = new Wallet();",
+          "w.cents = 500;",
+          "w.spend(120);",
+          "System.out.println(w.cents);"
+        ],
+        "show": "500, spend(120)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Wallet w = new Wallet();",
+          "w.cents = 500;",
+          "w.spend(0);",
+          "System.out.println(w.cents);"
+        ],
+        "show": "500, spend(0)",
+        "edge": "nothing spent"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Wallet w = new Wallet();",
+          "w.cents = 500;",
+          "w.spend(100);",
+          "w.spend(50);",
+          "System.out.println(w.cents);"
+        ],
+        "show": "500, spend(100), spend(50)"
+      }
+    ],
+    "bugWhy": "left is a variable of spend, and it is gone when spend ends. Change the field itself: cents = cents - c.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Score with whole-number",
+      "fields now and best. Its method add adds points",
+      "to now, and best keeps the largest now so far.",
+      "Its method reset sets now back to 0."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Score s = new Score();",
+          "s.add(5);",
+          "s.add(3);",
+          "s.reset();",
+          "s.add(2);",
+          "System.out.println(s.now + \" \" + s.best);"
+        ],
+        "show": "add(5), add(3), reset(), add(2)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Score s = new Score();",
+          "System.out.println(s.now + \" \" + s.best);"
+        ],
+        "show": "a new Score",
+        "edge": "nothing added"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Score s = new Score();",
+          "s.add(4);",
+          "s.reset();",
+          "s.add(6);",
+          "s.add(1);",
+          "System.out.println(s.now + \" \" + s.best);"
+        ],
+        "show": "add(4), reset(), add(6), add(1)",
+        "edge": "past the best after a reset"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Score s = new Score();",
+          "s.add(5);",
+          "s.add(-3);",
+          "System.out.println(s.now + \" \" + s.best);"
+        ],
+        "show": "add(5), add(-3)",
+        "edge": "points taken away"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Score a = new Score();",
+          "Score b = new Score();",
+          "a.add(3);",
+          "b.add(9);",
+          "a.add(1);",
+          "System.out.println(a.now + \" \" + a.best + \" \" + b.now + \" \" + b.best);"
+        ],
+        "show": "two Scores"
+      }
+    ],
+    "solution": [
+      "class Score {",
+      "    int now;",
+      "    int best;",
+      "",
+      "    void add(int points) {",
+      "        now = now + points;",
+      "        if (now > best) {",
+      "            best = now;",
+      "        }",
+      "    }",
+      "",
+      "    void reset() {",
+      "        now = 0;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "compares-points",
+        "line": 7,
+        "find": "now > best",
+        "replace": "points > best",
+        "why": "best was compared with the points just added, not with now. Compare the new now with best."
+      },
+      {
+        "id": "add-sets",
+        "line": 6,
+        "find": "now = now + points;",
+        "replace": "now = points;",
+        "why": "now was set to the new points, so it forgot what it had. Add the points to now."
+      },
+      {
+        "id": "best-is-points",
+        "line": 8,
+        "find": "best = now;",
+        "replace": "best = points;",
+        "why": "best got the points just added. When now passes best, best becomes now."
+      },
+      {
+        "id": "reset-clears-best",
+        "line": 13,
+        "find": "now = 0;",
+        "replace": "now = 0; best = 0;",
+        "why": "reset cleared best too. best keeps the largest now ever, even after a reset."
+      }
+    ],
+    "hints": [
+      "add puts the points on now, then compares now with best and keeps the larger in best. reset puts now back to 0 and leaves best alone.",
+      "add 5: now is 5, more than best 0, so best is 5. add 3: now is 8, so best is 8. reset: now is 0 and best stays 8. add 2: now is 2, not above 8. Print 2 8."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

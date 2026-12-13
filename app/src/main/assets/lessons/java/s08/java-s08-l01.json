@@ -1,0 +1,559 @@
+{
+  "schema": 1,
+  "id": "java-s08-l01",
+  "language": "java",
+  "stage": 8,
+  "day": 107,
+  "title": "Class and object",
+  "goal": "A class describes objects; new makes one, and a variable holds an arrow to it.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s06-l04",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "new makes an object; its fields start empty",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Dog d = new Dog();",
+          "        System.out.println(d.name + \" \" + d.age);",
+          "        d.name = \"Rex\";",
+          "        d.age = 3;",
+          "        System.out.println(d.name + \" \" + d.age);",
+          "    }",
+          "}",
+          "",
+          "class Dog {",
+          "    String name;",
+          "    int age;",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "New"
+          },
+          "text": "new Dog() makes an object on the heap. Its fields start empty: name is null, age is 0."
+        },
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "d does not hold the dog itself. It holds an arrow to it."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "d.name follows the arrow to the object and sets its name field."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: a second dog, with fields of its own",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Dog d = new Dog();",
+          "        Dog e = new Dog();",
+          "        d.name = \"Rex\";",
+          "        d.age = 3;",
+          "        System.out.println(d.name + \" \" + d.age);",
+          "        System.out.println(e.name + \" \" + e.age);",
+          "    }",
+          "}",
+          "",
+          "class Dog {",
+          "    String name;",
+          "    int age;",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1,
+            "event": "New"
+          },
+          "text": "A second new makes a second object, with its own name and age."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "Setting d's fields did not touch e's: e still has null and 0."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A method that makes an object and gives it back",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Dog a = Dog.make(\"Rex\", 3);",
+          "        Dog b = Dog.make(\"Bo\", 5);",
+          "        System.out.println(a.name + \" \" + b.name);",
+          "    }",
+          "}",
+          "",
+          "class Dog {",
+          "    String name;",
+          "    int age;",
+          "",
+          "    static Dog make(String n, int y) {",
+          "        Dog d = new Dog();",
+          "        d.name = n;",
+          "        d.age = y;",
+          "        return d;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "make is static: it belongs to the class Dog, so main calls it as Dog.make(...)."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1,
+            "event": "New"
+          },
+          "text": "Each call runs new Dog(), so each call makes a new object."
+        },
+        {
+          "at": {
+            "line": 17,
+            "hit": 1
+          },
+          "text": "return d gives back the arrow to the new dog, and a in main keeps it."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 2,
+            "event": "New"
+          },
+          "text": "The second call makes a second dog: a and b point to two objects."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "new makes an object on the heap, with every field at its starting value.",
+    "A variable of a class type holds an arrow to the object, not the object.",
+    "Each new makes another object with fields of its own."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Cup a = new Cup();",
+          "        Cup b = new Cup();",
+          "        a.ml = 250;",
+          "        b.full = true;",
+          "        System.out.println(a.ml + \" \" + b.ml + \" \" + a.full);",
+          "    }",
+          "}",
+          "",
+          "class Cup {",
+          "    int ml;",
+          "    boolean full;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "250 250 true",
+          "why": "a and b are two objects, each with its own fields. b.ml was never set, so it is 0, and a.full is still false.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "250 null false",
+          "why": "A number field starts at 0, not null. Only a field that holds an object, such as a String, starts at null.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "New"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Pt p = Pt.at(1, 2);",
+          "        Pt q = Pt.at(5, 6);",
+          "        p.x = 9;",
+          "        System.out.println(p.x + \" \" + q.x + \" \" + q.y);",
+          "    }",
+          "}",
+          "",
+          "class Pt {",
+          "    int x;",
+          "    int y;",
+          "",
+          "    static Pt at(int a, int b) {",
+          "        Pt r = new Pt();",
+          "        r.x = a;",
+          "        r.y = b;",
+          "        return r;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "9 9 6",
+          "why": "Each call to at runs new Pt(), so p and q point to two objects. p.x = 9 changes only p's x.",
+          "replay": {
+            "line": 15,
+            "hit": 2,
+            "event": "New"
+          }
+        },
+        {
+          "answer": "1 5 6",
+          "why": "p.x = 9 follows p's arrow and changes the x of that object, so p.x is 9 now.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write i and s right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Box a = new Box();",
+          "        Box b = new Box();",
+          "        int s = 0;",
+          "        for (int i = 1; i <= 3; i++) {",
+          "            a.n = a.n + i;",
+          "            b.n = i;",
+          "            s = a.n + b.n;",
+          "        }",
+          "        System.out.println(s);",
+          "    }",
+          "}",
+          "",
+          "class Box {",
+          "    int n;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "s"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i counts the rounds: 1, 2, 3.",
+        "s": "s adds the two fields. a.n keeps growing by i; b.n is set to i each round."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "s"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Tile.square(side) should give back a new Tile whose w and h are both side: square(4) has w 4 and h 4.",
+    "mode": "types",
+    "code": [
+      "class Tile {",
+      "    int w;",
+      "    int h;",
+      "",
+      "    static Tile square(int side) {",
+      "        Tile t = new Tile();",
+      "        t.w = side;",
+      "        t.h = side;",
+      "        return new Tile();",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Tile {",
+      "    int w;",
+      "    int h;",
+      "",
+      "    static Tile square(int side) {",
+      "        Tile t = new Tile();",
+      "        t.w = side;",
+      "        t.h = side;",
+      "        return t;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Tile t = Tile.square(4);",
+          "System.out.println(t.w + \" \" + t.h);"
+        ],
+        "show": "Tile.square(4)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Tile t = Tile.square(0);",
+          "System.out.println(t.w + \" \" + t.h);"
+        ],
+        "show": "Tile.square(0)",
+        "edge": "a side of 0"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Tile a = Tile.square(2);",
+          "Tile b = Tile.square(7);",
+          "System.out.println(a.w + \" \" + b.h);"
+        ],
+        "show": "two tiles"
+      }
+    ],
+    "bugWhy": "new Tile() makes another tile, with w and h at 0. Give back t, the tile whose fields were set.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Range with whole-number",
+      "fields lo and hi, and a method named make. It is",
+      "given two numbers and gives back a new Range:",
+      "the smaller in lo, the larger in hi."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Range r = Range.make(3, 8);",
+          "System.out.println(r.lo + \" \" + r.hi);"
+        ],
+        "show": "Range.make(3, 8)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Range r = Range.make(8, 3);",
+          "System.out.println(r.lo + \" \" + r.hi);"
+        ],
+        "show": "Range.make(8, 3)",
+        "edge": "the larger number first"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Range r = Range.make(5, 5);",
+          "System.out.println(r.lo + \" \" + r.hi);"
+        ],
+        "show": "Range.make(5, 5)",
+        "edge": "two equal numbers"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Range r = Range.make(-2, -7);",
+          "System.out.println(r.lo + \" \" + r.hi);"
+        ],
+        "show": "Range.make(-2, -7)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Range a = Range.make(1, 2);",
+          "Range b = Range.make(9, 4);",
+          "System.out.println(a.lo + \" \" + a.hi + \" \" + b.lo + \" \" + b.hi);"
+        ],
+        "show": "two ranges",
+        "edge": "two Range objects"
+      }
+    ],
+    "solution": [
+      "class Range {",
+      "    int lo;",
+      "    int hi;",
+      "",
+      "    static Range make(int a, int b) {",
+      "        Range r = new Range();",
+      "        if (a < b) {",
+      "            r.lo = a;",
+      "            r.hi = b;",
+      "        } else {",
+      "            r.lo = b;",
+      "            r.hi = a;",
+      "        }",
+      "        return r;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "bigger-first",
+        "line": 7,
+        "find": "a < b",
+        "replace": "a > b",
+        "why": "lo got the larger number. Put the smaller number in lo and the larger in hi."
+      },
+      {
+        "id": "keeps-order",
+        "line": 11,
+        "find": "r.lo = b;",
+        "replace": "r.lo = a;",
+        "also": {
+          "line": 12,
+          "find": "r.hi = a;",
+          "replace": "r.hi = b;"
+        },
+        "why": "The numbers stayed in the order given. When the first is the larger one, it goes in hi."
+      },
+      {
+        "id": "hi-not-set",
+        "line": 12,
+        "find": "r.hi = a;",
+        "replace": "",
+        "why": "In one case hi was never set, so it kept the value a new object starts with: 0. Set both fields in both cases."
+      },
+      {
+        "id": "returns-new",
+        "line": 14,
+        "find": "return r;",
+        "replace": "return new Range();",
+        "why": "A second new Range came back, with both fields at 0. Give back r, the Range whose fields were set."
+      }
+    ],
+    "hints": [
+      "Make a new Range. If the first number is the smaller, put it in lo and the second in hi; if not, the other way round. Give the Range back.",
+      "make(8, 3): a new Range starts with lo 0 and hi 0. 8 is not smaller than 3, so lo gets 3 and hi gets 8. Give that Range back, and main prints 3 8."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

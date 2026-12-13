@@ -1,0 +1,552 @@
+{
+  "schema": 1,
+  "id": "java-s08-l03",
+  "language": "java",
+  "stage": 8,
+  "day": 109,
+  "title": "Constructors",
+  "goal": "A constructor runs when new makes an object, and fills in its fields.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s05-l12",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A constructor fills in the fields",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Pet p = new Pet(\"Rex\", 3);",
+          "        System.out.println(p.name + \" \" + p.age);",
+          "    }",
+          "}",
+          "",
+          "class Pet {",
+          "    String name;",
+          "    int age;",
+          "",
+          "    Pet(String name, int age) {",
+          "        this.name = name;",
+          "        this.age = age;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "New"
+          },
+          "text": "new makes the object with null and 0, then runs the constructor with \"Rex\" and 3."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1
+          },
+          "text": "A constructor has the class's name and no return type. It runs once, when the object is made."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "this.name is the field; name alone is the parameter. The constructor copies one into the other."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: a second constructor that calls the first",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Pet p = new Pet(\"Rex\", 3);",
+          "        Pet q = new Pet(\"Bo\");",
+          "        System.out.println(p.name + \" \" + p.age);",
+          "        System.out.println(q.name + \" \" + q.age);",
+          "    }",
+          "}",
+          "",
+          "class Pet {",
+          "    String name;",
+          "    int age;",
+          "",
+          "    Pet(String name, int age) {",
+          "        this.name = name;",
+          "        this.age = age;",
+          "    }",
+          "",
+          "    Pet(String name) {",
+          "        this(name, 1);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 19,
+            "hit": 1
+          },
+          "text": "Two constructors with one name. new Pet(\"Bo\") gives one value, so Java runs this one."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 2
+          },
+          "text": "this(name, 1) runs the other constructor with \"Bo\" and 1, so the fields are set in one place."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "q got its age from the 1 in this(name, 1)."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A starting value in the class comes first",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Cup c = new Cup(\"tea\");",
+          "        System.out.println(c.label + \" \" + c.ml);",
+          "    }",
+          "}",
+          "",
+          "class Cup {",
+          "    String label;",
+          "    int ml = 250;",
+          "",
+          "    Cup(String label) {",
+          "        this.label = label;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "A field with a starting value gets it before the constructor runs: ml is 250."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "The constructor sets label. It does not touch ml, which keeps its 250."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A constructor has the class's name and no return type.",
+    "Java picks the constructor by the values given; this(...) runs another one.",
+    "Use this.name for the field when a parameter has the same name."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Box a = new Box(5);",
+          "        Box b = new Box();",
+          "        System.out.println(a.size + \" \" + b.size);",
+          "    }",
+          "}",
+          "",
+          "class Box {",
+          "    int size;",
+          "",
+          "    Box(int size) {",
+          "        this.size = size;",
+          "    }",
+          "",
+          "    Box() {",
+          "        this(10);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "5 0",
+          "why": "new Box() runs Box(), and this(10) passes 10 on to Box(int size), which stores it.",
+          "replay": {
+            "line": 13,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "10 10",
+          "why": "new Box(5) gives one value, so Java runs Box(int size) with 5.",
+          "replay": {
+            "line": 13,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Tag t = new Tag(4);",
+          "        System.out.println(t.show());",
+          "    }",
+          "}",
+          "",
+          "class Tag {",
+          "    String text = \"no\";",
+          "    int n;",
+          "",
+          "    Tag(int n) {",
+          "        this.n = n;",
+          "    }",
+          "",
+          "    String show() {",
+          "        return text + n;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "null4",
+          "why": "text has a starting value in the class, so every new Tag starts with no.",
+          "replay": {
+            "line": 9,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "no0",
+          "why": "The constructor stored the 4 in the field with this.n = n.",
+          "replay": {
+            "line": 13,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write i and total right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int total = 0;",
+          "        for (int i = 1; i <= 4; i++) {",
+          "            Glass g = new Glass(i * 50);",
+          "            if (i % 2 == 0) {",
+          "                g = new Glass();",
+          "            }",
+          "            total = total + g.ml;",
+          "        }",
+          "        System.out.println(total);",
+          "    }",
+          "}",
+          "",
+          "class Glass {",
+          "    int ml;",
+          "",
+          "    Glass(int ml) {",
+          "        this.ml = ml;",
+          "    }",
+          "",
+          "    Glass() {",
+          "        this(200);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i counts the rounds: 1 to 4.",
+        "total": "Odd rounds use the glass of i * 50. Even rounds make a new Glass(), which this(200) fills with 200."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "new Book(title, pages) should make a book with that title and that number of pages: Dune with 412 pages.",
+    "mode": "types",
+    "code": [
+      "class Book {",
+      "    String title;",
+      "    int pages;",
+      "",
+      "    Book(String title, int pages) {",
+      "        title = title;",
+      "        this.pages = pages;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Book {",
+      "    String title;",
+      "    int pages;",
+      "",
+      "    Book(String title, int pages) {",
+      "        this.title = title;",
+      "        this.pages = pages;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Book b = new Book(\"Dune\", 412);",
+          "System.out.println(b.title + \" \" + b.pages);"
+        ],
+        "show": "new Book(\"Dune\", 412)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Book b = new Book(\"Ant\", 0);",
+          "System.out.println(b.title + \" \" + b.pages);"
+        ],
+        "show": "new Book(\"Ant\", 0)",
+        "edge": "no pages"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Book a = new Book(\"Emma\", 474);",
+          "Book b = new Book(\"Kim\", 368);",
+          "System.out.println(a.title + \" \" + b.title);"
+        ],
+        "show": "two books"
+      }
+    ],
+    "bugWhy": "title = title copies the parameter into itself, and the field stays null. this.title is the field.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Order made from an item",
+      "name and a count, or from a name alone, with",
+      "count 1. Its method line gives back the count,",
+      "\" x \" and the name: 3 x tea."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Order o = new Order(\"tea\", 3);",
+          "System.out.println(o.line());"
+        ],
+        "show": "new Order(\"tea\", 3).line()",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Order o = new Order(\"cake\");",
+          "System.out.println(o.line());"
+        ],
+        "show": "new Order(\"cake\").line()",
+        "edge": "a name alone"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Order o = new Order(\"jam\", 0);",
+          "System.out.println(o.line());"
+        ],
+        "show": "new Order(\"jam\", 0).line()",
+        "edge": "a count of 0"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Order a = new Order(\"tea\", 2);",
+          "Order b = new Order(\"pie\");",
+          "System.out.println(a.line() + \", \" + b.line());"
+        ],
+        "show": "two orders"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Order o = new Order(\"egg\", 12);",
+          "String s = o.line();",
+          "System.out.println(s);"
+        ],
+        "show": "new Order(\"egg\", 12).line()"
+      }
+    ],
+    "solution": [
+      "class Order {",
+      "    String name;",
+      "    int count;",
+      "",
+      "    Order(String name, int count) {",
+      "        this.name = name;",
+      "        this.count = count;",
+      "    }",
+      "",
+      "    Order(String name) {",
+      "        this(name, 1);",
+      "    }",
+      "",
+      "    String line() {",
+      "        return count + \" x \" + name;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "count-not-stored",
+        "line": 7,
+        "find": "this.count = count;",
+        "replace": "count = count;",
+        "why": "count = count copies the parameter into itself, so the field stayed 0. Store it with this.count."
+      },
+      {
+        "id": "name-not-stored",
+        "line": 6,
+        "find": "this.name = name;",
+        "replace": "name = name;",
+        "why": "name = name copies the parameter into itself, so the field stayed null. Store it with this.name."
+      },
+      {
+        "id": "alone-is-0",
+        "line": 11,
+        "find": "this(name, 1);",
+        "replace": "this(name, 0);",
+        "why": "An order made from a name alone is for 1, not 0. Pass 1 to the other constructor."
+      }
+    ],
+    "hints": [
+      "Store the name and the count in fields with this. The constructor with a name alone runs the other one with this(name, 1). line joins the count, x and the name.",
+      "new Order with cake alone runs the one-value constructor. It passes cake and 1 to the other one, which stores the name cake and the count 1. line gives back 1, then x, then cake: 1 x cake."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

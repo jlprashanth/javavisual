@@ -1,0 +1,608 @@
+{
+  "schema": 1,
+  "id": "java-s08-l04",
+  "language": "java",
+  "stage": 8,
+  "day": 110,
+  "title": "References",
+  "goal": "Two variables can hold arrows to one object; null is no object.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l02",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Two variables, one object",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Car a = new Car();",
+          "        a.km = 100;",
+          "        Car b = a;",
+          "        b.km = 250;",
+          "        System.out.println(a.km + \" \" + (a == b));",
+          "    }",
+          "}",
+          "",
+          "class Car {",
+          "    int km;",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "b = a copies the arrow, not the car. There is still one Car, and both point to it."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "b.km = 250 follows b's arrow to that one Car."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "So a.km is 250 too. a == b asks whether both point to the same object: true."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "An object passed to a method",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Car c = new Car();",
+          "        drive(c, 40);",
+          "        System.out.println(c.km);",
+          "        replace(c);",
+          "        System.out.println(c.km);",
+          "    }",
+          "",
+          "    static void drive(Car car, int d) {",
+          "        car.km = car.km + d;",
+          "    }",
+          "",
+          "    static void replace(Car car) {",
+          "        car = new Car();",
+          "        car.km = 999;",
+          "    }",
+          "}",
+          "",
+          "class Car {",
+          "    int km;",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "car gets a copy of the arrow in c, so car and c point to one Car."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "Changing car.km changes the Car that c points to: 40."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Assign"
+          },
+          "text": "car now points to a new Car. c in main still points to the old one."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "So c.km is still 40. The 999 went into the new Car, which nothing keeps."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "null is no object",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Car a = new Car();",
+          "        Car b = null;",
+          "        System.out.println(b == null);",
+          "        a = b;",
+          "        System.out.println(a.km);",
+          "    }",
+          "}",
+          "",
+          "class Car {",
+          "    int km;",
+          "}"
+        ],
+        "ends": "crash:NullPointerException"
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "null is no object at all: b has no arrow."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "a = b copies the null. Nothing points to the Car any more, so it is greyed out."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "a.km has no object to read from. The run stops with NullPointerException."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "b = a copies the arrow, not the object, so a change through b shows through a.",
+    "A method gets a copy of the arrow, so it can change the object but not the caller's variable.",
+    "Reading a field or calling a method on null stops the run with NullPointerException."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Car a = new Car();",
+          "        Car b = new Car();",
+          "        a.km = 8;",
+          "        b.km = 3;",
+          "        Car c = longer(a, b);",
+          "        c.km = 0;",
+          "        System.out.println(a.km + \" \" + b.km + \" \" + (c == a));",
+          "    }",
+          "",
+          "    static Car longer(Car x, Car y) {",
+          "        if (y.km > x.km) {",
+          "            return y;",
+          "        }",
+          "        return x;",
+          "    }",
+          "}",
+          "",
+          "class Car {",
+          "    int km;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8 3 false",
+          "why": "longer gives back x, the arrow to a's Car, not a new Car. c.km = 0 changes that Car.",
+          "replay": {
+            "line": 8,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "8 0 false",
+          "why": "y.km > x.km is 3 > 8, false, so x comes back: the arrow to a's Car.",
+          "replay": {
+            "line": 16,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Car a = new Car();",
+          "        a.km = 30;",
+          "        Car b = null;",
+          "        System.out.println(km(a) + \" \" + km(b));",
+          "    }",
+          "",
+          "    static int km(Car c) {",
+          "        if (c == null) {",
+          "            return 0;",
+          "        }",
+          "        return c.km;",
+          "    }",
+          "}",
+          "",
+          "class Car {",
+          "    int km;",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "30 null",
+          "why": "km gives back a whole number. For null it gives back 0 before it reads any field.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "30 30",
+          "why": "b is null, not another arrow to a's Car, so c == null is true in the second call.",
+          "replay": {
+            "line": 10,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 14 runs. Write i, x and y right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Car a = new Car();",
+          "        Car c = new Car();",
+          "        Car b = a;",
+          "        int x = 0;",
+          "        int y = 0;",
+          "        for (int i = 1; i <= 4; i++) {",
+          "            b.km = b.km + 10;",
+          "            if (i == 2) {",
+          "                b = c;",
+          "            }",
+          "            x = a.km;",
+          "            y = c.km;",
+          "        }",
+          "        System.out.println(x + \" \" + y);",
+          "    }",
+          "}",
+          "",
+          "class Car {",
+          "    int km;",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 14
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "x"
+        },
+        {
+          "var": "y"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i counts the rounds: 1 to 4.",
+        "x": "x reads a's Car. b points to it in rounds 1 and 2 only.",
+        "y": "y reads c's Car. From round 3, b points to c's Car, so b.km changes it."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 8,
+          "columns": [
+            "i",
+            "x",
+            "y"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "copy(c) should give back a new Car with the same km as c, so that changing the copy leaves c as it was.",
+    "mode": "types",
+    "code": [
+      "class Car {",
+      "    int km;",
+      "",
+      "    static Car copy(Car c) {",
+      "        Car d = c;",
+      "        return d;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Car {",
+      "    int km;",
+      "",
+      "    static Car copy(Car c) {",
+      "        Car d = new Car();",
+      "        d.km = c.km;",
+      "        return d;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Car a = new Car();",
+          "a.km = 50;",
+          "Car b = Car.copy(a);",
+          "b.km = 80;",
+          "System.out.println(a.km + \" \" + b.km);"
+        ],
+        "show": "copy, then the copy driven"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Car a = new Car();",
+          "a.km = 50;",
+          "Car b = Car.copy(a);",
+          "System.out.println(a.km + \" \" + b.km);"
+        ],
+        "show": "copy, nothing changed",
+        "edge": "the copy is not changed"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Car a = new Car();",
+          "System.out.println(Car.copy(a) == a);"
+        ],
+        "show": "Car.copy(a) == a"
+      }
+    ],
+    "bugWhy": "d = c copies the arrow, so the copy was the same Car. A new Car with c's km is a real copy.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Player with a whole-number",
+      "field score. Player.winner is given two players",
+      "and gives back the one with the higher score,",
+      "the first on a tie. A null player never wins."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Player a = new Player();",
+          "Player b = new Player();",
+          "a.score = 3;",
+          "b.score = 7;",
+          "Player w = Player.winner(a, b);",
+          "System.out.println((w == b) + \" \" + w.score);"
+        ],
+        "show": "winner(a, b), scores 3 and 7",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Player a = new Player();",
+          "Player b = new Player();",
+          "a.score = 5;",
+          "b.score = 5;",
+          "Player w = Player.winner(a, b);",
+          "System.out.println((w == a) + \" \" + w.score);"
+        ],
+        "show": "winner(a, b), scores 5 and 5",
+        "edge": "a tie"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Player a = new Player();",
+          "Player b = new Player();",
+          "a.score = 9;",
+          "b.score = 1;",
+          "Player w = Player.winner(a, b);",
+          "System.out.println((w == a) + \" \" + w.score);"
+        ],
+        "show": "winner(a, b), scores 9 and 1"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Player a = new Player();",
+          "a.score = 4;",
+          "Player w = Player.winner(a, null);",
+          "System.out.println(w == a);"
+        ],
+        "show": "winner(a, null)",
+        "edge": "the second player is null"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Player b = new Player();",
+          "b.score = 2;",
+          "Player w = Player.winner(null, b);",
+          "System.out.println(w == b);"
+        ],
+        "show": "winner(null, b)",
+        "edge": "the first player is null"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Player a = new Player();",
+          "Player b = new Player();",
+          "a.score = 3;",
+          "b.score = 7;",
+          "Player w = Player.winner(a, b);",
+          "w.score = w.score + 1;",
+          "System.out.println(a.score + \" \" + b.score);"
+        ],
+        "show": "the winner gets 1 more"
+      }
+    ],
+    "solution": [
+      "class Player {",
+      "    int score;",
+      "",
+      "    static Player winner(Player a, Player b) {",
+      "        if (a == null) {",
+      "            return b;",
+      "        }",
+      "        if (b == null) {",
+      "            return a;",
+      "        }",
+      "        if (b.score > a.score) {",
+      "            return b;",
+      "        }",
+      "        return a;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "tie-to-second",
+        "line": 11,
+        "find": "b.score > a.score",
+        "replace": "b.score >= a.score",
+        "why": "On a tie the second player came back. Give back b only when its score is higher."
+      },
+      {
+        "id": "lower-wins",
+        "line": 11,
+        "find": "b.score > a.score",
+        "replace": "b.score < a.score",
+        "why": "The player with fewer points came back. Give back b when b's score is the higher one."
+      },
+      {
+        "id": "null-for-null",
+        "line": 6,
+        "find": "return b;",
+        "replace": "return a;",
+        "why": "When a is null, a is no player. Give back the other one, b."
+      },
+      {
+        "id": "new-winner",
+        "line": 12,
+        "find": "return b;",
+        "replace": "return new Player();",
+        "why": "A new Player came back, with score 0. Give back b itself: the arrow to the player that won."
+      }
+    ],
+    "hints": [
+      "If a is null, give back b; if b is null, give back a. Otherwise give back b only when its score is higher, and a in every other case.",
+      "Scores 3 and 7: neither player is null. 7 is higher than 3, so give back b itself. main gets the arrow to b, so w is b, and its score is 7."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}
