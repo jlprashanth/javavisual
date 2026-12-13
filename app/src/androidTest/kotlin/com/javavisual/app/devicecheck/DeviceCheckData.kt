@@ -33,6 +33,9 @@ object Reference {
     /** The real JDK compiled and ran the program on the desktop. */
     const val JDK = "jdk"
 
+    /** Real Node.js ran the program on the desktop (TypeScript programs; the compiler found them clean). */
+    const val NODE = "node"
+
     /** The catalog's recorded `stdout` (which came from the JDK); the program is marked `differential: no`. */
     const val CATALOG = "catalog"
 
@@ -65,6 +68,8 @@ class CheckProgram(
     val messageChecked: Boolean = true,
     /** Whether the interpreter on the desktop agrees with this expectation; false means the difference is not ART's. */
     val desktopAgrees: Boolean = true,
+    /** The language of the program: `java` (every program before TS3) or `typescript`. */
+    val language: String = "java",
 )
 
 @Serializable
@@ -82,6 +87,7 @@ class CheckRejected(
     val source: String,
     /** One text per diagnostic, as [describeDiagnostic] writes it. */
     val diagnostics: List<String>,
+    val language: String = "java",
 )
 
 /** What a run on the device ended with, in the terms of an expectation. */

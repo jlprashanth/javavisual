@@ -18,10 +18,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,21 +32,41 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.javavisual.app.JavaVisualApp
 import com.javavisual.app.R
+import com.javavisual.app.ui.LanguageSwitcher
 import com.javavisual.app.ui.editor.CodeEditor
 import com.javavisual.app.ui.editor.EditorState
 import com.javavisual.app.ui.player.PlayerScaffold
 import com.javavisual.app.ui.player.PlayerState
 import com.javavisual.trace.EditorProfile
+import com.javavisual.trace.LanguageId
 import com.javavisual.trace.Token
 import com.javavisual.trace.viz.VizSpec
+import kotlinx.coroutines.launch
 
 /**
  * The free sandbox. States of one screen: the editor with Check and Run, the player showing
  * the program that ran, and the list of saved snippets.
  */
 @Composable
-fun LabScreen(viewModel: LabViewModel = viewModel(factory = LabViewModel.Factory)) {
+fun LabScreen() {
+    val container = (LocalContext.current.applicationContext as JavaVisualApp).container
+    val chosen by container.settings.lastLanguage.collectAsStateWithLifecycle(LanguageId.JAVA)
+    val languages = container.languages
+    val language = chosen.takeIf { it in languages } ?: LanguageId.JAVA
+    val scope = rememberCoroutineScope()
+    // Each language has its own Lab: its own editor, snippets and symbol row.
+    key(language) {
+        LabContent(
+            viewModel = viewModel(key = "lab-${language.id}", factory = LabViewModel.factory(language)),
+            languageBar = { LanguageSwitcher(languages, language, onSelect = { scope.launch { container.settings.setLastLanguage(it) } }) },
+        )
+    }
+}
+
+@Composable
+private fun LabContent(viewModel: LabViewModel, languageBar: @Composable () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
     // Nothing to type into before the snippet to open has been read.
@@ -80,6 +103,7 @@ fun LabScreen(viewModel: LabViewModel = viewModel(factory = LabViewModel.Factory
             profile = profile,
             tokenize = tokenize,
             state = state,
+            languageBar = languageBar,
             onCheck = { viewModel.check(editor.text) },
             onRun = { viewModel.run(editor.text) },
             onSnippets = {
@@ -121,6 +145,7 @@ private fun LabEditor(
     profile: EditorProfile,
     tokenize: (String) -> List<Token>,
     state: LabUiState,
+    languageBar: @Composable () -> Unit,
     onCheck: () -> Unit,
     onRun: () -> Unit,
     onSnippets: () -> Unit,
@@ -131,6 +156,7 @@ private fun LabEditor(
             .fillMaxSize()
             .imePadding(),
     ) {
+        languageBar()
         Row(
             modifier = Modifier
                 .fillMaxWidth()

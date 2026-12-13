@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.javavisual.app.R
 import com.javavisual.app.data.repo.LessonState
+import com.javavisual.app.ui.LanguageSwitcher
 
 /**
  * The course: "Continue" on top, then one card per stage that opens to its lessons,
@@ -53,7 +54,7 @@ fun LearnScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The stage cards the learner opened or closed by hand. Null: only the stage to continue in is open.
-    var chosen by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var chosen by rememberSaveable(state.language.id) { mutableStateOf<List<String>?>(null) }
     val open = chosen ?: listOfNotNull(state.continueStage)
 
     Column(Modifier.fillMaxSize()) {
@@ -63,6 +64,7 @@ fun LearnScreen(
                 Text(stringResource(R.string.settings_title))
             }
         }
+        LanguageSwitcher(state.languages, state.language, onSelect = viewModel::chooseLanguage)
         Lessons(state, open, onToggle = { id -> chosen = if (id in open) open - id else open + id }, onOpenLesson = onOpenLesson)
     }
 }

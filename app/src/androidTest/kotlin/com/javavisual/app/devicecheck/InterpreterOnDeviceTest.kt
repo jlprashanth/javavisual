@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The interpreter on this phone (ART) against the real JDK on the desktop (docs/MILESTONES.md, M14b).
+ * The interpreter on this phone (ART) against the real JDK on the desktop (docs/MILESTONES.md, M14b); since TS3 the TypeScript programs are compared with real Node.js.
  *
  * `devicecheck.json` holds every program of the test catalog and of every lesson file (Watch, Predict,
  * Trace, Fix code and fixed code, Write solution and every mutant, each with every test) and what the
@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class InterpreterOnDeviceTest {
     private val registry = buildRegistry()
-    private val java = registry.get(LanguageId.JAVA)
+    private fun runtime(language: String) = registry.get(LanguageId(language))
 
     @Test
     fun theTestRunsAgainstTheCheckAppOnly() {
@@ -43,6 +43,7 @@ class InterpreterOnDeviceTest {
         assertEquals("devicecheck.json has the schema this test reads", DeviceCheckData.SCHEMA, data.schema)
         // A test that checks nothing must not pass.
         assertTrue("the data has programs", data.programs.size >= 100)
+        assertTrue("the data has TypeScript programs", data.programs.any { it.language == "typescript" })
         assertTrue("the data has the rejected catalog cases", data.rejected.isNotEmpty())
 
         // The app runs the interpreter on a thread with an 8 MB stack; so does the check.
@@ -78,7 +79,7 @@ class InterpreterOnDeviceTest {
             inputOverrides = program.overrides,
         )
         val actual = try {
-            when (val result = java.run(request)) {
+            when (val result = runtime(program.language).run(request)) {
                 is RunResult.Ran -> {
                     val (end, type, message) = endOf(result.trace.outcome)
                     Actual(result.trace.stdout, end, type, message)
@@ -94,7 +95,7 @@ class InterpreterOnDeviceTest {
 
     private fun check(case: CheckRejected): Problem? {
         val actual = try {
-            java.check(case.source).map(::describeDiagnostic)
+            runtime(case.language).check(case.source).map(::describeDiagnostic)
         } catch (e: Throwable) {
             return Problem("${case.where}: check threw ${e::class.java.name}: ${e.message}", true)
         }

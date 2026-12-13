@@ -66,6 +66,7 @@ ksp {
 dependencies {
     implementation(project(":trace"))
     implementation(project(":interp-java"))
+    implementation(project(":interp-ts"))
     implementation(project(":lesson"))
 
     implementation(platform(libs.androidx.compose.bom))

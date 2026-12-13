@@ -261,13 +261,14 @@ class LabViewModel(
             return code.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && it !in fixed }.orEmpty()
         }
 
-        val Factory = viewModelFactory {
+        /** The Lab of one language. */
+        fun factory(language: LanguageId) = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as JavaVisualApp
                 val container = app.container
                 LabViewModel(
                     registry = container.registry,
-                    language = LanguageId.JAVA,
+                    language = language,
                     interpreter = container.interpreterDispatcher,
                     lab = container.lab,
                     saveScope = container.appScope,

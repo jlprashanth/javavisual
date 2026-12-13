@@ -1,0 +1,502 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l01",
+  "language": "typescript",
+  "stage": 1,
+  "day": 1,
+  "title": "let, const and var",
+  "goal": "Use let and const so that a name lives only inside its block.",
+  "minutes": 25,
+  "watch": [
+    {
+      "id": "w1",
+      "title": "let and const stay inside their block",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let total = 0;",
+          "for (let i = 1; i <= 3; i++) {",
+          "  const step = i * 2;",
+          "  total = total + step;",
+          "}",
+          "console.log(total);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "step is made inside this round. It belongs to the loop's block."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 2
+          },
+          "text": "A new round makes a new step. The old one is gone."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "The loop is over. i and step are gone. Only total is left."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: var instead of let",
+      "program": {
+        "frame": "body",
+        "code": [
+          "var total = 0;",
+          "for (var i = 1; i <= 3; i++) {",
+          "  var step = i * 2;",
+          "  total = total + step;",
+          "}",
+          "console.log(i);",
+          "console.log(total);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "i and step are already in the script, with no value yet. var does not wait for its block."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "The loop is over, but i is still here. var ignores the closing brace."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A let before its line",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function show(): void {",
+          "  console.log(limit);",
+          "}",
+          "show();",
+          "let limit = 3;"
+        ],
+        "ends": "crash:ReferenceError"
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "limit is already in the script, but it shows ?. It gets a value only when line 5 runs."
+        },
+        {
+          "at": {
+            "line": 2,
+            "event": "Throw",
+            "hit": 1
+          },
+          "text": "Reading limit before its line is an error. let and const cannot be used early."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "let and const live in their block. When the block ends, the name is gone.",
+    "var lives in the whole function or script, so it is still there after the loop.",
+    "A let or const cannot be read before its line runs. Use const unless the value must change."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "After the loop ends, what is the value of i?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (var i = 0; i < 3; i++) {",
+          "  console.log(i * 10);",
+          "}",
+          "console.log(i);"
+        ]
+      },
+      "ask": {
+        "kind": "variable",
+        "name": "i"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2",
+          "why": "2 is the last round's value. Then i++ made it 3, and only then did 3 < 3 fail.",
+          "replay": {
+            "line": 1,
+            "event": "Condition",
+            "hit": 4
+          }
+        },
+        {
+          "answer": "0",
+          "why": "0 is where i started. i changed each round, and var keeps it after the loop.",
+          "replay": {
+            "line": 1,
+            "event": "Assign",
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let x = 1;",
+          "{",
+          "  let x = 2;",
+          "  console.log(x);",
+          "}",
+          "console.log(x);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "2\n2",
+          "why": "The inner let x is a new variable. It does not change the outer x, which is still 1.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "1\n1",
+          "why": "Inside the braces the new x hides the outer one, so that line shows 2.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "2",
+          "why": "The line after the braces still runs. It reads the outer x.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "The function runs twice. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function show(): void {",
+          "  console.log(count);",
+          "}",
+          "show();",
+          "var count = 5;",
+          "show();"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "5\n5",
+          "why": "var count exists from the start, but 5 is given only on line 5. The first call comes before that.",
+          "replay": {
+            "line": 2,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "undefined\nundefined",
+          "why": "After line 5 runs, count is 5. The second call sees that.",
+          "replay": {
+            "line": 2,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 4 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let total = 0;",
+          "for (let i = 1; i <= 4; i++) {",
+          "  const sq = i * i;",
+          "  total = total + sq;",
+          "}",
+          "console.log(total);"
+        ]
+      },
+      "rows": {
+        "line": 4
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "sq"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i goes up by 1 at the start of each round.",
+        "sq": "sq is made new each round. It does not keep last round's value.",
+        "total": "total is outside the loop, so it keeps adding."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 2,
+          "columns": [
+            "i",
+            "sq",
+            "total"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print the sum of 1 to n. It always prints 0.",
+    "mode": "body",
+    "code": [
+      "let result = 0;",
+      "for (let i = 1; i <= n; i++) {",
+      "  let result = 0;",
+      "  result = result + i;",
+      "}",
+      "console.log(result);"
+    ],
+    "fixed": [
+      "let result = 0;",
+      "for (let i = 1; i <= n; i++) {",
+      "  result = result + i;",
+      "}",
+      "console.log(result);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "const n = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "const n = 3;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "const n = 1;"
+        ],
+        "edge": "one round"
+      }
+    ],
+    "bugWhy": "The let inside the loop made a new result each round. The outer result never changed. Remove it.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print the sum of the first n odd numbers:",
+      "1 + 3 + 5 + ... (n numbers).",
+      "Print the total once, after the loop."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "const n = 3;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "const n = 5;"
+        ]
+      },
+      {
+        "id": "t3",
+        "given": [
+          "const n = 1;"
+        ],
+        "edge": "one number"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "const n = 0;"
+        ],
+        "edge": "no numbers"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "const n = 10;"
+        ],
+        "edge": "two-digit total"
+      }
+    ],
+    "solution": [
+      "let sum = 0;",
+      "for (let i = 1; i <= n; i++) {",
+      "  const odd = 2 * i - 1;",
+      "  sum = sum + odd;",
+      "}",
+      "console.log(sum);"
+    ],
+    "mutants": [
+      {
+        "id": "starts-at-one",
+        "line": 1,
+        "find": "let sum = 0;",
+        "replace": "let sum = 1;",
+        "why": "Every total is 1 too big. The total starts at 0, before any number is added."
+      },
+      {
+        "id": "even-numbers",
+        "line": 3,
+        "find": "2 * i - 1",
+        "replace": "2 * i",
+        "why": "That adds 2, 4, 6. The odd numbers are one less: 1, 3, 5."
+      },
+      {
+        "id": "stops-early",
+        "line": 2,
+        "find": "i <= n",
+        "replace": "i < n",
+        "why": "The last number is missing. i must be allowed to reach n."
+      },
+      {
+        "id": "new-variable",
+        "line": 4,
+        "find": "sum = sum + odd;",
+        "replace": "const next = sum + odd;",
+        "why": "next is a new variable. sum never changes, so it stays 0. Assign to sum."
+      },
+      {
+        "id": "prints-in-loop",
+        "line": 4,
+        "find": "sum = sum + odd;",
+        "replace": "sum = sum + odd; console.log(sum);",
+        "also": {
+          "line": 6,
+          "find": "console.log(sum);",
+          "replace": ""
+        },
+        "why": "This prints after every round. Print once, after the loop has ended."
+      }
+    ],
+    "hints": [
+      "Keep the total in a let before the loop. In each round, make the odd number as a const and add it to the total.",
+      "n is 3. Round 1 makes 1, round 2 makes 3, round 3 makes 5. The total goes 0, 1, 4, 9. After the loop it prints 9."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 3,
+        "columns": [
+          "i",
+          "odd",
+          "sum"
+        ]
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

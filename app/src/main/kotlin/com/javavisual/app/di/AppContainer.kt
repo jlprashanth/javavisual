@@ -28,6 +28,9 @@ class AppContainer(context: Context) {
     /** The language runtimes. */
     val registry: RuntimeRegistry by lazy { buildRegistry() }
 
+    /** The languages that have a runtime (and a course), in the order the switcher shows them. */
+    val languages: List<LanguageId> by lazy { listOf(LanguageId.JAVA, LanguageId.TYPESCRIPT).filter { registry.has(it) } }
+
     /** Where programs are checked and run. */
     val interpreterDispatcher: InterpreterDispatcher by lazy { InterpreterDispatcher() }
 

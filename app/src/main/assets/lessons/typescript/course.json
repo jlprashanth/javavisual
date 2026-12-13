@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "language": "typescript",
+  "title": "TypeScript",
+  "stages": [
+    {
+      "id": "s01",
+      "number": 1,
+      "title": "What differs from Java",
+      "lessons": ["typescript-s01-l01"]
+    }
+  ]
+}

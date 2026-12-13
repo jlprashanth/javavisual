@@ -14,6 +14,10 @@ import com.javavisual.app.devicecheck.mismatch
 import com.javavisual.interp.java.CatalogParser
 import com.javavisual.interp.java.DifferentialRunner
 import com.javavisual.interp.java.JavaRuntime
+import com.javavisual.interp.ts.NodeOracle
+import com.javavisual.interp.ts.TsRuntime
+import com.javavisual.lesson.TsLessons
+import com.javavisual.trace.LanguageRuntime
 import com.javavisual.lesson.TestLessons
 import com.javavisual.lesson.load.LessonJson
 import com.javavisual.lesson.validate.LessonValidator
@@ -37,6 +41,10 @@ import kotlin.system.exitProcess
  */
 object DeviceCheckGenerator {
     private val runtime = JavaRuntime()
+    private val tsRuntime = TsRuntime()
+    private const val TS = "typescript"
+
+    private fun runtimeOf(language: String): LanguageRuntime = if (language == TS) tsRuntime else runtime
     private val json = Json { encodeDefaults = true }
 
     @JvmStatic
@@ -59,6 +67,8 @@ object DeviceCheckGenerator {
         val rejected = ArrayList<CheckRejected>()
         collectCatalog(requests, rejected)
         collectLessons(requests)
+        collectTypeScript(requests, rejected)
+        askNode(requests)
 
         val pool = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors().coerceIn(1, 8))
         val programs = try {
@@ -74,7 +84,7 @@ object DeviceCheckGenerator {
     }
 
     /** What a program is run with, for telling two uses of the same program apart. */
-    private data class Request(val source: String, val limits: Limits, val hashSteps: Boolean, val overrides: Map<String, String>)
+    private data class Request(val source: String, val limits: Limits, val hashSteps: Boolean, val overrides: Map<String, String>, val language: String = "java")
 
     /** Where a program is used, and what to fall back on when the JDK cannot answer. */
     private class Pending(val where: MutableList<String>, val catalogStdout: String?, val limited: Boolean)
@@ -121,10 +131,33 @@ object DeviceCheckGenerator {
         }
     }
 
+    /**
+     * The TypeScript programs (TS3): every run case of `docs/catalog-ts` of the implemented levels, every rejected case,
+     * and every program of the TypeScript lessons. Real Node.js gives the expectation (see [expectation]).
+     */
+    private fun collectTypeScript(requests: MutableMap<Request, Pending>, rejected: MutableList<CheckRejected>) {
+        val cases = com.javavisual.interp.ts.CatalogParser.all.filter { it.level in com.javavisual.interp.ts.CatalogParser.IMPLEMENTED_LEVELS || it.level == "ALL" }
+        check(cases.isNotEmpty()) { "the TypeScript catalog has no case of the implemented levels" }
+        for (case in cases) {
+            if (case.kind == "run") {
+                val limits = com.javavisual.interp.ts.CatalogParser.SPECIAL_LIMITS[case.id] ?: Limits()
+                add(requests, Request(case.source, limits, false, emptyMap(), TS), "catalog-ts ${case.id}")
+            } else {
+                rejected.add(CheckRejected("catalog-ts ${case.id}", case.source, tsRuntime.check(case.source).map(::describeDiagnostic), TS))
+            }
+        }
+        val run = LessonValidator(TsLessons.programs).validate(TsLessons.courseText, TsLessons::lessonText, TsLessons.genericText)
+        check(run.problems.isEmpty()) { run.problems.joinToString("\n", prefix = "the TypeScript lessons break validator rules:\n") }
+        for (program in run.programs + run.limited) {
+            val request = program.request
+            add(requests, Request(request.source, request.limits, request.options.hashSteps, request.inputOverrides, TS), program.where, limited = program in run.limited)
+        }
+    }
+
     // ---- What they print ----
 
     private fun expectation(request: Request, pending: Pending): CheckProgram {
-        val desktop = when (val ran = runtime.run(RunRequest(request.source, request.limits, RunOptions(request.hashSteps), request.overrides))) {
+        val desktop = when (val ran = runtimeOf(request.language).run(RunRequest(request.source, request.limits, RunOptions(request.hashSteps), request.overrides))) {
             is RunResult.Ran -> ran.trace
             is RunResult.Rejected -> error("${pending.where.first()} is rejected on the desktop: ${ran.diagnostics}")
         }
@@ -143,6 +176,14 @@ object DeviceCheckGenerator {
             end = desktopEnd
             type = desktopType
             message = desktopMessage
+        } else if (request.language == TS) {
+            // Real Node.js, with the assembled source (file-mode inputs already in place) as the compiler and Node see it.
+            val node = nodeAnswers[desktop.source] ?: error("${pending.where.first()}: Node was not asked about this program")
+            reference = Reference.NODE
+            stdout = node.stdout
+            end = if (node.errorName == null) End.NORMAL else End.UNCAUGHT
+            type = node.errorName
+            message = node.errorMessage
         } else if (pending.catalogStdout != null) {
             reference = Reference.CATALOG
             stdout = pending.catalogStdout
@@ -170,6 +211,7 @@ object DeviceCheckGenerator {
             exceptionType = type,
             exceptionMessage = message,
             messageChecked = end != End.UNCAUGHT || messageIsComparable(type),
+            language = request.language,
         )
         // If the desktop interpreter already disagrees with the JDK, the difference is not ART's.
         val agrees = program.mismatch(desktopActual) == null
@@ -177,7 +219,25 @@ object DeviceCheckGenerator {
             where = program.where, source = program.source, limits = program.limits, hashSteps = program.hashSteps,
             overrides = program.overrides, reference = program.reference, stdout = program.stdout, end = program.end,
             exceptionType = program.exceptionType, exceptionMessage = program.exceptionMessage,
-            messageChecked = program.messageChecked, desktopAgrees = agrees,
+            messageChecked = program.messageChecked, desktopAgrees = agrees, language = program.language,
         )
+    }
+
+    /** What Node.js printed for each assembled TypeScript source, asked in one batch (starting Node and the compiler costs seconds). */
+    private var nodeAnswers: Map<String, com.javavisual.interp.ts.OracleAnswer> = emptyMap()
+
+    private fun askNode(requests: Map<Request, Pending>) {
+        check(NodeOracle.available) { "Node.js and TypeScript are needed to write the TypeScript expectations (npm ci in scripts/ts-tools)" }
+        val sources = LinkedHashSet<String>()
+        for ((request, pending) in requests) {
+            if (request.language != TS || pending.limited) continue
+            val ran = tsRuntime.run(RunRequest(request.source, request.limits, RunOptions(request.hashSteps), request.overrides)) as? RunResult.Ran ?: continue
+            // A run that ends at a limit is not asked: Node would not stop.
+            if (ran.trace.outcome is com.javavisual.trace.Outcome.LimitHit) continue
+            sources.add(ran.trace.source)
+        }
+        val indexed = sources.withIndex().associate { (i, source) -> "p$i" to source }
+        val answers = NodeOracle.ask(indexed, maxMs = 8000)
+        nodeAnswers = indexed.entries.associate { (id, source) -> source to answers.getValue(id) }
     }
 }
