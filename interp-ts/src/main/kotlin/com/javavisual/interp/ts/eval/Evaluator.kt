@@ -1,0 +1,857 @@
+package com.javavisual.interp.ts.eval
+
+import com.javavisual.interp.ts.ast.Declarator
+import com.javavisual.interp.ts.ast.Expr
+import com.javavisual.interp.ts.ast.Program
+import com.javavisual.interp.ts.ast.Stmt
+import com.javavisual.interp.ts.ast.VarKind
+import com.javavisual.interp.ts.check.Sym
+import com.javavisual.interp.ts.lib.Lib
+import com.javavisual.interp.ts.lib.LibError
+import com.javavisual.interp.ts.narrate.Calc
+import com.javavisual.interp.ts.narrate.Narrator
+import com.javavisual.trace.Construct
+import com.javavisual.trace.Event
+import com.javavisual.trace.FrameState
+import com.javavisual.trace.JumpKind
+import com.javavisual.trace.LanguageId
+import com.javavisual.trace.Limits
+import com.javavisual.trace.LoopPart
+import com.javavisual.trace.LoopPos
+import com.javavisual.trace.Outcome
+import com.javavisual.trace.ScopeKind
+import com.javavisual.trace.Span
+import com.javavisual.trace.Trace
+import com.javavisual.trace.Value
+import java.util.IdentityHashMap
+
+/**
+ * Runs a checked program and records every step (INTERPRETER_SPEC section 4, as `ARCHITECTURE.md` section 15 words it for
+ * TypeScript). One step per executed statement, emitted after its effect. A tree walk: the checker has already given every
+ * name its variable.
+ */
+internal class Evaluator(
+    private val program: Program,
+    private val source: String,
+    private val limits: Limits = Limits(),
+) {
+    private val machine = Machine()
+    private val trace = TraceBuilder(machine, limits)
+    private val text = SourceText(source)
+    private val lib = Lib(limits.maxTextChars)
+
+    private class Target(val isLoop: Boolean, val label: String?)
+
+    /** Innermost last: the statements a `break` can leave. */
+    private val targets = ArrayList<Target>()
+
+    /** For each loop line: how many times that loop statement has been entered (`LoopPos.run`). */
+    private val runs = HashMap<Int, Int>()
+
+    /** What each name had when the current statement read it: the values the narration fills in. */
+    private val identValues = IdentityHashMap<Expr.Ident, String>()
+
+    /** `&&`, `||` and `??` that skipped their right side, with what the left side gave (N15). */
+    private val skipped = IdentityHashMap<Expr.Binary, RV>()
+
+    fun run(): Trace {
+        val outcome = runScript()
+        return Trace(
+            language = LanguageId.TYPESCRIPT,
+            source = source,
+            steps = trace.steps,
+            stdout = machine.out.toString(),
+            outcome = outcome,
+        )
+    }
+
+    private fun runScript(): Outcome {
+        val first = program.stmts.firstOrNull()?.span ?: Span(1, 1, 1, 1)
+        machine.pushFrame(FRAME_NAME, first.startLine)
+        machine.pushScope(ScopeKind.MODULE, program.declared)
+        return try {
+            trace.emit(Event.Start, Span(first.startLine, first.startCol, first.startLine, first.startCol), Narrator.start())
+            statements(program.stmts)
+            val end = program.span
+            trace.emit(Event.End, Span(end.endLine, maxOf(end.endCol - 1, 1), end.endLine, end.endCol), Narrator.end(), last = true)
+            Outcome.Normal
+        } catch (thrown: JsThrow) {
+            // Nothing catches at this level: the only frame is abandoned and the trace ends here.
+            machine.setState(FrameState.UNWINDING)
+            trace.emit(Event.Unwind(machine.frameId, FRAME_NAME), thrown.span, Narrator.uncaught(thrown.typeName), last = true)
+            Outcome.Uncaught(thrown.typeName, thrown.detail, thrown.error)
+        } catch (limit: LimitSignal) {
+            // The step that reached the limit is the last one. Everything stays as it was there.
+            Outcome.LimitHit(limit.kind)
+        }
+    }
+
+    private fun emit(event: Event, span: Span, narration: String) = trace.emit(event, span, narration)
+
+    // ---- Errors ----
+
+    private fun throwJs(typeName: String, message: String, span: Span, narration: String): Nothing {
+        val id = machine.allocError(typeName, message)
+        emit(Event.Throw(id, typeName, message), span, narration)
+        throw JsThrow(typeName, message, id, span)
+    }
+
+    /** Runs a library call; an error it raises becomes a `Throw` step. */
+    private fun <T> library(span: Span, block: () -> T): T {
+        try {
+            val result = block()
+            if (lib.textCut) {
+                lib.textCut = false
+                trace.textCut = true
+            }
+            return result
+        } catch (e: LibError) {
+            throwJs(e.type, e.msg, span, Narrator.throwBecause(e.msg, e.type))
+        }
+    }
+
+    // ---- Statements ----
+
+    private fun statements(list: List<Stmt>) {
+        for (s in list) statement(s)
+    }
+
+    private fun statement(s: Stmt) {
+        when (s) {
+            is Stmt.VarDecl -> for (d in s.decls) declare(s.kind, d)
+            is Stmt.ExprStmt -> expressionStatement(s.expr)
+            is Stmt.Block -> {
+                machine.pushScope(ScopeKind.BLOCK, s.declared)
+                statements(s.stmts)
+                machine.popScope()
+            }
+            is Stmt.If -> ifStatement(s)
+            is Stmt.While -> whileLoop(s, null)
+            is Stmt.DoWhile -> doWhileLoop(s, null)
+            is Stmt.For -> forLoop(s, null)
+            is Stmt.ForOf -> forOfLoop(s, null)
+            is Stmt.Switch -> switchStatement(s, null)
+            is Stmt.Labeled -> labeled(s)
+            is Stmt.Break -> {
+                emit(Event.Jump(JumpKind.BREAK, s.label), s.span, breakNarration(s.label))
+                throw BreakSignal(s.label)
+            }
+            is Stmt.Continue -> {
+                emit(Event.Jump(JumpKind.CONTINUE, s.label), s.span, Narrator.continueJump(s.label))
+                throw ContinueSignal(s.label)
+            }
+            is Stmt.Throw -> throwStatement(s)
+            is Stmt.Empty -> {}
+        }
+    }
+
+    private fun breakNarration(label: String?): String {
+        if (label == null) return Narrator.breakJump(null, inSwitch = !targets.last().isLoop)
+        var loops = 0
+        for (i in targets.indices.reversed()) {
+            if (targets[i].isLoop) loops++
+            if (targets[i].label == label) break
+        }
+        return Narrator.breakJump(label, inSwitch = false, loops = loops)
+    }
+
+    private fun declare(kind: VarKind, d: Declarator) {
+        val sym = d.sym!!
+        val init = d.init
+        if (init == null) {
+            if (kind == VarKind.VAR) {
+                val current = machine.peek(sym)
+                val (loc, shown) = machine.store(sym, current)
+                emit(Event.Declare(loc, shown), d.span, Narrator.varNoValue(sym.name, Ops.show(current)))
+            } else {
+                val (loc, shown) = machine.store(sym, RV.Undef)
+                emit(Event.Declare(loc, shown), d.span, Narrator.declareUndefined(kind.word, sym.name))
+            }
+            return
+        }
+        val value = evalTop(init)
+        if (kind == VarKind.VAR) {
+            val old = machine.peek(sym)
+            val (loc, shown) = machine.store(sym, value)
+            emit(Event.Assign(loc, machine.toValue(old), shown, "="), d.span, Narrator.varSet(sym.name, Ops.show(old), Ops.show(value), explain(init, value)))
+        } else {
+            val (loc, shown) = machine.store(sym, value)
+            emit(Event.Declare(loc, shown), d.span, Narrator.declare(kind.word, sym.name, Ops.show(value), explain(init, value)))
+        }
+    }
+
+    /** An expression used as a statement. Also one part of the update of a `for`. */
+    private fun expressionStatement(expr: Expr) {
+        identValues.clear()
+        when (val e = unwrap(expr)) {
+            is Expr.Assign -> assign(e, top = true)
+            is Expr.Update -> update(e, top = true)
+            is Expr.Call -> callStatement(e)
+            is Expr.Comma -> e.parts.forEach { expressionStatement(it) }
+            else -> eval(e)
+        }
+    }
+
+    private fun unwrap(e: Expr): Expr = if (e is Expr.Paren) unwrap(e.inner) else e
+
+    private fun callStatement(e: Expr.Call) {
+        val callee = unwrap(e.callee)
+        val before = trace.steps.size
+        val result = call(e)
+        // A string or number method whose value is thrown away does nothing to anything: the step says so.
+        if (callee is Expr.Member && trace.steps.size == before) {
+            val obj = unwrap(callee.obj)
+            val isNamespace = obj is Expr.Ident && obj.sym == null && obj.name in NAMESPACES
+            if (!isNamespace) {
+                val receiver = if (obj is Expr.Ident && obj.sym != null) obj.name else null
+                val receiverShown = (obj as? Expr.Ident)?.let { identValues[it] } ?: ""
+                emit(
+                    Event.Op(null, callee.name, emptyList(), machine.toValue(result)),
+                    e.span,
+                    Narrator.discarded(filled(e), Ops.show(result), receiver, receiverShown),
+                )
+            }
+        }
+    }
+
+    private fun throwStatement(s: Stmt.Throw) {
+        val e = unwrap(s.value) as Expr.New
+        identValues.clear()
+        val args = e.args.map { eval(it) }
+        val message = if (args.isNotEmpty() && args[0] !== RV.Undef) Ops.toStr(args[0]) else ""
+        throwJs(e.name, message, s.span, Narrator.throwError(text.text(e.span), e.name, message))
+    }
+
+    // ---- if, switch, loops ----
+
+    private fun ifStatement(s: Stmt.If) {
+        identValues.clear()
+        skipped.clear()
+        val v = eval(s.test)
+        val result = Ops.truthy(v)
+        emit(
+            Event.Condition(Construct.IF, text.text(s.test.span), filled(s.test), result),
+            s.test.span,
+            Narrator.ifCondition(conditionExplain(s.test, v), result, s.orElse != null),
+        )
+        if (result) statement(s.then) else if (s.orElse != null) statement(s.orElse)
+    }
+
+    /** The first sentence of a condition's narration: the working, the truthiness, or the short circuit. */
+    private fun conditionExplain(test: Expr, value: RV): String {
+        val inner = unwrap(test)
+        if (inner is Expr.Bool) return Narrator.constantTest(inner.value)
+        if (inner is Expr.Binary && inner in skipped) {
+            return Narrator.shortCircuit(filled(inner.left), inner.op, Ops.show(skipped[inner]!!))
+        }
+        if (value !is RV.Bool) return Narrator.truthiness(text.text(test.span), Ops.show(value), Ops.truthy(value))
+        return Narrator.test(Calc(text.text(test.span), filled(test), Ops.show(value)))
+    }
+
+    private fun switchStatement(s: Stmt.Switch, label: String?) {
+        identValues.clear()
+        val disc = eval(s.disc)
+        val shown = Ops.show(disc)
+        var start = -1
+        for ((i, case) in s.cases.withIndex()) {
+            val test = case.test ?: continue
+            if (Ops.strictEquals(disc, eval(test))) {
+                start = i
+                break
+            }
+        }
+        val defaultIndex = s.cases.indexOfFirst { it.test == null }
+        if (start < 0) start = defaultIndex
+        val targetText = when {
+            start < 0 -> "none"
+            s.cases[start].test == null -> "default"
+            else -> "case " + text.text(s.cases[start].test!!.span)
+        }
+        emit(
+            Event.Switch(machine.toValue(disc), targetText),
+            s.disc.span,
+            Narrator.switchJump(text.text(s.disc.span), shown, if (start < 0) null else targetText),
+        )
+        if (start < 0) return
+        val depth = machine.scopeDepth
+        targets.add(Target(false, label))
+        machine.pushScope(ScopeKind.BLOCK, s.declared)
+        try {
+            for (i in start until s.cases.size) {
+                if (i > start) trace.fellInto = if (s.cases[i].test == null) "default" else "case " + text.text(s.cases[i].test!!.span)
+                statements(s.cases[i].body)
+            }
+            trace.fellInto = null
+        } catch (b: BreakSignal) {
+            if (b.label != null && b.label != label) throw b
+            trace.fellInto = null
+            machine.popScopesTo(depth + 1)
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popScope()
+    }
+
+    private fun labeled(s: Stmt.Labeled) {
+        when (val body = s.body) {
+            is Stmt.While -> whileLoop(body, s.label)
+            is Stmt.DoWhile -> doWhileLoop(body, s.label)
+            is Stmt.For -> forLoop(body, s.label)
+            is Stmt.ForOf -> forOfLoop(body, s.label)
+            is Stmt.Switch -> switchStatement(body, s.label)
+            else -> {
+                val depth = machine.scopeDepth
+                targets.add(Target(false, s.label))
+                try {
+                    statement(body)
+                } catch (b: BreakSignal) {
+                    if (b.label != s.label) throw b
+                    machine.popScopesTo(depth)
+                } finally {
+                    targets.removeAt(targets.lastIndex)
+                }
+            }
+        }
+    }
+
+    /** What a loop does when its body ends in `break` or `continue`. */
+    private enum class Exit { NORMAL, BREAK, CONTINUE }
+
+    /**
+     * Runs one round of a loop's body. [scopeKeep] and [loopBase] say what to close when the body ends in `break` (the loop's
+     * own entry goes too) or `continue` (the loop's own entry stays).
+     */
+    private fun runBody(body: Stmt, label: String?, scopeKeep: Int, loopBase: Int): Exit {
+        try {
+            statement(body)
+            return Exit.NORMAL
+        } catch (b: BreakSignal) {
+            if (b.label != null && b.label != label) throw b
+            machine.popScopesTo(scopeKeep)
+            machine.popLoopsTo(loopBase)
+            return Exit.BREAK
+        } catch (c: ContinueSignal) {
+            if (c.label != null && c.label != label) throw c
+            machine.popScopesTo(scopeKeep)
+            machine.popLoopsTo(loopBase + 1)
+            return Exit.CONTINUE
+        }
+    }
+
+    private fun enterLoop(line: Int): Int {
+        val run = (runs[line] ?: 0) + 1
+        runs[line] = run
+        return run
+    }
+
+    private fun whileLoop(s: Stmt.While, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val scopeDepth = machine.scopeDepth
+        val loopDepth = machine.loopDepth
+        machine.pushLoop(LoopPos(line, run, 0, LoopPart.CONDITION))
+        targets.add(Target(true, label))
+        try {
+            var round = 0
+            while (true) {
+                round++
+                trace.round()
+                machine.setLoop(LoopPos(line, run, round, LoopPart.CONDITION))
+                if (!condition(s.test, Construct.WHILE, round)) break
+                machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
+                if (runBody(s.body, label, scopeDepth, loopDepth) == Exit.BREAK) return
+            }
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loopDepth)
+    }
+
+    private fun doWhileLoop(s: Stmt.DoWhile, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val scopeDepth = machine.scopeDepth
+        val loopDepth = machine.loopDepth
+        machine.pushLoop(LoopPos(line, run, 1, LoopPart.BODY))
+        targets.add(Target(true, label))
+        try {
+            var round = 1
+            while (true) {
+                machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
+                if (runBody(s.body, label, scopeDepth, loopDepth) == Exit.BREAK) return
+                machine.setLoop(LoopPos(line, run, round, LoopPart.CONDITION))
+                if (!condition(s.test, Construct.DO_WHILE, round + 1)) break
+                round++
+                trace.round()
+            }
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loopDepth)
+    }
+
+    private fun forLoop(s: Stmt.For, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val scopeDepth = machine.scopeDepth
+        val loopDepth = machine.loopDepth
+        machine.pushScope(ScopeKind.LOOP, s.declared)
+        machine.pushLoop(LoopPos(line, run, 0, LoopPart.INIT))
+        targets.add(Target(true, label))
+        try {
+            s.init?.let { statement(it) }
+            var round = 0
+            while (true) {
+                round++
+                trace.round()
+                machine.setLoop(LoopPos(line, run, round, LoopPart.CONDITION))
+                if (s.test != null && !condition(s.test, Construct.FOR, round)) break
+                machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
+                val exit = runBody(s.body, label, scopeDepth + 1, loopDepth)
+                if (exit == Exit.BREAK) {
+                    machine.popScopesTo(scopeDepth)
+                    return
+                }
+                machine.setLoop(LoopPos(line, run, round, LoopPart.UPDATE))
+                for (u in s.update) expressionStatement(u)
+            }
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loopDepth)
+        machine.popScopesTo(scopeDepth)
+    }
+
+    private fun forOfLoop(s: Stmt.ForOf, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val scopeDepth = machine.scopeDepth
+        val loopDepth = machine.loopDepth
+        identValues.clear()
+        val iterable = eval(s.iterable)
+        val subjectShown = Ops.show(iterable)
+        val chars = ArrayList<String>()
+        val str = Ops.toStr(iterable)
+        var k = 0
+        while (k < str.length) {
+            val cp = str.codePointAt(k)
+            chars.add(String(Character.toChars(cp)))
+            k += Character.charCount(cp)
+        }
+        machine.pushScope(ScopeKind.LOOP, s.declared)
+        machine.pushLoop(LoopPos(line, run, 0, LoopPart.CONDITION))
+        targets.add(Target(true, label))
+        val sym = s.decl.sym!!
+        val subject = text.text(s.iterable.span)
+        val header = "${s.decl.name} of $subject"
+        try {
+            for ((i, ch) in chars.withIndex()) {
+                machine.setLoop(LoopPos(line, run, i + 1, LoopPart.CONDITION))
+                emit(Event.Condition(Construct.FOR_EACH, header, "${s.decl.name} of $subjectShown", true), s.iterable.span, Narrator.forOfNext(subject, i))
+                machine.setLoop(LoopPos(line, run, i + 1, LoopPart.BODY))
+                val value = RV.Str(ch)
+                if (s.kind == VarKind.VAR) {
+                    val old = machine.peek(sym)
+                    val (loc, shown) = machine.store(sym, value)
+                    emit(Event.Assign(loc, machine.toValue(old), shown, "="), s.decl.span, Narrator.assign(sym.name, Ops.show(old), Ops.show(value)))
+                } else {
+                    val (loc, shown) = machine.store(sym, value)
+                    emit(Event.Declare(loc, shown), s.decl.span, Narrator.forOfDeclare(sym.name, Ops.show(value), subject, i))
+                }
+                if (runBody(s.body, label, scopeDepth + 1, loopDepth) == Exit.BREAK) {
+                    machine.popScopesTo(scopeDepth)
+                    return
+                }
+            }
+            machine.setLoop(LoopPos(line, run, chars.size + 1, LoopPart.CONDITION))
+            emit(Event.Condition(Construct.FOR_EACH, header, "${s.decl.name} of $subjectShown", false), s.iterable.span, Narrator.forOfDone(subject))
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loopDepth)
+        machine.popScopesTo(scopeDepth)
+    }
+
+    /** One check of a loop: the step, and whether to go on. */
+    private fun condition(test: Expr, construct: Construct, round: Int): Boolean {
+        identValues.clear()
+        skipped.clear()
+        val v = eval(test)
+        val result = Ops.truthy(v)
+        val explain = conditionExplain(test, v)
+        val told = if (construct == Construct.DO_WHILE) Narrator.doWhileCondition(explain, result, round) else Narrator.loopCondition(explain, result, round)
+        emit(Event.Condition(construct, text.text(test.span), filled(test), result), test.span, told)
+        return result
+    }
+
+    // ---- Expressions ----
+
+    /** The value of an expression that is a whole statement's value (a starting value, a condition): forgets what earlier ones read. */
+    private fun evalTop(e: Expr): RV {
+        identValues.clear()
+        skipped.clear()
+        return eval(e)
+    }
+
+    private fun eval(e: Expr): RV = when (e) {
+        is Expr.Num -> RV.Num(e.value)
+        is Expr.Str -> RV.Str(e.value)
+        is Expr.Bool -> RV.of(e.value)
+        is Expr.Null -> RV.Null
+        is Expr.Paren -> eval(e.inner)
+        is Expr.Template -> template(e)
+        is Expr.Ident -> ident(e)
+        is Expr.Unary -> unary(e)
+        is Expr.Update -> update(e, top = false)
+        is Expr.Binary -> binary(e)
+        is Expr.Cond -> if (Ops.truthy(eval(e.test))) eval(e.then) else eval(e.orElse)
+        is Expr.Assign -> assign(e, top = false)
+        is Expr.Comma -> {
+            var last: RV = RV.Undef
+            for (p in e.parts) last = eval(p)
+            last
+        }
+        is Expr.Call -> call(e)
+        is Expr.Member -> member(e)
+        is Expr.Index -> index(e)
+        is Expr.As -> eval(e.inner)
+        is Expr.New -> error("The checker lets new through only under throw")
+    }
+
+    private fun ident(e: Expr.Ident): RV {
+        val sym = e.sym
+        if (sym == null) {
+            return when (e.name) {
+                "undefined" -> RV.Undef
+                "NaN" -> RV.Num(Double.NaN)
+                "Infinity" -> RV.Num(Double.POSITIVE_INFINITY)
+                else -> error("${e.name} is a global that is not a value")
+            }
+        }
+        val v = read(sym, e.span)
+        identValues[e] = Ops.show(v)
+        return v
+    }
+
+    /** Reads a variable. One still in the dead zone is a `ReferenceError`. */
+    private fun read(sym: Sym, span: Span): RV {
+        val v = machine.peek(sym)
+        if (v === RV.Unset) {
+            val message = "Cannot access '${sym.name}' before initialization"
+            throwJs("ReferenceError", message, span, Narrator.throwBecause(message, "ReferenceError"))
+        }
+        return v
+    }
+
+    private fun template(e: Expr.Template): RV {
+        val sb = StringBuilder(e.quasis[0])
+        for ((i, part) in e.exprs.withIndex()) {
+            sb.append(Ops.toStr(eval(part)))
+            sb.append(e.quasis[i + 1])
+        }
+        return limited(sb.toString())
+    }
+
+    /** Joined text longer than `maxTextChars` is cut there and ends the run at the next step (rule 4.8). */
+    private fun limited(s: String): RV.Str {
+        if (s.length > limits.maxTextChars) {
+            trace.textCut = true
+            return RV.Str(s.substring(0, limits.maxTextChars))
+        }
+        return RV.Str(s)
+    }
+
+    private fun unary(e: Expr.Unary): RV {
+        if (e.op == "typeof") {
+            // `typeof` of a name in the dead zone still throws, as in JavaScript.
+            return RV.Str(Ops.typeOf(eval(e.operand)))
+        }
+        val v = eval(e.operand)
+        return when (e.op) {
+            "!" -> RV.of(!Ops.truthy(v))
+            "-" -> RV.Num(-Ops.toNumber(v))
+            "+" -> RV.Num(Ops.toNumber(v))
+            "~" -> RV.Num(JsNumber.toInt32(Ops.toNumber(v)).inv().toDouble())
+            "void" -> RV.Undef
+            else -> error("unary ${e.op}")
+        }
+    }
+
+    private fun binary(e: Expr.Binary): RV {
+        when (e.op) {
+            "&&" -> {
+                val l = eval(e.left)
+                if (!Ops.truthy(l)) {
+                    skipped[e] = l
+                    return l
+                }
+                return eval(e.right)
+            }
+            "||" -> {
+                val l = eval(e.left)
+                if (Ops.truthy(l)) {
+                    skipped[e] = l
+                    return l
+                }
+                return eval(e.right)
+            }
+            "??" -> {
+                val l = eval(e.left)
+                if (l !== RV.Null && l !== RV.Undef) {
+                    skipped[e] = l
+                    return l
+                }
+                return eval(e.right)
+            }
+        }
+        val l = eval(e.left)
+        val r = eval(e.right)
+        return operate(e.op, l, r)
+    }
+
+    private fun operate(op: String, l: RV, r: RV): RV = when (op) {
+        "+" -> {
+            val v = Ops.add(l, r)
+            if (v is RV.Str) limited(v.s) else v
+        }
+        "-", "*", "/", "%", "**", "&", "|", "^", "<<", ">>", ">>>" -> Ops.arithmetic(op, l, r)
+        "<", ">", "<=", ">=" -> RV.of(Ops.compare(op, l, r))
+        "==" -> RV.of(Ops.looseEquals(l, r))
+        "!=" -> RV.of(!Ops.looseEquals(l, r))
+        "===" -> RV.of(Ops.strictEquals(l, r))
+        "!==" -> RV.of(!Ops.strictEquals(l, r))
+        else -> error("binary $op")
+    }
+
+    // ---- Assignment ----
+
+    private fun assign(e: Expr.Assign, top: Boolean): RV {
+        val target = e.target as Expr.Ident
+        val sym = target.sym!!
+        val old = machine.peek(sym)
+        if (old === RV.Unset) read(sym, target.span)
+        if (sym.isConst) {
+            val message = "Assignment to constant variable."
+            throwJs("TypeError", message, target.span, Narrator.throwBecause(message, "TypeError"))
+        }
+        val op = e.op
+        val value: RV
+        var assigned = true
+        var operand: RV = RV.Undef
+        when (op) {
+            "=" -> value = eval(e.value)
+            "&&=", "||=", "??=" -> {
+                val keep = when (op) {
+                    "&&=" -> !Ops.truthy(old)
+                    "||=" -> Ops.truthy(old)
+                    else -> old !== RV.Null && old !== RV.Undef
+                }
+                if (keep) {
+                    value = old
+                    assigned = false
+                } else {
+                    value = eval(e.value)
+                }
+            }
+            else -> {
+                operand = eval(e.value)
+                value = operate(op.dropLast(1), old, operand)
+            }
+        }
+        if (!assigned && !top) return value
+        val (loc, shown) = machine.store(sym, value)
+        val oldShown = Ops.show(old)
+        val newShown = Ops.show(value)
+        val narration = when {
+            op == "=" && top -> Narrator.assign(sym.name, oldShown, newShown, explain(e.value, value))
+            op == "&&=" || op == "||=" || op == "??=" ->
+                Narrator.logicalAssign(text.text(e.span), op, sym.name, oldShown, !assigned, newShown)
+            op != "=" && top -> Narrator.compound(text.text(e.span), op, Ops.show(operand), sym.name, oldShown, newShown)
+            else -> Narrator.assignInside(text.text(e.span), sym.name, newShown)
+        }
+        emit(Event.Assign(loc, machine.toValue(old), shown, op), e.span, narration)
+        return value
+    }
+
+    private fun update(e: Expr.Update, top: Boolean): RV {
+        val target = e.target as Expr.Ident
+        val sym = target.sym!!
+        val old = read(sym, target.span)
+        if (sym.isConst) {
+            val message = "Assignment to constant variable."
+            throwJs("TypeError", message, target.span, Narrator.throwBecause(message, "TypeError"))
+        }
+        val oldNumber = Ops.toNumber(old)
+        val newNumber = if (e.op == "++") oldNumber + 1 else oldNumber - 1
+        val (loc, shown) = machine.store(sym, RV.Num(newNumber))
+        val oldShown = Ops.show(RV.Num(oldNumber))
+        val newShown = Ops.show(RV.Num(newNumber))
+        val source = text.text(e.span)
+        val narration = when {
+            top -> Narrator.incDecStatement(source, e.op, sym.name, Ops.show(old), newShown)
+            e.prefix -> Narrator.prefixInside(source, sym.name, newShown)
+            else -> Narrator.postfixInside(source, sym.name, oldShown, newShown)
+        }
+        emit(Event.Assign(loc, machine.toValue(old), shown, e.op), e.span, narration)
+        return RV.Num(if (e.prefix) newNumber else oldNumber)
+    }
+
+    // ---- Calls, members ----
+
+    private fun isNamespace(e: Expr): Boolean {
+        val inner = unwrap(e)
+        return inner is Expr.Ident && inner.sym == null && inner.name in NAMESPACES
+    }
+
+    private fun call(e: Expr.Call): RV {
+        val callee = unwrap(e.callee)
+        when {
+            callee is Expr.Ident && callee.sym == null -> {
+                val args = e.args.map { eval(it) }
+                return library(e.span) { lib.callGlobal(callee.name, args) }
+            }
+            callee is Expr.Member && isNamespace(callee.obj) -> {
+                val ns = (unwrap(callee.obj) as Expr.Ident).name
+                val args = e.args.map { eval(it) }
+                if (ns == "console") return log(e, args)
+                return library(e.span) { lib.callStatic(ns, callee.name, args) }
+            }
+            callee is Expr.Member -> {
+                val receiver = eval(callee.obj)
+                requireObject(receiver, callee.name, callee.nameSpan)
+                val args = e.args.map { eval(it) }
+                if (!lib.hasMethod(receiver, callee.name)) {
+                    val name = text.text(callee.span)
+                    throwJs("TypeError", "$name is not a function", e.span, Narrator.throwBecause("$name is not a function", "TypeError"))
+                }
+                return library(e.span) { lib.callMethod(receiver, callee.name, args) }
+            }
+            else -> {
+                eval(callee)
+                val name = text.text(callee.span)
+                throwJs("TypeError", "$name is not a function", e.span, Narrator.throwBecause("$name is not a function", "TypeError"))
+            }
+        }
+    }
+
+    private fun requireObject(v: RV, property: String, span: Span) {
+        if (v === RV.Null || v === RV.Undef) {
+            val message = "Cannot read properties of ${Ops.toStr(v)} (reading '$property')"
+            throwJs("TypeError", message, span, Narrator.throwBecause(message, "TypeError"))
+        }
+    }
+
+    private fun log(e: Expr.Call, args: List<RV>): RV {
+        val printed = library(e.span) { lib.format(args) }
+        val line = if (printed.length > limits.maxOutputChars) printed.substring(0, limits.maxOutputChars) else printed
+        machine.out.append(line).append('\n')
+        val explain = if (e.args.size == 1 && !isLiteral(e.args[0])) explain(e.args[0], args[0]) else null
+        emit(Event.Print(line + "\n"), e.span, Narrator.print(line, explain))
+        return RV.Undef
+    }
+
+    private fun isLiteral(e: Expr): Boolean = when (e) {
+        is Expr.Num, is Expr.Str, is Expr.Bool, is Expr.Null -> true
+        is Expr.Paren -> isLiteral(e.inner)
+        is Expr.Template -> e.exprs.isEmpty()
+        else -> false
+    }
+
+    private fun member(e: Expr.Member): RV {
+        if (isNamespace(e.obj)) {
+            val ns = (unwrap(e.obj) as Expr.Ident).name
+            return lib.constant(ns, e.name)
+        }
+        val receiver = eval(e.obj)
+        requireObject(receiver, e.name, e.nameSpan)
+        return lib.property(receiver, e.name)
+    }
+
+    private fun index(e: Expr.Index): RV {
+        val receiver = eval(e.obj)
+        val idx = eval(e.index)
+        if (receiver === RV.Null || receiver === RV.Undef) {
+            val message = "Cannot read properties of ${Ops.toStr(receiver)} (reading '${Ops.toStr(idx)}')"
+            throwJs("TypeError", message, e.span, Narrator.throwBecause(message, "TypeError"))
+        }
+        if (receiver is RV.Str) {
+            if (idx is RV.Num) {
+                val i = idx.v
+                return if (i >= 0 && i < receiver.s.length && Math.floor(i) == i) RV.Str(receiver.s[i.toInt()].toString()) else RV.Undef
+            }
+            val key = Ops.toStr(idx)
+            if (key == "length") return RV.of(receiver.s.length)
+            val n = key.toIntOrNull()
+            return if (n != null && n >= 0 && n < receiver.s.length && n.toString() == key) RV.Str(receiver.s[n].toString()) else RV.Undef
+        }
+        return RV.Undef
+    }
+
+    // ---- Explaining ----
+
+    /** The first sentence for a value: `a + b is 3 + 4 = 7.` Nothing for a literal, which explains itself. */
+    private fun explain(e: Expr, value: RV): String? {
+        if (isLiteral(e)) return null
+        return Narrator.calc(Calc(text.text(e.span), filled(e), Ops.show(value)))
+    }
+
+    /** The source of [e] with every name it read replaced by the value it had. */
+    private fun filled(e: Expr): String {
+        val from = text.offset(e.span.startLine, e.span.startCol)
+        val to = text.offset(e.span.endLine, e.span.endCol)
+        if (from >= to) return ""
+        val found = ArrayList<Pair<Int, Expr.Ident>>()
+        collect(e, found)
+        var raw = source.substring(from, to)
+        for ((offset, ident) in found.sortedByDescending { it.first }) {
+            val shown = identValues[ident] ?: continue
+            val a = offset - from
+            val b = a + ident.name.length
+            if (a < 0 || b > raw.length) continue
+            raw = raw.substring(0, a) + shown + raw.substring(b)
+        }
+        return raw.replace(BLANKS, " ").trim()
+    }
+
+    private fun collect(e: Expr, out: MutableList<Pair<Int, Expr.Ident>>) {
+        when (e) {
+            is Expr.Ident -> out.add(text.offset(e.span.startLine, e.span.startCol) to e)
+            is Expr.Paren -> collect(e.inner, out)
+            is Expr.Unary -> collect(e.operand, out)
+            is Expr.Update -> collect(e.target, out)
+            is Expr.Binary -> {
+                collect(e.left, out)
+                collect(e.right, out)
+            }
+            is Expr.Cond -> {
+                collect(e.test, out)
+                collect(e.then, out)
+                collect(e.orElse, out)
+            }
+            is Expr.Assign -> {
+                collect(e.target, out)
+                collect(e.value, out)
+            }
+            is Expr.Comma -> e.parts.forEach { collect(it, out) }
+            is Expr.Call -> {
+                collect(e.callee, out)
+                e.args.forEach { collect(it, out) }
+            }
+            is Expr.Member -> collect(e.obj, out)
+            is Expr.Index -> {
+                collect(e.obj, out)
+                collect(e.index, out)
+            }
+            is Expr.As -> collect(e.inner, out)
+            is Expr.Template -> e.exprs.forEach { collect(it, out) }
+            is Expr.New -> e.args.forEach { collect(it, out) }
+            else -> {}
+        }
+    }
+
+    private companion object {
+        const val FRAME_NAME = "script"
+        val NAMESPACES = setOf("Math", "Number", "String", "Boolean", "console")
+        val BLANKS = Regex("\\s+")
+    }
+}

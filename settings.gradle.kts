@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "JavaVisual"
-include(":trace", ":interp-java", ":lesson", ":app")
+include(":trace", ":interp-java", ":interp-ts", ":lesson", ":app")

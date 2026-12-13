@@ -1,0 +1,9 @@
+{
+  "name": "javavisual-ts-tools",
+  "private": true,
+  "description": "Test-time oracle for the TypeScript track: real Node.js runs the programs, the real TypeScript compiler checks them. Never shipped in the app.",
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.19.1"
+  }
+}

@@ -38,3 +38,10 @@ for p in "platforms/android-37.0" "build-tools/36.0.0" "platform-tools"; do
 done
 [ -f "$SDK/licenses/android-sdk-license" ] || { echo "cloud-setup: licence not accepted" >&2; exit 1; }
 echo "cloud-setup: Android SDK ready at $SDK (set ANDROID_HOME=$SDK)"
+
+# The TypeScript track checks its interpreter against real Node.js and the TypeScript compiler (scripts/ts-tools).
+# Optional: without them the differential tests of :interp-ts print SKIPPED and the recorded catalog still runs.
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if command -v npm >/dev/null 2>&1 && [ -f "$repo/scripts/ts-tools/package-lock.json" ]; then
+  (cd "$repo/scripts/ts-tools" && npm ci --no-audit --no-fund) || echo "cloud-setup: npm ci in scripts/ts-tools failed; the TypeScript differential tests will be skipped" >&2
+fi
