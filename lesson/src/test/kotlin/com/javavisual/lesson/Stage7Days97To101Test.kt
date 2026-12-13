@@ -128,7 +128,9 @@ class Stage7Days97To101Test {
     /** Each Stage 7 lesson marks exactly the item the specification names; M35 also marks three older items. */
     @Test
     fun theWarmUpItemsAreMarked() {
-        assertEquals(listOf("p1", "p1", "p1", "p1", "p2"), days.map { l -> l.predict.single { it.warmupOk }.id })
+        // Day 98 also marks `p2` since M41 (Day 113's warm-up), so it has two marked items.
+        assertEquals(listOf("p1", "p1", "p1", "p1", "p2"), days.map { l -> l.predict.filter { it.warmupOk }.map { it.id }.first() })
+        assertEquals(listOf("p1", "p2"), days[1].predict.filter { it.warmupOk }.map { it.id })
         assertEquals(listOf("p1", "p2"), TestLessons.lesson("java-s01-l11").predict.filter { it.warmupOk }.map { it.id })
         assertEquals(listOf("p1", "p2"), TestLessons.lesson("java-s06-l01").predict.filter { it.warmupOk }.map { it.id })
         assertEquals(listOf("p1", "p2"), TestLessons.lesson("java-s06-l07").predict.filter { it.warmupOk }.map { it.id })
@@ -142,7 +144,7 @@ class Stage7Days97To101Test {
         assertEquals(7, stage.number)
         assertEquals((1..10).map { "java-s07-l%02d".format(it) }, stage.lessons)
         assertEquals(course.stages[course.stages.size - 2], stage)
-        assertEquals((1..111).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..116).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     @Test

@@ -1,0 +1,610 @@
+{
+  "schema": 1,
+  "id": "java-s08-l10",
+  "language": "java",
+  "stage": 8,
+  "day": 116,
+  "title": "Casting objects",
+  "goal": "A cast gives another arrow to the same object; instanceof asks before the cast.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l07",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "From Animal back to Bird with a cast",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Animal a = new Bird();",
+          "        System.out.println(a.legs());",
+          "        Bird b = (Bird) a;",
+          "        System.out.println(b.wings());",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    int legs() {",
+          "        return 4;",
+          "    }",
+          "}",
+          "",
+          "class Bird extends Animal {",
+          "    @Override",
+          "    int legs() {",
+          "        return 2;",
+          "    }",
+          "",
+          "    int wings() {",
+          "        return 2;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "A Bird fits in an Animal variable: every Bird is an Animal."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "Through the Animal variable a, only Animal's methods can be called: a.wings() would not compile."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "(Bird) a gives a Bird arrow to the same object. No new Bird is made: a and b point to one."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the Animal is a Dog",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Animal a = new Dog();",
+          "        System.out.println(a.legs());",
+          "        Bird b = (Bird) a;",
+          "        System.out.println(b.wings());",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    int legs() {",
+          "        return 4;",
+          "    }",
+          "}",
+          "",
+          "class Dog extends Animal {",
+          "}",
+          "",
+          "class Bird extends Animal {",
+          "    @Override",
+          "    int legs() {",
+          "        return 2;",
+          "    }",
+          "",
+          "    int wings() {",
+          "        return 2;",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:ClassCastException"
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "The Dog has no legs of its own, so Animal's legs runs: 4."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "The cast says a is a Bird, but the object is a Dog. The run stops with ClassCastException."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "instanceof asks before the cast",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Animal[] zoo = {new Bird(), new Dog()};",
+          "        for (int i = 0; i < 2; i++) {",
+          "            if (zoo[i] instanceof Bird) {",
+          "                Bird b = (Bird) zoo[i];",
+          "                System.out.println(\"wings \" + b.wings());",
+          "            } else {",
+          "                System.out.println(\"legs \" + zoo[i].legs());",
+          "            }",
+          "        }",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    int legs() {",
+          "        return 4;",
+          "    }",
+          "}",
+          "",
+          "class Dog extends Animal {",
+          "}",
+          "",
+          "class Bird extends Animal {",
+          "    int wings() {",
+          "        return 2;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "instanceof asks whether the object is a Bird. Box 0 holds a Bird: true."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "Only now is the cast safe: it was checked first."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 2
+          },
+          "text": "Box 1 holds a Dog: false, so there is no cast, and no crash."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Through a parent-type variable, only the parent's methods can be called.",
+    "(Bird) a makes no new object; if the object is not a Bird, the run stops with ClassCastException.",
+    "a instanceof Bird is true for a Bird or its subclasses, and false for null."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Animal a = new Bird();",
+          "        Bird b = (Bird) a;",
+          "        System.out.println(a.legs() + \" \" + b.wings() + \" \" + (a == b));",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    int legs() {",
+          "        return 4;",
+          "    }",
+          "}",
+          "",
+          "class Bird extends Animal {",
+          "    @Override",
+          "    int legs() {",
+          "        return 2;",
+          "    }",
+          "",
+          "    int wings() {",
+          "        return 2;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4 2 true",
+          "why": "a's type is Animal, but the object is a Bird, and the object decides: Bird's legs gives 2.",
+          "replay": {
+            "line": 18,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "2 2 false",
+          "why": "A cast makes no new object. b is another arrow to the same Bird, so a == b is true.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        A x = new B();",
+          "        boolean isA = x instanceof A;",
+          "        boolean isB = x instanceof B;",
+          "        boolean isC = x instanceof C;",
+          "        System.out.println(isA + \" \" + isB + \" \" + isC);",
+          "    }",
+          "}",
+          "",
+          "class A {",
+          "}",
+          "",
+          "class B extends A {",
+          "}",
+          "",
+          "class C extends A {",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "false true false",
+          "why": "A B is also an A, because B extends A. So x instanceof A is true.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "true false false",
+          "why": "instanceof looks at the object, not at the variable's type. The object is a B.",
+          "replay": {
+            "line": 5,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 10 runs. Write i, birds and legs right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Animal[] zoo = {new Bird(), new Dog(), new Bird(), new Dog()};",
+          "        int birds = 0;",
+          "        int legs = 0;",
+          "        for (int i = 0; i < 4; i++) {",
+          "            if (zoo[i] instanceof Bird) {",
+          "                birds = birds + 1;",
+          "            }",
+          "            legs = legs + zoo[i].legs();",
+          "        }",
+          "        System.out.println(birds + \" \" + legs);",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    int legs() {",
+          "        return 4;",
+          "    }",
+          "}",
+          "",
+          "class Dog extends Animal {",
+          "}",
+          "",
+          "class Bird extends Animal {",
+          "    @Override",
+          "    int legs() {",
+          "        return 2;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 10
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "birds"
+        },
+        {
+          "var": "legs"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of zoo looked at.",
+        "birds": "instanceof is true for boxes 0 and 2, which hold Birds.",
+        "legs": "Each object decides: a Bird's legs gives 2, a Dog uses Animal's 4."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "play(a) should give back fetch when a is a Dog, and rest for any other Animal, or for null.",
+    "mode": "types",
+    "code": [
+      "class Animal {",
+      "}",
+      "",
+      "class Dog extends Animal {",
+      "    String fetch() {",
+      "        return \"fetch\";",
+      "    }",
+      "}",
+      "",
+      "class Park {",
+      "    static String play(Animal a) {",
+      "        if (a != null) {",
+      "            Dog d = (Dog) a;",
+      "            return d.fetch();",
+      "        }",
+      "        return \"rest\";",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Animal {",
+      "}",
+      "",
+      "class Dog extends Animal {",
+      "    String fetch() {",
+      "        return \"fetch\";",
+      "    }",
+      "}",
+      "",
+      "class Park {",
+      "    static String play(Animal a) {",
+      "        if (a instanceof Dog) {",
+      "            Dog d = (Dog) a;",
+      "            return d.fetch();",
+      "        }",
+      "        return \"rest\";",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(Park.play(new Dog()));"
+        ],
+        "show": "Park.play(new Dog())"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(Park.play(new Animal()));"
+        ],
+        "show": "Park.play(new Animal())",
+        "edge": "an Animal that is not a Dog"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(Park.play(null));"
+        ],
+        "show": "Park.play(null)",
+        "edge": "null"
+      }
+    ],
+    "bugWhy": "Not null does not mean a Dog: the cast stopped on a plain Animal. Ask a instanceof Dog; it is false for null too.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Shape, and a class Rect extending",
+      "it, made from a width and a height. Shape.kind",
+      "gives back square for a Rect with equal sides,",
+      "2x3 for a 2 by 3 Rect, and shape for the rest."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "System.out.println(Shape.kind(new Rect(2, 3)));"
+        ],
+        "show": "Shape.kind(new Rect(2, 3))",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "System.out.println(Shape.kind(new Rect(4, 4)));"
+        ],
+        "show": "Shape.kind(new Rect(4, 4))"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "System.out.println(Shape.kind(new Shape()));"
+        ],
+        "show": "Shape.kind(new Shape())",
+        "edge": "a Shape that is not a Rect"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(Shape.kind(null));"
+        ],
+        "show": "Shape.kind(null)",
+        "edge": "null"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Shape s = new Rect(5, 1);",
+          "String k = Shape.kind(s);",
+          "System.out.println(k);"
+        ],
+        "show": "a Rect in a Shape variable"
+      }
+    ],
+    "solution": [
+      "class Shape {",
+      "    static String kind(Shape s) {",
+      "        if (s instanceof Rect) {",
+      "            Rect r = (Rect) s;",
+      "            if (r.w == r.h) {",
+      "                return \"square\";",
+      "            }",
+      "            return r.w + \"x\" + r.h;",
+      "        }",
+      "        return \"shape\";",
+      "    }",
+      "}",
+      "",
+      "class Rect extends Shape {",
+      "    int w;",
+      "    int h;",
+      "",
+      "    Rect(int w, int h) {",
+      "        this.w = w;",
+      "        this.h = h;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "all-square",
+        "line": 5,
+        "find": "r.w == r.h",
+        "replace": "r.w >= r.h",
+        "why": "A Rect wider than it is high came back as a square. Only equal sides make a square."
+      },
+      {
+        "id": "height-first",
+        "line": 8,
+        "find": "r.w + \"x\" + r.h",
+        "replace": "r.h + \"x\" + r.w",
+        "why": "The width comes first: a Rect 2 wide and 3 high is 2x3."
+      },
+      {
+        "id": "w-not-stored",
+        "line": 19,
+        "find": "this.w = w;",
+        "replace": "w = w;",
+        "why": "w = w copies the parameter into itself, so the field w stayed 0. Store it with this.w."
+      }
+    ],
+    "hints": [
+      "In kind, ask whether s is a Rect with instanceof. If it is, cast it to a Rect and compare w and h. A Shape that is not a Rect, or null, gives shape.",
+      "kind of a Rect 2 by 3: s instanceof Rect is true, so take it as a Rect r. r.w is 2 and r.h is 3, not equal, so give back 2, then x, then 3: 2x3."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

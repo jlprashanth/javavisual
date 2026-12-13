@@ -1,0 +1,639 @@
+{
+  "schema": 1,
+  "id": "java-s08-l08",
+  "language": "java",
+  "stage": 8,
+  "day": 114,
+  "title": "Inheritance",
+  "goal": "A subclass is a kind of its parent, and its constructor starts with super(...).",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l05",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A Dog is an Animal, with more",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Dog d = new Dog(\"Rex\");",
+          "        System.out.println(d.name + \" \" + d.legs);",
+          "        d.bark();",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    String name;",
+          "    int legs = 4;",
+          "",
+          "    Animal(String name) {",
+          "        this.name = name;",
+          "    }",
+          "}",
+          "",
+          "class Dog extends Animal {",
+          "    Dog(String name) {",
+          "        super(name);",
+          "    }",
+          "",
+          "    void bark() {",
+          "        System.out.println(name + \" says woof\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "New"
+          },
+          "text": "Dog extends Animal: a Dog object has Animal's fields, name and legs."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "super(name) in Dog's constructor runs Animal's constructor with \"Rex\": Animal's part is set up first."
+        },
+        {
+          "at": {
+            "line": 24,
+            "hit": 1
+          },
+          "text": "bark is Dog's own method. It uses name, a field Dog got from Animal."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: each constructor prints, to show the order",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Dog d = new Dog(\"Rex\");",
+          "        System.out.println(d.name);",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    String name;",
+          "",
+          "    Animal(String name) {",
+          "        this.name = name;",
+          "        System.out.println(\"Animal part\");",
+          "    }",
+          "}",
+          "",
+          "class Dog extends Animal {",
+          "    Dog(String name) {",
+          "        super(name);",
+          "        System.out.println(\"Dog part\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 18,
+            "hit": 1
+          },
+          "text": "new Dog runs Dog's constructor, and its first line is super(name)."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "Animal's constructor runs to its end first."
+        },
+        {
+          "at": {
+            "line": 20,
+            "hit": 1
+          },
+          "text": "Then Dog's constructor goes on after super."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Two kinds share one parent's method",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Cat c = new Cat(\"Tom\");",
+          "        Fish f = new Fish(\"Nemo\");",
+          "        System.out.println(c.hello() + \", \" + c.lives);",
+          "        System.out.println(f.hello());",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    String name;",
+          "",
+          "    Animal(String name) {",
+          "        this.name = name;",
+          "    }",
+          "",
+          "    String hello() {",
+          "        return \"I am \" + name;",
+          "    }",
+          "}",
+          "",
+          "class Cat extends Animal {",
+          "    int lives = 9;",
+          "",
+          "    Cat(String name) {",
+          "        super(name);",
+          "    }",
+          "}",
+          "",
+          "class Fish extends Animal {",
+          "    Fish(String name) {",
+          "        super(name);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 17,
+            "hit": 1
+          },
+          "text": "Cat has no hello of its own. It got Animal's hello, which runs on the Cat."
+        },
+        {
+          "at": {
+            "line": 23,
+            "hit": 1
+          },
+          "text": "lives is a field only Cat adds. A Fish has no lives."
+        },
+        {
+          "at": {
+            "line": 18,
+            "hit": 2
+          },
+          "text": "Fish got the same hello. Here name is the Fish's: Nemo."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "class Dog extends Animal: a Dog has Animal's fields and methods, and its own.",
+    "super(...) runs the parent's constructor first, so the top class's constructor runs first.",
+    "A field declared again in the subclass hides the parent's; do not declare it again."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        C c = new C();",
+          "        System.out.println();",
+          "    }",
+          "}",
+          "",
+          "class A {",
+          "    A() {",
+          "        System.out.print(\"A\");",
+          "    }",
+          "}",
+          "",
+          "class B extends A {",
+          "    B() {",
+          "        super();",
+          "        System.out.print(\"B\");",
+          "    }",
+          "}",
+          "",
+          "class C extends B {",
+          "    C() {",
+          "        super();",
+          "        System.out.print(\"C\");",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "CBA",
+          "why": "C's constructor runs super() before its own print, and so does B's. A prints first, then B, then C.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "C",
+          "why": "super() runs the parent's constructor, so B's and A's constructors run too, and each prints.",
+          "replay": {
+            "line": 17,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Cube c = new Cube(3);",
+          "        System.out.println(c.area() + \" \" + c.volume());",
+          "    }",
+          "}",
+          "",
+          "class Square {",
+          "    int side;",
+          "",
+          "    Square(int side) {",
+          "        this.side = side;",
+          "    }",
+          "",
+          "    int area() {",
+          "        return side * side;",
+          "    }",
+          "}",
+          "",
+          "class Cube extends Square {",
+          "    Cube(int side) {",
+          "        super(side);",
+          "    }",
+          "",
+          "    int volume() {",
+          "        return area() * side;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "0 0",
+          "why": "super(side) passes 3 to Square's constructor, which stores it in side, a field the Cube has.",
+          "replay": {
+            "line": 12,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "9 9",
+          "why": "volume takes area(), which is 9, and multiplies it by side, 3: 27.",
+          "replay": {
+            "line": 26,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write i and total right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int total = 0;",
+          "        for (int i = 1; i <= 4; i++) {",
+          "            Kid k = new Kid(i * 10);",
+          "            total = total + k.price;",
+          "        }",
+          "        System.out.println(total);",
+          "    }",
+          "}",
+          "",
+          "class Ticket {",
+          "    int price;",
+          "",
+          "    Ticket(int price) {",
+          "        this.price = price;",
+          "    }",
+          "}",
+          "",
+          "class Kid extends Ticket {",
+          "    Kid(int full) {",
+          "        super(full * 3 / 4);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i counts the kids: 1 to 4.",
+        "total": "Each Kid passes full * 3 / 4 to Ticket. Multiply first, then divide, and the remainder is dropped: 30 * 3 / 4 is 22."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "A Cat is an Animal with a name. meow() should give back the name and says meow: Tom says meow.",
+    "mode": "types",
+    "code": [
+      "class Animal {",
+      "    String name;",
+      "",
+      "    Animal(String name) {",
+      "        this.name = name;",
+      "    }",
+      "}",
+      "",
+      "class Cat extends Animal {",
+      "    String name;",
+      "",
+      "    Cat(String name) {",
+      "        super(name);",
+      "    }",
+      "",
+      "    String meow() {",
+      "        return name + \" says meow\";",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Animal {",
+      "    String name;",
+      "",
+      "    Animal(String name) {",
+      "        this.name = name;",
+      "    }",
+      "}",
+      "",
+      "class Cat extends Animal {",
+      "",
+      "    Cat(String name) {",
+      "        super(name);",
+      "    }",
+      "",
+      "    String meow() {",
+      "        return name + \" says meow\";",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Cat c = new Cat(\"Tom\");",
+          "System.out.println(c.meow());"
+        ],
+        "show": "new Cat(\"Tom\").meow()"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Cat c = new Cat(\"Kit\");",
+          "System.out.println(c.name);"
+        ],
+        "show": "new Cat(\"Kit\").name"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Animal a = new Animal(\"Rex\");",
+          "System.out.println(a.name);"
+        ],
+        "show": "an Animal named Rex",
+        "edge": "no Cat"
+      }
+    ],
+    "bugWhy": "Cat declared a second name, which hides Animal's. super stored Tom in Animal's name; Cat's stayed null. Cat already has name.",
+    "viz": [
+      {
+        "type": "heapGraph"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Item made from a name and a",
+      "price, and a class named Sale that extends Item,",
+      "made from a name, a price and a percent off.",
+      "Sale's method saved gives back the money saved."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Sale s = new Sale(\"hat\", 200, 25);",
+          "System.out.println(s.name + \" \" + s.saved());"
+        ],
+        "show": "new Sale(\"hat\", 200, 25)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Sale s = new Sale(\"pen\", 90, 0);",
+          "System.out.println(s.name + \" \" + s.saved());"
+        ],
+        "show": "new Sale(\"pen\", 90, 0)",
+        "edge": "nothing off"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Sale s = new Sale(\"cap\", 150, 10);",
+          "System.out.println(s.price + \" \" + s.saved());"
+        ],
+        "show": "new Sale(\"cap\", 150, 10)"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Sale s = new Sale(\"mug\", 99, 50);",
+          "int n = s.saved();",
+          "System.out.println(n);"
+        ],
+        "show": "new Sale(\"mug\", 99, 50)",
+        "edge": "the remainder is dropped"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Item i = new Item(\"box\", 30);",
+          "System.out.println(i.name + \" \" + i.price);"
+        ],
+        "show": "new Item(\"box\", 30)",
+        "edge": "an Item, not a Sale"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Sale s = new Sale(\"gift\", 40, 100);",
+          "System.out.println(s.saved());"
+        ],
+        "show": "new Sale(\"gift\", 40, 100)",
+        "edge": "all of it off"
+      }
+    ],
+    "solution": [
+      "class Item {",
+      "    String name;",
+      "    int price;",
+      "",
+      "    Item(String name, int price) {",
+      "        this.name = name;",
+      "        this.price = price;",
+      "    }",
+      "}",
+      "",
+      "class Sale extends Item {",
+      "    int percent;",
+      "",
+      "    Sale(String name, int price, int percent) {",
+      "        super(name, price);",
+      "        this.percent = percent;",
+      "    }",
+      "",
+      "    int saved() {",
+      "        return price * percent / 100;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "divides-first",
+        "line": 20,
+        "find": "price * percent / 100",
+        "replace": "percent / 100 * price",
+        "why": "percent / 100 is 0 for any percent below 100: whole numbers drop the remainder. Multiply first, then divide."
+      },
+      {
+        "id": "gives-pays",
+        "line": 20,
+        "find": "price * percent / 100",
+        "replace": "price - price * percent / 100",
+        "why": "That is what the buyer pays. saved is the part taken off: price * percent / 100."
+      },
+      {
+        "id": "percent-not-set",
+        "line": 16,
+        "find": "this.percent = percent;",
+        "replace": "",
+        "why": "percent was never stored, so it stayed 0 and nothing was saved. Store it after super."
+      },
+      {
+        "id": "wrong-to-super",
+        "line": 15,
+        "find": "super(name, price);",
+        "replace": "super(name, percent);",
+        "why": "super passes values to Item's constructor in its order: the name, then the price."
+      }
+    ],
+    "hints": [
+      "Item stores the name and the price. Sale's constructor passes the name and the price on with super, then stores the percent. saved multiplies the price by the percent, then divides by 100.",
+      "A hat at 200 with 25 percent off: super stores hat and 200 in the Item part, and 25 is stored in Sale. saved: 200 times 25 is 5000, divided by 100 is 50."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

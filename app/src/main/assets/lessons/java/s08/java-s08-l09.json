@@ -1,0 +1,607 @@
+{
+  "schema": 1,
+  "id": "java-s08-l09",
+  "language": "java",
+  "stage": 8,
+  "day": 115,
+  "title": "Overriding and polymorphism",
+  "goal": "A subclass can override a parent's method; the object decides which version runs.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l08",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A Dog's own version of sound",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Animal a = new Animal();",
+          "        Dog d = new Dog();",
+          "        System.out.println(a.sound() + \" \" + d.sound());",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    String sound() {",
+          "        return \"hm\";",
+          "    }",
+          "}",
+          "",
+          "class Dog extends Animal {",
+          "    @Override",
+          "    String sound() {",
+          "        return \"woof\";",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "a is a plain Animal, so Animal's sound runs."
+        },
+        {
+          "at": {
+            "line": 17,
+            "hit": 1
+          },
+          "text": "d is a Dog, and Dog writes its own sound: it overrides Animal's. @Override asks Java to check that."
+        },
+        {
+          "at": {
+            "line": 18,
+            "hit": 1
+          },
+          "text": "So for the Dog, sound gives back woof."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: an Animal variable that holds a Dog",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Animal a = new Animal();",
+          "        Animal d = new Dog();",
+          "        System.out.println(a.sound() + \" \" + d.sound());",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    String sound() {",
+          "        return \"hm\";",
+          "    }",
+          "}",
+          "",
+          "class Dog extends Animal {",
+          "    @Override",
+          "    String sound() {",
+          "        return \"woof\";",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "A Dog is an Animal, so an Animal variable can hold it."
+        },
+        {
+          "at": {
+            "line": 17,
+            "hit": 1
+          },
+          "text": "d's type is Animal, but the object is a Dog. The object decides: Dog's sound runs."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "super runs the parent's version",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Animal d = new Dog();",
+          "        System.out.println(d.sound());",
+          "    }",
+          "}",
+          "",
+          "class Animal {",
+          "    String sound() {",
+          "        return \"hm\";",
+          "    }",
+          "}",
+          "",
+          "class Dog extends Animal {",
+          "    @Override",
+          "    String sound() {",
+          "        return super.sound() + \" woof\";",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 16,
+            "hit": 1
+          },
+          "text": "Dog's sound runs, because the object is a Dog."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "super.sound() runs Animal's version, inside Dog's, and gives back hm."
+        },
+        {
+          "at": {
+            "line": 17,
+            "hit": 1
+          },
+          "text": "Dog's version adds to what the parent gave: hm woof."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "An override has the same name and parameters; @Override asks Java to check it.",
+    "A parent-type variable can hold a subclass object, and the object's own version runs.",
+    "super.method() runs the parent's version, so the override can build on it."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Shape a = new Circle();",
+          "        Shape b = new Square();",
+          "        System.out.println(a.name() + \" \" + b.name());",
+          "    }",
+          "}",
+          "",
+          "class Shape {",
+          "    String name() {",
+          "        return \"shape\";",
+          "    }",
+          "}",
+          "",
+          "class Circle extends Shape {",
+          "    @Override",
+          "    String name() {",
+          "        return \"circle\";",
+          "    }",
+          "}",
+          "",
+          "class Square extends Shape {",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "shape shape",
+          "why": "a's type is Shape, but the object is a Circle, and the object decides: Circle's name runs.",
+          "replay": {
+            "line": 17,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "circle square",
+          "why": "Square writes no name of its own, so it uses Shape's: shape.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Base b = new Most();",
+          "        System.out.println(b.value());",
+          "    }",
+          "}",
+          "",
+          "class Base {",
+          "    int value() {",
+          "        return 10;",
+          "    }",
+          "}",
+          "",
+          "class More extends Base {",
+          "    @Override",
+          "    int value() {",
+          "        return super.value() + 5;",
+          "    }",
+          "}",
+          "",
+          "class Most extends More {",
+          "    @Override",
+          "    int value() {",
+          "        return super.value() * 2;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "20",
+          "why": "super.value() in Most runs More's value, which adds 5 to Base's 10 first: 15 * 2.",
+          "replay": {
+            "line": 17,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "10",
+          "why": "b's type is Base, but the object is a Most, so Most's value runs.",
+          "replay": {
+            "line": 23,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write i, p and sum right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Ticket[] t = {new Ticket(), new Child(), new Ticket(), new Child()};",
+          "        int sum = 0;",
+          "        for (int i = 0; i < 4; i++) {",
+          "            int p = t[i].price();",
+          "            sum = sum + p;",
+          "        }",
+          "        System.out.println(sum);",
+          "    }",
+          "}",
+          "",
+          "class Ticket {",
+          "    int price() {",
+          "        return 8;",
+          "    }",
+          "}",
+          "",
+          "class Child extends Ticket {",
+          "    @Override",
+          "    int price() {",
+          "        return super.price() / 2;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "p"
+        },
+        {
+          "var": "sum"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of t used.",
+        "p": "Each object decides: a Child's price is half of Ticket's 8.",
+        "sum": "sum adds each price: 8, 4, 8, 4."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "A Puppy describes itself as a Dog does, then adds young: Rex the dog, young.",
+    "mode": "types",
+    "code": [
+      "class Dog {",
+      "    String name;",
+      "",
+      "    Dog(String name) {",
+      "        this.name = name;",
+      "    }",
+      "",
+      "    String describe() {",
+      "        return name + \" the dog\";",
+      "    }",
+      "}",
+      "",
+      "class Puppy extends Dog {",
+      "    Puppy(String name) {",
+      "        super(name);",
+      "    }",
+      "",
+      "    @Override",
+      "    String describe() {",
+      "        return name + \", young\";",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Dog {",
+      "    String name;",
+      "",
+      "    Dog(String name) {",
+      "        this.name = name;",
+      "    }",
+      "",
+      "    String describe() {",
+      "        return name + \" the dog\";",
+      "    }",
+      "}",
+      "",
+      "class Puppy extends Dog {",
+      "    Puppy(String name) {",
+      "        super(name);",
+      "    }",
+      "",
+      "    @Override",
+      "    String describe() {",
+      "        return super.describe() + \", young\";",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Puppy p = new Puppy(\"Rex\");",
+          "System.out.println(p.describe());"
+        ],
+        "show": "new Puppy(\"Rex\").describe()"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Dog d = new Dog(\"Max\");",
+          "System.out.println(d.describe());"
+        ],
+        "show": "new Dog(\"Max\").describe()",
+        "edge": "a Dog, not a Puppy"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Dog d = new Puppy(\"Bo\");",
+          "System.out.println(d.describe());"
+        ],
+        "show": "a Puppy in a Dog variable"
+      }
+    ],
+    "bugWhy": "Puppy's describe replaced Dog's, so the dog part was lost. super.describe() runs Dog's version to build on.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Worker made from the hours",
+      "worked: its method pay gives back 20 for each",
+      "hour. A class named Boss extends Worker: a",
+      "Boss's pay is a Worker's pay plus 100."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Boss b = new Boss(8);",
+          "int p = b.pay();",
+          "System.out.println(p);"
+        ],
+        "show": "new Boss(8).pay()",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Worker w = new Worker(8);",
+          "System.out.println(w.pay());"
+        ],
+        "show": "new Worker(8).pay()"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Boss b = new Boss(0);",
+          "System.out.println(b.pay());"
+        ],
+        "show": "new Boss(0).pay()",
+        "edge": "no hours"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Worker w = new Boss(5);",
+          "System.out.println(w.pay());"
+        ],
+        "show": "a Boss in a Worker variable",
+        "edge": "the variable's type is Worker"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Worker a = new Worker(3);",
+          "Worker b = new Boss(3);",
+          "System.out.println(a.pay() + \" \" + b.pay());"
+        ],
+        "show": "a Worker and a Boss"
+      }
+    ],
+    "solution": [
+      "class Worker {",
+      "    int hours;",
+      "",
+      "    Worker(int hours) {",
+      "        this.hours = hours;",
+      "    }",
+      "",
+      "    int pay() {",
+      "        return hours * 20;",
+      "    }",
+      "}",
+      "",
+      "class Boss extends Worker {",
+      "    Boss(int hours) {",
+      "        super(hours);",
+      "    }",
+      "",
+      "    @Override",
+      "    int pay() {",
+      "        return super.pay() + 100;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "bonus-only",
+        "line": 20,
+        "find": "return super.pay() + 100;",
+        "replace": "return 100;",
+        "why": "A Boss got only the 100. A Boss's pay is a Worker's pay plus 100: super.pay() + 100."
+      },
+      {
+        "id": "other-name",
+        "line": 18,
+        "find": "@Override",
+        "replace": "",
+        "also": {
+          "line": 19,
+          "find": "int pay() {",
+          "replace": "int bossPay() {"
+        },
+        "why": "Boss's method had another name, so it did not override pay: a Boss got a Worker's pay, with no 100."
+      },
+      {
+        "id": "bonus-in-worker",
+        "line": 9,
+        "find": "return hours * 20;",
+        "replace": "return hours * 20 + 100;",
+        "why": "Every Worker got 100 more, and a Boss 200 more. Only a Boss adds 100, on top of a Worker's pay."
+      }
+    ],
+    "hints": [
+      "Worker stores the hours, and pay gives back the hours times 20. Boss passes the hours on with super, and overrides pay: Worker's pay through super.pay(), plus 100.",
+      "A Boss with 8 hours: Boss's pay runs, because the object is a Boss. super.pay() runs Worker's pay: 8 times 20 is 160. Plus 100 is 260."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

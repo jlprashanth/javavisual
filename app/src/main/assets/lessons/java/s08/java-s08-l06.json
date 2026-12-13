@@ -1,0 +1,624 @@
+{
+  "schema": 1,
+  "id": "java-s08-l06",
+  "language": "java",
+  "stage": 8,
+  "day": 112,
+  "title": "Encapsulation",
+  "goal": "A private field is changed only by its class's methods, so they can refuse a wrong value.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l04",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A private field and the methods that guard it",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Account a = new Account();",
+          "        a.deposit(50);",
+          "        a.deposit(-20);",
+          "        System.out.println(a.getBalance());",
+          "    }",
+          "}",
+          "",
+          "class Account {",
+          "    private int balance;",
+          "",
+          "    void deposit(int amount) {",
+          "        if (amount > 0) {",
+          "            balance = balance + amount;",
+          "        }",
+          "    }",
+          "",
+          "    int getBalance() {",
+          "        return balance;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "New"
+          },
+          "text": "balance is private: only the code of Account can use it. a.balance in main would not compile."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 2
+          },
+          "text": "-20 is not a real deposit, so deposit refuses it, and balance stays 50."
+        },
+        {
+          "at": {
+            "line": 20,
+            "hit": 1
+          },
+          "text": "getBalance gives the value back: main can read it, but not set it."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: withdraw checks the balance first",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Account a = new Account();",
+          "        a.deposit(50);",
+          "        a.withdraw(80);",
+          "        a.withdraw(30);",
+          "        System.out.println(a.getBalance());",
+          "    }",
+          "}",
+          "",
+          "class Account {",
+          "    private int balance;",
+          "",
+          "    void deposit(int amount) {",
+          "        if (amount > 0) {",
+          "            balance = balance + amount;",
+          "        }",
+          "    }",
+          "",
+          "    void withdraw(int amount) {",
+          "        if (amount <= balance) {",
+          "            balance = balance - amount;",
+          "        }",
+          "    }",
+          "",
+          "    int getBalance() {",
+          "        return balance;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 21,
+            "hit": 1
+          },
+          "text": "80 is more than the 50 in the account, so withdraw refuses it."
+        },
+        {
+          "at": {
+            "line": 22,
+            "hit": 1
+          },
+          "text": "30 is not more than 50: it is taken out, and 20 is left."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A setter that keeps a value only inside a range",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Clock c = new Clock();",
+          "        c.setHour(9);",
+          "        c.setHour(25);",
+          "        System.out.println(c.getHour());",
+          "    }",
+          "}",
+          "",
+          "class Clock {",
+          "    private int hour;",
+          "",
+          "    void setHour(int h) {",
+          "        if (h >= 0 && h <= 23) {",
+          "            hour = h;",
+          "        }",
+          "    }",
+          "",
+          "    int getHour() {",
+          "        return hour;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 14,
+            "hit": 1
+          },
+          "text": "9 is from 0 to 23, both ends included, so it is kept."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 2
+          },
+          "text": "25 is not an hour: setHour keeps 9. No code outside Clock can set hour to 25."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "private means only the class's own code can use the field; main cannot.",
+    "A getter gives the value back; a setter can check it before it changes the field.",
+    "So an object never holds a value its class does not allow."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Volume v = new Volume();",
+          "        for (int i = 0; i < 8; i++) {",
+          "            v.up();",
+          "        }",
+          "        System.out.println(v.get());",
+          "    }",
+          "}",
+          "",
+          "class Volume {",
+          "    private int level = 5;",
+          "",
+          "    void up() {",
+          "        if (level < 10) {",
+          "            level = level + 1;",
+          "        }",
+          "    }",
+          "",
+          "    int get() {",
+          "        return level;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "13",
+          "why": "up checks first: once level is 10, level < 10 is false, and nothing changes.",
+          "replay": {
+            "line": 15,
+            "hit": 6
+          }
+        },
+        {
+          "answer": "8",
+          "why": "level starts at 5, not 0, so 5 ups take it to 10.",
+          "replay": {
+            "line": 12,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Mark k = new Mark();",
+          "        k.set(70);",
+          "        k.set(120);",
+          "        int a = k.get();",
+          "        k.set(100);",
+          "        System.out.println(a + \" \" + k.get());",
+          "    }",
+          "}",
+          "",
+          "class Mark {",
+          "    private int m;",
+          "",
+          "    void set(int x) {",
+          "        if (x >= 0 && x <= 100) {",
+          "            m = x;",
+          "        }",
+          "    }",
+          "",
+          "    int get() {",
+          "        return m;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "120 100",
+          "why": "120 is above 100, so set refuses it, and m stays 70.",
+          "replay": {
+            "line": 16,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "70 70",
+          "why": "x <= 100 lets 100 itself in, so m becomes 100.",
+          "replay": {
+            "line": 17,
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write i and v right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Tank t = new Tank();",
+          "        int[] adds = {20, 25, 10, -5};",
+          "        int v = 0;",
+          "        for (int i = 0; i < 4; i++) {",
+          "            t.fill(adds[i]);",
+          "            v = t.get();",
+          "        }",
+          "        System.out.println(v);",
+          "    }",
+          "}",
+          "",
+          "class Tank {",
+          "    private int litres;",
+          "",
+          "    void fill(int n) {",
+          "        if (n > 0) {",
+          "            litres = litres + n;",
+          "            if (litres > 50) {",
+          "                litres = 50;",
+          "            }",
+          "        }",
+          "    }",
+          "",
+          "    int get() {",
+          "        return litres;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "v"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of adds used this round.",
+        "v": "v reads the private litres through get. fill never lets it pass 50, and refuses -5."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "withdraw(n) should take n out only when the account holds at least n. An account never goes below 0.",
+    "mode": "types",
+    "code": [
+      "class Account {",
+      "    private int balance;",
+      "",
+      "    Account(int start) {",
+      "        balance = start;",
+      "    }",
+      "",
+      "    void withdraw(int amount) {",
+      "        if (amount > 0) {",
+      "            balance = balance - amount;",
+      "        }",
+      "    }",
+      "",
+      "    int getBalance() {",
+      "        return balance;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Account {",
+      "    private int balance;",
+      "",
+      "    Account(int start) {",
+      "        balance = start;",
+      "    }",
+      "",
+      "    void withdraw(int amount) {",
+      "        if (amount > 0 && amount <= balance) {",
+      "            balance = balance - amount;",
+      "        }",
+      "    }",
+      "",
+      "    int getBalance() {",
+      "        return balance;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Account a = new Account(100);",
+          "a.withdraw(30);",
+          "System.out.println(a.getBalance());"
+        ],
+        "show": "new Account(100), withdraw(30)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Account a = new Account(100);",
+          "a.withdraw(150);",
+          "System.out.println(a.getBalance());"
+        ],
+        "show": "new Account(100), withdraw(150)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Account a = new Account(40);",
+          "a.withdraw(40);",
+          "System.out.println(a.getBalance());"
+        ],
+        "show": "new Account(40), withdraw(40)",
+        "edge": "all of it"
+      }
+    ],
+    "bugWhy": "withdraw only checked that the amount was above 0, so 150 came out of 100. It must also be at most the balance: && amount <= balance.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Age with a private whole",
+      "number that starts at 0: getAge gives it back,",
+      "setAge changes it only to a value from 0 to 130,",
+      "and birthday adds 1 unless it is already 130."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Age a = new Age();",
+          "a.setAge(30);",
+          "a.birthday();",
+          "System.out.println(a.getAge());"
+        ],
+        "show": "setAge(30), birthday()",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Age a = new Age();",
+          "a.setAge(20);",
+          "a.setAge(-1);",
+          "System.out.println(a.getAge());"
+        ],
+        "show": "setAge(20), setAge(-1)",
+        "edge": "below 0 is refused"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Age a = new Age();",
+          "a.setAge(130);",
+          "a.birthday();",
+          "System.out.println(a.getAge());"
+        ],
+        "show": "setAge(130), birthday()",
+        "edge": "130 is the most"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Age a = new Age();",
+          "a.setAge(131);",
+          "System.out.println(a.getAge());"
+        ],
+        "show": "setAge(131)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Age a = new Age();",
+          "a.birthday();",
+          "a.birthday();",
+          "int n = a.getAge();",
+          "System.out.println(n);"
+        ],
+        "show": "birthday() twice"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Age a = new Age();",
+          "Age b = new Age();",
+          "a.setAge(5);",
+          "b.birthday();",
+          "System.out.println(a.getAge() + \" \" + b.getAge());"
+        ],
+        "show": "two Ages"
+      }
+    ],
+    "solution": [
+      "class Age {",
+      "    private int years;",
+      "",
+      "    int getAge() {",
+      "        return years;",
+      "    }",
+      "",
+      "    void setAge(int y) {",
+      "        if (y >= 0 && y <= 130) {",
+      "            years = y;",
+      "        }",
+      "    }",
+      "",
+      "    void birthday() {",
+      "        if (years < 130) {",
+      "            years = years + 1;",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "or-not-and",
+        "line": 9,
+        "find": "y >= 0 && y <= 130",
+        "replace": "y >= 0 || y <= 130",
+        "why": "|| lets in any number that passes either test, and every number does. The value must pass both: &&."
+      },
+      {
+        "id": "no-top-check",
+        "line": 9,
+        "find": "y >= 0 && y <= 130",
+        "replace": "y >= 0",
+        "why": "131 was kept. A value must be from 0 to 130: check the top end too."
+      },
+      {
+        "id": "top-refused",
+        "line": 9,
+        "find": "y <= 130",
+        "replace": "y < 130",
+        "why": "130 itself was refused. From 0 to 130 includes 130: use <=."
+      },
+      {
+        "id": "birthday-past-130",
+        "line": 15,
+        "find": "years < 130",
+        "replace": "years <= 130",
+        "why": "A birthday at 130 made 131. Add 1 only while the number is below 130."
+      }
+    ],
+    "hints": [
+      "Keep the number in a private field. getAge gives it back. setAge stores the new value only if it is from 0 to 130. birthday adds 1 only while the number is below 130.",
+      "setAge 30: 30 is from 0 to 130, so it is kept. birthday: 30 is below 130, so it becomes 31. getAge gives back 31."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

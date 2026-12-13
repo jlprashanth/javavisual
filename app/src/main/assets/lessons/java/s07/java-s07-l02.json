@@ -246,7 +246,7 @@
         }
       ],
       "review": "w2",
-      "warmupOk": false
+      "warmupOk": true
     },
     {
       "id": "p3",

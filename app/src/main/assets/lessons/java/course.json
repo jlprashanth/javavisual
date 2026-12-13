@@ -50,7 +50,8 @@
       "id": "s08",
       "number": 8,
       "title": "Objects and classes",
-      "lessons": ["java-s08-l01", "java-s08-l02", "java-s08-l03", "java-s08-l04", "java-s08-l05"]
+      "lessons": ["java-s08-l01", "java-s08-l02", "java-s08-l03", "java-s08-l04", "java-s08-l05",
+        "java-s08-l06", "java-s08-l07", "java-s08-l08", "java-s08-l09", "java-s08-l10"]
     }
   ]
 }

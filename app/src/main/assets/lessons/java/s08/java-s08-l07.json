@@ -1,0 +1,644 @@
+{
+  "schema": 1,
+  "id": "java-s08-l07",
+  "language": "java",
+  "stage": 8,
+  "day": 113,
+  "title": "toString and equals",
+  "goal": "toString gives an object its text; == asks for one object, equals compares the fields.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s07-l02",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "An object gives its own text",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Point p = new Point(2, 3);",
+          "        System.out.println(p);",
+          "        System.out.println(\"at \" + p);",
+          "    }",
+          "}",
+          "",
+          "class Point {",
+          "    int x;",
+          "    int y;",
+          "",
+          "    Point(int x, int y) {",
+          "        this.x = x;",
+          "        this.y = y;",
+          "    }",
+          "",
+          "    public String toString() {",
+          "        return \"(\" + x + \", \" + y + \")\";",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 18,
+            "hit": 1
+          },
+          "text": "println(p) asks p for its text, so Java runs p's toString."
+        },
+        {
+          "at": {
+            "line": 19,
+            "hit": 1
+          },
+          "text": "toString gives back the text made from this point's fields."
+        },
+        {
+          "at": {
+            "line": 18,
+            "hit": 2
+          },
+          "text": "+ with text also asks the object for its text: toString runs again."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: two points with the same fields",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Point p = new Point(2, 3);",
+          "        Point q = new Point(2, 3);",
+          "        Point r = p;",
+          "        System.out.println(p + \" \" + q);",
+          "        System.out.println((p == q) + \" \" + (p == r));",
+          "    }",
+          "}",
+          "",
+          "class Point {",
+          "    int x;",
+          "    int y;",
+          "",
+          "    Point(int x, int y) {",
+          "        this.x = x;",
+          "        this.y = y;",
+          "    }",
+          "",
+          "    public String toString() {",
+          "        return \"(\" + x + \", \" + y + \")\";",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1,
+            "event": "New"
+          },
+          "text": "A second new makes a second Point, with the same 2 and 3."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1
+          },
+          "text": "p == q asks whether p and q are one object. They are two, so false. p and r are one: true."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "equals compares the fields",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Point p = new Point(2, 3);",
+          "        Point q = new Point(2, 3);",
+          "        Point s = new Point(3, 2);",
+          "        System.out.println((p == q) + \" \" + p.equals(q));",
+          "        System.out.println(p.equals(s));",
+          "    }",
+          "}",
+          "",
+          "class Point {",
+          "    int x;",
+          "    int y;",
+          "",
+          "    Point(int x, int y) {",
+          "        this.x = x;",
+          "        this.y = y;",
+          "    }",
+          "",
+          "    public boolean equals(Object o) {",
+          "        if (!(o instanceof Point)) {",
+          "            return false;",
+          "        }",
+          "        Point other = (Point) o;",
+          "        return x == other.x && y == other.y;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 20,
+            "hit": 1
+          },
+          "text": "equals is given any object. First it checks that o is a Point; if not, they cannot be equal."
+        },
+        {
+          "at": {
+            "line": 24,
+            "hit": 1
+          },
+          "text": "(Point) o takes o as a Point, so other.x and other.y can be read."
+        },
+        {
+          "at": {
+            "line": 25,
+            "hit": 1
+          },
+          "text": "Equal means both fields match: 2 == 2 and 3 == 3, so true."
+        },
+        {
+          "at": {
+            "line": 25,
+            "hit": 2
+          },
+          "text": "s has x 3 and y 2. x == other.x is 2 == 3: false."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "println and + call toString to get an object's text.",
+    "== on two objects asks whether they are one object.",
+    "equals checks the other is the same class, then compares the fields. Write both with public."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Price a = new Price(305);",
+          "        Price b = new Price(1240);",
+          "        System.out.println(a + \" \" + b);",
+          "    }",
+          "}",
+          "",
+          "class Price {",
+          "    int cents;",
+          "",
+          "    Price(int cents) {",
+          "        this.cents = cents;",
+          "    }",
+          "",
+          "    public String toString() {",
+          "        int c = cents % 100;",
+          "        if (c < 10) {",
+          "            return cents / 100 + \".0\" + c;",
+          "        }",
+          "        return cents / 100 + \".\" + c;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3.5 12.40",
+          "why": "305 % 100 is 5, below 10, so toString puts .0 in front of it: 3.05.",
+          "replay": {
+            "line": 19,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "305 1240",
+          "why": "+ with text asks each Price for its text, and toString splits the cents into 3 and 05.",
+          "replay": {
+            "line": 17,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Pt a = new Pt(1, 2);",
+          "        Pt b = new Pt(1, 2);",
+          "        Pt c = a;",
+          "        System.out.println((a == b) + \" \" + a.equals(b) + \" \" + (a == c));",
+          "    }",
+          "}",
+          "",
+          "class Pt {",
+          "    int x;",
+          "    int y;",
+          "",
+          "    Pt(int x, int y) {",
+          "        this.x = x;",
+          "        this.y = y;",
+          "    }",
+          "",
+          "    public boolean equals(Object o) {",
+          "        if (!(o instanceof Pt)) {",
+          "            return false;",
+          "        }",
+          "        Pt p = (Pt) o;",
+          "        return x == p.x && y == p.y;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "true true true",
+          "why": "a and b are two objects with equal fields. == asks whether they are one object: false.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "New"
+          }
+        },
+        {
+          "answer": "false false true",
+          "why": "equals compares the fields: x 1 == 1 and y 2 == 2, so it gives back true.",
+          "replay": {
+            "line": 24,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write i, e and s right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Pt t = new Pt(1, 2);",
+          "        Pt[] ps = {new Pt(2, 1), t, new Pt(1, 2)};",
+          "        int eq = 0;",
+          "        for (int i = 0; i < 3; i++) {",
+          "            boolean e = ps[i].equals(t);",
+          "            boolean s = ps[i] == t;",
+          "            if (e) {",
+          "                eq = eq + 1;",
+          "            }",
+          "        }",
+          "        System.out.println(eq);",
+          "    }",
+          "}",
+          "",
+          "class Pt {",
+          "    int x;",
+          "    int y;",
+          "",
+          "    Pt(int x, int y) {",
+          "        this.x = x;",
+          "        this.y = y;",
+          "    }",
+          "",
+          "    public boolean equals(Object o) {",
+          "        if (!(o instanceof Pt)) {",
+          "            return false;",
+          "        }",
+          "        Pt p = (Pt) o;",
+          "        return x == p.x && y == p.y;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "e"
+        },
+        {
+          "var": "s"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of ps looked at.",
+        "e": "e is true when the fields match t's 1 and 2: boxes 1 and 2.",
+        "s": "s is true only for box 1, which holds t itself. Box 2 is another Pt with the same fields."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Two cards are equal when both the rank and the suit match: 7 of hearts equals 7 of hearts, but not 7 of spades.",
+    "mode": "types",
+    "code": [
+      "class Card {",
+      "    int rank;",
+      "    String suit;",
+      "",
+      "    Card(int rank, String suit) {",
+      "        this.rank = rank;",
+      "        this.suit = suit;",
+      "    }",
+      "",
+      "    public boolean equals(Object o) {",
+      "        if (!(o instanceof Card)) {",
+      "            return false;",
+      "        }",
+      "        Card c = (Card) o;",
+      "        return rank == c.rank || suit.equals(c.suit);",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Card {",
+      "    int rank;",
+      "    String suit;",
+      "",
+      "    Card(int rank, String suit) {",
+      "        this.rank = rank;",
+      "        this.suit = suit;",
+      "    }",
+      "",
+      "    public boolean equals(Object o) {",
+      "        if (!(o instanceof Card)) {",
+      "            return false;",
+      "        }",
+      "        Card c = (Card) o;",
+      "        return rank == c.rank && suit.equals(c.suit);",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Card a = new Card(7, \"hearts\");",
+          "Card b = new Card(7, \"hearts\");",
+          "System.out.println(a.equals(b));"
+        ],
+        "show": "7 hearts, 7 hearts"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Card a = new Card(7, \"hearts\");",
+          "Card b = new Card(7, \"spades\");",
+          "System.out.println(a.equals(b));"
+        ],
+        "show": "7 hearts, 7 spades",
+        "edge": "the same rank only"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Card a = new Card(2, \"hearts\");",
+          "Card b = new Card(9, \"hearts\");",
+          "System.out.println(a.equals(b));"
+        ],
+        "show": "2 hearts, 9 hearts"
+      }
+    ],
+    "bugWhy": "|| is true when only one of the two matches, so 7 of spades equalled 7 of hearts. Equal needs both: &&.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Time made from an hour and",
+      "a minute. Printing it shows 9:05, with two",
+      "digits for the minute. Two Times are equal when",
+      "the hour and the minute both match."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Time t = new Time(9, 5);",
+          "System.out.println(t);"
+        ],
+        "show": "new Time(9, 5)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Time t = new Time(7, 0);",
+          "System.out.println(t);"
+        ],
+        "show": "new Time(7, 0)",
+        "edge": "minute 0"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Time t = new Time(12, 30);",
+          "System.out.println(\"at \" + t);"
+        ],
+        "show": "\"at \" + new Time(12, 30)"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Time a = new Time(9, 5);",
+          "Time b = new Time(9, 5);",
+          "System.out.println(a.equals(b) + \" \" + (a == b));"
+        ],
+        "show": "9:05 and 9:05"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Time a = new Time(9, 5);",
+          "Time b = new Time(9, 6);",
+          "Time c = new Time(8, 5);",
+          "System.out.println(a.equals(b) + \" \" + a.equals(c));"
+        ],
+        "show": "9:05 against 9:06 and 8:05",
+        "edge": "one part differs"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Time a = new Time(9, 5);",
+          "System.out.println(a.equals(\"9:05\"));"
+        ],
+        "show": "a Time against the text \"9:05\"",
+        "edge": "not a Time"
+      }
+    ],
+    "solution": [
+      "class Time {",
+      "    int h;",
+      "    int m;",
+      "",
+      "    Time(int h, int m) {",
+      "        this.h = h;",
+      "        this.m = m;",
+      "    }",
+      "",
+      "    public String toString() {",
+      "        if (m < 10) {",
+      "            return h + \":0\" + m;",
+      "        }",
+      "        return h + \":\" + m;",
+      "    }",
+      "",
+      "    public boolean equals(Object o) {",
+      "        if (!(o instanceof Time)) {",
+      "            return false;",
+      "        }",
+      "        Time t = (Time) o;",
+      "        return h == t.h && m == t.m;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-zero",
+        "line": 11,
+        "find": "m < 10",
+        "replace": "m < 0",
+        "why": "A minute below 10 showed one digit: 9:5. Put a 0 in front of a minute below 10."
+      },
+      {
+        "id": "hours-only",
+        "line": 22,
+        "find": "h == t.h && m == t.m",
+        "replace": "h == t.h",
+        "why": "Only the hours were compared, so 9:05 equalled 9:06. Compare the minutes too."
+      },
+      {
+        "id": "or-not-and",
+        "line": 22,
+        "find": "h == t.h && m == t.m",
+        "replace": "h == t.h || m == t.m",
+        "why": "|| is true when only one part matches. Equal Times need both parts to match: &&."
+      },
+      {
+        "id": "same-object",
+        "line": 22,
+        "find": "return h == t.h && m == t.m;",
+        "replace": "return this == t;",
+        "why": "== asks whether they are one object. Two Times made separately can still be equal: compare the fields."
+      }
+    ],
+    "hints": [
+      "Store the hour and the minute. toString puts a 0 before a minute below 10. equals first checks that the other object is a Time, takes it as a Time, then compares both fields. Write both with public.",
+      "new Time with 9 and 5: the minute 5 is below 10, so toString gives back 9, then :0, then 5: 9:05. Another Time with 9 and 5 is equal: 9 matches 9 and 5 matches 5."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}
