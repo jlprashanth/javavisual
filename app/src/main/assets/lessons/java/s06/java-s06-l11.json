@@ -1,0 +1,656 @@
+{
+  "schema": 1,
+  "id": "java-s06-l11",
+  "language": "java",
+  "stage": 6,
+  "day": 93,
+  "title": "Binary search",
+  "goal": "Binary search: look at the middle box, halve the boxes left, and find where x goes.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s06-l08",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Halving to find 23",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {2, 5, 8, 12, 16, 23, 38};",
+          "        int x = 23;",
+          "        int lo = 0;",
+          "        int hi = a.length - 1;",
+          "        int at = -1;",
+          "        while (lo <= hi && at == -1) {",
+          "            int mid = (lo + hi) / 2;",
+          "            if (a[mid] == x) {",
+          "                at = mid;",
+          "            } else if (a[mid] < x) {",
+          "                lo = mid + 1;",
+          "            } else {",
+          "                hi = mid - 1;",
+          "            }",
+          "        }",
+          "        System.out.println(at);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "lo",
+            "mid",
+            "hi"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "lo is 0 and hi is 6: the middle is box 3, which holds 12."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "12 < 23, so 23 can only be to the right. Boxes 0 to 3 are ruled out."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "Box 5 holds 23: found after 2 looks, not 6."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: 9 is not there",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {2, 5, 8, 12, 16, 23, 38};",
+          "        int x = 9;",
+          "        int lo = 0;",
+          "        int hi = a.length - 1;",
+          "        int at = -1;",
+          "        while (lo <= hi && at == -1) {",
+          "            int mid = (lo + hi) / 2;",
+          "            if (a[mid] == x) {",
+          "                at = mid;",
+          "            } else if (a[mid] < x) {",
+          "                lo = mid + 1;",
+          "            } else {",
+          "                hi = mid - 1;",
+          "            }",
+          "        }",
+          "        System.out.println(at);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "lo",
+            "mid",
+            "hi"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 15,
+            "hit": 1
+          },
+          "text": "12 > 9, so 9 can only be to the left: hi becomes 2."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 3
+          },
+          "text": "lo and hi are both 2: one box is still left, so lo <= hi goes on."
+        },
+        {
+          "at": {
+            "line": 8,
+            "event": "Condition",
+            "hit": "last"
+          },
+          "text": "lo is 3 and hi is 2: no box is left. 9 is not there."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The first of repeated values",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {1, 4, 4, 4, 7, 9};",
+          "        int lo = 0;",
+          "        int hi = a.length - 1;",
+          "        int at = -1;",
+          "        while (lo <= hi) {",
+          "            int mid = (lo + hi) / 2;",
+          "            if (a[mid] >= 4) {",
+          "                if (a[mid] == 4) {",
+          "                    at = mid;",
+          "                }",
+          "                hi = mid - 1;",
+          "            } else {",
+          "                lo = mid + 1;",
+          "            }",
+          "        }",
+          "        System.out.println(at);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "lo",
+            "mid",
+            "hi"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "Box 2 holds 4. It is kept in at, but an earlier 4 may be to the left."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "So the search goes on to the left of mid instead of stopping."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 2
+          },
+          "text": "Box 1 holds 4 as well: at moves to 1, the first 4."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "The middle box, (lo + hi) / 2, rules out half of the boxes left.",
+    "Keep going while lo <= hi: one box may still be left.",
+    "On repeated values, keep the hit and go on to the left to find the first."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "How many times does line 8 run?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {3, 6, 9, 12, 15, 18, 21};",
+          "        int lo = 0;",
+          "        int hi = a.length - 1;",
+          "        int at = -1;",
+          "        while (lo <= hi && at == -1) {",
+          "            int mid = (lo + hi) / 2;",
+          "            if (a[mid] == 3) {",
+          "                at = mid;",
+          "            } else if (a[mid] < 3) {",
+          "                lo = mid + 1;",
+          "            } else {",
+          "                hi = mid - 1;",
+          "            }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 8,
+        "event": "Declare"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "1",
+          "why": "The first look is the middle box, 3, which holds 12, not 3. 3 is at the front, so the search halves twice more.",
+          "replay": {
+            "line": 8,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "7",
+          "why": "Each look rules out half of the boxes left: 7, then 3, then 1. Only 3 looks are needed.",
+          "replay": {
+            "line": 8,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "lo",
+            "mid",
+            "hi"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {2, 5, 5, 5, 8};",
+          "        int lo = 0;",
+          "        int hi = a.length - 1;",
+          "        int at = -1;",
+          "        while (lo <= hi) {",
+          "            int mid = (lo + hi) / 2;",
+          "            if (a[mid] >= 5) {",
+          "                if (a[mid] == 5) {",
+          "                    at = mid;",
+          "                }",
+          "                hi = mid - 1;",
+          "            } else {",
+          "                lo = mid + 1;",
+          "            }",
+          "        }",
+          "        System.out.println(at);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2",
+          "why": "Box 2 holds 5, but the search goes on to the left, and box 1 holds 5 too.",
+          "replay": {
+            "line": 11,
+            "hit": 2
+          }
+        },
+        {
+          "answer": "3",
+          "why": "The first look is box 2, not 3: (0 + 4) / 2 = 2.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "lo",
+            "mid",
+            "hi"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 13 runs. Write lo, hi and mid right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {1, 3, 4, 6, 8, 9, 11};",
+          "        int lo = 0;",
+          "        int hi = a.length - 1;",
+          "        while (lo <= hi) {",
+          "            int mid = (lo + hi) / 2;",
+          "            if (a[mid] < 7) {",
+          "                lo = mid + 1;",
+          "            } else {",
+          "                hi = mid - 1;",
+          "            }",
+          "            System.out.print(mid + \" \");",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 13
+      },
+      "columns": [
+        {
+          "var": "lo"
+        },
+        {
+          "var": "hi"
+        },
+        {
+          "var": "mid"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "lo": "lo moves to mid + 1 when a[mid] is below 7.",
+        "hi": "hi moves to mid - 1 when a[mid] is 7 or more.",
+        "mid": "mid = (lo + hi) / 2 for the lo and hi before this round."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "lo",
+            "mid",
+            "hi"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "find(a, x) should give back the box of x in the sorted array, or -1. find({1, 3, 5}, 5) gives back -1, but 5 is in box 2.",
+    "mode": "functions",
+    "code": [
+      "static int find(int[] a, int x) {",
+      "    int lo = 0;",
+      "    int hi = a.length - 1;",
+      "    while (lo < hi) {",
+      "        int mid = (lo + hi) / 2;",
+      "        if (a[mid] == x) {",
+      "            return mid;",
+      "        } else if (a[mid] < x) {",
+      "            lo = mid + 1;",
+      "        } else {",
+      "            hi = mid - 1;",
+      "        }",
+      "    }",
+      "    return -1;",
+      "}"
+    ],
+    "fixed": [
+      "static int find(int[] a, int x) {",
+      "    int lo = 0;",
+      "    int hi = a.length - 1;",
+      "    while (lo <= hi) {",
+      "        int mid = (lo + hi) / 2;",
+      "        if (a[mid] == x) {",
+      "            return mid;",
+      "        } else if (a[mid] < x) {",
+      "            lo = mid + 1;",
+      "        } else {",
+      "            hi = mid - 1;",
+      "        }",
+      "    }",
+      "    return -1;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int[] a = {1, 3, 5};",
+          "System.out.println(find(a, 5));"
+        ],
+        "show": "find({1, 3, 5}, 5)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int[] a = {1, 3, 5};",
+          "System.out.println(find(a, 3));"
+        ],
+        "show": "find({1, 3, 5}, 3)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int[] a = {4};",
+          "System.out.println(find(a, 4));"
+        ],
+        "show": "find({4}, 4)",
+        "edge": "one box"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "int[] a = {1, 3, 5};",
+          "System.out.println(find(a, 2));"
+        ],
+        "show": "find({1, 3, 5}, 2)",
+        "edge": "not there"
+      }
+    ],
+    "bugWhy": "When lo and hi were both 2, one box was still left, but lo < hi stopped the search before looking at it. Go on while lo <= hi.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "a"
+        ],
+        "pointers": [
+          "lo",
+          "mid",
+          "hi"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named place. It is given a sorted",
+      "array and a value x. It gives back the first box",
+      "whose value is x or more, or a.length if there is",
+      "none: 2 for 1, 3, 5, 7 and x = 4."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int[] a = {1, 3, 5, 7};",
+          "System.out.println(place(a, 4));"
+        ],
+        "show": "place({1, 3, 5, 7}, 4)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int[] a = {1, 3, 5, 7};",
+          "System.out.println(place(a, 0));"
+        ],
+        "show": "place({1, 3, 5, 7}, 0)",
+        "edge": "x is below every value"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int[] a = {1, 3, 5, 7};",
+          "System.out.println(place(a, 9));"
+        ],
+        "show": "place({1, 3, 5, 7}, 9)",
+        "edge": "x is above every value"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int[] a = {2, 4, 4, 4, 6};",
+          "System.out.println(place(a, 4));"
+        ],
+        "show": "place({2, 4, 4, 4, 6}, 4)",
+        "edge": "x is there three times"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "int[] a = {};",
+          "System.out.println(place(a, 3));"
+        ],
+        "show": "place({}, 3)",
+        "edge": "an empty array"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int[] a = {10, 20, 30, 40, 50, 60};",
+          "int p = place(a, 50);",
+          "System.out.println(p);"
+        ],
+        "show": "place({10, 20, 30, 40, 50, 60}, 50)"
+      }
+    ],
+    "solution": [
+      "static int place(int[] a, int x) {",
+      "    int lo = 0;",
+      "    int hi = a.length - 1;",
+      "    int at = a.length;",
+      "    while (lo <= hi) {",
+      "        int mid = (lo + hi) / 2;",
+      "        if (a[mid] >= x) {",
+      "            at = mid;",
+      "            hi = mid - 1;",
+      "        } else {",
+      "            lo = mid + 1;",
+      "        }",
+      "    }",
+      "    return at;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "first-above",
+        "line": 7,
+        "find": "a[mid] >= x",
+        "replace": "a[mid] > x",
+        "why": "When x is in the array, it gives back the box after the last x. The first box with x or more may hold x itself."
+      },
+      {
+        "id": "none-is-minus-1",
+        "line": 4,
+        "find": "int at = a.length;",
+        "replace": "int at = -1;",
+        "why": "When every value is below x, it gives back -1. x would go after the last box: give back a.length."
+      },
+      {
+        "id": "misses-last",
+        "line": 5,
+        "find": "lo <= hi",
+        "replace": "lo < hi",
+        "why": "With one box left the search stops before looking at it. Go on while lo <= hi."
+      },
+      {
+        "id": "goes-right",
+        "line": 9,
+        "find": "hi = mid - 1;",
+        "replace": "lo = mid + 1;",
+        "why": "After a box with x or more, the search went on to the right, so it found a later box. An earlier box may be first: go left."
+      }
+    ],
+    "hints": [
+      "Search as in binary search. When a[mid] is x or more, keep mid as the answer so far and go on to the left of it, to look for an earlier one. When it is less, go right.",
+      "a is 1 3 5 7 and x is 4. lo 0, hi 3: mid 1 holds 3, less, so lo is 2. mid 2 holds 5, 4 or more: keep 2, hi is 1. Now lo 2 is past hi 1: stop. Give back 2."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "a"
+        ],
+        "pointers": [
+          "lo",
+          "mid",
+          "hi"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 6,
+        "columns": [
+          "lo",
+          "hi",
+          "at"
+        ]
+      }
+    ]
+  }
+}

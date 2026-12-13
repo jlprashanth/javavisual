@@ -1,0 +1,585 @@
+{
+  "schema": 1,
+  "id": "java-s06-l12",
+  "language": "java",
+  "stage": 6,
+  "day": 94,
+  "title": "2D arrays",
+  "goal": "A 2D array is an array of rows: g[r][c] is box c of row r.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s02-l14",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Rows of boxes",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{1, 2, 3}, {4, 5, 6}};",
+          "        for (int r = 0; r < g.length; r++) {",
+          "            for (int c = 0; c < g[r].length; c++) {",
+          "                System.out.print(g[r][c] + \" \");",
+          "            }",
+          "            System.out.println();",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g"
+          ],
+          "pointers": [
+            "r",
+            "c"
+          ]
+        },
+        {
+          "type": "counterGrid",
+          "outerLine": 4,
+          "innerLine": 5
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "g is an array of 2 rows. Each row is an array of 3 boxes."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "g.length is 2: the number of rows."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "g[0][0] is box 0 of row 0: 1."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 6
+          },
+          "text": "g[1][2] is box 2 of row 1: 6."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: rows of different lengths",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{1, 2, 3}, {4}, {5, 6}};",
+          "        for (int r = 0; r < g.length; r++) {",
+          "            for (int c = 0; c < g[r].length; c++) {",
+          "                System.out.print(g[r][c] + \" \");",
+          "            }",
+          "            System.out.println();",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g"
+          ],
+          "pointers": [
+            "r",
+            "c"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "Three rows, each with its own length: 3, 1 and 2 boxes."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Condition",
+            "hit": 6
+          },
+          "text": "Row 1 has one box, so g[1].length is 1 and the inner loop stops after it."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "new int[3][4]",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = new int[3][4];",
+          "        for (int r = 0; r < g.length; r++) {",
+          "            for (int c = 0; c < g[r].length; c++) {",
+          "                g[r][c] = r + c;",
+          "            }",
+          "        }",
+          "        System.out.println(g[2][3] + \" \" + g[0].length);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g"
+          ],
+          "pointers": [
+            "r",
+            "c"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1
+          },
+          "text": "new int[3][4] makes 3 rows of 4 boxes, all 0."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 5
+          },
+          "text": "Row 1, box 0: 1 + 0 = 1. Row 0 is full."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "g[2][3] is 2 + 3 = 5. Each row has 4 boxes."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "g.length counts the rows; g[r].length counts the boxes of row r.",
+    "An outer loop goes over the rows and an inner loop over the boxes of one row.",
+    "A sum for each row starts again at 0 inside the outer loop."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{9, 8}, {7, 6, 5}, {3, 1}};",
+          "        System.out.println(g[0][0] + \" \" + g.length + \" \" + g[2][1]);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "9 2 1",
+          "why": "g.length counts the rows: 3. Row 0 has 2 boxes, but that is g[0].length.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "9 3 3",
+          "why": "g[2][1] is row 2, box 1. Row 2 is 3, 1, so its box 1 holds 1.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{4, 1}, {2, 6}, {3, 5}};",
+          "        int sum = 0;",
+          "        for (int r = 0; r < g.length; r++) {",
+          "            sum = sum + g[r][1];",
+          "        }",
+          "        System.out.println(sum);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "9",
+          "why": "4 + 2 + 3 = 9 is column 0. g[r][1] is box 1 of each row: 1 + 6 + 5.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "8",
+          "why": "Row 1 adds up to 8, but r goes over all three rows, and only box 1 of each is added.",
+          "replay": {
+            "line": 6,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g"
+          ],
+          "pointers": [
+            "r"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "r",
+            "sum"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write r, c and total right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{2, 3}, {4}, {1, 5}};",
+          "        int total = 0;",
+          "        for (int r = 0; r < g.length; r++) {",
+          "            for (int c = 0; c < g[r].length; c++) {",
+          "                total = total + g[r][c];",
+          "            }",
+          "        }",
+          "        System.out.println(total);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "r"
+        },
+        {
+          "var": "c"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "r": "r is the row: it changes after the last box of a row.",
+        "c": "c is the box within the row: it starts at 0 again in each row.",
+        "total": "total adds g[r][c], every box of every row."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g"
+          ],
+          "pointers": [
+            "r",
+            "c"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "rowSums(g) should print the sum of each row: 3 7 for the rows 1 2 and 3 4. It prints 3 10.",
+    "mode": "functions",
+    "code": [
+      "static void rowSums(int[][] g) {",
+      "    int sum = 0;",
+      "    for (int r = 0; r < g.length; r++) {",
+      "        for (int c = 0; c < g[r].length; c++) {",
+      "            sum = sum + g[r][c];",
+      "        }",
+      "        System.out.print(sum + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "fixed": [
+      "static void rowSums(int[][] g) {",
+      "    for (int r = 0; r < g.length; r++) {",
+      "        int sum = 0;",
+      "        for (int c = 0; c < g[r].length; c++) {",
+      "            sum = sum + g[r][c];",
+      "        }",
+      "        System.out.print(sum + \" \");",
+      "    }",
+      "    System.out.println();",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int[][] g = {{1, 2}, {3, 4}};",
+          "rowSums(g);"
+        ],
+        "show": "rowSums({{1, 2}, {3, 4}})"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int[][] g = {{5}};",
+          "rowSums(g);"
+        ],
+        "show": "rowSums({{5}})",
+        "edge": "one box"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int[][] g = {{1, 1, 1}, {2}, {0, 3}};",
+          "rowSums(g);"
+        ],
+        "show": "rowSums({{1, 1, 1}, {2}, {0, 3}})"
+      }
+    ],
+    "bugWhy": "sum started at 0 only once, so row 1 was added on top of row 0. Each row needs its own sum: start it at 0 inside the outer loop.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "g"
+        ],
+        "pointers": [
+          "r",
+          "c"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named columnSums. It is given a",
+      "grid of whole numbers, at least one row, every",
+      "row as long. It gives back an array with the sum",
+      "of each column: 5 7 9 for rows 1 2 3 and 4 5 6."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int[][] g = {{1, 2, 3}, {4, 5, 6}};",
+          "int[] s = columnSums(g);",
+          "for (int i = 0; i < s.length; i++) {",
+          "    System.out.print(s[i] + \" \");",
+          "}"
+        ],
+        "show": "columnSums({{1, 2, 3}, {4, 5, 6}})",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int[][] g = {{4, 8}};",
+          "int[] s = columnSums(g);",
+          "for (int i = 0; i < s.length; i++) {",
+          "    System.out.print(s[i] + \" \");",
+          "}"
+        ],
+        "show": "columnSums({{4, 8}})",
+        "edge": "one row"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int[][] g = {{1}, {2}, {3}};",
+          "int[] s = columnSums(g);",
+          "for (int i = 0; i < s.length; i++) {",
+          "    System.out.print(s[i] + \" \");",
+          "}"
+        ],
+        "show": "columnSums({{1}, {2}, {3}})",
+        "edge": "one column"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int[][] g = {{-1, 2}, {3, -4}, {5, 6}};",
+          "int[] s = columnSums(g);",
+          "for (int i = 0; i < s.length; i++) {",
+          "    System.out.print(s[i] + \" \");",
+          "}"
+        ],
+        "show": "columnSums({{-1, 2}, {3, -4}, {5, 6}})"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "int[][] g = {{10, 20, 30, 40}, {1, 2, 3, 4}, {5, 5, 5, 5}};",
+          "int[] s = columnSums(g);",
+          "for (int i = 0; i < s.length; i++) {",
+          "    System.out.print(s[i] + \" \");",
+          "}"
+        ],
+        "show": "columnSums({{10, 20, 30, 40}, {1, 2, 3, 4}, {5, 5, 5, 5}})"
+      }
+    ],
+    "solution": [
+      "static int[] columnSums(int[][] g) {",
+      "    int[] sums = new int[g[0].length];",
+      "    for (int c = 0; c < g[0].length; c++) {",
+      "        int sum = 0;",
+      "        for (int r = 0; r < g.length; r++) {",
+      "            sum = sum + g[r][c];",
+      "        }",
+      "        sums[c] = sum;",
+      "    }",
+      "    return sums;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "sum-not-reset",
+        "line": 4,
+        "find": "int sum = 0;",
+        "replace": "",
+        "also": {
+          "line": 2,
+          "find": "int[] sums = new int[g[0].length];",
+          "replace": "int[] sums = new int[g[0].length]; int sum = 0;"
+        },
+        "why": "Each column sum has the columns before it added on: the sum starts at 0 only once. Start it again for each column."
+      },
+      {
+        "id": "skips-last-row",
+        "line": 5,
+        "find": "r < g.length",
+        "replace": "r < g.length - 1",
+        "why": "The last row is left out of every sum. r goes over every row: r < g.length."
+      },
+      {
+        "id": "first-row-only",
+        "line": 6,
+        "find": "g[r][c]",
+        "replace": "g[0][c]",
+        "why": "Every sum is row 0 added again and again. Read row r: g[r][c]."
+      },
+      {
+        "id": "all-in-box-0",
+        "line": 8,
+        "find": "sums[c] = sum;",
+        "replace": "sums[0] = sum;",
+        "why": "Every column sum went into box 0, so only the last one is left there. The sum of column c goes in box c."
+      }
+    ],
+    "hints": [
+      "Make an array with one box per column. For each column c, start a sum at 0, add g[r][c] for every row r, and put the sum in box c.",
+      "The rows are 1 2 3 and 4 5 6. Column 0: 1 + 4 = 5. Column 1: 2 + 5 = 7. Column 2: 3 + 6 = 9. Give back 5 7 9."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "g",
+          "sums"
+        ],
+        "pointers": [
+          "r",
+          "c"
+        ]
+      },
+      {
+        "type": "counterGrid",
+        "outerLine": 4,
+        "innerLine": 6
+      }
+    ]
+  }
+}

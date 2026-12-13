@@ -5398,3 +5398,10 @@ Two lessons differ from the day list in what they show, not the Write:
 - **Typed driver line.** Day 90's test 6 is `int[] a = {0, 5, 9, 12, 20}; int[] b = {-3, 5, 12, 30}; int c = common(a, b); System.out.println(c);`, so a method of another return type is told `wrong-return-type` on the driver line. Days 91 and 92 already type every test; Days 88 and 89 give nothing back. Outputs and the tests every mutant fails are as given above.
 - Day 91's `counts-checks` has two edits on two lines (`also`), as given above.
 
+## Built in M33 (Days 93 to 96)
+
+- The four lessons are `java-s06-l11` to `l14`; `course.json` holds them in the stage `s06`, which now ends the course at Day 96.
+- All 12 Watch, 8 Predict and 4 Trace programs take exactly the step counts given here (recounted on the interpreter's real traces). One note moved: Day 94 Watch 2's second note is on `line 5, hit 6, event Condition` (the check `1 < 1: false` that ends the inner loop), not `hit 5`, which is the first check of row 1.
+- **Typed driver lines.** Day 93's test 6 is `int[] a = {10, 20, 30, 40, 50, 60}; int p = place(a, 50); System.out.println(p);` and Day 95's test 6 is `int[][] g = {{0, 1, 0}, {1, 0, 1}, {0, 1, 0}}; boolean s = isSymmetric(g); System.out.println(s);`, so a method of another return type is told `wrong-return-type` on the driver line. Day 94 already types every test; Day 96 is a whole program. Outputs and the tests every mutant fails are as given above.
+- Day 94's `sum-not-reset` and Day 95's `swapped-answers` have two edits on two lines (`also`), as given above.
+

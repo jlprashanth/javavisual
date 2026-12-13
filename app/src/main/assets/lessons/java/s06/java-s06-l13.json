@@ -1,0 +1,613 @@
+{
+  "schema": 1,
+  "id": "java-s06-l13",
+  "language": "java",
+  "stage": 6,
+  "day": 95,
+  "title": "Matrix operations",
+  "goal": "Matrices: the transpose, the two diagonals and multiplication.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s06-l12",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Rows become columns",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.Arrays;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{1, 2, 3}, {4, 5, 6}};",
+          "        int[][] t = new int[3][2];",
+          "        for (int r = 0; r < g.length; r++) {",
+          "            for (int c = 0; c < g[r].length; c++) {",
+          "                t[c][r] = g[r][c];",
+          "            }",
+          "        }",
+          "        System.out.println(Arrays.deepToString(t));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g",
+            "t"
+          ],
+          "pointers": [
+            "r",
+            "c"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "g has 2 rows of 3. Its transpose has 3 rows of 2."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 2
+          },
+          "text": "g[0][1], row 0 box 1, goes to t[1][0], row 1 box 0."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1
+          },
+          "text": "Row 0 of g, 1 2 3, is now column 0 of t."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The two diagonals",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{2, 0, 1}, {4, 3, 6}, {7, 8, 5}};",
+          "        int n = g.length;",
+          "        int down = 0;",
+          "        int other = 0;",
+          "        for (int i = 0; i < n; i++) {",
+          "            down = down + g[i][i];",
+          "            other = other + g[i][n - 1 - i];",
+          "        }",
+          "        System.out.println(down + \" \" + other);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "i",
+            "down",
+            "other"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "The main diagonal is g[i][i]: from the top left, 2, 3, 5."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "The other one starts at the top right: g[0][2] is 1."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 3
+          },
+          "text": "Row 2 gives g[2][0], 7: the column goes down as the row goes up."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Multiplying two matrices",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] a = {{1, 2}, {3, 4}};",
+          "        int[][] b = {{5, 6}, {7, 8}};",
+          "        int[][] p = new int[2][2];",
+          "        for (int r = 0; r < 2; r++) {",
+          "            for (int c = 0; c < 2; c++) {",
+          "                for (int k = 0; k < 2; k++) {",
+          "                    p[r][c] = p[r][c] + a[r][k] * b[k][c];",
+          "                }",
+          "            }",
+          "        }",
+          "        System.out.println(p[0][0] + \" \" + p[1][1]);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "b",
+            "p"
+          ],
+          "pointers": [
+            "r",
+            "c",
+            "k"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Box (0, 0) of p: row 0 of a times column 0 of b. First 1 * 5."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 2
+          },
+          "text": "Then 2 * 7 is added: 5 + 14 = 19."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 8
+          },
+          "text": "Box (1, 1): 3 * 6 + 4 * 8 = 50."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "The transpose puts g[r][c] into t[c][r], and its size is swapped.",
+    "The diagonals are g[i][i] and g[i][n - 1 - i].",
+    "Box (r, c) of a product adds a[r][k] * b[k][c] over k."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{1, 2}, {3, 4}, {5, 6}};",
+          "        int[][] t = new int[2][3];",
+          "        for (int r = 0; r < 3; r++) {",
+          "            for (int c = 0; c < 2; c++) {",
+          "                t[c][r] = g[r][c];",
+          "            }",
+          "        }",
+          "        System.out.println(t[0][1] + \" \" + t[1][2]);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2 6",
+          "why": "t[0][1] got g[1][0], with row and column swapped: 3, not 2.",
+          "replay": {
+            "line": 7,
+            "hit": 3
+          }
+        },
+        {
+          "answer": "3 5",
+          "why": "t[1][2] got g[2][1], box 1 of the last row: 6.",
+          "replay": {
+            "line": 7,
+            "hit": 6
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g",
+            "t"
+          ],
+          "pointers": [
+            "r",
+            "c"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] g = {{4, 0, 2}, {1, 6, 3}, {5, 9, 8}};",
+          "        int sum = 0;",
+          "        for (int i = 0; i < 3; i++) {",
+          "            sum = sum + g[i][2 - i];",
+          "        }",
+          "        System.out.println(sum);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "18",
+          "why": "That is the main diagonal, g[i][i]. g[i][2 - i] starts at the top right: 2 + 6 + 5.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "15",
+          "why": "Row 2 gives g[2][0], which is 5, not 9 or 8.",
+          "replay": {
+            "line": 6,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "g"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write r, c and sum right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[][] a = {{1, 2}, {3, 4}};",
+          "        int[][] b = {{5, 6}, {7, 8}};",
+          "        for (int r = 0; r < 2; r++) {",
+          "            for (int c = 0; c < 2; c++) {",
+          "                int sum = a[r][0] * b[0][c] + a[r][1] * b[1][c];",
+          "                System.out.print(sum + \" \");",
+          "            }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "r"
+        },
+        {
+          "var": "c"
+        },
+        {
+          "var": "sum"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "r": "r is the row of a.",
+        "c": "c is the column of b.",
+        "sum": "Row r of a times column c of b: for r 0 and c 1, 1 * 6 + 2 * 8 = 22."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "b"
+          ],
+          "pointers": [
+            "r",
+            "c"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "transpose(g) should give back the grid with rows and columns swapped. For 2 rows of 3 it stops with an error.",
+    "mode": "functions",
+    "code": [
+      "static int[][] transpose(int[][] g) {",
+      "    int[][] t = new int[g.length][g[0].length];",
+      "    for (int r = 0; r < g.length; r++) {",
+      "        for (int c = 0; c < g[0].length; c++) {",
+      "            t[c][r] = g[r][c];",
+      "        }",
+      "    }",
+      "    return t;",
+      "}"
+    ],
+    "fixed": [
+      "static int[][] transpose(int[][] g) {",
+      "    int[][] t = new int[g[0].length][g.length];",
+      "    for (int r = 0; r < g.length; r++) {",
+      "        for (int c = 0; c < g[0].length; c++) {",
+      "            t[c][r] = g[r][c];",
+      "        }",
+      "    }",
+      "    return t;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int[][] g = {{1, 2, 3}, {4, 5, 6}};",
+          "int[][] t = transpose(g);",
+          "for (int[] row : t) {",
+          "    for (int x : row) {",
+          "        System.out.print(x + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ],
+        "show": "transpose({{1, 2, 3}, {4, 5, 6}})"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int[][] g = {{1, 2}, {3, 4}};",
+          "int[][] t = transpose(g);",
+          "for (int[] row : t) {",
+          "    for (int x : row) {",
+          "        System.out.print(x + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ],
+        "show": "transpose({{1, 2}, {3, 4}})",
+        "edge": "a square grid"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int[][] g = {{7, 8, 9}};",
+          "int[][] t = transpose(g);",
+          "for (int[] row : t) {",
+          "    for (int x : row) {",
+          "        System.out.print(x + \" \");",
+          "    }",
+          "    System.out.println();",
+          "}"
+        ],
+        "show": "transpose({{7, 8, 9}})",
+        "edge": "one row"
+      }
+    ],
+    "bugWhy": "t had as many rows as g, but the transpose has a row for each column of g: 3 rows of 2, not 2 rows of 3.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "g",
+          "t"
+        ],
+        "pointers": [
+          "r",
+          "c"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named isSymmetric. It is given a",
+      "square grid of whole numbers. It answers true if",
+      "g[r][c] equals g[c][r] for every r and c, which",
+      "means the grid is the same as its transpose."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int[][] g = {{1, 2}, {2, 5}};",
+          "System.out.println(isSymmetric(g));"
+        ],
+        "show": "isSymmetric({{1, 2}, {2, 5}})",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int[][] g = {{1, 2}, {3, 4}};",
+          "System.out.println(isSymmetric(g));"
+        ],
+        "show": "isSymmetric({{1, 2}, {3, 4}})"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int[][] g = {{7}};",
+          "System.out.println(isSymmetric(g));"
+        ],
+        "show": "isSymmetric({{7}})",
+        "edge": "one box"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int[][] g = {{1, 2, 3}, {2, 4, 5}, {3, 5, 6}};",
+          "System.out.println(isSymmetric(g));"
+        ],
+        "show": "isSymmetric({{1, 2, 3}, {2, 4, 5}, {3, 5, 6}})"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "int[][] g = {{1, 2, 3}, {2, 4, 5}, {3, 6, 7}};",
+          "System.out.println(isSymmetric(g));"
+        ],
+        "show": "isSymmetric({{1, 2, 3}, {2, 4, 5}, {3, 6, 7}})",
+        "edge": "differs away from row 0"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int[][] g = {{0, 1, 0}, {1, 0, 1}, {0, 1, 0}};",
+          "boolean s = isSymmetric(g);",
+          "System.out.println(s);"
+        ],
+        "show": "isSymmetric({{0, 1, 0}, {1, 0, 1}, {0, 1, 0}})"
+      }
+    ],
+    "solution": [
+      "static boolean isSymmetric(int[][] g) {",
+      "    for (int r = 0; r < g.length; r++) {",
+      "        for (int c = 0; c < g.length; c++) {",
+      "            if (g[r][c] != g[c][r]) {",
+      "                return false;",
+      "            }",
+      "        }",
+      "    }",
+      "    return true;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "early-true",
+        "line": 6,
+        "find": "}",
+        "replace": "} return true;",
+        "why": "It answers after the first box: return true inside the loop ends the method. Answer true only after every box was checked."
+      },
+      {
+        "id": "first-row-only",
+        "line": 2,
+        "find": "r < g.length",
+        "replace": "r < 1",
+        "why": "Only row 0 is checked against column 0. A difference further in is missed: check every row."
+      },
+      {
+        "id": "swapped-answers",
+        "line": 5,
+        "find": "return false;",
+        "replace": "return true;",
+        "also": {
+          "line": 9,
+          "find": "return true;",
+          "replace": "return false;"
+        },
+        "why": "The answers are the wrong way round. A box that differs from its mirror means false."
+      },
+      {
+        "id": "diagonal-only",
+        "line": 4,
+        "find": "g[r][c] != g[c][r]",
+        "replace": "g[r][r] != g[c][c]",
+        "why": "It compares boxes of the main diagonal, not each box with its mirror. Compare g[r][c] with g[c][r]."
+      }
+    ],
+    "hints": [
+      "Go over every row r and every column c. If g[r][c] differs from g[c][r], answer false at once. If no box differed, answer true after the loops.",
+      "The rows are 1 2 and 2 5. g[0][1] is 2 and g[1][0] is 2: equal. g[1][0] and g[0][1]: equal. The diagonal always matches itself. Nothing differed, so answer true."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "g"
+        ],
+        "pointers": [
+          "r",
+          "c"
+        ]
+      },
+      {
+        "type": "counterGrid",
+        "outerLine": 3,
+        "innerLine": 4
+      }
+    ]
+  }
+}

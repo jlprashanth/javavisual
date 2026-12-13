@@ -30,15 +30,15 @@ class LessonAssetsTest {
     }
 
     @Test
-    fun theCourseListsStagesOneToSixUpToDay92InOrder() {
+    fun theCourseListsStagesOneToSixUpToDay96InOrder() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
         assertEquals(listOf("s01", "s02", "s03", "s04", "s05", "s06"), course.stages.map { it.id })
         assertEquals(
             (1..12).map { "java-s01-l%02d".format(it) } + (1..20).map { "java-s02-l%02d".format(it) } + (1..18).map { "java-s03-l%02d".format(it) } +
-                (1..12).map { "java-s04-l%02d".format(it) } + (1..20).map { "java-s05-l%02d".format(it) } + (1..10).map { "java-s06-l%02d".format(it) },
+                (1..12).map { "java-s04-l%02d".format(it) } + (1..20).map { "java-s05-l%02d".format(it) } + (1..14).map { "java-s06-l%02d".format(it) },
             course.lessonIds,
         )
-        assertEquals((1..92).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..96).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     /** LESSON_FORMAT section 4: no two lessons of the course share a warm-up item. */

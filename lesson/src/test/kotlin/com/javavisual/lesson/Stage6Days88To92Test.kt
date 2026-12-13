@@ -138,8 +138,8 @@ class Stage6Days88To92Test {
         val course = LessonJson.parseCourse(TestLessons.courseText)
         val stage = course.stages.last()
         assertEquals("s06", stage.id)
-        assertEquals((1..10).map { "java-s06-l%02d".format(it) }, stage.lessons)
-        assertEquals((1..92).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..14).map { "java-s06-l%02d".format(it) }, stage.lessons)
+        assertEquals((1..96).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     private fun programsOf(l: Lesson) = l.watch.map { it.id to (it.program to it.viz) } + l.predict.map { it.id to (it.program to it.viz) } + l.trace.map { it.id to (it.program to it.viz) }

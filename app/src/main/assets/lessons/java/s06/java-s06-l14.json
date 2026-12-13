@@ -1,0 +1,570 @@
+{
+  "schema": 1,
+  "id": "java-s06-l14",
+  "language": "java",
+  "stage": 6,
+  "day": 96,
+  "title": "Stage 6 finale: rotate an array by k",
+  "goal": "Rotate an array by k: % wraps a box number round to the front.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s06-l10",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Turning right by one",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.Arrays;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {1, 2, 3, 4, 5};",
+          "        int last = a[a.length - 1];",
+          "        for (int i = a.length - 1; i > 0; i--) {",
+          "            a[i] = a[i - 1];",
+          "        }",
+          "        a[0] = last;",
+          "        System.out.println(Arrays.toString(a));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "The last value, 5, is kept: its box is written first."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "From the back: box 4 gets box 3. Nothing is lost, because 5 is in last."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "The 5 comes round to box 0: 5, 1, 2, 3, 4."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: turning left by one",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.Arrays;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {1, 2, 3, 4, 5};",
+          "        int first = a[0];",
+          "        for (int i = 0; i < a.length - 1; i++) {",
+          "            a[i] = a[i + 1];",
+          "        }",
+          "        a[a.length - 1] = first;",
+          "        System.out.println(Arrays.toString(a));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "Going left, the shifting goes from the front: box 0 gets box 1."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "The first value comes round to the last box: 2, 3, 4, 5, 1."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Going round with %",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {4, 8, 15, 16, 23};",
+          "        int start = 3;",
+          "        for (int i = 0; i < a.length; i++) {",
+          "            int j = (start + i) % a.length;",
+          "            System.out.print(a[j] + \" \");",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i",
+            "j"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 5,
+          "columns": [
+            "i",
+            "j"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "j starts at box 3."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "3 + 2 = 5, and 5 % 5 is 0: after the last box, j comes back to box 0."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Shifting right goes from the back, so nothing is written over.",
+    "(i + k) % n is box i moved k boxes right, wrapping round.",
+    "A second array takes each value straight to its new box."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {6, 7, 8, 9};",
+          "        int[] b = new int[4];",
+          "        for (int i = 0; i < 4; i++) {",
+          "            b[(i + 1) % 4] = a[i];",
+          "        }",
+          "        System.out.println(b[0] + \" \" + b[3]);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "6 9",
+          "why": "a[i] goes to box (i + 1) % 4, one box right. 9, from box 3, wraps round to box 0.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "0 8",
+          "why": "Box 0 is written last: (3 + 1) % 4 is 0, so it gets 9.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "b"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {10, 20, 30, 40};",
+          "        for (int i = 0; i < 3; i++) {",
+          "            int j = (2 + i) % a.length;",
+          "            System.out.print(a[j] + \" \");",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "30 40",
+          "why": "i goes 0, 1, 2: three values are printed. The third box is (2 + 2) % 4 = 0.",
+          "replay": {
+            "line": 5,
+            "hit": 3
+          }
+        },
+        {
+          "answer": "30 40 50",
+          "why": "There is no 50. After box 3, (2 + 2) % 4 = 0 wraps round to box 0, which holds 10.",
+          "replay": {
+            "line": 5,
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i",
+            "j"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write i and j right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {5, 6, 7, 8, 9};",
+          "        int[] b = new int[5];",
+          "        for (int i = 0; i < a.length; i++) {",
+          "            int j = (i + 3) % a.length;",
+          "            b[j] = a[i];",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "j"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of a being moved.",
+        "j": "j is its new box: i + 3, wrapped round by % 5."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "b"
+          ],
+          "pointers": [
+            "i",
+            "j"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "turnRight(a) should turn the array right by one place: 1, 2, 3, 4 becomes 4, 1, 2, 3. It gives 4, 1, 1, 1.",
+    "mode": "functions",
+    "code": [
+      "static void turnRight(int[] a) {",
+      "    int last = a[a.length - 1];",
+      "    for (int i = 1; i < a.length; i++) {",
+      "        a[i] = a[i - 1];",
+      "    }",
+      "    a[0] = last;",
+      "}"
+    ],
+    "fixed": [
+      "static void turnRight(int[] a) {",
+      "    int last = a[a.length - 1];",
+      "    for (int i = a.length - 1; i > 0; i--) {",
+      "        a[i] = a[i - 1];",
+      "    }",
+      "    a[0] = last;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int[] a = {1, 2, 3, 4};",
+          "turnRight(a);",
+          "for (int x : a) {",
+          "    System.out.print(x + \" \");",
+          "}"
+        ],
+        "show": "turnRight({1, 2, 3, 4})"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int[] a = {5};",
+          "turnRight(a);",
+          "for (int x : a) {",
+          "    System.out.print(x + \" \");",
+          "}"
+        ],
+        "show": "turnRight({5})",
+        "edge": "one value"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int[] a = {7, 9};",
+          "turnRight(a);",
+          "for (int x : a) {",
+          "    System.out.print(x + \" \");",
+          "}"
+        ],
+        "show": "turnRight({7, 9})",
+        "edge": "two values"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "int[] a = {3, 1, 2};",
+          "turnRight(a);",
+          "for (int x : a) {",
+          "    System.out.print(x + \" \");",
+          "}"
+        ],
+        "show": "turnRight({3, 1, 2})"
+      }
+    ],
+    "bugWhy": "Shifting from the front copied box 0 into every box: box 1 got 1 before the 2 had moved. Shift from the back.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "a"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "Write a program. It is given an array a with at",
+      "least one value and a number k, 0 or more. Print",
+      "a turned right by k places, the values that fall",
+      "off the end coming round to the front."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "a": "new int[] {1, 2, 3, 4, 5}",
+          "k": "2"
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "a": "new int[] {1, 2, 3, 4, 5}",
+          "k": "0"
+        },
+        "edge": "k is 0"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "a": "new int[] {1, 2, 3, 4, 5}",
+          "k": "5"
+        },
+        "edge": "k is the length"
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "a": "new int[] {1, 2, 3, 4, 5}",
+          "k": "7"
+        },
+        "edge": "k is more than the length"
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "a": "new int[] {9}",
+          "k": "3"
+        },
+        "edge": "one value"
+      },
+      {
+        "id": "t6",
+        "inputs": {
+          "a": "new int[] {10, 20, 30, 40}",
+          "k": "1"
+        }
+      },
+      {
+        "id": "t7",
+        "inputs": {
+          "a": "new int[] {1, 2, 3, 4, 5, 6}",
+          "k": "4"
+        }
+      }
+    ],
+    "solution": [
+      "public class Main {",
+      "    public static void main(String[] args) {",
+      "        int[] a = {1, 2, 3, 4, 5};",
+      "        int k = 2;",
+      "        int n = a.length;",
+      "        int[] b = new int[n];",
+      "        for (int i = 0; i < n; i++) {",
+      "            b[(i + k) % n] = a[i];",
+      "        }",
+      "        for (int x : b) {",
+      "            System.out.print(x + \" \");",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "left",
+        "line": 8,
+        "find": "b[(i + k) % n] = a[i];",
+        "replace": "b[i] = a[(i + k) % n];",
+        "why": "The array turned left: box i took the value k boxes to its right. Put a[i] into box (i + k) % n instead."
+      },
+      {
+        "id": "prints-a",
+        "line": 10,
+        "find": "x : b",
+        "replace": "x : a",
+        "why": "It prints a, which never changed. The turned values are in b."
+      },
+      {
+        "id": "one-place",
+        "line": 8,
+        "find": "(i + k) % n",
+        "replace": "(i + 1) % n",
+        "why": "It always turns by one place. Each value moves k boxes: (i + k) % n."
+      },
+      {
+        "id": "into-a",
+        "line": 8,
+        "find": "b[(i + k) % n]",
+        "replace": "a[(i + k) % n]",
+        "why": "The values went back into a, so b kept its zeros. Put each value into b."
+      }
+    ],
+    "hints": [
+      "Make a second array b of the same length. Put each a[i] into box (i + k) % n of b, which wraps round after the last box. Then print b.",
+      "a is 1 2 3 4 5 and k is 2, so n is 5. 1 goes to box 2, 2 to box 3, 3 to box 4. 4 goes to (3 + 2) % 5 = 0 and 5 to box 1. b is 4 5 1 2 3."
+    ],
+    "viz": [
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "a",
+          "b"
+        ],
+        "pointers": [
+          "i"
+        ]
+      },
+      {
+        "type": "iterationTable",
+        "loopLine": 7,
+        "columns": [
+          "i"
+        ]
+      }
+    ]
+  }
+}

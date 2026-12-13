@@ -37,7 +37,7 @@
       "id": "s06",
       "number": 6,
       "title": "Arrays",
-      "lessons": ["java-s06-l01", "java-s06-l02", "java-s06-l03", "java-s06-l04", "java-s06-l05", "java-s06-l06", "java-s06-l07", "java-s06-l08", "java-s06-l09", "java-s06-l10"]
+      "lessons": ["java-s06-l01", "java-s06-l02", "java-s06-l03", "java-s06-l04", "java-s06-l05", "java-s06-l06", "java-s06-l07", "java-s06-l08", "java-s06-l09", "java-s06-l10", "java-s06-l11", "java-s06-l12", "java-s06-l13", "java-s06-l14"]
     }
   ]
 }
