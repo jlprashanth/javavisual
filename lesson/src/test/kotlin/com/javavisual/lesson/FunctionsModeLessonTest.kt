@@ -48,7 +48,7 @@ class FunctionsModeLessonTest {
         assertFalse(lessonId in TestLessons.courseText)
         assertFalse(lessonId in LessonJson.parseCourse(TestLessons.courseText).lessonIds)
         val development = LessonJson.parseCourse(developmentCourse)
-        assertEquals(listOf(lessonId), development.lessonIds)
+        assertEquals(listOf(lessonId, "java-s00-l02"), development.lessonIds)
         assertEquals(listOf(WriteMode.FUNCTIONS, WriteMode.FUNCTIONS), listOf(fix.mode, write.mode))
     }
 

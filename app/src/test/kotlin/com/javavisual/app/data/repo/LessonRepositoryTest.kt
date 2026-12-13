@@ -29,7 +29,7 @@ class LessonRepositoryTest {
         val course = repository.course(LanguageId.JAVA)
         assertEquals(listOf("java-s02-l12", "java-s02-l15"), course.lessonIds)
         assertEquals("The inner limit can be the outer counter", repository.lesson("java-s02-l15").title)
-        assertEquals(20, repository.genericFeedback(LanguageId.JAVA).rules.size)
+        assertEquals(26, repository.genericFeedback(LanguageId.JAVA).rules.size)
     }
 
     @Test
@@ -52,7 +52,7 @@ class LessonRepositoryTest {
         val course = development.course(LanguageId.JAVA)
         // After the stages of the course, never before them, and not part of the course file.
         assertEquals(listOf("s01", "s02", "s03", "s04", "s05", "s06", "s07", "s00"), course.stages.map { it.id })
-        assertEquals(listOf("java-s00-l01"), course.stages.last().lessons)
+        assertEquals(listOf("java-s00-l01", "java-s00-l02"), course.stages.last().lessons)
         assertEquals("A method gives a value back", development.lesson("java-s00-l01").title)
         assertEquals("lessons/java/course-dev.json", LessonRepository.developmentCoursePath(LanguageId.JAVA))
         assertEquals("lessons/java/s00/java-s00-l01.json", LessonRepository.lessonPath("java-s00-l01"))

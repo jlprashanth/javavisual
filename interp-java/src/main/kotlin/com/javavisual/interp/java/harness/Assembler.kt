@@ -57,7 +57,26 @@ internal object Assembler {
                     indent = FUNCTIONS_INDENT,
                 )
             }
-            WriteMode.TYPES -> throw UnsupportedOperationException("assemble does not build $mode programs yet")
+            WriteMode.TYPES -> {
+                // The learner's classes come first, from line 1, as they would in a file; the generated
+                // `Main` below them is read-only, and its `main` body is the test's driver.
+                require(given.isEmpty()) { "TYPES mode takes a driver, not given lines" }
+                val driverLines = lines(driver)
+                val all = ArrayList<String>()
+                codeLines.mapTo(all) { it }
+                all.add("")
+                all.add("public class Main {")
+                all.add("    public static void main(String[] args) {")
+                driverLines.mapTo(all) { indent(it, DRIVER_INDENT) }
+                all.add("    }")
+                all.add("}")
+                Assembled(
+                    source = all.joinToString("\n", postfix = "\n"),
+                    editableFromLine = 1,
+                    editableLineCount = codeLines.size,
+                    indent = 0,
+                )
+            }
         }
     }
 

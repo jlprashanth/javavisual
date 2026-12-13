@@ -284,7 +284,11 @@ class MisconceptionsTest {
         fun rule(code: String) = Misconceptions.rejected(listOf(diagnostic(code, 6)), assembled, test)
         assertEquals(Misconception("prints-instead-of-returns", mapOf("call" to "show(7)")), rule("E008"))
         assertEquals("no-such-function", rule("E010")!!.id)
-        assertEquals("no-such-function", rule("E026")!!.id)
+        // An unknown class is its own rule since M39 (a `types` driver names the learner's classes).
+        assertEquals("no-such-class", rule("E026")!!.id)
+        assertEquals("no-such-method", rule("E018")!!.id)
+        assertEquals("private-member", rule("E019")!!.id)
+        assertEquals("wrong-return-type", rule("E027")!!.id)
         assertEquals("wrong-parameters", rule("E009")!!.id)
         assertEquals("not-static", rule("E011")!!.id)
         assertEquals("wrong-return-type", rule("E002")!!.id)

@@ -21,6 +21,12 @@
     { "id": "wrong-parameters", "text": "{call} does not fit the parameters of your method. Check how many there are and their types." },
     { "id": "not-static", "text": "{call} is called from main, which is static. Your method must be static too." },
     { "id": "wrong-return-type", "text": "{call} gives back a different kind of value than the test needs. Check the return type." },
-    { "id": "input-variable-missing", "text": "main must declare a variable named {name} and give it a starting value." }
+    { "id": "input-variable-missing", "text": "main must declare a variable named {name} and give it a starting value." },
+    { "id": "no-such-method", "text": "{call} needs a method that your class does not have. Check the name of the method and which class it is in." },
+    { "id": "no-such-field", "text": "{call} needs a field that your class does not have. Check the name of the field and which class it is in." },
+    { "id": "no-such-class", "text": "{call} needs a class that was not found. Check the name of your class." },
+    { "id": "wrong-constructor", "text": "{call} makes an object with values that no constructor of yours takes. Check how many there are and their types." },
+    { "id": "private-member", "text": "{call} uses something that is private. The test is outside your class, so it cannot reach it." },
+    { "id": "not-a-kind-of", "text": "{call} needs one of your classes to be a kind of another. Check extends and implements." }
   ]
 }

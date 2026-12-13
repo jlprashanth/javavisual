@@ -1,0 +1,320 @@
+{
+  "schema": 1,
+  "id": "java-s00-l02",
+  "language": "java",
+  "stage": 0,
+  "day": 1,
+  "title": "An object keeps its own number",
+  "goal": "Write a class whose objects each keep a number of their own.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s00-l01",
+    "item": "p1"
+  },
+
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Two names, one Counter",
+      "program": {
+        "frame": "file",
+        "code": [
+          "class Counter {",
+          "    int count = 0;",
+          "",
+          "    void add(int n) {",
+          "        count = count + n;",
+          "    }",
+          "}",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Counter a = new Counter();",
+          "        Counter b = a;",
+          "        a.add(3);",
+          "        System.out.println(b.count);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "heapGraph" },
+        { "type": "stackFrames" }
+      ],
+      "notes": [
+        { "at": { "line": 11, "event": "New" }, "text": "new Counter() makes one object. a is an arrow to it. Its count starts at 0." },
+        { "at": { "line": 12, "event": "Declare" }, "text": "b is a second arrow to the same object. There is still one Counter." },
+        { "at": { "line": 5, "event": "Assign" }, "text": "add changes count inside the object. a and b both lead there." },
+        { "at": { "line": 14, "event": "Print" }, "text": "b.count is 3, though only a.add ran. b leads to the same object." }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Two Counters",
+      "program": {
+        "frame": "file",
+        "code": [
+          "class Counter {",
+          "    int count = 0;",
+          "",
+          "    void add(int n) {",
+          "        count = count + n;",
+          "    }",
+          "}",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Counter a = new Counter();",
+          "        Counter b = new Counter();",
+          "        a.add(3);",
+          "        b.add(1);",
+          "        System.out.println(a.count);",
+          "        System.out.println(b.count);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        { "type": "heapGraph" }
+      ],
+      "notes": [
+        { "at": { "line": 12, "event": "New" }, "text": "A second new makes a second object. b leads to its own count, 0." },
+        { "at": { "line": 5, "event": "Assign", "hit": 1 }, "text": "a.add(3) changes the count of the first object only." },
+        { "at": { "line": 5, "event": "Assign", "hit": 2 }, "text": "b.add(1) changes the count of the second object. The first one stays 3." }
+      ]
+    }
+  ],
+
+  "takeaways": [
+    "Every new makes a separate object, and each object has its own fields.",
+    "Two names for one object see the same fields."
+  ],
+
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "class Counter {",
+          "    int count = 0;",
+          "",
+          "    void add(int n) {",
+          "        count = count + n;",
+          "    }",
+          "}",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Counter a = new Counter();",
+          "        Counter b = new Counter();",
+          "        a.add(4);",
+          "        b.add(1);",
+          "        a.add(2);",
+          "        System.out.println(a.count + \" \" + b.count);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "output" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7 7",
+          "why": "7 7 would mean a and b share one object. new ran twice, so there are two objects.",
+          "replay": { "line": 12, "event": "New" }
+        },
+        {
+          "answer": "2 1",
+          "why": "add puts n on top of what count already holds. It does not replace it.",
+          "replay": { "line": 5, "event": "Assign", "hit": 3 }
+        }
+      ],
+      "viz": [
+        { "type": "heapGraph" }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "How many times does line 5 run?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "class Counter {",
+          "    int count = 0;",
+          "",
+          "    void add(int n) {",
+          "        count = count + n;",
+          "    }",
+          "}",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Counter a = new Counter();",
+          "        Counter b = new Counter();",
+          "        a.add(4);",
+          "        b.add(1);",
+          "        a.add(2);",
+          "        System.out.println(a.count + b.count);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": { "kind": "count", "line": 5, "event": "Assign" },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2",
+          "why": "2 counts the objects. Line 5 runs once for every call of add, and add is called 3 times.",
+          "replay": { "line": 4, "event": "Call", "hit": 3 }
+        },
+        {
+          "answer": "7",
+          "why": "7 is what the two counts add up to. The question is how many times the line runs.",
+          "replay": { "line": 16, "event": "Print" }
+        }
+      ],
+      "viz": [
+        { "type": "heapGraph" },
+        { "type": "stackFrames" }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write n and before right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "class Counter {",
+          "    int count = 0;",
+          "",
+          "    void add(int n) {",
+          "        int before = count;",
+          "        count = count + n;",
+          "    }",
+          "}",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Counter c = new Counter();",
+          "        c.add(2);",
+          "        c.add(5);",
+          "        c.add(1);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": { "line": 6 },
+      "columns": [ { "var": "n" }, { "var": "before" } ],
+      "given": [ [0, 0], [0, 1] ],
+      "columnWhy": {
+        "n": "n is the number each call is given. Each call has its own n.",
+        "before": "before is the count the object held when the call began. The call before it left it there."
+      },
+      "viz": [
+        { "type": "heapGraph" },
+        { "type": "stackFrames" }
+      ]
+    }
+  ],
+
+  "fix": {
+    "story": "A Score keeps points. add should put n more points on it. After add(5) it still shows 0.",
+    "mode": "types",
+    "code": [
+      "class Score {",
+      "    int points = 0;",
+      "",
+      "    void add(int n) {",
+      "        int points = this.points + n;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Score {",
+      "    int points = 0;",
+      "",
+      "    void add(int n) {",
+      "        this.points = this.points + n;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      { "id": "f1", "driver": ["Score s = new Score();", "s.add(5);", "System.out.println(s.points);"], "show": "add(5)" },
+      { "id": "f2", "driver": ["Score s = new Score();", "s.add(0);", "System.out.println(s.points);"], "show": "add(0)", "edge": "adding nothing" },
+      { "id": "f3", "driver": ["Score s = new Score();", "s.add(2);", "s.add(3);", "System.out.println(s.points);"], "show": "add(2), then add(3)" }
+    ],
+    "bugWhy": "int points made a new variable inside add, and it was gone when add ended. The field must be changed.",
+    "viz": [
+      { "type": "heapGraph" },
+      { "type": "stackFrames" }
+    ]
+  },
+
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Tally.",
+      "Each Tally keeps a count that starts at 0.",
+      "A method named hit adds 1 to the count.",
+      "A method named total gives back the count."
+    ],
+    "tests": [
+      { "id": "t1", "driver": ["Tally t = new Tally();", "t.hit();", "t.hit();", "t.hit();", "System.out.println(t.total());"], "show": "three hits", "example": true },
+      { "id": "t2", "driver": ["Tally t = new Tally();", "System.out.println(t.total());"], "show": "no hits", "edge": "nothing counted yet" },
+      { "id": "t3", "driver": ["Tally a = new Tally();", "Tally b = new Tally();", "a.hit();", "b.hit();", "b.hit();", "System.out.println(a.total());", "System.out.println(b.total());"], "show": "two Tallies", "edge": "two separate objects" },
+      { "id": "t4", "driver": ["Tally t = new Tally();", "for (int i = 0; i < 5; i++) {", "    t.hit();", "}", "int n = t.total();", "System.out.println(n);"], "show": "five hits in a loop" }
+    ],
+    "solution": [
+      "class Tally {",
+      "    int count = 0;",
+      "",
+      "    void hit() {",
+      "        count = count + 1;",
+      "    }",
+      "",
+      "    int total() {",
+      "        return count;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "sets-instead-of-adds",
+        "line": 5, "find": "count + 1", "replace": "1",
+        "why": "Every hit sets the count to 1. A hit must add 1 to the count that is already there."
+      },
+      {
+        "id": "adds-two",
+        "line": 5, "find": "+ 1", "replace": "+ 2",
+        "why": "Each hit adds 2. A hit adds 1."
+      },
+      {
+        "id": "starts-at-one",
+        "line": 2, "find": "= 0;", "replace": "= 1;",
+        "why": "Every total is 1 too big. A new Tally has counted nothing yet, so its count starts at 0."
+      },
+      {
+        "id": "one-count-for-all",
+        "line": 2, "find": "int count", "replace": "static int count",
+        "why": "With static there is one count for the whole class. Each Tally needs a count of its own."
+      }
+    ],
+    "hints": [
+      "Keep the count in a field of the class. hit changes the field of the object it is called on, and total gives it back.",
+      "A new Tally has count 0. hit three times makes the count 1, then 2, then 3, and total gives back 3. A second Tally has its own count, still 0."
+    ],
+    "viz": [
+      { "type": "heapGraph" },
+      { "type": "stackFrames" }
+    ]
+  }
+}

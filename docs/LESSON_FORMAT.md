@@ -35,7 +35,7 @@ Lesson id: `<language>-s<stage, 2 digits>-l<lesson number in the stage, 2 digits
 
 The order of `stages` and `lessons` is the unlock order. Only lessons listed here exist for the app and for the validator. A lesson file that is not listed is ignored.
 
-**Development lessons (since M25).** `lessons/<language>/course-dev.json` has the same shape and lists lessons that exist to try the app's own features, kept out of `course.json`. The one lesson in it, `java-s00-l01` (stage 0, day 0: the first lesson in `functions` mode), is validated by `FunctionsModeLessonTest` against the same rules, and the learner never sees it: `LessonRepository` appends the stage only in a verification build (`-PunlockAll=true`, the check app), after the stages of the course.
+**Development lessons (since M25).** `lessons/<language>/course-dev.json` has the same shape and lists lessons that exist to try the app's own features, kept out of `course.json`. It holds two lessons: `java-s00-l01` (stage 0, day 0: the first lesson in `functions` mode) and, since M39, `java-s00-l02` (stage 0, day 1: the first in `types` mode, validated by `TypesModeLessonTest`). The first is validated by `FunctionsModeLessonTest` against the same rules, and the learner never sees either: `LessonRepository` appends the stage only in a verification build (`-PunlockAll=true`, the check app), after the stages of the course.
 
 Parsing is strict: an unknown key anywhere is an error.
 
@@ -312,7 +312,7 @@ Hint 3 is not written in the file: the app runs `solution` on the test the learn
 | `types` | one or more complete classes | daily lessons of stages 8 to 11 | `driver`: the body of `main` |
 | `file` | the whole file, from an empty editor | the last lesson of every stage | `inputs`: values for variables the learner declares in `main` |
 
-Rules for `functions` and `types` prompts: **name the method or class and describe inputs and outputs in words. Never give the signature, the parameter types or the return type.** Choosing them is the exercise. Example: "Write a method named isPrime. It is given one whole number and answers whether that number is prime." The tests then call `isPrime(7)`. If the learner's method is void, non-static, or takes other parameters, the app explains that specifically (section 10).
+Rules for `functions` and `types` prompts: **name the method or class and describe inputs and outputs in words. Never give the signature, the parameter types or the return type.** Choosing them is the exercise. Example: "Write a method named isPrime. It is given one whole number and answers whether that number is prime." The tests then call `isPrime(7)`. If the learner's method is void, non-static, or takes other parameters, or (in `types` mode) a class, method, field or constructor the driver uses is missing, private, or of another kind, the app explains that specifically (section 10).
 
 Rules for `file` prompts: name each input variable and its type in words ("main starts with a whole number named n"). Tests replace the initializer of that declaration (`inputOverrides`), so the learner's own starting value does not matter.
 
@@ -390,11 +390,17 @@ Every id below must be present. Text is at most 160 characters. Placeholders in 
 | `case-only` | equal when case is ignored | none |
 | `integer-division` | expected has a number with a fraction where actual has the same number truncated | none |
 | `prints-instead-of-returns` | `functions`/`types`: error E008 on a driver line | `{call}` |
-| `no-such-function` | E010 or E026 on a driver line | `{call}` |
-| `wrong-parameters` | E009 on a driver line | `{call}` |
+| `no-such-function` | E010 on a driver line | `{call}` |
+| `wrong-parameters` | E009 on a driver line (a method; in `types` mode also a method of a class) | `{call}` |
 | `not-static` | E011 on a driver line | `{call}` |
-| `wrong-return-type` | E002 or E003 on a driver line | `{call}` |
+| `wrong-return-type` | E002, E003 or E027 on a driver line | `{call}` |
 | `input-variable-missing` | H001 | `{name}` |
+| `no-such-method` | E018 on a driver line, "has no method named" (M39) | `{call}` |
+| `no-such-field` | E018 on a driver line, "has no field named" (M39) | `{call}` |
+| `no-such-class` | E026 on a driver line (M39; before it was `no-such-function`) | `{call}` |
+| `wrong-constructor` | E009 on a driver line whose message names a class of the program: "No version of Dog takes ()" (M39) | `{call}` |
+| `private-member` | E019 on a driver line: `Main` is another class, so it cannot reach a `private` member (M39) | `{call}` |
+| `not-a-kind-of` | E003 on a driver line between two classes of the program: `Animal a = new Dog();` when Dog does not extend Animal (M39) | `{call}` |
 
 Order of precedence when several match: crashes, `infinite-loop`, the driver-line rules, lesson mutants, then the output-shape rules in the order listed.
 

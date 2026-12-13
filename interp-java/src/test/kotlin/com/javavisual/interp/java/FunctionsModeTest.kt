@@ -97,8 +97,8 @@ class FunctionsModeTest {
     }
 
     @Test
-    fun typesModeIsStillNotBuilt() {
-        assertThrows(UnsupportedOperationException::class.java) { runtime.assemble(WriteMode.TYPES, code = listOf("class A {", "}")) }
+    fun typesModeIsBuiltInM39AndTestedInTypesModeTest() {
+        assertEquals(1, runtime.assemble(WriteMode.TYPES, code = listOf("class A {", "}")).editableFromLine)
     }
 
     // ---- What the runtime says about a driver line (the five rules of LESSON_FORMAT section 10 read these codes) ----

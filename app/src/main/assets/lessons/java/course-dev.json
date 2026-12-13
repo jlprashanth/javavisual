@@ -6,8 +6,11 @@
     {
       "id": "s00",
       "number": 0,
-      "title": "Development: methods",
-      "lessons": ["java-s00-l01"]
+      "title": "Development: methods and classes",
+      "lessons": [
+        "java-s00-l01",
+        "java-s00-l02"
+      ]
     }
   ]
 }

@@ -61,6 +61,12 @@ object Misconceptions {
         RuleSpec("not-static", setOf("call")),
         RuleSpec("wrong-return-type", setOf("call")),
         RuleSpec("input-variable-missing", setOf("name")),
+        RuleSpec("no-such-method", setOf("call")),
+        RuleSpec("no-such-field", setOf("call")),
+        RuleSpec("no-such-class", setOf("call")),
+        RuleSpec("wrong-constructor", setOf("call")),
+        RuleSpec("private-member", setOf("call")),
+        RuleSpec("not-a-kind-of", setOf("call")),
     )
 
     // ---- Mutants ----
@@ -206,12 +212,40 @@ object Misconceptions {
     private val DRIVER_RULES = mapOf(
         "E008" to "prints-instead-of-returns",
         "E010" to "no-such-function",
-        "E026" to "no-such-function",
+        "E026" to "no-such-class",
         "E009" to "wrong-parameters",
         "E011" to "not-static",
         "E002" to "wrong-return-type",
         "E003" to "wrong-return-type",
+        "E027" to "wrong-return-type",
+        "E018" to "no-such-method",
+        "E019" to "private-member",
     )
+
+    private val NO_FIELD = Regex("""\bhas no field named\b""")
+    private val NO_VERSION_OF = Regex("""^No version of (\w+) takes""")
+    private val CANNOT_BE_USED = Regex("""^(\w+) cannot be used where (\w+) is needed""")
+
+    /**
+     * The rule for [diagnostic] on a driver line. `types` mode makes the driver call the
+     * learner's classes, so the same code can mean a missing method or field (E018), a
+     * constructor that takes other values (E009 naming a class), or a class that is not a kind
+     * of another (E003 between two classes of the program).
+     */
+    private fun ruleFor(diagnostic: Diagnostic, assembled: Assembled): String? {
+        val base = DRIVER_RULES[diagnostic.code] ?: return null
+        val classes by lazy { classesOf(assembled.source) }
+        return when (diagnostic.code) {
+            "E018" -> if (NO_FIELD.containsMatchIn(diagnostic.message)) "no-such-field" else base
+            "E009" -> NO_VERSION_OF.find(diagnostic.message)?.groupValues?.get(1)?.takeIf { it in classes }?.let { "wrong-constructor" } ?: base
+            "E003" -> CANNOT_BE_USED.find(diagnostic.message)?.let { if (it.groupValues[1] in classes && it.groupValues[2] in classes) "not-a-kind-of" else null } ?: base
+            else -> base
+        }
+    }
+
+    /** The names of the classes and interfaces the program declares. */
+    private fun classesOf(source: String): Set<String> =
+        Regex("""\b(?:class|interface)\s+(\w+)""").findAll(source).map { it.groupValues[1] }.toSet()
 
     /**
      * The rule for a program the runtime rejected because the learner's code does not fit
@@ -230,7 +264,7 @@ object Misconceptions {
                 val name = test.inputs.keys.firstOrNull { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(diagnostic.message) } ?: continue
                 return diagnostic to Misconception("input-variable-missing", mapOf("name" to name))
             }
-            val rule = DRIVER_RULES[diagnostic.code] ?: continue
+            val rule = ruleFor(diagnostic, assembled) ?: continue
             val line = diagnostic.span.startLine
             if (line in own) continue
             val call = test.show ?: assembled.source.split('\n').getOrNull(line - 1).orEmpty().trim()

@@ -142,7 +142,7 @@ class LessonJsonTest {
     fun theGenericFeedbackFileIsRead() {
         val generic = TestLessons.generic
         assertEquals("java", generic.language)
-        assertEquals(20, generic.rules.size)
+        assertEquals(26, generic.rules.size)
         assertEquals("{condition} never becomes false. Nothing in the loop changes it.", generic.rules.first { it.id == "infinite-loop" }.text)
     }
 }
