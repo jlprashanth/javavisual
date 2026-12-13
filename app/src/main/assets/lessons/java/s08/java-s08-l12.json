@@ -1,0 +1,747 @@
+{
+ "schema": 1,
+ "id": "java-s08-l12",
+ "language": "java",
+ "stage": 8,
+ "day": 118,
+ "title": "Interfaces",
+ "goal": "An interface lists methods; every class that implements it must write them, with public.",
+ "minutes": 25,
+ "warmup": {
+  "lesson": "java-s08-l11",
+  "item": "p1"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "An interface lists a method; a class writes it",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Shape a = new Sq(3);",
+     "        System.out.println(a.area());",
+     "    }",
+     "}",
+     "",
+     "interface Shape {",
+     "    int area();",
+     "}",
+     "",
+     "class Sq implements Shape {",
+     "    int s;",
+     "",
+     "    Sq(int s) {",
+     "        this.s = s;",
+     "    }",
+     "",
+     "    public int area() {",
+     "        return s * s;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 3,
+      "hit": 1
+     },
+     "text": "Sq implements Shape: it promises to write every method Shape lists. A Shape variable can hold it."
+    },
+    {
+     "at": {
+      "line": 19,
+      "hit": 1
+     },
+     "text": "Sq writes area with public: a method an interface lists is always public."
+    },
+    {
+     "at": {
+      "line": 20,
+      "hit": 1
+     },
+     "text": "a.area() runs the object's version: 3 * 3."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: a second class with the same promise",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Shape[] all = {new Sq(3), new Dot()};",
+     "        for (int i = 0; i < 2; i++) {",
+     "            System.out.println(all[i].area());",
+     "        }",
+     "    }",
+     "}",
+     "",
+     "interface Shape {",
+     "    int area();",
+     "}",
+     "",
+     "class Sq implements Shape {",
+     "    int s;",
+     "",
+     "    Sq(int s) {",
+     "        this.s = s;",
+     "    }",
+     "",
+     "    public int area() {",
+     "        return s * s;",
+     "    }",
+     "}",
+     "",
+     "class Dot implements Shape {",
+     "    public int area() {",
+     "        return 0;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 3,
+      "hit": 1
+     },
+     "text": "An array of Shape can hold a Sq and a Dot: both classes implement Shape."
+    },
+    {
+     "at": {
+      "line": 27,
+      "hit": 1
+     },
+     "text": "all[1] is a Dot, so Dot's area runs."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "A default method, and a class that writes its own",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Pet a = new Cat();",
+     "        Pet b = new Dog();",
+     "        System.out.println(a.greet());",
+     "        System.out.println(b.greet());",
+     "    }",
+     "}",
+     "",
+     "interface Pet {",
+     "    String name();",
+     "",
+     "    default String greet() {",
+     "        return \"Hi, I am \" + name();",
+     "    }",
+     "}",
+     "",
+     "class Cat implements Pet {",
+     "    public String name() {",
+     "        return \"Tom\";",
+     "    }",
+     "}",
+     "",
+     "class Dog implements Pet {",
+     "    public String name() {",
+     "        return \"Rex\";",
+     "    }",
+     "",
+     "    public String greet() {",
+     "        return \"Woof! I am \" + name();",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 13,
+      "hit": 1
+     },
+     "text": "Cat writes no greet, so it gets the default one from Pet. It calls name(), which is Cat's."
+    },
+    {
+     "at": {
+      "line": 29,
+      "hit": 1
+     },
+     "text": "Dog writes its own greet, so Dog's runs instead of the default."
+    }
+   ]
+  },
+  {
+   "id": "w4",
+   "title": "One class, two interfaces",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Duck d = new Duck();",
+     "        Swimmer s = d;",
+     "        Flyer f = d;",
+     "        System.out.println(s.swim() + \" \" + f.fly());",
+     "    }",
+     "}",
+     "",
+     "interface Swimmer {",
+     "    String swim();",
+     "}",
+     "",
+     "interface Flyer {",
+     "    String fly();",
+     "}",
+     "",
+     "class Duck implements Swimmer, Flyer {",
+     "    public String swim() {",
+     "        return \"paddle\";",
+     "    }",
+     "",
+     "    public String fly() {",
+     "        return \"flap\";",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 4,
+      "hit": 1
+     },
+     "text": "Duck implements two interfaces, Swimmer and Flyer, so a Swimmer variable can hold it."
+    },
+    {
+     "at": {
+      "line": 5,
+      "hit": 1
+     },
+     "text": "A Flyer variable can hold it too. s and f point to the same Duck."
+    },
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "Through s only swim can be called, and through f only fly."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "An interface lists methods without bodies; a class that implements it must write all of them, with public.",
+  "A variable of the interface's type can hold any object whose class implements it, and each object's own method runs.",
+  "A default method has a body in the interface; a class can implement several interfaces."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Shape[] s = {new Tri(), new Sq(), new Tri()};",
+     "        int total = 0;",
+     "        for (int i = 0; i < 3; i++) {",
+     "            total = total + s[i].sides();",
+     "        }",
+     "        System.out.println(total);",
+     "    }",
+     "}",
+     "",
+     "interface Shape {",
+     "    int sides();",
+     "}",
+     "",
+     "class Tri implements Shape {",
+     "    public int sides() {",
+     "        return 3;",
+     "    }",
+     "}",
+     "",
+     "class Sq implements Shape {",
+     "    public int sides() {",
+     "        return 4;",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "9",
+     "why": "s[1] is a Sq, so its sides gives 4: 3 + 4 + 3.",
+     "replay": {
+      "line": 24,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "7",
+     "why": "The loop runs for i 0, 1 and 2, so all three shapes are added.",
+     "replay": {
+      "line": 6,
+      "hit": 3
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "review": "w2",
+   "warmupOk": true
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Fee a = new Bag(25);",
+     "        Fee b = new Seat();",
+     "        System.out.println(a.fee() + \" \" + b.fee());",
+     "    }",
+     "}",
+     "",
+     "interface Fee {",
+     "    int fee();",
+     "}",
+     "",
+     "class Bag implements Fee {",
+     "    int kg;",
+     "",
+     "    Bag(int kg) {",
+     "        this.kg = kg;",
+     "    }",
+     "",
+     "    public int fee() {",
+     "        return kg / 10 + 4;",
+     "    }",
+     "}",
+     "",
+     "class Seat implements Fee {",
+     "    public int fee() {",
+     "        return 9;",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "6.5 9",
+     "why": "kg / 10 with whole numbers drops the remainder: 25 / 10 is 2, plus 4 is 6.",
+     "replay": {
+      "line": 21,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "1 9",
+     "why": "/ comes before +: 25 / 10 is 2 first, then 2 + 4 is 6.",
+     "replay": {
+      "line": 21,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "review": "w1",
+   "warmupOk": false
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 7 runs. Write i, t and sum right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Item[] cart = {new Big(), new Small(), new Big()};",
+     "        int sum = 0;",
+     "        for (int i = 0; i < 3; i++) {",
+     "            int t = cart[i].withTax();",
+     "            sum = sum + t;",
+     "        }",
+     "        System.out.println(sum);",
+     "    }",
+     "}",
+     "",
+     "interface Item {",
+     "    int cost();",
+     "",
+     "    default int withTax() {",
+     "        return cost() + cost() / 10;",
+     "    }",
+     "}",
+     "",
+     "class Big implements Item {",
+     "    public int cost() {",
+     "        return 50;",
+     "    }",
+     "}",
+     "",
+     "class Small implements Item {",
+     "    public int cost() {",
+     "        return 20;",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 7
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "t"
+    },
+    {
+     "var": "sum"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "columnWhy": {
+    "i": "i is the box of cart used.",
+    "t": "withTax is a default method: cost() plus a tenth of it, with each object's own cost.",
+    "sum": "sum adds each t: 55, 22, 55."
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "a.bigger(b) should answer whether a's area is larger than b's: a Sq of side 3 is bigger than a 2 by 2 Rect.",
+  "mode": "types",
+  "code": [
+   "interface Shape {",
+   "    int area();",
+   "",
+   "    default boolean bigger(Shape other) {",
+   "        return area() > area();",
+   "    }",
+   "}",
+   "",
+   "class Sq implements Shape {",
+   "    int s;",
+   "",
+   "    Sq(int s) {",
+   "        this.s = s;",
+   "    }",
+   "",
+   "    public int area() {",
+   "        return s * s;",
+   "    }",
+   "}",
+   "",
+   "class Rect implements Shape {",
+   "    int w;",
+   "    int h;",
+   "",
+   "    Rect(int w, int h) {",
+   "        this.w = w;",
+   "        this.h = h;",
+   "    }",
+   "",
+   "    public int area() {",
+   "        return w * h;",
+   "    }",
+   "}"
+  ],
+  "fixed": [
+   "interface Shape {",
+   "    int area();",
+   "",
+   "    default boolean bigger(Shape other) {",
+   "        return area() > other.area();",
+   "    }",
+   "}",
+   "",
+   "class Sq implements Shape {",
+   "    int s;",
+   "",
+   "    Sq(int s) {",
+   "        this.s = s;",
+   "    }",
+   "",
+   "    public int area() {",
+   "        return s * s;",
+   "    }",
+   "}",
+   "",
+   "class Rect implements Shape {",
+   "    int w;",
+   "    int h;",
+   "",
+   "    Rect(int w, int h) {",
+   "        this.w = w;",
+   "        this.h = h;",
+   "    }",
+   "",
+   "    public int area() {",
+   "        return w * h;",
+   "    }",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "Shape a = new Sq(3);",
+     "Shape b = new Rect(2, 2);",
+     "System.out.println(a.bigger(b));"
+    ],
+    "show": "Sq 3 against Rect 2 by 2"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "Shape a = new Rect(2, 5);",
+     "Shape b = new Sq(4);",
+     "System.out.println(a.bigger(b));"
+    ],
+    "show": "Rect 2 by 5 against Sq 4"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "Shape a = new Rect(3, 4);",
+     "Shape b = new Sq(2);",
+     "System.out.println(a.bigger(b) + \" \" + b.bigger(a));"
+    ],
+    "show": "Rect 3 by 4 against Sq 2"
+   }
+  ],
+  "bugWhy": "area() alone runs on this shape, so it was compared with itself and never bigger. other.area() is the other shape's area.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "heapGraph"
+   }
+  ]
+ },
+ "write": {
+  "mode": "types",
+  "prompt": [
+   "Write an interface Priced, a class Book made",
+   "from a number of pages, and a class Pen, both",
+   "Priced. price() gives back 5 plus 1 for each",
+   "full 100 pages for a Book, and 2 for a Pen."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "Book b = new Book(250);",
+     "int n = b.price();",
+     "System.out.println(n);"
+    ],
+    "show": "new Book(250).price()",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "Book b = new Book(99);",
+     "int n = b.price();",
+     "System.out.println(n);"
+    ],
+    "show": "new Book(99).price()",
+    "edge": "under 100 pages"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "Book b = new Book(300);",
+     "int n = b.price();",
+     "System.out.println(n);"
+    ],
+    "show": "new Book(300).price()",
+    "edge": "exactly 300 pages"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "Pen p = new Pen();",
+     "int n = p.price();",
+     "System.out.println(n);"
+    ],
+    "show": "new Pen().price()"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "Priced p = new Book(1000);",
+     "int n = p.price();",
+     "System.out.println(n);"
+    ],
+    "show": "a Book in a Priced variable"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "Priced[] cart = {new Book(120), new Pen(), new Pen()};",
+     "int sum = 0;",
+     "for (int i = 0; i < 3; i++) {",
+     "    sum = sum + cart[i].price();",
+     "}",
+     "System.out.println(sum);"
+    ],
+    "show": "a Book and two Pens"
+   }
+  ],
+  "solution": [
+   "interface Priced {",
+   "    int price();",
+   "}",
+   "",
+   "class Book implements Priced {",
+   "    int pages;",
+   "",
+   "    Book(int pages) {",
+   "        this.pages = pages;",
+   "    }",
+   "",
+   "    public int price() {",
+   "        return pages / 100 + 5;",
+   "    }",
+   "}",
+   "",
+   "class Pen implements Priced {",
+   "    public int price() {",
+   "        return 2;",
+   "    }",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "plus-inside",
+    "line": 13,
+    "find": "pages / 100 + 5",
+    "replace": "pages / (100 + 5)",
+    "why": "The brackets divided the pages by 105. Divide by 100 first, then add 5."
+   },
+   {
+    "id": "no-base",
+    "line": 13,
+    "find": "pages / 100 + 5",
+    "replace": "pages / 100",
+    "why": "The 5 every Book costs was left out. A Book is 5, plus 1 for each full 100 pages."
+   },
+   {
+    "id": "rounded-up",
+    "line": 13,
+    "find": "pages / 100 + 5",
+    "replace": "(pages + 99) / 100 + 5",
+    "why": "Part of a hundred was counted as a full one. Only full hundreds count: 250 pages is 2."
+   },
+   {
+    "id": "pen-free",
+    "line": 19,
+    "find": "return 2;",
+    "replace": "return 0;",
+    "why": "A Pen gave back 0. Pen writes its own price: 2."
+   }
+  ],
+  "hints": [
+   "Priced lists one method, price. Book stores its pages; its price is the pages divided by 100, plus 5. Pen's price is 2. Both write price with public.",
+   "A Book of 250 pages: 250 divided by 100 is 2, because whole numbers drop the 50 left over. 2 plus 5 is 7."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "heapGraph"
+   }
+  ]
+ }
+}

@@ -141,7 +141,12 @@ class QualityBarTest {
         assertTrue("the class line is dropped", compared.none { it.startsWith("public class") })
         assertTrue("main's header is dropped", compared.none { "String[] args" in it })
         assertEquals(day82.write.solution.size - 4, compared.size)
-        val mainAlone = all.filter { it.write.mode == WriteMode.FILE && it.write.solution.count { l -> l.trim().startsWith("static ") && l.trim().endsWith("{") } == 0 }
+        // Day 120's whole program has classes beside main (M42): they are kept, and only the class line and main's frame are dropped.
+        val day120 = withoutFrame(day(120))
+        assertTrue("Vehicle is kept", "abstract class Vehicle {" in day120)
+        assertTrue("Car is kept", "class Car extends Vehicle {" in day120)
+        assertTrue("main's header is dropped", day120.none { "String[] args" in it })
+        val mainAlone = all.filter { it.write.mode == WriteMode.FILE && it.write.solution.count { l -> l.trim().startsWith("static ") && l.trim().endsWith("{") } == 0 && it.write.solution.none { l -> l.startsWith("class ") || l.startsWith("abstract class ") } }
         assertTrue("some Write is a file with main alone", mainAlone.isNotEmpty())
         for (lesson in mainAlone) {
             assertEquals("Day ${lesson.day}", lesson.write.solution.drop(2).dropLast(2), withoutFrame(lesson))

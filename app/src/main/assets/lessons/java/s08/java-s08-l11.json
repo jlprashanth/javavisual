@@ -1,0 +1,697 @@
+{
+ "schema": 1,
+ "id": "java-s08-l11",
+ "language": "java",
+ "stage": 8,
+ "day": 117,
+ "title": "Abstract classes",
+ "goal": "An abstract class leaves a method to its subclasses; each object's own version runs.",
+ "minutes": 25,
+ "warmup": {
+  "lesson": "java-s08-l09",
+  "item": "p1"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "A parent that leaves one method to its subclasses",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Shape a = new Sq(3);",
+     "        System.out.println(a.describe());",
+     "    }",
+     "}",
+     "",
+     "abstract class Shape {",
+     "    abstract int area();",
+     "",
+     "    String describe() {",
+     "        return \"area \" + area();",
+     "    }",
+     "}",
+     "",
+     "class Sq extends Shape {",
+     "    int s;",
+     "",
+     "    Sq(int s) {",
+     "        this.s = s;",
+     "    }",
+     "",
+     "    @Override",
+     "    int area() {",
+     "        return s * s;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 3,
+      "hit": 1,
+      "event": "New"
+     },
+     "text": "Shape is abstract: new Shape() would not compile. A Sq is a Shape, so it can be made."
+    },
+    {
+     "at": {
+      "line": 11,
+      "hit": 1
+     },
+     "text": "describe is Shape's method. It calls area(), which Shape lists but leaves to each subclass."
+    },
+    {
+     "at": {
+      "line": 24,
+      "hit": 1
+     },
+     "text": "The object is a Sq, so Sq's area runs: 3 * 3."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: a second subclass",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Shape[] all = {new Sq(3), new Unit()};",
+     "        for (int i = 0; i < 2; i++) {",
+     "            System.out.println(all[i].describe());",
+     "        }",
+     "    }",
+     "}",
+     "",
+     "abstract class Shape {",
+     "    abstract int area();",
+     "",
+     "    String describe() {",
+     "        return \"area \" + area();",
+     "    }",
+     "}",
+     "",
+     "class Sq extends Shape {",
+     "    int s;",
+     "",
+     "    Sq(int s) {",
+     "        this.s = s;",
+     "    }",
+     "",
+     "    @Override",
+     "    int area() {",
+     "        return s * s;",
+     "    }",
+     "}",
+     "",
+     "class Unit extends Shape {",
+     "    @Override",
+     "    int area() {",
+     "        return 1;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 13,
+      "hit": 2
+     },
+     "text": "The same describe runs for the Unit. Only area differs."
+    },
+    {
+     "at": {
+      "line": 33,
+      "hit": 1
+     },
+     "text": "This time area() goes to Unit's version: 1."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "An abstract class with a field and a constructor",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Pet p = new Cat(\"Tom\");",
+     "        System.out.println(p.speak());",
+     "    }",
+     "}",
+     "",
+     "abstract class Pet {",
+     "    String name;",
+     "",
+     "    Pet(String name) {",
+     "        this.name = name;",
+     "    }",
+     "",
+     "    abstract String sound();",
+     "",
+     "    String speak() {",
+     "        return name + \": \" + sound();",
+     "    }",
+     "}",
+     "",
+     "class Cat extends Pet {",
+     "    Cat(String name) {",
+     "        super(name);",
+     "    }",
+     "",
+     "    @Override",
+     "    String sound() {",
+     "        return \"meow\";",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 11,
+      "hit": 1
+     },
+     "text": "An abstract class can have fields and a constructor. Cat's super(name) runs it."
+    },
+    {
+     "at": {
+      "line": 18,
+      "hit": 1
+     },
+     "text": "speak joins the name, kept by Pet, and the sound, which comes from Cat."
+    },
+    {
+     "at": {
+      "line": 28,
+      "hit": 1
+     },
+     "text": "sound is abstract in Pet, so every subclass must write it, or it does not compile."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "An abstract class is never made on its own: new Shape() does not compile.",
+  "An abstract method has no body, and every subclass must write it.",
+  "A parent's method that calls an abstract method runs the version of the object it is working on."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Bird a = new Owl();",
+     "        Bird b = new Cuckoo();",
+     "        System.out.println(a.song() + \" \" + b.song());",
+     "    }",
+     "}",
+     "",
+     "abstract class Bird {",
+     "    abstract String call();",
+     "",
+     "    String song() {",
+     "        return call() + call();",
+     "    }",
+     "}",
+     "",
+     "class Owl extends Bird {",
+     "    @Override",
+     "    String call() {",
+     "        return \"hoo\";",
+     "    }",
+     "}",
+     "",
+     "class Cuckoo extends Bird {",
+     "    @Override",
+     "    String call() {",
+     "        return \"qu\";",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "hoo qu",
+     "why": "song calls call() twice and joins the two: hoo and hoo make hoohoo.",
+     "replay": {
+      "line": 13,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "hoohoo hoohoo",
+     "why": "b is a Cuckoo, so call() inside b's song runs Cuckoo's call: qu.",
+     "replay": {
+      "line": 27,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "review": "w2",
+   "warmupOk": true
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Box a = new Books(4);",
+     "        Box b = new Books(0);",
+     "        System.out.println(a.weight() + \" \" + b.weight());",
+     "    }",
+     "}",
+     "",
+     "abstract class Box {",
+     "    int items;",
+     "",
+     "    Box(int items) {",
+     "        this.items = items;",
+     "    }",
+     "",
+     "    abstract int each();",
+     "",
+     "    int weight() {",
+     "        return 2 + items * each();",
+     "    }",
+     "}",
+     "",
+     "class Books extends Box {",
+     "    Books(int n) {",
+     "        super(n);",
+     "    }",
+     "",
+     "    @Override",
+     "    int each() {",
+     "        return 3;",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "12 0",
+     "why": "weight adds the box's own 2: 2 + 4 * 3 is 14, and an empty box still weighs 2.",
+     "replay": {
+      "line": 19,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "18 6",
+     "why": "* comes before +: 4 * 3 is 12, then 2 + 12 is 14. With 0 books, 0 * 3 is 0, plus 2.",
+     "replay": {
+      "line": 19,
+      "hit": 2
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "review": "w3",
+   "warmupOk": false
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 7 runs. Write i, v and sum right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Coin[] c = {new Small(), new Big(), new Big(), new Small()};",
+     "        int sum = 0;",
+     "        for (int i = 0; i < 4; i++) {",
+     "            int v = c[i].value();",
+     "            sum = sum + v;",
+     "        }",
+     "        System.out.println(sum);",
+     "    }",
+     "}",
+     "",
+     "abstract class Coin {",
+     "    abstract int value();",
+     "}",
+     "",
+     "class Small extends Coin {",
+     "    @Override",
+     "    int value() {",
+     "        return 2;",
+     "    }",
+     "}",
+     "",
+     "class Big extends Coin {",
+     "    @Override",
+     "    int value() {",
+     "        return 5;",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 7
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "v"
+    },
+    {
+     "var": "sum"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "columnWhy": {
+    "i": "i is the box of c used.",
+    "v": "Coin's value is abstract; each object's own version gives 2 or 5.",
+    "sum": "sum adds each value: 2, 5, 5, 2."
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "describe should give back the size and the area of the shape it runs on: a Tri of size 4 has area 8.",
+  "mode": "types",
+  "code": [
+   "abstract class Shape {",
+   "    int size;",
+   "",
+   "    Shape(int size) {",
+   "        this.size = size;",
+   "    }",
+   "",
+   "    abstract int area();",
+   "",
+   "    String describe() {",
+   "        return \"size \" + size + \", area \" + size * size;",
+   "    }",
+   "}",
+   "",
+   "class Square extends Shape {",
+   "    Square(int size) {",
+   "        super(size);",
+   "    }",
+   "",
+   "    @Override",
+   "    int area() {",
+   "        return size * size;",
+   "    }",
+   "}",
+   "",
+   "class Tri extends Shape {",
+   "    Tri(int size) {",
+   "        super(size);",
+   "    }",
+   "",
+   "    @Override",
+   "    int area() {",
+   "        return size * size / 2;",
+   "    }",
+   "}"
+  ],
+  "fixed": [
+   "abstract class Shape {",
+   "    int size;",
+   "",
+   "    Shape(int size) {",
+   "        this.size = size;",
+   "    }",
+   "",
+   "    abstract int area();",
+   "",
+   "    String describe() {",
+   "        return \"size \" + size + \", area \" + area();",
+   "    }",
+   "}",
+   "",
+   "class Square extends Shape {",
+   "    Square(int size) {",
+   "        super(size);",
+   "    }",
+   "",
+   "    @Override",
+   "    int area() {",
+   "        return size * size;",
+   "    }",
+   "}",
+   "",
+   "class Tri extends Shape {",
+   "    Tri(int size) {",
+   "        super(size);",
+   "    }",
+   "",
+   "    @Override",
+   "    int area() {",
+   "        return size * size / 2;",
+   "    }",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "Shape s = new Square(3);",
+     "System.out.println(s.describe());"
+    ],
+    "show": "new Square(3).describe()"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "Shape s = new Tri(4);",
+     "System.out.println(s.describe());"
+    ],
+    "show": "new Tri(4).describe()"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "Tri t = new Tri(3);",
+     "System.out.println(t.describe());"
+    ],
+    "show": "new Tri(3).describe()",
+    "edge": "the remainder is dropped"
+   }
+  ],
+  "bugWhy": "size * size is a square's area, worked out in Shape for every shape. area() runs the object's own version: a Tri's gives 8.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "heapGraph"
+   }
+  ]
+ },
+ "write": {
+  "mode": "types",
+  "prompt": [
+   "Write an abstract class Pass, and classes Adult",
+   "and Kid that extend it. total is given a number",
+   "of days and gives back 3 for the card, plus 5",
+   "a day for an Adult or 2 a day for a Kid."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "Adult a = new Adult();",
+     "int n = a.total(2);",
+     "System.out.println(n);"
+    ],
+    "show": "new Adult().total(2)",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "Kid k = new Kid();",
+     "int n = k.total(2);",
+     "System.out.println(n);"
+    ],
+    "show": "new Kid().total(2)"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "Adult a = new Adult();",
+     "int n = a.total(0);",
+     "System.out.println(n);"
+    ],
+    "show": "new Adult().total(0)",
+    "edge": "no days"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "Pass p = new Kid();",
+     "int n = p.total(10);",
+     "System.out.println(n);"
+    ],
+    "show": "a Kid in a Pass variable, 10 days",
+    "edge": "the variable's type is Pass"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "Pass a = new Adult();",
+     "Pass k = new Kid();",
+     "int x = a.total(1);",
+     "int y = k.total(1);",
+     "System.out.println(x + \" \" + y);"
+    ],
+    "show": "an Adult and a Kid, 1 day"
+   }
+  ],
+  "solution": [
+   "abstract class Pass {",
+   "    abstract int perDay();",
+   "",
+   "    int total(int days) {",
+   "        return 3 + days * perDay();",
+   "    }",
+   "}",
+   "",
+   "class Adult extends Pass {",
+   "    @Override",
+   "    int perDay() {",
+   "        return 5;",
+   "    }",
+   "}",
+   "",
+   "class Kid extends Pass {",
+   "    @Override",
+   "    int perDay() {",
+   "        return 2;",
+   "    }",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "no-card",
+    "line": 5,
+    "find": "3 + days * perDay()",
+    "replace": "days * perDay()",
+    "why": "The 3 for the card was left out. Every pass costs 3, plus the price of each day."
+   },
+   {
+    "id": "card-each-day",
+    "line": 5,
+    "find": "3 + days * perDay()",
+    "replace": "(3 + days) * perDay()",
+    "why": "The brackets multiplied the card's 3 by the day's price too. Only the days are multiplied: 3 + days * price."
+   },
+   {
+    "id": "kid-at-5",
+    "line": 19,
+    "find": "return 2;",
+    "replace": "return 5;",
+    "why": "A Kid paid an Adult's 5 a day. Kid's own version gives 2."
+   },
+   {
+    "id": "prices-swapped",
+    "line": 12,
+    "find": "return 5;",
+    "replace": "return 2;",
+    "also": {
+     "line": 19,
+     "find": "return 2;",
+     "replace": "return 5;"
+    },
+    "why": "The two prices were swapped: an Adult pays 5 a day and a Kid 2."
+   }
+  ],
+  "hints": [
+   "Pass has an abstract method for the price of one day, and total gives back 3 plus the days times that price. Adult and Kid each override the price of one day.",
+   "An Adult for 2 days: total runs Pass's code, and the price of a day comes from Adult: 5. 2 times 5 is 10, plus 3 for the card: 13."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "heapGraph"
+   }
+  ]
+ }
+}

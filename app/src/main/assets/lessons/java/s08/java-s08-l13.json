@@ -1,0 +1,720 @@
+{
+ "schema": 1,
+ "id": "java-s08-l13",
+ "language": "java",
+ "stage": 8,
+ "day": 119,
+ "title": "Objects working together",
+ "goal": "An object can hold other objects; an array with a count holds the ones added so far.",
+ "minutes": 25,
+ "warmup": {
+  "lesson": "java-s08-l12",
+  "item": "p1"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "A Shelf that holds Books",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Shelf s = new Shelf();",
+     "        s.add(new Book(300));",
+     "        s.add(new Book(120));",
+     "        System.out.println(s.count + \" \" + s.pages());",
+     "    }",
+     "}",
+     "",
+     "class Book {",
+     "    int pages;",
+     "",
+     "    Book(int pages) {",
+     "        this.pages = pages;",
+     "    }",
+     "}",
+     "",
+     "class Shelf {",
+     "    Book[] books = new Book[3];",
+     "    int count;",
+     "",
+     "    void add(Book b) {",
+     "        books[count] = b;",
+     "        count = count + 1;",
+     "    }",
+     "",
+     "    int pages() {",
+     "        int sum = 0;",
+     "        for (int i = 0; i < count; i++) {",
+     "            sum = sum + books[i].pages;",
+     "        }",
+     "        return sum;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 19,
+      "hit": 1
+     },
+     "text": "A Shelf has an array of 3 boxes for arrows to Books. They start null: no Books yet."
+    },
+    {
+     "at": {
+      "line": 23,
+      "hit": 1
+     },
+     "text": "add puts the arrow in the box at count, the first free one, then moves count on."
+    },
+    {
+     "at": {
+      "line": 30,
+      "hit": 1
+     },
+     "text": "books[i].pages follows the arrow in box i to a Book and reads its pages."
+    },
+    {
+     "at": {
+      "line": 29,
+      "hit": 3
+     },
+     "text": "i < count stops at 2. Box 2 is null: reading its pages would crash."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: a Book changed from outside",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Shelf s = new Shelf();",
+     "        Book b = new Book(300);",
+     "        s.add(b);",
+     "        s.add(new Book(120));",
+     "        b.pages = 50;",
+     "        System.out.println(s.count + \" \" + s.pages());",
+     "    }",
+     "}",
+     "",
+     "class Book {",
+     "    int pages;",
+     "",
+     "    Book(int pages) {",
+     "        this.pages = pages;",
+     "    }",
+     "}",
+     "",
+     "class Shelf {",
+     "    Book[] books = new Book[3];",
+     "    int count;",
+     "",
+     "    void add(Book b) {",
+     "        books[count] = b;",
+     "        count = count + 1;",
+     "    }",
+     "",
+     "    int pages() {",
+     "        int sum = 0;",
+     "        for (int i = 0; i < count; i++) {",
+     "            sum = sum + books[i].pages;",
+     "        }",
+     "        return sum;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 25,
+      "hit": 1
+     },
+     "text": "Box 0 gets a copy of the arrow in b. The Book is not copied."
+    },
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "b.pages = 50 changes the one Book that b and box 0 both point to."
+    },
+    {
+     "at": {
+      "line": 32,
+      "hit": 1
+     },
+     "text": "So the shelf reads 50, not 300."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "An object that holds another object",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Person a = new Person(\"Ann\");",
+     "        Person b = new Person(\"Bo\");",
+     "        a.pet = new Pet(\"Rex\");",
+     "        b.pet = a.pet;",
+     "        b.pet.name = \"Max\";",
+     "        System.out.println(a.about());",
+     "        System.out.println(new Person(\"Cy\").about());",
+     "    }",
+     "}",
+     "",
+     "class Pet {",
+     "    String name;",
+     "",
+     "    Pet(String name) {",
+     "        this.name = name;",
+     "    }",
+     "}",
+     "",
+     "class Person {",
+     "    String name;",
+     "    Pet pet;",
+     "",
+     "    Person(String name) {",
+     "        this.name = name;",
+     "    }",
+     "",
+     "    String about() {",
+     "        if (pet == null) {",
+     "            return name + \" has no pet\";",
+     "        }",
+     "        return name + \" has \" + pet.name;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "b.pet = a.pet copies the arrow: Ann and Bo share one Pet."
+    },
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "b.pet.name follows two arrows: to Bo's Pet, then to its name field."
+    },
+    {
+     "at": {
+      "line": 30,
+      "hit": 2
+     },
+     "text": "Cy's pet was never set, so it is null, and about checks that first."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A field can be an object, or an array of objects; its boxes start as null.",
+  "count is the next free box: add puts the object at count and moves count on by 1.",
+  "Loop to count, not to the array's length, so no null box is read."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Bag b = new Bag();",
+     "        b.add(\"pen\");",
+     "        b.add(\"cup\");",
+     "        System.out.println(b.count + \" \" + b.things[1] + \" \" + b.things[2]);",
+     "    }",
+     "}",
+     "",
+     "class Bag {",
+     "    String[] things = new String[3];",
+     "    int count;",
+     "",
+     "    void add(String t) {",
+     "        things[count] = t;",
+     "        count = count + 1;",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "2 pen cup",
+     "why": "count starts at 0: pen goes in box 0, cup in box 1. Box 2 was never filled, so it is null.",
+     "replay": {
+      "line": 15,
+      "hit": 2
+     }
+    },
+    {
+     "answer": "1 cup null",
+     "why": "Each add moves count on by 1, so two adds make 2.",
+     "replay": {
+      "line": 16,
+      "hit": 2
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "review": "w1",
+   "warmupOk": true
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Home h = new Home();",
+     "        h.add(new Pet(4));",
+     "        h.add(new Pet(2));",
+     "        h.add(new Pet(4));",
+     "        System.out.println(h.count + \" \" + h.legs());",
+     "    }",
+     "}",
+     "",
+     "class Pet {",
+     "    int legs;",
+     "",
+     "    Pet(int legs) {",
+     "        this.legs = legs;",
+     "    }",
+     "}",
+     "",
+     "class Home {",
+     "    Pet[] pets = new Pet[5];",
+     "    int count;",
+     "",
+     "    void add(Pet p) {",
+     "        pets[count] = p;",
+     "        count = count + 1;",
+     "    }",
+     "",
+     "    int legs() {",
+     "        int sum = 0;",
+     "        for (int i = 0; i < count; i++) {",
+     "            sum = sum + pets[i].legs;",
+     "        }",
+     "        return sum;",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "5 10",
+     "why": "count counts the Pets added, 3, not the 5 boxes of the array.",
+     "replay": {
+      "line": 25,
+      "hit": 3
+     }
+    },
+    {
+     "answer": "3 6",
+     "why": "The loop runs for i 0, 1 and 2, so all three Pets are added: 4 + 2 + 4.",
+     "replay": {
+      "line": 31,
+      "hit": 3
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "review": "w2",
+   "warmupOk": false
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 7 runs. Write i and sum right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Box a = new Box(9);",
+     "        Box[] row = {a, new Box(2), a};",
+     "        int sum = 0;",
+     "        for (int i = 0; i < 3; i++) {",
+     "            sum = sum + row[i].n;",
+     "            row[i].n = 0;",
+     "        }",
+     "        System.out.println(sum + \" \" + a.n);",
+     "    }",
+     "}",
+     "",
+     "class Box {",
+     "    int n;",
+     "",
+     "    Box(int n) {",
+     "        this.n = n;",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 7
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "sum"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "columnWhy": {
+    "i": "i is the box of row used.",
+    "sum": "Box 2 holds a, the same Box as box 0, which was set to 0 in round 0: nothing is added."
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "top() should give back the name of the Player with the highest score, the first one on a tie. A Team holds up to 5 Players.",
+  "mode": "types",
+  "code": [
+   "class Player {",
+   "    String name;",
+   "    int score;",
+   "",
+   "    Player(String name, int score) {",
+   "        this.name = name;",
+   "        this.score = score;",
+   "    }",
+   "}",
+   "",
+   "class Team {",
+   "    Player[] players = new Player[5];",
+   "    int count;",
+   "",
+   "    void add(Player p) {",
+   "        players[count] = p;",
+   "        count = count + 1;",
+   "    }",
+   "",
+   "    String top() {",
+   "        Player best = players[0];",
+   "        for (int i = 1; i < players.length; i++) {",
+   "            if (players[i].score > best.score) {",
+   "                best = players[i];",
+   "            }",
+   "        }",
+   "        return best.name;",
+   "    }",
+   "}"
+  ],
+  "fixed": [
+   "class Player {",
+   "    String name;",
+   "    int score;",
+   "",
+   "    Player(String name, int score) {",
+   "        this.name = name;",
+   "        this.score = score;",
+   "    }",
+   "}",
+   "",
+   "class Team {",
+   "    Player[] players = new Player[5];",
+   "    int count;",
+   "",
+   "    void add(Player p) {",
+   "        players[count] = p;",
+   "        count = count + 1;",
+   "    }",
+   "",
+   "    String top() {",
+   "        Player best = players[0];",
+   "        for (int i = 1; i < count; i++) {",
+   "            if (players[i].score > best.score) {",
+   "                best = players[i];",
+   "            }",
+   "        }",
+   "        return best.name;",
+   "    }",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "Team t = new Team();",
+     "t.add(new Player(\"Ann\", 5));",
+     "t.add(new Player(\"Bo\", 9));",
+     "t.add(new Player(\"Cy\", 7));",
+     "System.out.println(t.top());"
+    ],
+    "show": "Ann 5, Bo 9, Cy 7"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "Team t = new Team();",
+     "t.add(new Player(\"Ann\", 3));",
+     "System.out.println(t.top());"
+    ],
+    "show": "one Player",
+    "edge": "only one Player"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "Team t = new Team();",
+     "t.add(new Player(\"Ann\", 4));",
+     "t.add(new Player(\"Bo\", 8));",
+     "t.add(new Player(\"Cy\", 2));",
+     "t.add(new Player(\"Di\", 8));",
+     "t.add(new Player(\"Ed\", 6));",
+     "System.out.println(t.top());"
+    ],
+    "show": "five Players",
+    "edge": "a full team, with a tie"
+   }
+  ],
+  "bugWhy": "The loop went to players.length, past the Players added, and read the score of a null box. Stop at count.",
+  "viz": [
+   {
+    "type": "heapGraph"
+   },
+   {
+    "type": "stackFrames"
+   }
+  ]
+ },
+ "write": {
+  "mode": "types",
+  "prompt": [
+   "Write a class named Item made from a name and a",
+   "price, and a class named Cart that holds up to",
+   "10 Items. Cart's method add puts an Item in, and",
+   "total gives back the sum of their prices."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "Cart c = new Cart();",
+     "c.add(new Item(\"tea\", 3));",
+     "c.add(new Item(\"cake\", 5));",
+     "int n = c.total();",
+     "System.out.println(n);"
+    ],
+    "show": "tea 3, cake 5",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "Cart c = new Cart();",
+     "int n = c.total();",
+     "System.out.println(n);"
+    ],
+    "show": "an empty Cart",
+    "edge": "no Items"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "Cart c = new Cart();",
+     "c.add(new Item(\"jam\", 7));",
+     "int n = c.total();",
+     "System.out.println(n);"
+    ],
+    "show": "one Item",
+    "edge": "one Item"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "Cart c = new Cart();",
+     "c.add(new Item(\"pen\", 2));",
+     "c.add(new Item(\"ink\", 9));",
+     "c.add(new Item(\"pad\", 4));",
+     "int n = c.total();",
+     "System.out.println(n);"
+    ],
+    "show": "three Items"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "Cart c = new Cart();",
+     "for (int i = 1; i <= 10; i++) {",
+     "    c.add(new Item(\"x\", i));",
+     "}",
+     "int n = c.total();",
+     "System.out.println(n);"
+    ],
+    "show": "ten Items, priced 1 to 10",
+    "edge": "a full Cart"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "Cart a = new Cart();",
+     "Cart b = new Cart();",
+     "a.add(new Item(\"tea\", 3));",
+     "b.add(new Item(\"pie\", 4));",
+     "b.add(new Item(\"pie\", 6));",
+     "int x = a.total();",
+     "int y = b.total();",
+     "System.out.println(x + \" \" + y);"
+    ],
+    "show": "two Carts"
+   }
+  ],
+  "solution": [
+   "class Item {",
+   "    String name;",
+   "    int price;",
+   "",
+   "    Item(String name, int price) {",
+   "        this.name = name;",
+   "        this.price = price;",
+   "    }",
+   "}",
+   "",
+   "class Cart {",
+   "    Item[] items = new Item[10];",
+   "    int count;",
+   "",
+   "    void add(Item it) {",
+   "        items[count] = it;",
+   "        count = count + 1;",
+   "    }",
+   "",
+   "    int total() {",
+   "        int sum = 0;",
+   "        for (int i = 0; i < count; i++) {",
+   "            sum = sum + items[i].price;",
+   "        }",
+   "        return sum;",
+   "    }",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "count-not-moved",
+    "line": 17,
+    "find": "count = count + 1;",
+    "replace": "",
+    "why": "count never moved, so every Item went in box 0 and total looked at no boxes. Add 1 to count after each Item."
+   },
+   {
+    "id": "starts-at-1",
+    "line": 22,
+    "find": "int i = 0",
+    "replace": "int i = 1",
+    "why": "The first Item is in box 0, and the loop started at box 1. Start at 0."
+   },
+   {
+    "id": "price-of-first",
+    "line": 23,
+    "find": "items[i].price",
+    "replace": "items[0].price",
+    "why": "The first Item's price was added every time. items[i] is the Item in box i."
+   },
+   {
+    "id": "sum-not-added",
+    "line": 23,
+    "find": "sum = sum + items[i].price;",
+    "replace": "sum = items[i].price;",
+    "why": "sum was set to each price, so it kept only the last one. Add each price to sum."
+   }
+  ],
+  "hints": [
+   "Cart keeps an array of 10 Items and a count. add puts the Item in the box at count, then adds 1 to count. total adds the price of each Item in boxes 0 up to count.",
+   "Add tea at 3 and cake at 5: tea goes in box 0 and count is 1, cake in box 1 and count is 2. total adds box 0 and box 1: 3 plus 5 is 8."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "heapGraph"
+   }
+  ]
+ }
+}

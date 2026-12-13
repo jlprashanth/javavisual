@@ -78,10 +78,10 @@ class Stage8Days107To111Test {
     fun theLearnListHoldsDays107To111InStageEight() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
         val stage = course.stages.single { it.id == "s08" }
-        assertEquals((1..10).map { "java-s08-l%02d".format(it) }, stage.lessons)
+        assertEquals((1..14).map { "java-s08-l%02d".format(it) }, stage.lessons)
         assertEquals(8, stage.number)
         assertEquals(course.stages.last(), stage)
-        assertEquals((1..116).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..120).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     @Test

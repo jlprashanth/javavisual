@@ -1,0 +1,628 @@
+{
+ "schema": 1,
+ "id": "java-s08-l14",
+ "language": "java",
+ "stage": 8,
+ "day": 120,
+ "title": "Stage 8 finale: a small model",
+ "goal": "A whole model: an abstract class, subclasses, and letters that choose which one to make.",
+ "minutes": 30,
+ "warmup": {
+  "lesson": "java-s08-l13",
+  "item": "p1"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "Letters choose the objects",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        String orders = \"tct\";",
+     "        int total = 0;",
+     "        for (int i = 0; i < orders.length(); i++) {",
+     "            Drink d = new Tea();",
+     "            if (orders.charAt(i) == 'c') {",
+     "                d = new Coffee();",
+     "            }",
+     "            int p = d.price();",
+     "            System.out.println(p);",
+     "            total = total + p;",
+     "        }",
+     "        System.out.println(\"total \" + total);",
+     "    }",
+     "}",
+     "",
+     "abstract class Drink {",
+     "    abstract int price();",
+     "}",
+     "",
+     "class Tea extends Drink {",
+     "    @Override",
+     "    int price() {",
+     "        return 2;",
+     "    }",
+     "}",
+     "",
+     "class Coffee extends Drink {",
+     "    @Override",
+     "    int price() {",
+     "        return 3;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "Each round starts with a Tea in d."
+    },
+    {
+     "at": {
+      "line": 8,
+      "hit": 1
+     },
+     "text": "The letter is c, so d now points to a Coffee instead."
+    },
+    {
+     "at": {
+      "line": 10,
+      "hit": 2
+     },
+     "text": "d's type is Drink; the object decides which price runs: Coffee's 3."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: the price depends on the cups",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        String orders = \"tct\";",
+     "        int cups = 2;",
+     "        int total = 0;",
+     "        for (int i = 0; i < orders.length(); i++) {",
+     "            Drink d = new Tea();",
+     "            if (orders.charAt(i) == 'c') {",
+     "                d = new Coffee();",
+     "            }",
+     "            int p = d.cost(cups);",
+     "            System.out.println(p);",
+     "            total = total + p;",
+     "        }",
+     "        System.out.println(\"total \" + total);",
+     "    }",
+     "}",
+     "",
+     "abstract class Drink {",
+     "    abstract int price();",
+     "",
+     "    int cost(int cups) {",
+     "        return cups * price();",
+     "    }",
+     "}",
+     "",
+     "class Tea extends Drink {",
+     "    @Override",
+     "    int price() {",
+     "        return 2;",
+     "    }",
+     "}",
+     "",
+     "class Coffee extends Drink {",
+     "    @Override",
+     "    int price() {",
+     "        return 3;",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 23,
+      "hit": 1
+     },
+     "text": "cost is Drink's method, the same for all drinks: the cups times the price."
+    },
+    {
+     "at": {
+      "line": 23,
+      "hit": 2
+     },
+     "text": "price() goes to the object's own version: Coffee's 3, so 2 * 3 is 6."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "One abstract class holds what the subclasses share; each subclass writes only what differs.",
+  "A letter in a text can choose which subclass to make; a parent-type variable holds it.",
+  "Print each result and add it to a running total, as in any loop."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        String keys = \"aba\";",
+     "        int sum = 0;",
+     "        for (int i = 0; i < keys.length(); i++) {",
+     "            Coin c = new Small();",
+     "            if (keys.charAt(i) == 'b') {",
+     "                c = new Big();",
+     "            }",
+     "            sum = sum + c.value();",
+     "        }",
+     "        System.out.println(sum);",
+     "    }",
+     "}",
+     "",
+     "abstract class Coin {",
+     "    abstract int value();",
+     "}",
+     "",
+     "class Small extends Coin {",
+     "    @Override",
+     "    int value() {",
+     "        return 1;",
+     "    }",
+     "}",
+     "",
+     "class Big extends Coin {",
+     "    @Override",
+     "    int value() {",
+     "        return 5;",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "11",
+     "why": "Only the middle letter is b, so only one Small is replaced by a Big: 1 + 5 + 1.",
+     "replay": {
+      "line": 8,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "3",
+     "why": "c = new Big() replaces the Small when the letter is b, and Big's value is 5.",
+     "replay": {
+      "line": 30,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "review": "w1",
+   "warmupOk": true
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        Room a = new Single();",
+     "        Room b = new Twin();",
+     "        System.out.println(a.cost(3) + \" \" + b.cost(2));",
+     "    }",
+     "}",
+     "",
+     "abstract class Room {",
+     "    abstract int rate();",
+     "",
+     "    int cost(int nights) {",
+     "        return nights * rate();",
+     "    }",
+     "}",
+     "",
+     "class Single extends Room {",
+     "    @Override",
+     "    int rate() {",
+     "        return 40;",
+     "    }",
+     "}",
+     "",
+     "class Twin extends Room {",
+     "    @Override",
+     "    int rate() {",
+     "        return 70;",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "40 70",
+     "why": "cost multiplies the rate by the nights it is given: 3 * 40 is 120.",
+     "replay": {
+      "line": 13,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "120 210",
+     "why": "b.cost(2) is for 2 nights, not 3: 2 * 70 is 140.",
+     "replay": {
+      "line": 13,
+      "hit": 2
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "stackFrames"
+    }
+   ],
+   "review": "w2",
+   "warmupOk": false
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 12 runs. Write i, fee and total right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        String people = \"akk\";",
+     "        int days = 2;",
+     "        int total = 0;",
+     "        for (int i = 0; i < people.length(); i++) {",
+     "            Ticket t = new Kid();",
+     "            if (people.charAt(i) == 'a') {",
+     "                t = new Adult();",
+     "            }",
+     "            int fee = t.price() * days;",
+     "            total = total + fee;",
+     "        }",
+     "        System.out.println(total);",
+     "    }",
+     "}",
+     "",
+     "abstract class Ticket {",
+     "    abstract int price();",
+     "}",
+     "",
+     "class Adult extends Ticket {",
+     "    @Override",
+     "    int price() {",
+     "        return 8;",
+     "    }",
+     "}",
+     "",
+     "class Kid extends Ticket {",
+     "    @Override",
+     "    int price() {",
+     "        return 5;",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 12
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "fee"
+    },
+    {
+     "var": "total"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "columnWhy": {
+    "i": "i is the letter of people looked at.",
+    "fee": "a makes an Adult at 8 a day, k leaves the Kid at 5: times 2 days.",
+    "total": "total adds each fee: 16, 10, 10."
+   },
+   "viz": [
+    {
+     "type": "heapGraph"
+    },
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "iterationTable",
+     "loopLine": 6,
+     "columns": [
+      "i",
+      "fee",
+      "total"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "fee(days) should give back the days times the price per day: a Big locker for 3 days is 3 * 4 = 12.",
+  "mode": "types",
+  "code": [
+   "abstract class Locker {",
+   "    abstract int perDay();",
+   "",
+   "    int fee(int days) {",
+   "        return days + perDay();",
+   "    }",
+   "}",
+   "",
+   "class Big extends Locker {",
+   "    @Override",
+   "    int perDay() {",
+   "        return 4;",
+   "    }",
+   "}",
+   "",
+   "class Small extends Locker {",
+   "    @Override",
+   "    int perDay() {",
+   "        return 2;",
+   "    }",
+   "}"
+  ],
+  "fixed": [
+   "abstract class Locker {",
+   "    abstract int perDay();",
+   "",
+   "    int fee(int days) {",
+   "        return days * perDay();",
+   "    }",
+   "}",
+   "",
+   "class Big extends Locker {",
+   "    @Override",
+   "    int perDay() {",
+   "        return 4;",
+   "    }",
+   "}",
+   "",
+   "class Small extends Locker {",
+   "    @Override",
+   "    int perDay() {",
+   "        return 2;",
+   "    }",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "Locker k = new Big();",
+     "System.out.println(k.fee(3));"
+    ],
+    "show": "new Big().fee(3)"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "Locker k = new Small();",
+     "System.out.println(k.fee(2));"
+    ],
+    "show": "new Small().fee(2)"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "Locker k = new Small();",
+     "System.out.println(k.fee(0));"
+    ],
+    "show": "new Small().fee(0)",
+    "edge": "no days"
+   }
+  ],
+  "bugWhy": "+ added one day's price to the number of days. Each day costs the price: days * perDay().",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "heapGraph"
+   }
+  ]
+ },
+ "write": {
+  "mode": "file",
+  "prompt": [
+   "main starts with kinds, c for a car, b for a",
+   "bike, and hours parked. Use an abstract Vehicle",
+   "with Car (3 an hour) and Bike (1 an hour). Print",
+   "each fee on a line, then total and the sum."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "inputs": {
+     "kinds": "\"cbc\"",
+     "hours": "2"
+    },
+    "example": true
+   },
+   {
+    "id": "t2",
+    "inputs": {
+     "kinds": "\"\"",
+     "hours": "5"
+    },
+    "edge": "no vehicles"
+   },
+   {
+    "id": "t3",
+    "inputs": {
+     "kinds": "\"bbb\"",
+     "hours": "1"
+    },
+    "edge": "only bikes"
+   },
+   {
+    "id": "t4",
+    "inputs": {
+     "kinds": "\"c\"",
+     "hours": "0"
+    },
+    "edge": "0 hours"
+   },
+   {
+    "id": "t5",
+    "inputs": {
+     "kinds": "\"bc\"",
+     "hours": "4"
+    }
+   }
+  ],
+  "solution": [
+   "public class Main {",
+   "    public static void main(String[] args) {",
+   "        String kinds = \"cbc\";",
+   "        int hours = 2;",
+   "        int total = 0;",
+   "        for (int i = 0; i < kinds.length(); i++) {",
+   "            Vehicle v = new Bike();",
+   "            if (kinds.charAt(i) == 'c') {",
+   "                v = new Car();",
+   "            }",
+   "            int fee = v.fee(hours);",
+   "            System.out.println(fee);",
+   "            total = total + fee;",
+   "        }",
+   "        System.out.println(\"total \" + total);",
+   "    }",
+   "}",
+   "",
+   "abstract class Vehicle {",
+   "    abstract int perHour();",
+   "",
+   "    int fee(int hours) {",
+   "        return hours * perHour();",
+   "    }",
+   "}",
+   "",
+   "class Car extends Vehicle {",
+   "    @Override",
+   "    int perHour() {",
+   "        return 3;",
+   "    }",
+   "}",
+   "",
+   "class Bike extends Vehicle {",
+   "    @Override",
+   "    int perHour() {",
+   "        return 1;",
+   "    }",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "rates-swapped",
+    "line": 30,
+    "find": "return 3;",
+    "replace": "return 1;",
+    "also": {
+     "line": 37,
+     "find": "return 1;",
+     "replace": "return 3;"
+    },
+    "why": "The prices were swapped: a Car is 3 an hour and a Bike 1."
+   },
+   {
+    "id": "total-not-added",
+    "line": 13,
+    "find": "total = total + fee;",
+    "replace": "",
+    "why": "No fee was added to total, so it stayed 0. Add each fee after printing it."
+   },
+   {
+    "id": "fee-not-hours",
+    "line": 23,
+    "find": "hours * perHour()",
+    "replace": "perHour()",
+    "why": "The fee was one hour's price. Multiply the price by the hours parked."
+   },
+   {
+    "id": "plus-not-times",
+    "line": 23,
+    "find": "hours * perHour()",
+    "replace": "hours + perHour()",
+    "why": "+ added the hours to one hour's price. Each hour costs the price: hours * price."
+   }
+  ],
+  "hints": [
+   "Vehicle has an abstract price per hour, and a fee method: the hours times that price. In main, for each letter make a Bike, or a Car if the letter is c, then print its fee and add it to total.",
+   "cbc for 2 hours: c makes a Car, 2 times 3 is 6. b keeps a Bike, 2 times 1 is 2. c again gives 6. total is 6 plus 2 plus 6: print total 14."
+  ],
+  "viz": [
+   {
+    "type": "heapGraph"
+   },
+   {
+    "type": "stackFrames"
+   }
+  ]
+ }
+}
