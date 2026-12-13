@@ -31,7 +31,7 @@
       "id": "s05",
       "number": 5,
       "title": "Methods and recursion",
-      "lessons": ["java-s05-l01", "java-s05-l02", "java-s05-l03", "java-s05-l04", "java-s05-l05", "java-s05-l06", "java-s05-l07", "java-s05-l08", "java-s05-l09", "java-s05-l10", "java-s05-l11", "java-s05-l12", "java-s05-l13", "java-s05-l14", "java-s05-l15"]
+      "lessons": ["java-s05-l01", "java-s05-l02", "java-s05-l03", "java-s05-l04", "java-s05-l05", "java-s05-l06", "java-s05-l07", "java-s05-l08", "java-s05-l09", "java-s05-l10", "java-s05-l11", "java-s05-l12", "java-s05-l13", "java-s05-l14", "java-s05-l15", "java-s05-l16", "java-s05-l17", "java-s05-l18", "java-s05-l19", "java-s05-l20"]
     }
   ]
 }

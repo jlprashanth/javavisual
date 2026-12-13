@@ -1,0 +1,445 @@
+{
+  "schema": 1,
+  "id": "java-s05-l18",
+  "language": "java",
+  "stage": 5,
+  "day": 80,
+  "title": "Tree recursion",
+  "goal": "Follow a method that calls itself twice, and see the tree of calls it makes.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s04-l10",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "fib(4): a tree of 9 calls",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int fib(int n) {",
+          "        if (n <= 1) {",
+          "            return n;",
+          "        }",
+          "        return fib(n - 1) + fib(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(fib(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 2
+          },
+          "text": "fib(4) calls fib(3) first. Its second call, fib(2), waits until fib(3) is completely done."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "fib(1) is a base case and gives back 1."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": "last"
+          },
+          "text": "fib(4) = fib(3) + fib(2) = 2 + 1 = 3. The call tree has 9 calls."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: fib(5) takes 15 calls",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int fib(int n) {",
+          "        if (n <= 1) {",
+          "            return n;",
+          "        }",
+          "        return fib(n - 1) + fib(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(fib(5));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 11
+          },
+          "text": "fib(4) is done with its 9 calls. Now fib(3) is worked out all over again."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": "last"
+          },
+          "text": "fib(5) = 5 took 15 calls: fib(3) was worked out twice and fib(2) three times."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A method that calls itself twice makes a tree of calls.",
+    "Each call finishes its first call completely before it starts the second.",
+    "The same small calls are made again and again, so the number of calls grows fast."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "How many times does fib start (line 2) for fib(4)?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int fib(int n) {",
+          "        if (n <= 1) {",
+          "            return n;",
+          "        }",
+          "        return fib(n - 1) + fib(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(fib(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 2,
+        "event": "Call"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "fib(4) calls fib(3) and fib(2), and fib(3) calls fib(2) again: the calls branch. Count them in the call tree.",
+          "replay": {
+            "line": 2,
+            "hit": 9
+          }
+        },
+        {
+          "answer": "5",
+          "why": "The base cases are calls too: fib(1) starts 3 times and fib(0) twice. With the 4 others that is 9.",
+          "replay": {
+            "line": 4,
+            "hit": 5
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int g(int n) {",
+          "        if (n == 0) {",
+          "            return 1;",
+          "        }",
+          "        return g(n - 1) + g(n - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(g(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8",
+          "why": "Each call adds the answers of two calls: 1, 2, 4, 8, then 16 for g(4).",
+          "replay": {
+            "line": 6,
+            "hit": "last"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time fib starts (line 2). Write n and depth for that call.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int fib(int n, int depth) {",
+          "        if (n <= 1) {",
+          "            return n;",
+          "        }",
+          "        int a = fib(n - 1, depth + 1);",
+          "        int b = fib(n - 2, depth + 1);",
+          "        return a + b;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(fib(4, 0));",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 2
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "depth"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "Each call makes its n - 1 call and finishes it completely before its n - 2 call.",
+        "depth": "depth is how far down the tree this call is: 0 for fib(4), 3 at the bottom."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "ways(n) counts the ways to climb n stairs, 1 or 2 stairs at a time: 5 for 4. It gives back 8.",
+    "mode": "functions",
+    "code": [
+      "static int ways(int n) {",
+      "    if (n <= 1) {",
+      "        return 1;",
+      "    }",
+      "    return ways(n - 1) + ways(n - 1);",
+      "}"
+    ],
+    "fixed": [
+      "static int ways(int n) {",
+      "    if (n <= 1) {",
+      "        return 1;",
+      "    }",
+      "    return ways(n - 1) + ways(n - 2);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(ways(4));"
+        ],
+        "show": "ways(4)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(ways(1) + \" \" + ways(2));"
+        ],
+        "show": "ways(1), ways(2)",
+        "edge": "one or two stairs"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(ways(6));"
+        ],
+        "show": "ways(6)"
+      }
+    ],
+    "bugWhy": "Both calls took one stair. The first move is 1 stair or 2: add the ways for n - 1 and for n - 2.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named paths. It is given r and c",
+      "(0 or more) and gives back how many ways lead r",
+      "steps down and c steps right, one step at a",
+      "time, in any order. It calls itself."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "paths(2, 2)",
+        "driver": [
+          "System.out.println(paths(2, 2));"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "paths(0, 5)",
+        "driver": [
+          "System.out.println(paths(0, 5));"
+        ],
+        "edge": "no steps down"
+      },
+      {
+        "id": "t3",
+        "show": "paths(3, 0)",
+        "driver": [
+          "System.out.println(paths(3, 0));"
+        ],
+        "edge": "no steps right"
+      },
+      {
+        "id": "t4",
+        "show": "paths(1, 1)",
+        "driver": [
+          "System.out.println(paths(1, 1));"
+        ]
+      },
+      {
+        "id": "t5",
+        "show": "paths(2, 3)",
+        "driver": [
+          "System.out.println(paths(2, 3));"
+        ]
+      },
+      {
+        "id": "t6",
+        "show": "paths(3, 1)",
+        "driver": [
+          "System.out.println(paths(3, 1));"
+        ]
+      },
+      {
+        "id": "t7",
+        "show": "paths(4, 4)",
+        "driver": [
+          "int p = paths(4, 4);",
+          "System.out.println(p);"
+        ]
+      }
+    ],
+    "solution": [
+      "static int paths(int r, int c) {",
+      "    if (r == 0 || c == 0) {",
+      "        return 1;",
+      "    }",
+      "    return paths(r - 1, c) + paths(r, c - 1);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "base-zero",
+        "line": 3,
+        "find": "return 1;",
+        "replace": "return 0;",
+        "why": "Every answer is 0. When r or c is 0 there is exactly one way: straight along the edge."
+      },
+      {
+        "id": "one-way",
+        "line": 5,
+        "find": "paths(r - 1, c) + paths(r, c - 1)",
+        "replace": "paths(r - 1, c)",
+        "why": "Every answer is 1. The first step is down or right: add the ways after each."
+      },
+      {
+        "id": "down-twice",
+        "line": 5,
+        "find": "paths(r, c - 1)",
+        "replace": "paths(r - 1, c)",
+        "why": "It counted a step down twice. The second call is for a step right: c - 1."
+      },
+      {
+        "id": "plus-one",
+        "line": 5,
+        "find": "paths(r, c - 1);",
+        "replace": "paths(r, c - 1) + 1;",
+        "why": "The answers are too large: each call added 1 more. Only the base case counts a way."
+      }
+    ],
+    "hints": [
+      "If r or c is 0 there is one way: straight. Otherwise the first step is down or right: add the ways for r - 1 and c, and for r and c - 1.",
+      "r and c are both 2. A step down first leaves 1 and 2, which has 3 ways. A step right first leaves 2 and 1, also 3 ways. 3 + 3 = 6."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  }
+}

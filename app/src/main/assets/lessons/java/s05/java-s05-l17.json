@@ -1,0 +1,543 @@
+{
+  "schema": 1,
+  "id": "java-s05-l17",
+  "language": "java",
+  "stage": 5,
+  "day": 79,
+  "title": "Recursion on digits",
+  "goal": "Use n % 10 and n / 10 to make a recursion on the digits of a number.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s05-l16",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "digitSum: the last digit plus the sum of the rest",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int digitSum(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return n % 10 + digitSum(n / 10);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(digitSum(472));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 2
+          },
+          "text": "digitSum(n / 10) works on 47, the number without its last digit: a smaller problem."
+        },
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "No digits are left: n is 0, and the sum of no digits is 0."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "472 % 10 = 2, plus 11 from digitSum(47): 13."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: count the digits",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int digitSum(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return 1 + digitSum(n / 10);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(digitSum(472));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 3
+          },
+          "text": "Each call now adds 1 for its digit, not the digit itself: 472 has 3 digits."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A power: b times b to the e - 1",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int power(int b, int e) {",
+          "        if (e == 0) {",
+          "            return 1;",
+          "        }",
+          "        return b * power(b, e - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(power(2, 5));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "b to the power 0 is 1: the base case of a product."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 5
+          },
+          "text": "2 x 16 = 32. b is passed on unchanged; only e gets smaller."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "n % 10 is the last digit and n / 10 is the rest of the number: a smaller problem of the same kind.",
+    "The answer for the rest is combined with the last digit; with no digits left, n is 0.",
+    "A power works the same way: b to the e is b times b to the e - 1, and b to the 0 is 1."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int f(int n) {",
+          "        if (n < 10) {",
+          "            return n;",
+          "        }",
+          "        return f(n / 10);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(f(5832));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2",
+          "why": "f passes n / 10 on: 583, 58, then 5, which is below 10 and comes back unchanged.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "0",
+          "why": "The base case is n < 10, so the call with 5 gives back 5 before n gets to 0.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int power(int b, int e) {",
+          "        if (e == 0) {",
+          "            return 1;",
+          "        }",
+          "        return b * power(b, e - 1);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(power(3, 4));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "12",
+          "why": "3 x 4 is 12. power multiplies 3 by itself 4 times: 3 x 3 x 3 x 3 = 81.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        },
+        {
+          "answer": "27",
+          "why": "power(3, 0) gives back 1, and four calls multiply by 3: 81.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void rev(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        System.out.print(n % 10);",
+          "        rev(n / 10);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        rev(1472);",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "1472",
+          "why": "The last digit is printed first, before the call: 2, then 7, 4, 1.",
+          "replay": {
+            "line": 6,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 finishes. Write n and rest right after it.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int big(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        int rest = big(n / 10);",
+          "        if (n % 10 >= 5) {",
+          "            return rest + 1;",
+          "        }",
+          "        return rest;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(big(6271));",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "rest"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "The deepest frame finishes first: n = 6, then 62, 627, 6271.",
+        "rest": "rest is how many digits of n / 10 are 5 or more. The last digit decides whether to add 1."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "digitSum(n) should give back the sum of the digits of n: 13 for 472. It gives back 9.",
+    "mode": "functions",
+    "code": [
+      "static int digitSum(int n) {",
+      "    if (n < 10) {",
+      "        return 0;",
+      "    }",
+      "    return n % 10 + digitSum(n / 10);",
+      "}"
+    ],
+    "fixed": [
+      "static int digitSum(int n) {",
+      "    if (n < 10) {",
+      "        return n;",
+      "    }",
+      "    return n % 10 + digitSum(n / 10);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(digitSum(472));"
+        ],
+        "show": "digitSum(472)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(digitSum(7));"
+        ],
+        "show": "digitSum(7)",
+        "edge": "one digit"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(digitSum(1000) + digitSum(55));"
+        ],
+        "show": "digitSum(1000) + digitSum(55)"
+      }
+    ],
+    "bugWhy": "With one digit left, n < 10, that digit is the sum of what is left. Giving back 0 dropped the first digit.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named maxDigit. It is given a",
+      "whole number, 0 or more, and gives back its",
+      "largest digit: 9 for 3829. It calls itself."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "maxDigit(3829)",
+        "driver": [
+          "System.out.println(maxDigit(3829));"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "maxDigit(7)",
+        "driver": [
+          "System.out.println(maxDigit(7));"
+        ],
+        "edge": "one digit"
+      },
+      {
+        "id": "t3",
+        "show": "maxDigit(1000)",
+        "driver": [
+          "System.out.println(maxDigit(1000));"
+        ],
+        "edge": "zeros after the first digit"
+      },
+      {
+        "id": "t4",
+        "show": "maxDigit(46)",
+        "driver": [
+          "System.out.println(maxDigit(46));"
+        ]
+      },
+      {
+        "id": "t5",
+        "show": "maxDigit(909)",
+        "driver": [
+          "System.out.println(maxDigit(909));"
+        ]
+      },
+      {
+        "id": "t6",
+        "show": "maxDigit(2718)",
+        "driver": [
+          "System.out.println(maxDigit(2718));"
+        ]
+      },
+      {
+        "id": "t7",
+        "show": "maxDigit(12) + maxDigit(340)",
+        "driver": [
+          "int a = maxDigit(12);",
+          "int b = maxDigit(340);",
+          "System.out.println(a + b);"
+        ]
+      }
+    ],
+    "solution": [
+      "static int maxDigit(int n) {",
+      "    if (n < 10) {",
+      "        return n;",
+      "    }",
+      "    int rest = maxDigit(n / 10);",
+      "    int last = n % 10;",
+      "    if (last > rest) {",
+      "        return last;",
+      "    }",
+      "    return rest;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "smallest",
+        "line": 7,
+        "find": "last > rest",
+        "replace": "last < rest",
+        "why": "It gives back the smallest digit. Keep the larger of the last digit and the largest digit of the rest."
+      },
+      {
+        "id": "last-only",
+        "line": 10,
+        "find": "return rest;",
+        "replace": "return last;",
+        "why": "It gives back the last digit. When the last digit is not larger, the answer is the largest digit of the rest."
+      },
+      {
+        "id": "base-zero",
+        "line": 3,
+        "find": "return n;",
+        "replace": "return 0;",
+        "why": "1000 gave back 0: the first digit was dropped. With one digit left, that digit is the largest of what is left."
+      },
+      {
+        "id": "rest-as-number",
+        "line": 5,
+        "find": "maxDigit(n / 10)",
+        "replace": "n / 10",
+        "why": "It compared the last digit with the rest as a number, 382. Ask maxDigit for the largest digit of the rest."
+      }
+    ],
+    "hints": [
+      "Base case: one digit, below 10, is its own largest digit. Otherwise ask maxDigit about n without its last digit, and give back the larger of that answer and the last digit.",
+      "n is 3829. First the largest digit of 382 comes back: for 38 it is 8, and 2 is smaller, so 8. The last digit of 3829 is 9, larger than 8, so give back 9."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  }
+}

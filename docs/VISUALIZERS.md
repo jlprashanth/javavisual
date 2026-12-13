@@ -182,6 +182,8 @@ For number problems built on `% 10` and `/ 10`.
 
 **Driven by:** values of the named variables in the executing frame at `stepIndex`, and `Event.Assign` / `Event.Declare` on those variables to trigger the lift, drop and slide.
 
+**Recursion (decided 2026-12-13, M29).** Digit peeling follows a number that is assigned in one frame (`n = n / 10`). A number passed to a new call is not an assignment, so recursion on digits (Day 79) does not use this visualizer: the digits are seen in the Stack tab, where each frame holds its own `n`.
+
 ---
 
 ## 8. Stack frames

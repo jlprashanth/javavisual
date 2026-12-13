@@ -1,0 +1,507 @@
+{
+  "schema": 1,
+  "id": "java-s05-l20",
+  "language": "java",
+  "stage": 5,
+  "day": 82,
+  "title": "Stage 5 finale: a program of three methods",
+  "goal": "Put several methods together in one program, each doing one job.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s05-l19",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "digitalRoot hands each round to digitSum",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int digitSum(int n) {",
+          "        int sum = 0;",
+          "        while (n > 0) {",
+          "            sum = sum + n % 10;",
+          "            n = n / 10;",
+          "        }",
+          "        return sum;",
+          "    }",
+          "",
+          "    static int digitalRoot(int n) {",
+          "        while (n >= 10) {",
+          "            n = digitSum(n);",
+          "        }",
+          "        return n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(digitalRoot(9875));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "digitalRoot hands the job of adding digits to digitSum: 9875 becomes 29."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 2
+          },
+          "text": "29 becomes 11, still two digits, so once more."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1
+          },
+          "text": "11 becomes 2, one digit: the root of 9875 is 2."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: one digit, no rounds",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int digitSum(int n) {",
+          "        int sum = 0;",
+          "        while (n > 0) {",
+          "            sum = sum + n % 10;",
+          "            n = n / 10;",
+          "        }",
+          "        return sum;",
+          "    }",
+          "",
+          "    static int digitalRoot(int n) {",
+          "        while (n >= 10) {",
+          "            n = digitSum(n);",
+          "        }",
+          "        return n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(digitalRoot(7));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 15,
+            "hit": 1
+          },
+          "text": "7 has one digit: the loop does not run, and digitSum is never called."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Each method does one job and has a name that says it.",
+    "main puts the methods together: here it tries each number of a range.",
+    "The answer of one helper can be passed to another."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int square(int n) {",
+          "        return n * n;",
+          "    }",
+          "",
+          "    static int sumSquares(int a, int b) {",
+          "        int s = 0;",
+          "        for (int i = a; i <= b; i++) {",
+          "            s = s + square(i);",
+          "        }",
+          "        return s;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(sumSquares(2, 4));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "9",
+          "why": "sumSquares adds square(i) for every i from 2 to 4: 4 + 9 + 16.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "20",
+          "why": "2 to 4 includes 4: 4 + 9 + 16 = 29.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static boolean isEven(int n) {",
+          "        return n % 2 == 0;",
+          "    }",
+          "",
+          "    static int next(int n) {",
+          "        if (isEven(n)) {",
+          "            return n / 2;",
+          "        }",
+          "        return 3 * n + 1;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int n = 6;",
+          "        n = next(n);",
+          "        n = next(n);",
+          "        n = next(n);",
+          "        System.out.println(n);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "10",
+          "why": "Three calls: 6 becomes 3, 3 becomes 10, and 10 becomes 5.",
+          "replay": {
+            "line": 17,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "3",
+          "why": "n stores each answer and passes it on: 6, 3, 10, then 5.",
+          "replay": {
+            "line": 16,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 20 runs. Write n and r right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int digitSum(int n) {",
+          "        int sum = 0;",
+          "        while (n > 0) {",
+          "            sum = sum + n % 10;",
+          "            n = n / 10;",
+          "        }",
+          "        return sum;",
+          "    }",
+          "",
+          "    static int digitalRoot(int n) {",
+          "        while (n >= 10) {",
+          "            n = digitSum(n);",
+          "        }",
+          "        return n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        for (int n = 16; n <= 21; n++) {",
+          "            int r = digitalRoot(n);",
+          "            System.out.print(r + \" \");",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 20
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "r"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "main tries each number from 16 to 21.",
+        "r": "16 gives 1 + 6 = 7; 19 gives 10, then 1: digitSum is called twice."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "nextPrime(n) should give back the smallest prime above n: 11 for 7. For 7 it gives back 7.",
+    "mode": "functions",
+    "code": [
+      "static boolean isPrime(int n) {",
+      "    if (n < 2) {",
+      "        return false;",
+      "    }",
+      "    for (int d = 2; d * d <= n; d++) {",
+      "        if (n % d == 0) {",
+      "            return false;",
+      "        }",
+      "    }",
+      "    return true;",
+      "}",
+      "",
+      "static int nextPrime(int n) {",
+      "    int k = n;",
+      "    while (!isPrime(k)) {",
+      "        k = k + 1;",
+      "    }",
+      "    return k;",
+      "}"
+    ],
+    "fixed": [
+      "static boolean isPrime(int n) {",
+      "    if (n < 2) {",
+      "        return false;",
+      "    }",
+      "    for (int d = 2; d * d <= n; d++) {",
+      "        if (n % d == 0) {",
+      "            return false;",
+      "        }",
+      "    }",
+      "    return true;",
+      "}",
+      "",
+      "static int nextPrime(int n) {",
+      "    int k = n + 1;",
+      "    while (!isPrime(k)) {",
+      "        k = k + 1;",
+      "    }",
+      "    return k;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(nextPrime(7));"
+        ],
+        "show": "nextPrime(7)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(nextPrime(8));"
+        ],
+        "show": "nextPrime(8)",
+        "edge": "n is not prime"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(nextPrime(13) + \" \" + nextPrime(1));"
+        ],
+        "show": "nextPrime(13), nextPrime(1)"
+      }
+    ],
+    "bugWhy": "k started at n, so a prime n gave back itself. The search for a prime above n starts at n + 1.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "main starts with a whole number named n. Print,",
+      "on one line, every emirp from 2 to n: a prime",
+      "whose reversed digits make a different prime",
+      "(13, because 31 is prime). Use methods."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "n": "40"
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "n": "12"
+        },
+        "edge": "below the first emirp"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "n": "13"
+        },
+        "edge": "n is the first emirp"
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "n": "2"
+        },
+        "edge": "the smallest n"
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "n": "20"
+        }
+      },
+      {
+        "id": "t6",
+        "inputs": {
+          "n": "75"
+        }
+      }
+    ],
+    "solution": [
+      "public class Main {",
+      "    static boolean isPrime(int n) {",
+      "        if (n < 2) {",
+      "            return false;",
+      "        }",
+      "        for (int d = 2; d * d <= n; d++) {",
+      "            if (n % d == 0) {",
+      "                return false;",
+      "            }",
+      "        }",
+      "        return true;",
+      "    }",
+      "",
+      "    static int reverse(int n) {",
+      "        int rev = 0;",
+      "        while (n > 0) {",
+      "            rev = rev * 10 + n % 10;",
+      "            n = n / 10;",
+      "        }",
+      "        return rev;",
+      "    }",
+      "",
+      "    public static void main(String[] args) {",
+      "        int n = 40;",
+      "        for (int k = 2; k <= n; k++) {",
+      "            if (isPrime(k)) {",
+      "                int r = reverse(k);",
+      "                if (r != k && isPrime(r)) {",
+      "                    System.out.print(k + \" \");",
+      "                }",
+      "            }",
+      "        }",
+      "        System.out.println();",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "palindromes-too",
+        "line": 28,
+        "find": "r != k && ",
+        "replace": "",
+        "why": "2, 3, 5, 7 and 11 are in the list: they read the same backwards. An emirp's reverse is a different number."
+      },
+      {
+        "id": "reverse-not-checked",
+        "line": 28,
+        "find": " && isPrime(r)",
+        "replace": "",
+        "why": "19 is in the list, but 91 = 7 x 13 is not prime. The reverse must be prime too."
+      },
+      {
+        "id": "one-short",
+        "line": 25,
+        "find": "k <= n",
+        "replace": "k < n",
+        "why": "n itself is missing when it is an emirp. Go up to and including n."
+      },
+      {
+        "id": "divisor-1",
+        "line": 6,
+        "find": "int d = 2",
+        "replace": "int d = 1",
+        "why": "Nothing is printed: every number divides by 1, so none counts as prime. Try divisors from 2."
+      }
+    ],
+    "hints": [
+      "Write isPrime and reverse as methods. In main, for each k from 2 to n, print k if it is prime, its reverse is a different number, and the reverse is prime too.",
+      "n is 40. 13 is prime, and its reverse 31 is different and prime: print 13. 11 is prime but reads 11 backwards: skip it. 19 is prime but 91 is 7 x 13: skip it. The list is 13 17 31 37."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

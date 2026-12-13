@@ -35,8 +35,7 @@ class QualityBarTest {
         assertEquals(20, stage2.size)
         for (lesson in afterStage1) {
             val inputs = inputNames(lesson)
-            val solution = lesson.write.solution.let { if (lesson.write.mode == WriteMode.FILE) it.drop(2).dropLast(2) else it }
-            val target = blanked(solution, inputs)
+            val target = blanked(withoutFrame(lesson), inputs)
             val earlier = lesson.watch.map { it.id to it.program.code } +
                 lesson.predict.map { it.id to it.program.code } +
                 lesson.trace.map { it.id to it.program.code } +
@@ -120,10 +119,32 @@ class QualityBarTest {
     fun noWriteRepeatsAnotherLessonsWrite() {
         val seen = HashMap<String, Lesson>()
         for (lesson in all) {
-            val solution = lesson.write.solution.let { if (lesson.write.mode == WriteMode.FILE) it.drop(2).dropLast(2) else it }
-            val key = blanked(solution, inputNames(lesson))
+            val key = blanked(withoutFrame(lesson), inputNames(lesson))
             val earlier = seen.put(key, lesson)
             assertTrue("Day ${lesson.day}'s Write is Day ${earlier?.day}'s Write", earlier == null)
+        }
+    }
+
+    /**
+     * Day 82's Write is a whole file of three methods. Its program is compared with `isPrime` and
+     * `reverse` kept, and only the class line and `main`'s frame taken away; a `file` solution with
+     * `main` alone is compared exactly as before (the first two lines and the last two dropped).
+     */
+    @Test
+    fun aFileSolutionWithMethodsBesideMainIsComparedWithItsMethods() {
+        val day82 = day(82)
+        assertEquals(WriteMode.FILE, day82.write.mode)
+        val compared = withoutFrame(day82)
+        assertTrue("isPrime is kept", "    static boolean isPrime(int n) {" in compared)
+        assertTrue("reverse is kept", "    static int reverse(int n) {" in compared)
+        assertTrue("main's statements are kept", "        System.out.println();" in compared)
+        assertTrue("the class line is dropped", compared.none { it.startsWith("public class") })
+        assertTrue("main's header is dropped", compared.none { "String[] args" in it })
+        assertEquals(day82.write.solution.size - 4, compared.size)
+        val mainAlone = all.filter { it.write.mode == WriteMode.FILE && it.write.solution.count { l -> l.trim().startsWith("static ") && l.trim().endsWith("{") } == 0 }
+        assertTrue("some Write is a file with main alone", mainAlone.isNotEmpty())
+        for (lesson in mainAlone) {
+            assertEquals("Day ${lesson.day}", lesson.write.solution.drop(2).dropLast(2), withoutFrame(lesson))
         }
     }
 
@@ -138,6 +159,22 @@ class QualityBarTest {
                 assertTrue("Day ${lesson.day}: a prompt line of ${line.length} characters: $line", line.length <= PROMPT_LINE_LIMIT)
             }
         }
+    }
+
+    /**
+     * The Write's program as it is compared: in `file` mode without the class line, its closing
+     * brace, and the frame of `main` (its header and its closing brace), wherever `main` is. A solution
+     * with methods besides `main` (Day 82's `isPrime` and `reverse`) keeps all of them; one with
+     * `main` alone loses exactly what it lost before (the first two lines and the last two).
+     */
+    private fun withoutFrame(lesson: Lesson): List<String> {
+        val solution = lesson.write.solution
+        if (lesson.write.mode != WriteMode.FILE) return solution
+        val header = solution.indexOfFirst { it.trim() == MAIN_HEADER }
+        require(header >= 0) { "Day ${lesson.day}: no main in the Write's solution" }
+        val indent = solution[header].takeWhile { it == ' ' }
+        val close = (header + 1 until solution.size).first { solution[it] == "$indent}" }
+        return solution.filterIndexed { i, line -> i != header && i != close && !CLASS_FRAME.matches(line) }
     }
 
     private fun inputNames(lesson: Lesson): Set<String> = lesson.write.tests.flatMap { test ->
@@ -156,6 +193,9 @@ class QualityBarTest {
         val DECLARATION = Regex("""^\s*\w+\s+(\w+)\s*=""")
         val INPUT_DECLARATION = Regex("""(int|long) # = #;""")
         const val PROMPT_LINE_LIMIT = 50
+        const val MAIN_HEADER = "public static void main(String[] args) {"
+        /** The class line and the brace that closes it: the only lines with no indent. */
+        val CLASS_FRAME = Regex("""^(public class Main \{|\})$""")
         val CODE_MARKS = listOf(";", "{", "}", "System", "==", "<=", ">=", "++", "--", "+=", "-=", "&&", "||", "!=")
     }
 }

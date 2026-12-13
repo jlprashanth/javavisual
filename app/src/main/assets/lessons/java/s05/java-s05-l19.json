@@ -1,0 +1,490 @@
+{
+  "schema": 1,
+  "id": "java-s05-l19",
+  "language": "java",
+  "stage": 5,
+  "day": 81,
+  "title": "Loop or recursion",
+  "goal": "Write the same job as a loop and as a method that calls itself.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s04-l11",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Adding digits with a loop: one frame",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int sumDigitsLoop(int n) {",
+          "        int sum = 0;",
+          "        while (n > 0) {",
+          "            sum = sum + n % 10;",
+          "            n = n / 10;",
+          "        }",
+          "        return sum;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(sumDigitsLoop(4096));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "n",
+            "sum"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 4
+          },
+          "text": "One frame did all the work: sum and n changed in place, round after round."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "4 + 0 + 9 + 6 = 19."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The same job by recursion: a frame per digit",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int sumDigits(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return n % 10 + sumDigits(n / 10);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(sumDigits(4096));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 5
+          },
+          "text": "Five frames: one for each digit and one for n = 0. The loop's n > 0 became the base case n == 0."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 4
+          },
+          "text": "19 again. The loop changed n; here each frame has its own n."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: a longer number, more frames",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int sumDigits(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return n % 10 + sumDigits(n / 10);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(sumDigits(123456789));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "Nine digits: ten frames at once. The loop would still use one."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A loop changes its variables in place, in one frame. Recursion passes the new values to a new frame.",
+    "The loop's condition to go on becomes the base case turned round: while (n > 0) becomes if (n <= 0), stop.",
+    "The base case gives the answer that the loop's last round gives."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void countBy(int n, int k) {",
+          "        while (n > 0) {",
+          "            System.out.print(n + \" \");",
+          "            n = n - k;",
+          "        }",
+          "        System.out.println();",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        countBy(10, 4);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "10 6 2 -2",
+          "why": "When n is -2, n > 0 is false: the loop stops before printing it.",
+          "replay": {
+            "line": 3,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "n"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "The same job as a method that calls itself. What does it print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void countBy(int n, int k) {",
+          "        if (n <= 0) {",
+          "            System.out.println();",
+          "            return;",
+          "        }",
+          "        System.out.print(n + \" \");",
+          "        countBy(n - k, k);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        countBy(10, 4);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2 6 10",
+          "why": "The print comes before the call, as it did in the loop: on the way down, 10 first.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "10 6 2 -2",
+          "why": "n <= 0 is the loop's n > 0 turned round: the call with -2 stops before it prints.",
+          "replay": {
+            "line": 3,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time gcd starts (line 2). Write a and b for that call.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int gcd(int a, int b) {",
+          "        if (b == 0) {",
+          "            return a;",
+          "        }",
+          "        return gcd(b, a % b);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(gcd(48, 18));",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 2
+      },
+      "columns": [
+        {
+          "var": "a"
+        },
+        {
+          "var": "b"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "a": "Each call passes its b on as the new a.",
+        "b": "The new b is a % b: 48 % 18 = 12. Day 61's loop did the same in one frame."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "digits(n) should give back how many digits n has, as the loop version does: 3 for 472. It gives back 2.",
+    "mode": "functions",
+    "code": [
+      "static int digits(int n) {",
+      "    if (n < 10) {",
+      "        return 0;",
+      "    }",
+      "    return 1 + digits(n / 10);",
+      "}"
+    ],
+    "fixed": [
+      "static int digits(int n) {",
+      "    if (n < 10) {",
+      "        return 1;",
+      "    }",
+      "    return 1 + digits(n / 10);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(digits(472));"
+        ],
+        "show": "digits(472)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(digits(5));"
+        ],
+        "show": "digits(5)",
+        "edge": "one digit"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(digits(10) + digits(99999));"
+        ],
+        "show": "digits(10) + digits(99999)"
+      }
+    ],
+    "bugWhy": "A number below 10 still has one digit. The loop counted it in its last round; here the base case must give back 1.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write isPowLoop and isPowRec. Each is given a",
+      "whole number above 0 and answers whether it is",
+      "a power of 2 (1, 2, 4, 8 ...). isPowLoop uses a",
+      "loop; isPowRec calls itself."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "isPowLoop(8), isPowRec(8)",
+        "driver": [
+          "System.out.println(isPowLoop(8) + \" \" + isPowRec(8));"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "isPowLoop(1), isPowRec(1)",
+        "driver": [
+          "System.out.println(isPowLoop(1) + \" \" + isPowRec(1));"
+        ],
+        "edge": "n is 1"
+      },
+      {
+        "id": "t3",
+        "show": "isPowLoop(12), isPowRec(12)",
+        "driver": [
+          "System.out.println(isPowLoop(12) + \" \" + isPowRec(12));"
+        ]
+      },
+      {
+        "id": "t4",
+        "show": "isPowLoop(3), isPowRec(3)",
+        "driver": [
+          "System.out.println(isPowLoop(3) + \" \" + isPowRec(3));"
+        ],
+        "edge": "odd, above 1"
+      },
+      {
+        "id": "t5",
+        "show": "isPowLoop(1024), isPowRec(1024)",
+        "driver": [
+          "System.out.println(isPowLoop(1024) + \" \" + isPowRec(1024));"
+        ]
+      },
+      {
+        "id": "t6",
+        "show": "isPowLoop(96), isPowRec(96)",
+        "driver": [
+          "boolean a = isPowLoop(96);",
+          "boolean b = isPowRec(96);",
+          "System.out.println(a + \" \" + b);"
+        ]
+      }
+    ],
+    "solution": [
+      "static boolean isPowLoop(int n) {",
+      "    while (n % 2 == 0) {",
+      "        n = n / 2;",
+      "    }",
+      "    return n == 1;",
+      "}",
+      "",
+      "static boolean isPowRec(int n) {",
+      "    if (n == 1) {",
+      "        return true;",
+      "    }",
+      "    if (n % 2 == 1) {",
+      "        return false;",
+      "    }",
+      "    return isPowRec(n / 2);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "loop-ends-0",
+        "line": 5,
+        "find": "n == 1",
+        "replace": "n == 0",
+        "why": "isPowLoop says false for every n. Halving a power of 2 ends at 1, not 0: ask whether 1 is left."
+      },
+      {
+        "id": "loop-odd-left",
+        "line": 5,
+        "find": "n == 1",
+        "replace": "n % 2 == 1",
+        "why": "isPowLoop says true for every n: after the loop n is always odd. Ask whether 1 is left."
+      },
+      {
+        "id": "rec-base-false",
+        "line": 10,
+        "find": "return true;",
+        "replace": "return false;",
+        "why": "isPowRec says false for every n. 1 is a power of 2, 2 to the 0: the base case answers true."
+      },
+      {
+        "id": "rec-even-false",
+        "line": 12,
+        "find": "n % 2 == 1",
+        "replace": "n % 2 == 0",
+        "why": "isPowRec turned down every even number. An odd number above 1 is the one that cannot be a power of 2."
+      }
+    ],
+    "hints": [
+      "Halve n while it is even; if 1 is left, it is a power of 2. As recursion: 1 is the base case, true; an odd number above 1 is false; an even one asks about half of n.",
+      "n is 8. 8 is even, so halve: 4, then 2, then 1. 1 is left, so true. By recursion: 8 asks about 4, 4 asks about 2, 2 asks about 1, and 1 answers true."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  }
+}

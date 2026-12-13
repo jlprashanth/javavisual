@@ -1,0 +1,486 @@
+{
+  "schema": 1,
+  "id": "java-s05-l16",
+  "language": "java",
+  "stage": 5,
+  "day": 78,
+  "title": "When the base case is wrong",
+  "goal": "Tell whether the steps of a recursion reach the base case, and write one that does.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s05-l15",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Steps of 2 from 6 land on 0",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void skip(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        System.out.print(n + \" \");",
+          "        skip(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        skip(6);",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "6, 4, 2, then 0: steps of 2 from 6 land exactly on the base case."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: from 5 the calls never stop",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void skip(int n) {",
+          "        if (n == 0) {",
+          "            return;",
+          "        }",
+          "        System.out.print(n + \" \");",
+          "        skip(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        skip(5);",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ],
+        "ends": "limit"
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 3
+          },
+          "text": "n is 1, and 1 is not 0, so it calls again with -1."
+        },
+        {
+          "at": {
+            "line": 2,
+            "hit": 4
+          },
+          "text": "n is -1: the calls have jumped over 0. n == 0 will never be true now."
+        },
+        {
+          "at": {
+            "line": 2,
+            "hit": "last"
+          },
+          "text": "The frames keep piling up. Java stops a run like this with StackOverflowError when the stack is full."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: n <= 0 catches -1",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void skip(int n) {",
+          "        if (n <= 0) {",
+          "            return;",
+          "        }",
+          "        System.out.print(n + \" \");",
+          "        skip(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        skip(5);",
+          "        System.out.println();",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1
+          },
+          "text": "n is -1, and -1 <= 0 is true. n <= 0 catches 0 and every number below it."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Steps that jump over the base case never stop: the stack fills up and Java ends the run with StackOverflowError.",
+    "A base case such as n <= 0 catches 0 and every number below it.",
+    "A method can have two recursive cases, chosen by an if."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int f(int n) {",
+          "        if (n <= 0) {",
+          "            return 0;",
+          "        }",
+          "        return n + f(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(f(7));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "StackOverflowError",
+          "why": "n <= 0 is true for -1 as well, so the calls stop at f(-1), which gives back 0.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "15",
+          "why": "7 + 5 + 3 + 1 = 16, and f(-1) adds 0.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int g(int n) {",
+          "        if (n == 0) {",
+          "            return 0;",
+          "        }",
+          "        return 1 + g(n - 2);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(g(8));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "StackOverflowError",
+          "why": "8, 6, 4, 2, 0: steps of 2 from an even number land on 0, so the base case is reached.",
+          "replay": {
+            "line": 4,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "20",
+          "why": "Each call adds 1, not n: one for each of 8, 6, 4 and 2.",
+          "replay": {
+            "line": 6,
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time path starts (line 2). Write n and step for that call.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void path(int n, int step) {",
+          "        if (n == 1) {",
+          "            System.out.println(step + \" steps\");",
+          "            return;",
+          "        }",
+          "        if (n % 2 == 0) {",
+          "            path(n / 2, step + 1);",
+          "        } else {",
+          "            path(n + 1, step + 1);",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        path(11, 0);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 2
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "step"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "An even n is halved, an odd n goes up by 1: 11, 12, 6, 3, 4, 2, 1.",
+        "step": "step goes up by 1 in each call, whichever of the two calls is made."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "callTree"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "sumDown(n) should give back n + (n - 2) + (n - 4) + ... while the numbers are above 0: 9 for 5. For an odd n it crashes.",
+    "mode": "functions",
+    "code": [
+      "static int sumDown(int n) {",
+      "    if (n == 0) {",
+      "        return 0;",
+      "    }",
+      "    return n + sumDown(n - 2);",
+      "}"
+    ],
+    "fixed": [
+      "static int sumDown(int n) {",
+      "    if (n <= 0) {",
+      "        return 0;",
+      "    }",
+      "    return n + sumDown(n - 2);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(sumDown(5));"
+        ],
+        "show": "sumDown(5)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(sumDown(6));"
+        ],
+        "show": "sumDown(6)",
+        "edge": "an even n"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(sumDown(1));"
+        ],
+        "show": "sumDown(1)",
+        "edge": "n is 1"
+      }
+    ],
+    "bugWhy": "From an odd n, n - 2 goes from 1 to -1 and never hits 0. n <= 0 stops at 0 and at every number below it.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a method named stepsToZero. It is given n",
+      "(0 or more) and gives back how many steps take",
+      "n to 0: halve n if it is even, else take away 1.",
+      "It calls itself."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "show": "stepsToZero(14)",
+        "driver": [
+          "System.out.println(stepsToZero(14));"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "show": "stepsToZero(0)",
+        "driver": [
+          "System.out.println(stepsToZero(0));"
+        ],
+        "edge": "already 0"
+      },
+      {
+        "id": "t3",
+        "show": "stepsToZero(1)",
+        "driver": [
+          "System.out.println(stepsToZero(1));"
+        ],
+        "edge": "one step"
+      },
+      {
+        "id": "t4",
+        "show": "stepsToZero(8)",
+        "driver": [
+          "System.out.println(stepsToZero(8));"
+        ]
+      },
+      {
+        "id": "t5",
+        "show": "stepsToZero(15)",
+        "driver": [
+          "System.out.println(stepsToZero(15));"
+        ]
+      },
+      {
+        "id": "t6",
+        "show": "stepsToZero(100)",
+        "driver": [
+          "int s = stepsToZero(100);",
+          "System.out.println(s);"
+        ]
+      }
+    ],
+    "solution": [
+      "static int stepsToZero(int n) {",
+      "    if (n == 0) {",
+      "        return 0;",
+      "    }",
+      "    if (n % 2 == 0) {",
+      "        return 1 + stepsToZero(n / 2);",
+      "    }",
+      "    return 1 + stepsToZero(n - 1);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "base-one",
+        "line": 3,
+        "find": "return 0;",
+        "replace": "return 1;",
+        "why": "Every answer is 1 too many. At 0 no steps are left, so the base case gives back 0."
+      },
+      {
+        "id": "halve-always",
+        "line": 8,
+        "find": "n - 1",
+        "replace": "n / 2",
+        "why": "Odd numbers were halved too: 15 went to 7. An odd number takes away 1."
+      },
+      {
+        "id": "swapped",
+        "line": 5,
+        "find": "n % 2 == 0",
+        "replace": "n % 2 == 1",
+        "why": "The two cases are swapped: odd numbers were halved. Halve n when it is even; take away 1 when it is odd."
+      },
+      {
+        "id": "halving-not-counted",
+        "line": 6,
+        "find": "return 1 + stepsToZero",
+        "replace": "return stepsToZero",
+        "why": "The halvings were not counted. Every step, halving or taking away 1, adds 1."
+      }
+    ],
+    "hints": [
+      "Base case: n is 0, so no steps are left. Otherwise count 1 step and add what stepsToZero gives back for n halved, or for n - 1 when n is odd.",
+      "n is 14, even: halve to 7. 7 is odd: take away 1, 6. Halve to 3, take away 1 to 2, halve to 1, take away 1 to 0. That is 6 steps, so give back 6."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "callTree"
+      }
+    ]
+  }
+}

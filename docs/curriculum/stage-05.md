@@ -37,7 +37,13 @@ These counts follow the specification's rules; the interpreter has not produced 
 - Day 76, Write test 6: its driver stores the two products in `int` variables (`int a = multiply(2, 3);` and `int b = multiply(3, 2);`, then prints `a + b`) instead of printing the sum of the two calls, so a method of the wrong return type is told `wrong-return-type`. The output (`12`) and the tests every mutant fails are unchanged. Days 73, 75 and 77 print and give nothing back; Day 74's new Write stores every value in a typed variable.
 - Day 74, Write: replaced, by the user's decision of 2026-12-13. The first Write (`add` and `average` over two static fields) overlapped Stage 6's Day 84, whose Write is the sum and the average of an array. The new Write is a wallet: `spend(price)` takes the price off 100 coins kept in a static field if there are enough and answers whether it did, and `left()` gives back the coins that are left. It is a different problem of the same size: two methods and a static field that both use, a check before the field changes, and a `boolean` answer, with no `double`. Its ideas are practised in the same lesson (see the table in the entry). The Write's prompt, six tests, reference solution, four mutants and two hints are rewritten, and the Fix, the Watch, Predict and Trace items of Day 74 are unchanged. `QualityBarTest` item 7 holds: the solution is no program of the lesson's own items.
 
-Days 78 to 82 are still counted by the counter only.
+**M29 (Days 78 to 82) did the same.** All 29 Watch, Predict and Trace programs of these five days take exactly the number of steps given here on the interpreter's real traces (Day 78's Watch 2 stops at the 200-step limit with 68 frames, `main` included, as `ends: "limit"` says), and every note (25) and replay (19) was read against the step it lands on; `Stage5Days78To82Test` pins each landing. Changes that came out of M29:
+
+- Day 80, Watch 2, first note ("fib(4) is done with its 9 calls. Now fib(3) is worked out all over again."): it was on line 2, hit 9, which is inside fib(4) (hit 1 is fib(5), and fib(4) makes calls 2 to 10). It is on line 2, hit 11, the first call of fib(3) after fib(4) has finished, now; the text is the same.
+- Day 78 test 6, Day 79 test 7, Day 80 test 7 and Day 81 test 6: the driver stores each value in a variable of its type (`int s = stepsToZero(100);`; `int a = maxDigit(12);` and `int b = maxDigit(340);`; `int p = paths(4, 4);`; `boolean a = isPowLoop(96);` and `boolean b = isPowRec(96);`), then prints, so a method of the wrong return type is told `wrong-return-type`. The outputs and the tests every mutant fails are unchanged. Day 82 is a whole program and gives nothing back.
+- Day 79 has no `digitPeel`: by the user's decision (2026-12-13) the digits passed to a new call are seen in the Stack tab, where each frame holds its own `n` (472, 47, 4, 0), not in the Digits tab. Every `digitPeel(n)` of Day 79's `Viz:` lines is gone; `stackFrames` and `callTree` stay.
+- Day 78's Watch 2 stays as specified (`ends: "limit"`, last note says what Java does when the stack is full), and `LESSON_LIMITS` is not changed: the learner meets `StackOverflowError` in the Fix.
+- `QualityBarTest` compares a `file` Write without the class line and `main`'s own frame, wherever `main` is (user decision, 2026-12-13), so Day 82's `isPrime` and `reverse` are part of what is compared.
 
 The script that ran the programs also checked the rules that `stage-03.md` lists:
 
@@ -179,7 +185,7 @@ From J1 to J4 it also uses:
 - `!` before a call (Day 82's Fix);
 - `&&` and `||` in conditions.
 
-Four points need the interpreter's milestones to confirm or decide. None is assumed by the entries below beyond what they say:
+Four points needed the interpreter's milestones to confirm or decide; M29 settled the last open ones (see "M29 did the same", above). None is assumed by the entries below beyond what they say:
 
 1. **Day 78 cannot show `StackOverflowError` in a Watch.** Watch, Predict and Trace programs run under `LESSON_LIMITS` (`Programs.kt`: 200 steps) with the default call-depth limit of 200 frames, `main` included (`INTERPRETER_SPEC.md` sections 3 and 4.8). Every call makes at least one step, its `Call`. So a runaway recursion reaches 200 steps long before it reaches 200 frames, and no Watch can end with the exception. Watch 2 therefore ends at the step limit (`ends: "limit"`) with 68 frames on the stack, `main` included, and its last note says what Java does when the stack is full. The learner meets `StackOverflowError` itself in the Fix, where the planted bug crashes under `LEARNER_LIMITS` and the generic `crash-stack` feedback explains it. If the user wants the Watch itself to end with `StackOverflowError`, lesson programs need a lower call-depth limit, for example `maxCallDepth` of about 30 in `LESSON_LIMITS`, or a limit set per program. That is a change to `LESSON_LIMITS` in `Programs.kt` (the `Limits` class already has `maxCallDepth`), for the user to decide; this file does not assume it.
 2. **Day 78's Fix and V13.** The planted bug crashes with `StackOverflowError` on Fix tests 1 and 3, and prints nothing before it. V13 compares buggy programs with the JDK too; it leaves out only runs that hit the step limit. The JDK's stack overflows after thousands of frames and the interpreter's after 200, but the run ends the same way, with the same exception and the same (empty) output.
@@ -191,6 +197,8 @@ Four points need the interpreter's milestones to confirm or decide. None is assu
 The stack frames and call tree visualizers (`VISUALIZERS.md` sections 8 and 9) do not exist yet: M25 creates them. Everything else named in the `Viz:` lines exists.
 
 One visualizer question, for M25 or M27 to decide: **digit peeling inside recursion (Day 79).** Seven of Day 79's programs ask for `digitPeel(n)` next to `callTree`. Section 7 drives digit peeling from the executing frame's variables and animates on `Assign` and `Declare`. In a recursive digit method n is never assigned: each call gets a shorter n as a new parameter, and on the way back the longer n of the caller is shown again. Read by the letter, the boxes then change without the drop animation, and grow again as the calls return. That still shows each call's number, which is what Day 79 teaches, but the section does not say so. Either section 7 adds that a parameter of a new frame counts as the number changing (and a return shows the caller's number again), or Day 79 leaves `digitPeel` out and relies on the call tree, whose labels (`digitSum(47)`) show the same numbers.
+
+**Decided (user, 2026-12-13, built in M29):** Day 79 leaves `digitPeel` out. The digits passed to a new call are seen in the Stack tab, where each frame holds its own `n`, and the labels of the call tree (`digitSum(47)`) show them too.
 
 ---
 
@@ -5263,7 +5271,7 @@ Test 4: `stepsToZero(8)`. Driver: `System.out.println(stepsToZero(8));` → `4`
 
 Test 5: `stepsToZero(15)`. Driver: `System.out.println(stepsToZero(15));` → `7`
 
-Test 6: `stepsToZero(100)`. Driver: `System.out.println(stepsToZero(100));` → `9`
+Test 6: `stepsToZero(100)`. Driver: `int s = stepsToZero(100);` and `System.out.println(s);` → `9`
 
 Reference solution (the largest run is 42 steps):
 
@@ -5310,7 +5318,7 @@ Ideas the Write needs, and where each is practised:
 
 **Watch**
 
-Watch 1 · `w1` · digitSum: the last digit plus the sum of the rest (15 steps). Viz: stackFrames, callTree, digitPeel(n).
+Watch 1 · `w1` · digitSum: the last digit plus the sum of the rest (15 steps). Viz: stackFrames, callTree.
 
 ```java
 public class Main {
@@ -5338,7 +5346,7 @@ Notes:
 - line 4, hit 1: "No digits are left: n is 0, and the sum of no digits is 0."
 - line 6, hit 3: "472 % 10 = 2, plus 11 from digitSum(47): 13."
 
-Watch 2 · `w2` · One change: count the digits (15 steps). Viz: stackFrames, callTree, digitPeel(n).
+Watch 2 · `w2` · One change: count the digits (15 steps). Viz: stackFrames, callTree.
 
 ```java
 public class Main {
@@ -5393,7 +5401,7 @@ Notes:
 
 **Predict**
 
-`p1` · "What does this print?" Asks the output; input `text`, review `w1`, `warmupOk: true`; 15 steps. Viz: stackFrames, callTree, digitPeel(n). Practises: recursion on the rest of the number; a base case of one digit.
+`p1` · "What does this print?" Asks the output; input `text`, review `w1`, `warmupOk: true`; 15 steps. Viz: stackFrames, callTree. Practises: recursion on the rest of the number; a base case of one digit.
 
 ```java
 public class Main {
@@ -5439,7 +5447,7 @@ Wrong answer 1: `12`. Why: "3 x 4 is 12. power multiplies 3 by itself 4 times: 3
 
 Wrong answer 2: `27`. Why: "power(3, 0) gives back 1, and four calls multiply by 3: 81." Replay line 4, hit 1.
 
-`p3` · "What does this print?" Asks the output; input `text`, review `w1`; 22 steps. Viz: stackFrames, callTree, digitPeel(n). Practises: the last digit first, then the rest.
+`p3` · "What does this print?" Asks the output; input `text`, review `w1`; 22 steps. Viz: stackFrames, callTree. Practises: the last digit first, then the rest.
 
 ```java
 public class Main {
@@ -5464,7 +5472,7 @@ Wrong answer 1: `1472`. Why: "The last digit is printed first, before the call: 
 
 **Trace table**
 
-`t1` · "One row each time line 6 finishes. Write n and rest right after it." Rows: each time line 6 runs (`line`) (4 rows, 26 steps). Columns: `n`, `rest`. Given: the first row. Viz: stackFrames, callTree, digitPeel(n).
+`t1` · "One row each time line 6 finishes. Write n and rest right after it." Rows: each time line 6 runs (`line`) (4 rows, 26 steps). Columns: `n`, `rest`. Given: the first row. Viz: stackFrames, callTree.
 
 ```java
 public class Main {
@@ -5496,7 +5504,7 @@ Column why: `n`: "The deepest frame finishes first: n = 6, then 62, 627, 6271." 
 
 **Planted bug (Fix)**
 
-Story: "digitSum(n) should give back the sum of the digits of n: 13 for 472. It gives back 9." Viz: stackFrames, callTree, digitPeel(n).
+Story: "digitSum(n) should give back the sum of the digits of n: 13 for 472. It gives back 9." Viz: stackFrames, callTree.
 
 Code given (`functions` mode: the learner edits these methods; each test's driver is the body of `main`):
 
@@ -5534,7 +5542,7 @@ The planted bug prints `0`.
 Fix test 3: `digitSum(1000) + digitSum(55)`. Driver: `System.out.println(digitSum(1000) + digitSum(55));`. Expected: `11`.
 The planted bug prints `5`.
 
-**From scratch** (`functions`). Viz: stackFrames, callTree, digitPeel(n).
+**From scratch** (`functions`). Viz: stackFrames, callTree.
 
 Prompt (one line each, at most 50 characters):
 
@@ -5558,7 +5566,7 @@ Test 5: `maxDigit(909)`. Driver: `System.out.println(maxDigit(909));` → `9`
 
 Test 6: `maxDigit(2718)`. Driver: `System.out.println(maxDigit(2718));` → `8`
 
-Test 7: `maxDigit(12) + maxDigit(340)`. Driver: `System.out.println(maxDigit(12) + maxDigit(340));` → `6`
+Test 7: `maxDigit(12) + maxDigit(340)`. Driver: `int a = maxDigit(12);`, `int b = maxDigit(340);` and `System.out.println(a + b);` → `6`
 
 Reference solution (the largest run is 27 steps):
 
@@ -5659,7 +5667,7 @@ Output:
 ```
 
 Notes:
-- line 2, hit 9: "fib(4) is done with its 9 calls. Now fib(3) is worked out all over again."
+- line 2, hit 11: "fib(4) is done with its 9 calls. Now fib(3) is worked out all over again."
 - line 6, hit last: "fib(5) = 5 took 15 calls: fib(3) was worked out twice and fib(2) three times."
 
 **Predict**
@@ -5808,7 +5816,7 @@ Test 5: `paths(2, 3)`. Driver: `System.out.println(paths(2, 3));` → `10`
 
 Test 6: `paths(3, 1)`. Driver: `System.out.println(paths(3, 1));` → `4`
 
-Test 7: `paths(4, 4)`. Driver: `System.out.println(paths(4, 4));` → `70`
+Test 7: `paths(4, 4)`. Driver: `int p = paths(4, 4);` and `System.out.println(p);` → `70`
 
 Reference solution (the largest run is 420 steps):
 
@@ -6073,7 +6081,7 @@ Test 4: `isPowLoop(3), isPowRec(3)` [edge: odd, above 1]. Driver: `System.out.pr
 
 Test 5: `isPowLoop(1024), isPowRec(1024)`. Driver: `System.out.println(isPowLoop(1024) + " " + isPowRec(1024));` → `true true`
 
-Test 6: `isPowLoop(96), isPowRec(96)`. Driver: `System.out.println(isPowLoop(96) + " " + isPowRec(96));` → `false false`
+Test 6: `isPowLoop(96), isPowRec(96)`. Driver: `boolean a = isPowLoop(96);`, `boolean b = isPowRec(96);` and `System.out.println(a + " " + b);` → `false false`
 
 Reference solution (the largest run is 69 steps):
 
