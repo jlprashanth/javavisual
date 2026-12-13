@@ -1,5 +1,6 @@
 package com.javavisual.interp.java.ast
 
+import com.javavisual.interp.java.check.ClassInfo
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.eval.RValue
@@ -17,7 +18,10 @@ internal class CompilationUnit(
     val imports: List<ImportDecl>,
     val classes: List<ClassDecl>,
     override val span: Span,
-) : Node()
+) : Node() {
+    /** Set by the checker: the class whose `main` runs (J8a: the class named `Main`, else the first class that has a `main`). */
+    var entry: ClassDecl? = null
+}
 
 /** Imports are accepted and ignored. `name` is the dotted name without a trailing `.*`. */
 internal class ImportDecl(
@@ -34,8 +38,13 @@ internal class ClassDecl(
     val methods: List<MethodDecl>,
     /** Fields, in source order. Level J5 runs the static ones. */
     val fields: List<FieldDecl> = emptyList(),
+    /** The constructors, in source order (J8a). */
+    val constructors: List<MethodDecl> = emptyList(),
     override val span: Span,
-) : Node()
+) : Node() {
+    /** Set by the checker: what the class has and how a call finds it. */
+    var info: ClassInfo? = null
+}
 
 /** `static int count = 0, total;` in the body of a class. */
 internal class FieldDecl(
@@ -53,7 +62,21 @@ internal class MethodDecl(
     val params: List<Param>,
     val body: Stmt.Block,
     override val span: Span,
+    /** A constructor (J8a): [name] is the class's name and [returnType] is `void`. */
+    val isConstructor: Boolean = false,
 ) : Node() {
+    val isStatic: Boolean get() = "static" in modifiers
+    val isPrivate: Boolean get() = "private" in modifiers
+
+    /** Set by the checker: the class this method is declared in. */
+    var owner: ClassInfo? = null
+
+    /** Set by the checker: the name of the frame a call makes (`square`, `Util.max`, `Counter.increment`, `new Counter`). */
+    var frameName: String = name
+
+    /** Set by the checker for a constructor: the `final` fields its body gives a value. */
+    var assignedFinals: Set<VarSymbol> = emptySet()
+
     /** Set by the checker: how many local variable slots a call of this method needs. */
     var slotCount: Int = 0
 
@@ -129,6 +152,12 @@ internal sealed class Stmt : Node() {
 
     /** `return;` or `return value;`. */
     class Return(val value: Expr?, override val span: Span) : Stmt()
+
+    /** `this(args);` as the first statement of a constructor (J8a). */
+    class CtorCall(val args: List<Expr>, val keywordSpan: Span, override val span: Span) : Stmt() {
+        /** Set by the checker: the constructor of the same class this runs. */
+        var target: MethodDecl? = null
+    }
 
     class Break(val label: String?, override val span: Span) : Stmt()
 
@@ -221,7 +250,7 @@ internal sealed class Expr : Node() {
 
     /** `target.name` */
     class Select(val target: Expr, val name: String, val nameSpan: Span, override val span: Span) : Expr() {
-        /** Set by the checker for `Main.count`: the static field this names. */
+        /** Set by the checker for `Main.count` (a static field) and for `c.count`, `this.label` (the field of an object): the field this names. */
         var symbol: VarSymbol? = null
 
         /** Set by the checker for `a.length` on an array. */
@@ -244,7 +273,10 @@ internal sealed class Expr : Node() {
         override val span: Span,
     ) : Expr()
 
-    /** `new String("hi")`, `new StringBuilder()` (J7): a library class made with its constructor. [name] is the class as written. */
+    /**
+     * `new String("hi")`, `new StringBuilder()` (J7): a library class made with its constructor, and (J8a) `new Counter("a")`: an
+     * object of a class of the program. [name] is the class as written.
+     */
     class NewObject(
         val name: String,
         val nameSpan: Span,
@@ -253,6 +285,21 @@ internal sealed class Expr : Node() {
     ) : Expr() {
         /** Set by the checker: the constructor this runs. */
         var lib: LibMethod? = null
+
+        /** Set by the checker for a class of the program. */
+        var cls: ClassInfo? = null
+
+        /** Set by the checker: the constructor of [cls] this runs. Null when the class writes none (Java adds an empty one). */
+        var ctor: MethodDecl? = null
+    }
+
+    /** `this` (J8a). */
+    class This(override val span: Span) : Expr()
+
+    /** `value instanceof Type` (J8a). */
+    class InstanceOf(val operand: Expr, val type: TypeNode, override val span: Span) : Expr() {
+        /** Set by the checker: the type the value is tested against. */
+        var tested: JType = JType.ERROR
     }
 
     /** `{1, 2, 3}`: the list that fills an array. Its [jtype] is the array type it fills, set by the checker. */

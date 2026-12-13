@@ -1,5 +1,6 @@
 package com.javavisual.interp.java.eval
 
+import com.javavisual.interp.java.check.ClassInfo
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
@@ -50,7 +51,7 @@ internal class Machine {
     private var nextHeapId = 1
 
     /** The evaluator's side of one frame: values in Kotlin's own types, by variable slot. */
-    private class RFrame(slotCount: Int) {
+    private class RFrame(slotCount: Int, var receiver: RValue.ObjV?) {
         val values = arrayOfNulls<RValue>(slotCount)
 
         /** For each slot: index of the scope its variable is shown in, or -1 while it is not declared. */
@@ -65,26 +66,29 @@ internal class Machine {
 
     val frameId: Int get() = top.id
 
+    /** `this` of the running frame; null in static code. */
+    val receiver: RValue.ObjV? get() = rtop.receiver
+
     val frameName: String get() = top.name
 
     // ---- Frames and scopes ----
 
     /** A call: the caller waits, and the new frame is the one that runs. */
-    fun pushFrame(name: String, line: Int, slotCount: Int) {
+    fun pushFrame(name: String, line: Int, slotCount: Int, receiver: RValue.ObjV? = null) {
         if (frames.isNotEmpty()) replaceTop(top.copy(state = FrameState.WAITING))
         val frame = Frame(
             id = nextFrameId++,
             parentId = frames.lastOrNull()?.id,
             name = name,
             line = line,
-            receiver = null,
+            receiver = receiver?.heapId,
             scopes = persistentListOf(Scope(nextScopeId++, ScopeKind.PARAMETERS, persistentListOf())),
             loops = persistentListOf(),
             handlers = persistentListOf(),
             state = FrameState.RUNNING,
         )
         frames = frames.add(frame)
-        running.add(RFrame(slotCount).also { it.slotsByScope.add(ArrayList()) })
+        running.add(RFrame(slotCount, receiver).also { it.slotsByScope.add(ArrayList()) })
     }
 
     /** The frame goes away: the caller runs again. */
@@ -214,7 +218,8 @@ internal class Machine {
     }
 
     private fun assignStatic(symbol: VarSymbol, value: RValue): Triple<Loc, Value, Value> {
-        val owner = statics.first { scope -> scope.variables.any { it.name == symbol.name } }
+        val ownerName = symbol.owner?.name
+        val owner = statics.first { scope -> scope.variables.any { it.name == symbol.name } && (ownerName == null || scope.owner == ownerName) }
         val ownerIndex = statics.indexOf(owner)
         val position = owner.variables.indexOfFirst { it.name == symbol.name }
         val old = owner.variables[position]
@@ -287,6 +292,7 @@ internal class Machine {
         )
         is RValue.ArrayV -> Value.Ref(v.heapId ?: error("An array without a place on the heap"))
         is RValue.BuilderV -> Value.Ref(v.heapId ?: error("A builder without a place on the heap"))
+        is RValue.ObjV -> Value.Ref(v.heapId ?: error("An object without a place on the heap"))
         RValue.NullV -> Value.Null
     }
 
@@ -327,6 +333,44 @@ internal class Machine {
         array.elements[index] = value
         heap = heap.put(id, obj.copy(elements = elements.set(index, shown)))
         return Triple(Loc.Element(id, index), old, shown)
+    }
+
+    // ---- Objects (J8a) ----
+
+    /** Runs [block] with `this` of the running frame set to [obj] (the starting values of a class with no constructor). */
+    fun <T> withReceiver(obj: RValue.ObjV, block: () -> T): T {
+        val frame = rtop
+        val before = frame.receiver
+        frame.receiver = obj
+        try {
+            return block()
+        } finally {
+            frame.receiver = before
+        }
+    }
+
+    /** Makes an object of [cls] with every field at its starting value (`0`, `false`, `'\u0000'`, `null`), on the heap at once. */
+    fun newObject(cls: ClassInfo): RValue.ObjV {
+        val values = Array(cls.instanceFields.size) { defaultValue(cls.instanceFields[it].type) }
+        val obj = RValue.ObjV(cls, values)
+        val shown = cls.instanceFields.mapIndexed { i, f ->
+            Variable(f.name, f.type.display, toValue(values[i]), f.declLine, f.isFinal)
+        }
+        obj.heapId = allocate { id -> RecordObj(id, cls.name, shown) }
+        return obj
+    }
+
+    /** Stores [value] in the field of [obj]. Gives back where it went, what was there before and what is there now. */
+    fun storeField(obj: RValue.ObjV, symbol: VarSymbol, value: RValue): Triple<Loc, Value, Value> {
+        val id = obj.heapId ?: error("An object without a place on the heap")
+        val record = heap[id] as RecordObj
+        val old = record.fields[symbol.slot]
+        val shown = toValue(value)
+        obj.fields[symbol.slot] = value
+        val fields = record.fields.toMutableList()
+        fields[symbol.slot] = old.copy(value = shown)
+        heap = heap.put(id, record.copy(fields = fields))
+        return Triple(Loc.Field(id, symbol.name), old.value, shown)
     }
 
     // ---- StringBuilder (J7) ----

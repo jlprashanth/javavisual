@@ -38,7 +38,7 @@ internal object Features {
      * Levels the interpreter runs today. A milestone that implements a level adds it here;
      * that takes the level's features off the not-yet list.
      */
-    val implementedLevels: Set<Level> = setOf(J1a, J2, J1b, J5, J6, J7)
+    val implementedLevels: Set<Level> = setOf(J1a, J2, J1b, J5, J6, J7, J8a)
 
     private val registered = ArrayList<Rule>()
 

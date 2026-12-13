@@ -28,7 +28,7 @@ internal sealed class JType(val display: String) {
     object NULL : JType("null")
     object VOID : JType("void")
 
-    /** What `equals(Object)` takes: any object, and any primitive after boxing. Not a type of a variable. */
+    /** `Object` (J8a): a variable of this type holds any object. It is also what `equals(Object)` takes. */
     object OBJECT : JType("Object")
 
     /** What `contains` and `replace` take: a `String` or a `StringBuilder`. Not a type of a variable. */
@@ -39,6 +39,9 @@ internal sealed class JType(val display: String) {
 
     /** An array of [element]s (J6): `int[]`, `String[]`, `int[][]` (an array of `int[]`). Two array types are equal when their elements are. */
     data class Arr(val element: JType) : JType(element.display + "[]")
+
+    /** An object of a class of the program (J8a): `Counter`, `Point`. Two are equal when the class is the same. */
+    data class Obj(val info: ClassInfo) : JType(info.name)
 
     override fun toString(): String = display
 
@@ -75,7 +78,7 @@ internal sealed class JType(val display: String) {
         }
 
     /** Values that live on the heap and are compared by identity with `==`. */
-    val isReference: Boolean get() = this == STRING || this == STRING_BUILDER || this == NULL || isBox || this is Arr
+    val isReference: Boolean get() = this == STRING || this == STRING_BUILDER || this == NULL || this == OBJECT || isBox || this is Arr || this is Obj
 
     /** The primitive a wrapper holds, or the type itself. What arithmetic and conditions look at. */
     val prim: JType get() = unboxed ?: this
@@ -99,7 +102,27 @@ internal object Types {
         "Double" to JType.DOUBLE_BOX,
         "Character" to JType.CHARACTER,
         "Boolean" to JType.BOOLEAN_BOX,
+        "Object" to JType.OBJECT,
     )
+
+    /**
+     * Can a value of the reference type [from] be used where [to] is wanted, with no cast? `null` goes anywhere,
+     * every object goes into an `Object`, an object of a class goes into the class (and, from J8b, its parents).
+     */
+    fun refAssignable(from: JType, to: JType): Boolean = when {
+        from == to -> true
+        from == JType.NULL -> to.isReference || to is JType.Arr
+        to == JType.OBJECT -> from.isReference
+        from is JType.Obj && to is JType.Obj -> from.info.isSubclassOf(to.info)
+        else -> false
+    }
+
+    /** Can a value of reference type [a] and one of [b] be the same object? (`==`, `instanceof` and casts need this.) */
+    fun related(a: JType, b: JType): Boolean = when {
+        a == JType.NULL || b == JType.NULL || a == JType.OBJECT || b == JType.OBJECT -> true
+        a is JType.Obj && b is JType.Obj -> a.info.isSubclassOf(b.info) || b.info.isSubclassOf(a.info)
+        else -> a == b
+    }
 
     /** `char`, `byte` and `short` become `int` before any arithmetic. */
     fun unaryPromote(type: JType): JType = when (type) {

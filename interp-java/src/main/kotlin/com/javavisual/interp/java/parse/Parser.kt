@@ -76,19 +76,27 @@ internal class Parser(tokens: List<JavaToken>) {
         ts.expect("{")
         val methods = ArrayList<MethodDecl>()
         val fields = ArrayList<FieldDecl>()
+        val constructors = ArrayList<MethodDecl>()
         while (!ts.at("}")) {
             if (ts.atEnd) ts.fail("'}'")
             if (ts.accept(";")) continue
-            member(methods, fields)
+            member(name.text, methods, fields, constructors)
         }
         ts.next()
-        return ClassDecl(name.text, name.span, modifiers, methods, fields, spanOf(start, ts.previous))
+        return ClassDecl(name.text, name.span, modifiers, methods, fields, constructors, spanOf(start, ts.previous))
     }
 
-    /** A method, or a field: both start with modifiers, a type and a name; a `(` decides. */
-    private fun member(methods: MutableList<MethodDecl>, fields: MutableList<FieldDecl>) {
+    /** A method, a constructor, or a field: all start with modifiers; a constructor has the class's name and a `(`, the others a type and a name. */
+    private fun member(className: String, methods: MutableList<MethodDecl>, fields: MutableList<FieldDecl>, constructors: MutableList<MethodDecl>) {
         val start = ts.peek()
         val modifiers = modifiers()
+        val first = ts.peek()
+        if (first.type == TokType.IDENT && first.text == className && ts.peek(1).isSym("(")) {
+            ts.next()
+            val noType = TypeNode("void", 0, first.span)
+            constructors.add(methodRest(start, modifiers, noType, first, isConstructor = true))
+            return
+        }
         val type = exprs.type(allowVoid = true)
         val name = ts.expectIdent()
         if (ts.at("(")) {
@@ -109,7 +117,7 @@ internal class Parser(tokens: List<JavaToken>) {
         fields.add(FieldDecl(modifiers, type, declarators, spanOf(start, ts.previous)))
     }
 
-    private fun methodRest(start: JavaToken, modifiers: Set<String>, returnType: TypeNode, name: JavaToken): MethodDecl {
+    private fun methodRest(start: JavaToken, modifiers: Set<String>, returnType: TypeNode, name: JavaToken, isConstructor: Boolean = false): MethodDecl {
         ts.expect("(")
         val params = ArrayList<Param>()
         if (!ts.at(")")) {
@@ -119,7 +127,7 @@ internal class Parser(tokens: List<JavaToken>) {
         }
         ts.expect(")")
         val body = block()
-        return MethodDecl(name.text, name.span, modifiers, returnType, params, body, spanOf(start, ts.previous))
+        return MethodDecl(name.text, name.span, modifiers, returnType, params, body, spanOf(start, ts.previous), isConstructor)
     }
 
     private fun param(): Param {
@@ -201,6 +209,7 @@ internal class Parser(tokens: List<JavaToken>) {
             val body = statement()
             return Stmt.Labeled(token.text, token.span, body, spanOf(token, body.span))
         }
+        if (token.type == TokType.KEYWORD && token.text == "this" && ts.peek(1).isSym("(")) return thisCall()
         if (startsLocalVar()) {
             val decl = localVar()
             val end = ts.expect(";")
@@ -212,8 +221,23 @@ internal class Parser(tokens: List<JavaToken>) {
         return Stmt.ExprStmt(expr, spanOf(expr.span, ts.previous))
     }
 
+    /** `this(a, b);`: another constructor of the same class. Whether it stands first in a constructor is the checker's business. */
+    private fun thisCall(): Stmt {
+        val keyword = ts.next()
+        ts.expect("(")
+        val args = ArrayList<Expr>()
+        if (!ts.at(")")) {
+            do {
+                args.add(exprs.expression())
+            } while (ts.accept(","))
+        }
+        ts.expect(")")
+        ts.expect(";")
+        return Stmt.CtorCall(args, keyword.span, spanOf(keyword, ts.previous))
+    }
+
     private fun canStartExpression(token: JavaToken): Boolean = when (token.type) {
-        TokType.KEYWORD -> token.text == "true" || token.text == "false" || token.text == "null" || token.text == "new"
+        TokType.KEYWORD -> token.text == "true" || token.text == "false" || token.text == "null" || token.text == "new" || token.text == "this"
         TokType.OP -> token.text in EXPRESSION_START_OPS
         TokType.EOF -> false
         // Literals and names start one; an ERROR token reports its own message.
@@ -258,11 +282,11 @@ internal class Parser(tokens: List<JavaToken>) {
         return dims
     }
 
-    /** Only assignments, `++`/`--` and calls may stand alone as a statement. */
+    /** Only assignments, `++`/`--`, calls and `new X(...)` may stand alone as a statement. */
     private fun statementExpression(): Expr {
         val first = ts.peek()
         val expr = exprs.expression()
-        if (expr is Expr.Assign || expr is Expr.IncDec || expr is Expr.Call) return expr
+        if (expr is Expr.Assign || expr is Expr.IncDec || expr is Expr.Call || expr is Expr.NewObject) return expr
         throw SyntaxError(
             Messages.unexpected(expr.span, TokenStream.display(first), "a statement"),
             first.start,

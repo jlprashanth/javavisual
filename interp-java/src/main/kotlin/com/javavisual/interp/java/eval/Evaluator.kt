@@ -6,6 +6,7 @@ import com.javavisual.interp.java.ast.Expr
 import com.javavisual.interp.java.ast.MethodDecl
 import com.javavisual.interp.java.ast.Stmt
 import com.javavisual.interp.java.ast.SwitchLabel
+import com.javavisual.interp.java.check.ClassInfo
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.lib.Format
 import com.javavisual.interp.java.narrate.Explain
@@ -52,12 +53,15 @@ internal class Evaluator(
 
     init {
         machine.elementBudget = limits.maxArrayElements
-        exprs.callMethod = ::callMethod
+        exprs.invoke = ::invoke
+        exprs.initFields = ::initFields
     }
 
     fun run(): Trace {
-        val main = unit.classes.first().methods.first { it.name == "main" }
-        val outcome = runMain(main)
+        val entry = unit.entry ?: unit.classes.first()
+        val main = entry.methods.first { it.name == "main" }
+        // An object written with `+` or `println` asks its class for the text, which is a call with steps of its own.
+        val outcome = Format.withObjectText(exprs::textOfObject) { runMain(main) }
         return Trace(
             language = LanguageId.JAVA,
             source = source,
@@ -68,7 +72,7 @@ internal class Evaluator(
     }
 
     private fun runMain(main: MethodDecl): Outcome {
-        machine.pushFrame("main", main.nameSpan.startLine, main.slotCount)
+        machine.pushFrame(main.frameName, main.nameSpan.startLine, main.slotCount)
         methods.add(main)
         return try {
             // Static fields have their values at step 0 and make no steps of their own.
@@ -88,7 +92,7 @@ internal class Evaluator(
         } catch (thrown: JavaThrow) {
             // Nothing catches at this level: the only frame is abandoned and the trace ends here.
             machine.setState(FrameState.UNWINDING)
-            trace.emit(Event.Unwind(machine.frameId, "main"), thrown.span, Narrator.uncaught(thrown.typeName), last = true)
+            trace.emit(Event.Unwind(machine.frameId, main.frameName), thrown.span, Narrator.uncaught(thrown.typeName), last = true)
             Outcome.Uncaught(thrown.typeName, thrown.detail, thrown.error)
         } catch (limit: LimitSignal) {
             // The step that reached the limit is the last one. Everything stays as it was there.
@@ -100,48 +104,59 @@ internal class Evaluator(
         trace.emit(event, span, narration, line)
     }
 
-    /** The static fields of the class, in source order: the value of the initializer, else the default of the type. */
+    /**
+     * The static fields of every class, in source order: the value of the initializer, else the default of the type. A class whose
+     * static fields are read by the starting values of another is set first.
+     */
     private fun initStatics() {
-        val owner = unit.classes.first()
-        for (field in owner.fields) {
-            for (d in field.declarators) {
-                val symbol = d.symbol ?: continue
-                val init = d.init
-                val value = if (init == null) machine.defaultValue(symbol.type) else exprs.convert(exprs.top(init), symbol.type, init)
-                machine.declareStatic(owner.name, symbol, value)
+        val done = HashSet<ClassInfo>()
+        fun set(cls: ClassInfo) {
+            if (!done.add(cls)) return
+            cls.staticDependencies.forEach { set(it) }
+            for (field in cls.decl.fields) {
+                for (d in field.declarators) {
+                    val symbol = d.symbol ?: continue
+                    if (!symbol.isStatic) continue
+                    val init = d.init
+                    val value = if (init == null) machine.defaultValue(symbol.type) else exprs.convert(exprs.top(init), symbol.type, init)
+                    machine.declareStatic(cls.name, symbol, value)
+                }
             }
         }
+        val entry = unit.entry
+        if (entry != null) set(entry.info!!)
+        for (c in unit.classes) set(c.info!!)
     }
 
     // ---- Calls and return (rule 4.4) ----
 
     /**
-     * Runs the method [call] picked, with the arguments already turned into the parameter types.
-     * Gives back what it returns, or null for a `void` method.
+     * Runs a method or constructor of the program, with the arguments already turned into the parameter types. [span] is the
+     * call. [receiver] is `this` (null for a static method). Gives back what it returns, or null for a `void` method.
      */
-    private fun callMethod(call: Expr.Call, args: List<RValue>): RValue? {
-        val method = call.method!!
+    private fun invoke(span: Span, method: MethodDecl, receiver: RValue.ObjV?, args: List<RValue>): RValue? {
         // The call that would make frame maxCallDepth + 1 is a throw instead (rule 4.8).
         if (machine.frames.size >= limits.maxCallDepth) {
-            exprs.throwJava(call.span, "StackOverflowError", null, Narrator.stackFull(limits.maxCallDepth))
+            exprs.throwJava(span, "StackOverflowError", null, Narrator.stackFull(limits.maxCallDepth))
         }
         // While the callee runs, the caller waits on the line of the call.
-        machine.setLine(call.span.startLine)
-        machine.pushFrame(method.name, method.nameSpan.startLine, method.slotCount)
+        machine.setLine(span.startLine)
+        val name = method.frameName
+        machine.pushFrame(name, method.nameSpan.startLine, method.slotCount, receiver)
         methods.add(method)
         try {
             val shown = ArrayList<Value>(args.size)
             for ((i, symbol) in method.paramSymbols.withIndex()) shown.add(machine.declare(symbol, args[i]).second)
             val named = method.paramSymbols.mapIndexed { i, symbol -> symbol.name to Format.show(args[i]) }
-            emit(Event.Call(machine.frameId, method.name, shown), method.nameSpan, Narrator.call(method.name, named), line = method.nameSpan.startLine)
+            emit(Event.Call(machine.frameId, name, shown), method.nameSpan, Narrator.call(name, named), line = method.nameSpan.startLine)
             machine.pushScope(ScopeKind.BLOCK)
             var result: RValue? = null
             try {
-                statements(method.body.statements)
+                if (method.isConstructor) constructorBody(method, receiver!!) else statements(method.body.statements)
                 // Off the end of a `void` method; the checker has seen to it that nothing else gets here.
                 val brace = method.body.span.let { Span(it.endLine, maxOf(it.endCol - 1, 1), it.endLine, it.endCol) }
                 machine.setReturning(null)
-                emit(Event.Return(machine.frameId, method.name, null), brace, Narrator.returns(method.name, machine.callerName, null))
+                emit(Event.Return(machine.frameId, name, null), brace, Narrator.returns(name, machine.callerName, null))
             } catch (done: ReturnSignal) {
                 result = done.value
             }
@@ -151,11 +166,51 @@ internal class Evaluator(
         } catch (thrown: JavaThrow) {
             // Nothing in this frame catches it: the frame is thrown away, and the call it came from is next.
             machine.setState(FrameState.UNWINDING)
-            emit(Event.Unwind(machine.frameId, method.name), thrown.span, Narrator.unwind(method.name))
+            emit(Event.Unwind(machine.frameId, name), thrown.span, Narrator.unwind(name))
             methods.removeAt(methods.lastIndex)
             machine.popFrame()
-            thrown.span = call.span
+            thrown.span = span
             throw thrown
+        }
+    }
+
+    /**
+     * The body of a constructor (rule 4.5): `this(...)` first if it starts with one, which makes another constructor of the class
+     * do the work; otherwise the fields get their written starting values; then the rest of the statements.
+     */
+    private fun constructorBody(ctor: MethodDecl, obj: RValue.ObjV) {
+        val statements = ctor.body.statements
+        val first = statements.firstOrNull()
+        if (first is Stmt.CtorCall) {
+            val target = first.target!!
+            val args = exprs.arguments(first.args, target.paramTypes)
+            invoke(first.span, target, obj, args)
+            statements(statements.drop(1))
+        } else {
+            initFields(obj, ctor.owner!!)
+            statements(statements)
+        }
+    }
+
+    /** The fields of [obj] that were written with a starting value get it, one step each, in the order they are declared. */
+    private fun initFields(obj: RValue.ObjV, cls: ClassInfo) {
+        // For a class with no constructor this runs in the frame that made the object: the initializers still see the new object as `this`.
+        machine.withReceiver(obj) {
+            for (field in cls.decl.fields) {
+                for (d in field.declarators) {
+                    val symbol = d.symbol ?: continue
+                    val init = d.init
+                    if (symbol.isStatic || init == null) continue
+                    val value = exprs.convert(exprs.top(init), symbol.type, init)
+                    val old = obj.fields[symbol.slot]
+                    val (loc, before, after) = machine.storeField(obj, symbol, value)
+                    emit(
+                        Event.Assign(loc, before, after, "="),
+                        d.span,
+                        Narrator.assign("this." + symbol.name, Format.show(old), Format.show(value), exprs.explainValue(init, value)),
+                    )
+                }
+            }
         }
     }
 
@@ -165,7 +220,7 @@ internal class Evaluator(
         val expr = s.value
         if (expr == null) {
             machine.setReturning(null)
-            emit(Event.Return(machine.frameId, method.name, null), s.span, Narrator.returns(method.name, machine.callerName, null))
+            emit(Event.Return(machine.frameId, method.frameName, null), s.span, Narrator.returns(method.frameName, machine.callerName, null))
             throw ReturnSignal(null)
         }
         val worked = exprs.top(expr)
@@ -173,9 +228,9 @@ internal class Evaluator(
         val shown = machine.toValue(value)
         machine.setReturning(shown)
         emit(
-            Event.Return(machine.frameId, method.name, shown),
+            Event.Return(machine.frameId, method.frameName, shown),
             s.span,
-            Narrator.returns(method.name, machine.callerName, Format.show(value), exprs.explainValue(expr, worked)),
+            Narrator.returns(method.frameName, machine.callerName, Format.show(value), exprs.explainValue(expr, worked)),
         )
         throw ReturnSignal(value)
     }
@@ -218,6 +273,7 @@ internal class Evaluator(
                 throw ContinueSignal(s.label)
             }
             is Stmt.Empty -> {}
+            is Stmt.CtorCall -> error("The checker lets this(...) through only as the first statement of a constructor")
         }
     }
 
@@ -267,6 +323,8 @@ internal class Evaluator(
                 emit(Event.Assign(w.loc, w.oldValue, w.newValue, e.op), e.span, narration)
             }
             is Expr.Call -> if (e.builtin != null) print(e) else exprs.discardedCall(e, exprs.top(e))
+            // `new Counter();` alone: the object is made (its own steps) and nothing keeps it.
+            is Expr.NewObject -> exprs.top(e)
             else -> error("Not a statement: ${text.text(e.span)}")
         }
     }
@@ -285,6 +343,7 @@ internal class Evaluator(
             newline = false
         } else if (arg != null) {
             val value = exprs.top(arg)
+            exprs.textSpan = arg.span
             printed = if (value is RValue.ArrayV && value.jtype.element == JType.CHAR) {
                 value.elements.joinToString("") { (it as RValue.CharV).v.toString() }
             } else {

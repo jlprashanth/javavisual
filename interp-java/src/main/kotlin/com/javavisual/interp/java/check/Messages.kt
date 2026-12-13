@@ -121,6 +121,36 @@ internal object Messages {
     fun noSuchMember(span: Span, type: String, kind: String, name: String, similar: String?) =
         compile("E018", span, "$type has no $kind named $name.", similar?.let { "Did you mean $it?" })
 
+    // ---- Classes and objects (J8a) ----
+
+    /** `a.balance` from another class. [what] is the field's name or the method's signature. */
+    fun privateMember(span: Span, what: String, owner: String) =
+        compile("E019", span, "$what is private in $owner.")
+
+    /** `return value;` in a constructor. */
+    fun constructorReturnsValue(span: Span) =
+        compile("E012", span, "A constructor cannot return a value.")
+
+    /** `this(...)` anywhere but first in a constructor. */
+    fun thisCallNotFirst(span: Span) =
+        compile("E033", span, "this(...) can only be the first statement of a constructor.")
+
+    /** `Counter() { this(); }` */
+    fun constructorCallsItself(span: Span) =
+        compile("E034", span, "A constructor cannot call itself.", "Follow the this(...) calls: they must end at a constructor that does not call another.")
+
+    /** `String toString()` without `public`: it replaces a method of `Object`, which is public (javac: attempting to assign weaker access privileges). */
+    fun weakerAccess(span: Span, signature: String) =
+        compile("E035", span, "$signature replaces a method of Object, so it must be public.", "Write public in front of it.")
+
+    /** `final int x;` that a constructor leaves without a value. */
+    fun finalFieldNotSet(span: Span, name: String) =
+        compile("E005", span, "$name is final and might not have a value when the object is made.", "Give it a value in every constructor, or where it is declared.")
+
+    /** `(Dog) cat`, `cat instanceof Dog`: two classes that can never meet. */
+    fun neverTheSame(span: Span, from: String, to: String) =
+        compile("E003", span, "$from cannot be used where $to is needed.", "$from and $to can never be the same object.")
+
     fun unknownType(span: Span, name: String, similar: String?) =
         compile("E026", span, "There is no type named $name.", similar?.let { "Did you mean $it?" })
 

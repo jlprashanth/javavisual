@@ -442,7 +442,7 @@ Built in M24: while the callee runs, the caller's frame is `WAITING` and its `li
 
 An expression lambda (`n -> n % 2 == 0`) is a call like any other: `Call(lambda)`, `Return(true)`.
 
-**4.5 Object creation.** `new Counter("clicks")`: a `New` step (object on the heap, fields at defaults), then field initializers in order (each an `Assign` on a `Loc.Field`), then the constructor as a call (`Call(new Counter)` ... `Return()`), then the enclosing statement's step. With inheritance the order is Java's: `this(...)`/`super(...)` call first, then this class's field initializers, then the rest of the constructor body. Arrays, strings, wrappers, collections and exceptions created by the runtime appear on the heap silently with the step that completes their statement.
+**4.5 Object creation.** `new Counter("clicks")`: a `New` step first (the object is on the heap, every field at its default; the line is the `new` expression's), then the arguments, left to right (Java allocates the object before it works out the arguments), then the constructor as a call (`Call(new Counter)` on the constructor's own line ... `Return` on its closing brace), then the enclosing statement's step. The order is Java's: inside the constructor's frame `this(...)` (or, from J8b, `super(...)`) goes first and makes no step of its own besides the called constructor's frame; otherwise this class's field initializers run as the first steps of the frame (each an `Assign` on a `Loc.Field`, on the field's own line, only for a field with a written starting value); then the rest of the body. A class that writes no constructor has no frame: Java's empty constructor makes no `Call` and no `Return`, and the field initializers are `Assign` steps right after `New`, in the frame that made the object (decided in M37; it settles P8 point 1). A statement that is only a call of the program's method or constructor makes no step of its own (`new Counter();` is allowed as a statement). Arrays, strings, wrappers, collections and exceptions created by the runtime appear on the heap silently with the step that completes their statement.
 
 **4.6 Built-in (library) methods.** They never push a frame. A call that *changes* a heap object (`add`, `put`, `remove`, `set`, `append`, `insert`, `reverse`, `push`, `pop`, `poll`, `offer`, `sort`, `clear`, `next`, ...) emits one `Op` step when it is evaluated, wherever it sits in the expression. A call that only reads (`get`, `size`, `length`, `charAt`, `contains`, ...) emits nothing, with one exception (decided in M34): a statement that consists only of a call of an instance method of a `String` or `StringBuilder` that does not change its object (`s.toUpperCase();`, `w.replace('c', 'b');`, `s.length();`) emits one `Op` step on the receiver's heap object, with `result = null`. Its narration says that the new value is thrown away and that the receiver is unchanged ("`s.toUpperCase()` makes the new String \"JAVA\" and throws it away. s is still \"java\"."). This is the step TC-H02 checks on line 4. A static call statement (`Math.max(1, 2);`, `String.valueOf(1);`) emits no step. For hash tables `Op.hash` is always filled in.
 
@@ -553,7 +553,7 @@ Static methods in `Main` (parameters, `void`, return values, overloading, recurs
 
 Built in M24 (readings the documents left open):
 
-- Calls are `name(args)` or `Main.name(args)`; static fields are `name` or `Main.name`, and a local variable or parameter hides a field of the same name (TC-D14). A method may be declared after the code that calls it. An instance method (no `static`) may be declared, and may call other instance methods; calling one from static code is E011. Instance fields stay at J8a.
+- Calls are `name(args)` or `Main.name(args)`; static fields are `name` or `Main.name`, and a local variable or parameter hides a field of the same name (TC-D14). A method may be declared after the code that calls it. An instance method (no `static`) may be declared, and may call other instance methods; calling one from static code is E011. Instance fields arrived with J8a (M37).
 - Overloading is rule 7.15 on the declared types (`check/Overloads.kt`, shared with the library): phase 1 identity and widening, phase 2 boxing and unboxing; the most specific wins; two methods with the same parameter types are E004.
 - What can run is decided as javac decides it (JLS 14.22), in `check/Flow.kt`: E006 (a method with a result that can end without returning one), E007 (a statement that can never run). A condition counts as `true` or `false` only when it is a constant expression (a literal, a `final` variable with a constant value, an operator on those); `if` is never judged by its condition, so `if (false) { ... }` is fine; `while (false) { ... }` is E007 on its body; a `for` update is not a statement, so a `return` as the last statement of a loop body is fine; one E007 per region (the code after it counts as reachable again).
 - `StackOverflowError` has no message (`Outcome.Uncaught.message` is null), as in the JDK. After the `Throw` step there is one `Unwind` step per frame, 200 at the limit, `main` last; the run has no `End` step.
@@ -586,6 +586,15 @@ Built in M30 (readings the documents left open):
 ### J8a: classes and objects (M37)
 
 Several top-level classes in one file. Instance and static fields with initializers, constructors (overloaded, `this(...)`), instance and static methods, `this`, `null`, `private` enforced (other modifiers accepted), `final` fields, `instanceof`, reference casts, arrays of objects, overriding `toString`, `equals`, `hashCode` (with `Object` as the implicit parent), `@Override` accepted. String concatenation and `println` call `toString()`.
+
+Built in M37:
+
+- **Entry class.** The class named `Main` that has a `main`; else the first class that has one. Its static methods are named in frames and steps with the bare name (`square`), the static methods of other classes with the class (`Util.max`), instance methods `Counter.increment`, constructors `new Counter`, and the entry `main` (spec 3.2).
+- **Text of an object.** `println`, `print`, `+`, `String.valueOf`, `append`, `printf %s` and `Arrays.toString` ask an object for its text. A class that wrote `toString()` gets a call, with its own `Call`/`Return` steps, before the step that prints (the span is the expression asking). Without one the text is `Name@` and the hash in hex (the hash is the class's `hashCode()` if it wrote one, else `HeapId.n * 31`). In narration an object is "a Counter".
+- **`Object`.** A variable of type `Object` holds any object, a `String`, a wrapper (a number or truth value put there is boxed), or an array. `equals`, `hashCode` and `toString` of `Object` exist; a class that wrote its own is the one that runs (found at run time from the object's class). `new Object()` and an array of objects used as an `Object[]` (covariance) are "Not supported yet".
+- **Checks.** Two kinds of object that can never be the same (`a == d`, `a instanceof String`, `(Dog) cat`) are an error, as in javac (`==` gives E014, `instanceof` and a cast E003 with a hint). A cast down (`(Dog) animal`) is checked when it runs: `ClassCastException`. Fields of other classes are used with `object.field`; a static field with `Class.field`. Static fields are set before the program starts, a class whose static fields another class's starting values read first (the entry class is first otherwise). A starting value of a static field that makes an object or calls a method is "Not supported yet" (it would need steps before `main`).
+- **Overloads** choose by the declared types of the arguments (TC-O11); a class with no constructor accepts only `new X()`.
+- **Errors.** E019 private (field, method, constructor), E011 (an instance member or `this` in static code), E009 (no constructor fits, as for methods), E026 (unknown class in `new`), E005 (a `final` field no constructor gives a value), E013 (a `final` field changed), E033, E034, E035 (`toString()`, `hashCode()` or `equals(Object)` without `public`), E012 (variant).
 
 ### J8b: inheritance and interfaces (M38)
 
@@ -660,6 +669,7 @@ Documented differences from real Java (lessons must not depend on these, and the
 - `NumberFormatException` and `StringIndexOutOfBoundsException` carry the JDK 21 message text. Tests compare it with the JDK, not with the phone's runtime.
 - A library call that throws emits an ordinary `Throw` step whose span and line are the call's. The exception object is created after any String objects the call made, so its `HeapId` is not always 1.
 - A call statement that only reads (`Math.max(1, 2);`) emits no step, except an instance call on a `String` or `StringBuilder`, which makes the "thrown away" `Op` step of rule 4.6.
+- A class's text without `toString()` is `Name@` plus a deterministic hash (see above), and an `Object` that is a class of the program gets a call when its text is asked for; the JDK's hash differs, so lessons never print one.
 - The call depth limit is 200 frames, far below a real JVM. A run that ends in `StackOverflowError` in the JDK and in the interpreter is the same run for the JDK comparison (V13, `CatalogTest`, the on-device check): how deep each went and the JDK's missing message are not compared, and of what was printed before the crash the shorter text must be the start of the longer one (decided by the user, M24).
 - One String holds at most 10,000 characters (`Limits.maxTextChars`). A longer text is cut there and the run stops with `LimitHit(TEXT)`; real Java would go on until `OutOfMemoryError`.
 
@@ -694,7 +704,7 @@ Documented differences from real Java (lessons must not depend on these, and the
 | E009 | COMPILE | `No version of {name} takes ({argTypes}).` hint: `Available: {signatures}.` | TC-E16, E26 |
 | E010 | COMPILE | `There is no method named {name}.` hint: `Did you mean {similar}?` | TC-E16 |
 | E011 | COMPILE | `{name} is not static, so static code cannot use it without an object.` | TC-E17 |
-| E012 | COMPILE | `A void method cannot return a value.` / `This method must return {type}.` | TC-E18 |
+| E012 | COMPILE | `A void method cannot return a value.` / `This method must return {type}.` / (a constructor, M37) `A constructor cannot return a value.` | TC-E18 |
 | E013 | COMPILE | `{name} is final. It cannot be changed.` | TC-E19 |
 | E014 | COMPILE | `{op} does not work on {left} and {right}.` | TC-E20 |
 | E015 | COMPILE | `A condition must be true or false, but this is {type}.` hint (when the condition is an assignment): `= stores a value. Use == to compare.` | TC-E21 |
@@ -714,6 +724,9 @@ Documented differences from real Java (lessons must not depend on these, and the
 | E030 | COMPILE | `{type} is not an array, so [ ] does not work on it.` | J6 (M30) |
 | E031 | COMPILE | `A { } list can only fill an array, but this is {type}.` | J6 (M30) |
 | E032 | COMPILE | `A for-each loop needs an array to go through, but this is {type}.` | J6 (M30) |
+| E033 | COMPILE | `this(...) can only be the first statement of a constructor.` | J8a (M37) |
+| E034 | COMPILE | `A constructor cannot call itself.` hint: `Follow the this(...) calls: they must end at a constructor that does not call another.` | J8a (M37) |
+| E035 | COMPILE | `{name}() replaces a method of Object, so it must be public.` hint: `Write public in front of it.` (javac: attempting to assign weaker access privileges; for `toString()`, `hashCode()` and `equals(Object)`. The same slip on a method of an interface is decided in M38.) | J8a (M37) |
 | H001 | HARNESS | `The tests need a variable named {name} declared in main.` | section 10.1 |
 
 E025 is unassigned. "Did you mean" uses edit distance of 2 or less against names in scope.

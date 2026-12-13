@@ -29,7 +29,10 @@ internal object InputOverrides {
     fun apply(source: String, unit: CompilationUnit, overrides: Map<String, String>): Result {
         if (overrides.isEmpty()) return Result.Replaced(source)
         // A program without main is rejected by the checker, which says so.
-        val main = unit.classes.firstOrNull()?.methods?.firstOrNull { it.name == "main" } ?: return Result.Replaced(source)
+        val entry = unit.entry
+            ?: unit.classes.firstOrNull { it.name == "Main" && it.methods.any { m -> m.name == "main" } }
+            ?: unit.classes.firstOrNull { it.methods.any { m -> m.name == "main" } }
+        val main = entry?.methods?.firstOrNull { it.name == "main" } ?: return Result.Replaced(source)
         val declared = main.body.statements.filterIsInstance<Stmt.LocalVar>().flatMap { it.declarators }
         val text = SourceText(source)
 

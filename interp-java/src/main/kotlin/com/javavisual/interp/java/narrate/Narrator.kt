@@ -228,6 +228,11 @@ internal object Narrator {
 
     fun uncaught(typeName: String): String = "Nobody caught $typeName. The program stops."
 
+    // ---- Objects (J8a) ----
+
+    /** N23: `Create a new Counter object on the heap.` */
+    fun created(className: String): String = fit(null, "Create a new ${clip(className)} object on the heap.")
+
     // ---- Arrays (J6) ----
 
     /** `a[3] is not allowed: a has 3 elements, numbered 0 to 2. Java throws ArrayIndexOutOfBoundsException.` */

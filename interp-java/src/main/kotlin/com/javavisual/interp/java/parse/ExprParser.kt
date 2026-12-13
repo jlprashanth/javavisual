@@ -74,6 +74,13 @@ internal class ExprParser(private val ts: TokenStream) {
         var left = unary()
         while (true) {
             val op = ts.peek()
+            if (op.type == TokType.KEYWORD && op.text == "instanceof") {
+                if (RELATIONAL < minPrecedence) break
+                ts.next()
+                val type = type(allowVoid = false)
+                left = Expr.InstanceOf(left, type, spanOf(left.span, type.span))
+                continue
+            }
             val precedence = (if (op.type == TokType.OP) PRECEDENCE[op.text] else null) ?: break
             if (precedence < minPrecedence) break
             ts.next()
@@ -169,6 +176,7 @@ internal class ExprParser(private val ts: TokenStream) {
             TokType.KEYWORD -> when (token.text) {
                 "true", "false" -> literal(LiteralKind.BOOLEAN)
                 "null" -> literal(LiteralKind.NULL)
+                "this" -> Expr.This(ts.next().span)
                 "new" -> if (isObjectCreation()) newObject() else newArray()
                 else -> ts.fail("a value")
             }
@@ -293,6 +301,9 @@ internal class ExprParser(private val ts: TokenStream) {
             listOf("+", "-"),
             listOf("*", "/", "%"),
         ).flatMapIndexed { level, ops -> ops.map { it to level } }.toMap()
+
+        /** The level of `<`, `>`, `<=`, `>=`: `instanceof` binds as tightly. */
+        const val RELATIONAL = 6
 
         val CAST_FOLLOW_KEYWORDS = setOf("true", "false", "null", "this", "new", "super")
     }

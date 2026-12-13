@@ -19,13 +19,25 @@ internal class VarSymbol(
 
     /** A static field of the class: [slot] is its place among the static fields, not in a frame. */
     var isStatic: Boolean = false
+
+    /** A field of a class (static or not) (J8a): the class that declares it. Null for a local variable or a parameter. */
+    var owner: ClassInfo? = null
+
+    /** A field written `private`: only the code of its own class may use it. */
+    var isPrivate: Boolean = false
+
+    /** A field with a starting value (`int count = 0;`): a `final` one cannot be given another. */
+    var hasInitializer: Boolean = false
+
+    /** A field of an object: [slot] is its place among the object's fields. */
+    val isInstanceField: Boolean get() = owner != null && !isStatic
 }
 
-/** One method of the program, as a call finds it. */
+/** One method or constructor of the program, as a call finds it. */
 internal class MethodSym(val decl: MethodDecl, val isStatic: Boolean) : Overloadable {
     override val params: List<JType> get() = decl.paramTypes
 
-    /** `max(int, int)` */
+    /** `max(int, int)`, `Counter(String)` */
     val signature: String get() = "${decl.name}(${params.joinToString(", ") { it.display }})"
 }
 

@@ -610,9 +610,9 @@ class J5Test {
         val calls = runtime.check(file("    static int f() { return 1; }", "    static int a = f();", "    public static void main(String[] args) { }"))
         assertEquals(listOf(DiagnosticKind.UNSUPPORTED), calls.map { it.kind })
         assertEquals("Not supported yet: a call or an assignment in the initializer of a static field.", calls.single().message)
-        // Instance fields belong to a later level.
-        val instance = runtime.check(file("    int count;", "    public static void main(String[] args) { }"))
-        assertEquals(listOf("classes and objects (new)"), instance.map { it.feature })
+        // An instance field is a field of J8a: it is fine, but static code cannot use it without an object.
+        assertEquals(emptyList<String>(), codes(file("    int count;", "    public static void main(String[] args) { }")))
+        assertEquals(listOf("E011@4"), codes(file("    int count;", "    public static void main(String[] args) {", "        count = 1;", "    }")))
     }
 
     // ---- The flow check, against javac ----

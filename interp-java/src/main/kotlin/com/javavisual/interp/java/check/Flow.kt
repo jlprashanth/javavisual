@@ -97,7 +97,7 @@ internal class Reachability(private val errors: MutableList<Diagnostic>) {
     private fun statement(s: Stmt) {
         when (s) {
             is Stmt.Block -> s.statements.forEach { scan(it) }
-            is Stmt.LocalVar, is Stmt.ExprStmt, is Stmt.Empty -> {}
+            is Stmt.LocalVar, is Stmt.ExprStmt, is Stmt.Empty, is Stmt.CtorCall -> {}
             is Stmt.If -> {
                 scan(s.thenBranch)
                 val afterThen = alive

@@ -1,5 +1,6 @@
 package com.javavisual.interp.java.eval
 
+import com.javavisual.interp.java.check.ClassInfo
 import com.javavisual.interp.java.check.JType
 import com.javavisual.trace.HeapId
 
@@ -84,6 +85,17 @@ internal sealed class RValue {
      */
     class ArrayV(override val jtype: JType.Arr, val elements: Array<RValue>) : RValue() {
         var heapId: HeapId? = null
+        override val isPrimitive get() = false
+    }
+
+    /**
+     * One object of a class of the program (J8a). It has identity and changes in place: [fields] hold the values the program
+     * works with, in the order of `ClassInfo.instanceFields`; the heap of the trace holds a copy that the machine keeps in
+     * step with every write. [heapId] is set when the object is made.
+     */
+    class ObjV(val cls: ClassInfo, val fields: Array<RValue>) : RValue() {
+        var heapId: HeapId? = null
+        override val jtype: JType get() = cls.type
         override val isPrimitive get() = false
     }
 

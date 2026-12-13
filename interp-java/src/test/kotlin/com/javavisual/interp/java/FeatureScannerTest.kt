@@ -68,7 +68,7 @@ class FeatureScannerTest {
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
         val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
-        assertTrue(later.size > 40)
+        assertTrue(later.size > 30)
         val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
@@ -132,11 +132,11 @@ class FeatureScannerTest {
 
     @Test
     fun everyFeatureAboveJ1bIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7), Features.implementedLevels)
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
         assertEquals(listOf("methods other than main", "static fields", "return"), Features.rules.filter { it.level == Level.J5 }.map { it.name })
-        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 }.map { it.name }.toSet()
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a }.map { it.name }.toSet()
         assertEquals(
             Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
@@ -178,10 +178,10 @@ class FeatureScannerTest {
         )
         val diagnostics = runtime.check(source)
         assertEquals(
-            listOf("var (type inference for locals)", "Scanner (keyboard input)", "collections (List, Set, Map, Queue)", "classes and objects (new)", "Comparable / Comparator"),
+            listOf("var (type inference for locals)", "Scanner (keyboard input)", "collections (List, Set, Map, Queue)", "Comparable / Comparator"),
             diagnostics.map { it.feature },
         )
-        assertEquals(listOf(9, 10, 5, 6, 7), diagnostics.map { it.span.startLine })
+        assertEquals(listOf(9, 10, 5, 7), diagnostics.map { it.span.startLine })
     }
 
     @Test
@@ -268,24 +268,25 @@ class FeatureScannerTest {
 
     @Test
     fun classesAndObjects() {
-        assertFeatures(setOf("classes and objects (new)"), inMain("Counter c = new Counter();"))
-        assertFeatures(setOf("classes and objects (new)"), inMain("") + "class Counter {\n}\n")
-        assertFeatures(setOf("classes and objects (new)"), "public class Main {\n    int count;\n    public static void main(String[] args) { }\n}\n")
-        assertFeatures(setOf("classes and objects (new)"), "public class Main {\n    Main() { }\n    public static void main(String[] args) { }\n}\n")
-        assertFeatures(setOf("classes and objects (new)"), inMain("Object o = null;"))
-        assertFeatures(setOf("classes and objects (new)", "instanceof"), inMain("boolean b = o instanceof Counter;") + "class Counter { }\n")
-        assertFeatures(setOf("classes and objects (new)"), inMain("") + "class Counter {\n    void add() { this.n++; }\n}\n")
+        // J8a (M37) is built: classes, objects, fields, constructors, `this`, `Object` and `instanceof` are accepted.
+        assertFeatures(emptySet(), inMain("Counter c = new Counter();"))
+        assertFeatures(emptySet(), inMain("") + "class Counter {\n}\n")
+        assertFeatures(emptySet(), "public class Main {\n    int count;\n    public static void main(String[] args) { }\n}\n")
+        assertFeatures(emptySet(), "public class Main {\n    Main() { }\n    public static void main(String[] args) { }\n}\n")
+        assertFeatures(emptySet(), inMain("Object o = null;"))
+        assertFeatures(emptySet(), inMain("boolean b = o instanceof Counter;") + "class Counter { }\n")
+        assertFeatures(emptySet(), inMain("") + "class Counter {\n    void add() { this.n++; }\n}\n")
     }
 
     @Test
     fun inheritanceAndInterfaces() {
         val base = inMain("")
-        assertFeatures(setOf("classes and objects (new)", "inheritance (extends)"), base + "class A { }\nclass B extends A { }\n")
-        assertFeatures(setOf("classes and objects (new)", "abstract classes"), base + "abstract class A { }\n")
+        assertFeatures(setOf("inheritance (extends)"), base + "class A { }\nclass B extends A { }\n")
+        assertFeatures(setOf("abstract classes"), base + "abstract class A { }\n")
         assertFeatures(setOf("interfaces"), base + "interface Shape { }\n")
-        assertFeatures(setOf("classes and objects (new)", "interfaces"), base + "class A implements Runner { }\n")
+        assertFeatures(setOf("interfaces"), base + "class A implements Runner { }\n")
         assertFeatures(
-            setOf("classes and objects (new)", "inheritance (extends)"),
+            setOf("inheritance (extends)"),
             base + "class B extends A {\n    void go() { super.go(); }\n}\n",
         )
     }
@@ -317,7 +318,7 @@ class FeatureScannerTest {
     @Test
     fun exceptions() {
         assertFeatures(setOf("try / catch / finally"), inMain("try { } catch (Exception e) { } finally { }"))
-        assertFeatures(setOf("throw", "classes and objects (new)"), inMain("throw new IllegalStateException(\"x\");"))
+        assertFeatures(setOf("throw"), inMain("throw new IllegalStateException(\"x\");"))
         assertFeatures(
             setOf("throws"),
             "public class Main {\n    public static void main(String[] args) throws Exception { }\n}\n",
@@ -392,7 +393,7 @@ class FeatureScannerTest {
         assertFeatures(emptySet(), inMain("Strng s = \"a\";\nint n = Sytem.out.printn(1);\nSystem.out.printn(2);"))
         assertFeatures(emptySet(), inMain("int m = Math.maxx(1, 2);"))
         // A class of your own may share a name with a JDK class.
-        assertFeatures(setOf("classes and objects (new)"), inMain("Timer t = null;") + "class Timer { }\n")
+        assertFeatures(emptySet(), inMain("Timer t = null;") + "class Timer { }\n")
         // Words that are only special in some places.
         assertFeatures(emptySet(), inMain("int var = 1;\nint record = 2;\nvar = record + 1;"))
     }

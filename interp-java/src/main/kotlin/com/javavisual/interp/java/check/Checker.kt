@@ -45,21 +45,26 @@ internal class Checker(
     private var flow = FlowState()
     private var nextSlot = 0
 
-    /** The name of the class that holds `main`: `Main.count` and `Main.add(1, 2)` name its members. */
-    private var className = ""
+    /** Every class of the program by name (J8a). `Main.count` and `Counter.make(1)` name members of one. */
+    private val classes = LinkedHashMap<String, ClassInfo>()
 
-    /** The methods of the program by name, for calls. `main` itself cannot be called. */
-    private val methodTable = LinkedHashMap<String, MutableList<MethodSym>>()
+    /** The class whose code is being checked. */
+    private lateinit var cur: ClassInfo
 
-    /** The static fields. While their initializers are checked only the ones declared above are in scope. */
-    private val fields = LinkedHashMap<String, VarSymbol>()
-    private val fieldsInScope = HashSet<String>()
-    private var allFieldsInScope = false
-    private var inFieldInitializer = false
+    /** The place of the next static field among all static fields of the program. */
+    private var nextStaticSlot = 0
+
+    /** The starting value of a static field is being checked: it makes no steps, so a call or an assignment cannot stand in it. */
+    private var inStaticInitializer = false
 
     /** The method being checked: what `return` may give, and whether instance members are out of reach. */
     private var currentReturn: JType = VOID
     private var inStatic = true
+    private var inConstructor = false
+    private var currentMethod: MethodDecl? = null
+
+    /** The `final` fields the constructor being checked has given a value. */
+    private val constructorAssigned = HashSet<VarSymbol>()
 
     /** A switch or loop being checked: what `break` and `continue` inside it can leave. */
     private class Target(val isLoop: Boolean, val label: String? = null, val labelLine: Int = 0) {
@@ -83,20 +88,46 @@ internal class Checker(
 
     /** Empty when the program can run. */
     fun check(): List<Diagnostic> {
-        val first = unit.classes.first()
-        className = first.name
-        if (unit.classes.size > 1) unsupported(unit.classes[1].nameSpan, Features.CLASSES.name)
-        val main = first.methods.firstOrNull { it.name == "main" }
+        val infos = ArrayList<ClassInfo>()
+        for (decl in unit.classes) {
+            val earlier = classes[decl.name]
+            if (earlier != null) {
+                errors.add(Messages.alreadyDeclared(decl.nameSpan, decl.name, earlier.decl.nameSpan.startLine))
+                continue
+            }
+            val info = ClassInfo(decl)
+            decl.info = info
+            classes[decl.name] = info
+            infos.add(info)
+        }
+        // The class whose `main` runs: `Main`, else the first class that has one.
+        val hasMain = { c: ClassInfo -> c.decl.methods.any { it.name == "main" } }
+        val entryClass = classes["Main"]?.takeIf(hasMain) ?: infos.firstOrNull(hasMain)
+        unit.entry = entryClass?.decl
+        val main = entryClass?.decl?.methods?.firstOrNull { it.name == "main" }
         val entry = main?.takeIf { isEntryPoint(it) }
         if (main == null) {
-            errors.add(Messages.unknownMethod(first.nameSpan, "main", MAIN_SIGNATURE))
+            errors.add(Messages.unknownMethod(unit.classes.first().nameSpan, "main", MAIN_SIGNATURE))
         } else if (entry == null) {
             errors.add(Messages.unknownMethod(main.nameSpan, "main", MAIN_SIGNATURE))
         }
-        declareMethods(first, entry)
-        declareFields(first)
-        for (method in first.methods) {
-            if (method === entry || method !== main) method(method, isEntry = method === entry)
+        for (info in infos) {
+            cur = info
+            declareMethods(info, entryClass, entry)
+            declareFields(info)
+        }
+        for (info in infos) {
+            cur = info
+            checkInitializers(info)
+        }
+        for (info in infos) {
+            cur = info
+            for (ctor in info.decl.constructors) method(ctor, isEntry = false)
+            checkConstructorChains(info)
+            checkBlankFinals(info)
+            for (method in info.decl.methods) {
+                if (method === entry || method !== main || info !== entryClass) method(method, isEntry = method === entry)
+            }
         }
         return when {
             // UNSUPPORTED wins over everything; a syntax error stands alone.
@@ -112,17 +143,25 @@ internal class Checker(
             param.type.name == "String" && param.type.dims == 1
     }
 
-    /** Works out what each method takes and gives back, so a call can be checked before the method's own body is. */
-    private fun declareMethods(first: ClassDecl, entry: MethodDecl?) {
-        for (method in first.methods) {
+    /** Works out what each method and constructor of [info] takes and gives back, so a call can be checked before the body is. */
+    private fun declareMethods(info: ClassInfo, entryClass: ClassInfo?, entry: MethodDecl?) {
+        val first = info.decl
+        for (method in first.methods + first.constructors) {
+            method.owner = info
             val isVoid = method.returnType.name == "void" && method.returnType.dims == 0
             method.returns = if (isVoid) VOID else resolveType(method.returnType)
+            method.frameName = when {
+                method.isConstructor -> "new ${info.name}"
+                method.isStatic && info === entryClass -> method.name
+                else -> "${info.name}.${method.name}"
+            }
             if (method === entry) {
                 // The only parameter `main` has is `String[] args`, which cannot be used yet.
                 val param = method.params.single()
                 val symbol = VarSymbol(param.name, ERROR, param.span.startLine, param.isFinal, 0)
                 symbol.isArrayParam = true
                 method.paramSymbols = listOf(symbol)
+                method.frameName = "main"
                 continue
             }
             val symbols = ArrayList<VarSymbol>()
@@ -134,60 +173,82 @@ internal class Checker(
             }
             method.paramSymbols = symbols
             method.paramTypes = symbols.map { it.type }
-            val isStatic = "static" in method.modifiers
-            val sym = MethodSym(method, isStatic)
-            val same = methodTable.getOrPut(method.name) { ArrayList() }
+            val sym = MethodSym(method, method.isStatic)
+            // `toString()`, `hashCode()` and `equals(Object)` replace a public method of Object: without `public` javac refuses them.
+            if (!method.isConstructor && !method.isStatic && "public" !in method.modifiers && sym.params in OBJECT_METHODS[method.name].orEmpty()) {
+                errors.add(Messages.weakerAccess(method.nameSpan, sym.signature))
+            }
+            val same = if (method.isConstructor) info.constructors else info.methods.getOrPut(method.name) { ArrayList() }
             val twin = same.firstOrNull { it.params == sym.params && ERROR !in sym.params }
             if (twin != null) errors.add(Messages.alreadyDeclared(method.nameSpan, sym.signature, twin.decl.nameSpan.startLine))
             same.add(sym)
         }
     }
 
-    /** The static fields, then their initializers in order (each sees only the fields above it). */
-    private fun declareFields(first: ClassDecl) {
-        var slot = 0
-        for (field in first.fields) {
+    /** The fields of [info]: each one's type and place. Their starting values are checked later, when every class is known. */
+    private fun declareFields(info: ClassInfo) {
+        for (field in info.decl.fields) {
             val isStatic = "static" in field.modifiers
             val base = resolveType(field.type)
             for (d in field.declarators) {
                 val type = withDims(base, d.extraDims)
-                if (!isStatic) {
-                    unsupported(d.nameSpan, Features.CLASSES.name)
-                    continue
-                }
-                val earlier = fields[d.name]
+                val earlier = info.fields[d.name]
                 if (earlier != null) {
                     errors.add(Messages.alreadyDeclared(d.nameSpan, d.name, earlier.declLine))
                     continue
                 }
-                val symbol = VarSymbol(d.name, type, d.nameSpan.startLine, "final" in field.modifiers, slot++)
-                symbol.isStatic = true
-                fields[d.name] = symbol
+                val slot = if (isStatic) nextStaticSlot++ else info.instanceFields.size
+                val symbol = VarSymbol(d.name, type, d.nameSpan.startLine, "final" in field.modifiers, slot)
+                symbol.isStatic = isStatic
+                symbol.owner = info
+                symbol.isPrivate = "private" in field.modifiers
+                symbol.hasInitializer = d.init != null
+                info.fields[d.name] = symbol
+                if (!isStatic) info.instanceFields.add(symbol)
                 d.symbol = symbol
             }
         }
-        inFieldInitializer = true
-        inStatic = true
+    }
+
+    /**
+     * The starting values of the fields of [info], in the order they are written. A static one sees the static fields above it
+     * (and no call and no assignment may stand in it: it makes no steps); an instance one sees the instance fields above it and
+     * every static field.
+     */
+    private fun checkInitializers(info: ClassInfo) {
         flow = FlowState()
         scopes.push()
-        for (field in first.fields) {
+        val staticsAbove = HashSet<String>()
+        val instanceAbove = HashSet<String>()
+        for (field in info.decl.fields) {
+            val isStatic = "static" in field.modifiers
             for (d in field.declarators) {
                 val symbol = d.symbol
                 val init = d.init
+                inStatic = isStatic
+                inStaticInitializer = isStatic
+                inConstructor = false
+                currentMethod = null
+                info.fieldsInScope.clear()
+                info.fieldsInScope.addAll(if (isStatic) staticsAbove else instanceAbove)
+                // The other kind is in scope too: a static initializer that uses an instance field is told why it cannot.
+                info.fieldsInScope.addAll(info.fields.values.filter { it.isStatic != isStatic }.map { it.name })
                 if (symbol != null && init != null) {
                     initValue(init, symbol.type)
-                    if (init !is Expr.ArrayInit && assignable(init, symbol.type) && symbol.isFinal && !symbol.type.isBox) {
+                    if (isStatic && init !is Expr.ArrayInit && assignable(init, symbol.type) && symbol.isFinal && !symbol.type.isBox) {
                         symbol.constant = init.constant?.let { Arith.cast(it, symbol.type) }
+                    } else if (!isStatic && init !is Expr.ArrayInit) {
+                        assignable(init, symbol.type)
                     }
                 } else if (init != null) {
                     initValue(init, ERROR)
                 }
-                if (symbol != null) fieldsInScope.add(symbol.name)
+                if (symbol != null) (if (isStatic) staticsAbove else instanceAbove).add(symbol.name)
             }
         }
-        scopes.pop(first.span.endLine)
-        inFieldInitializer = false
-        allFieldsInScope = true
+        scopes.pop(info.decl.span.endLine)
+        inStaticInitializer = false
+        info.allFieldsInScope = true
     }
 
     private fun method(method: MethodDecl, isEntry: Boolean) {
@@ -196,7 +257,11 @@ internal class Checker(
         finalWrites.clear()
         targets.clear()
         currentReturn = method.returns
-        inStatic = "static" in method.modifiers
+        inStatic = method.isStatic
+        inConstructor = method.isConstructor
+        currentMethod = method
+        inStaticInitializer = false
+        constructorAssigned.clear()
         val errorsBefore = errors.size
         scopes.push()
         for (symbol in method.paramSymbols) {
@@ -208,6 +273,7 @@ internal class Checker(
         block(method.body)
         scopes.pop(method.body.span.endLine)
         method.slotCount = nextSlot
+        if (method.isConstructor) method.assignedFinals = constructorAssigned.toSet()
         // What is reachable is judged after the types are known (a constant `while (true)`), and
         // only for a method whose body made sense; javac does the same.
         if (errors.size == errorsBefore || isEntry) Reachability(errors).method(method)
@@ -240,7 +306,64 @@ internal class Checker(
             is Stmt.Break -> breakStatement(s)
             is Stmt.Continue -> continueStatement(s)
             is Stmt.Return -> returnStatement(s)
+            is Stmt.CtorCall -> ctorCall(s)
             is Stmt.Empty -> {}
+        }
+    }
+
+    /** `this(args);`: it must be the first statement of a constructor, and name another constructor of the class. */
+    private fun ctorCall(s: Stmt.CtorCall) {
+        // Nothing of the new object can be used in the arguments yet, as in Java.
+        val wasStatic = inStatic
+        inStatic = true
+        val args = s.args.map { value(it) }
+        inStatic = wasStatic
+        val method = currentMethod
+        if (!inConstructor || method == null || method.body.statements.firstOrNull() !== s) {
+            errors.add(Messages.thisCallNotFirst(s.keywordSpan))
+            return
+        }
+        if (args.any { it == ERROR }) return
+        val candidates = cur.constructors
+        val chosen = Overloads.resolve(candidates, args)
+        if (chosen == null) {
+            val given = args.joinToString(", ") { it.display }
+            errors.add(Messages.noSuchVersion(s.span, cur.name, given, candidates.joinToString(", ") { it.signature }))
+            return
+        }
+        s.target = chosen.decl
+    }
+
+    /** `Counter() { this(1); }` and `Counter(int n) { this(); }`: constructors that call each other round and round never end. */
+    private fun checkConstructorChains(info: ClassInfo) {
+        for (ctor in info.decl.constructors) {
+            val seen = HashSet<MethodDecl>()
+            var at: MethodDecl? = ctor
+            while (at != null && seen.add(at)) {
+                val call = at.body.statements.firstOrNull() as? Stmt.CtorCall
+                at = call?.target
+            }
+            if (at != null) {
+                // One report for the class, as javac gives one.
+                errors.add(Messages.constructorCallsItself((ctor.body.statements.first() as Stmt.CtorCall).keywordSpan))
+                return
+            }
+        }
+    }
+
+    /** A `final` field with no starting value has to get one in every constructor that does not hand over to another with `this(...)`. */
+    private fun checkBlankFinals(info: ClassInfo) {
+        val blank = info.instanceFields.filter { it.isFinal && !it.hasInitializer }
+        if (blank.isEmpty()) return
+        if (info.decl.constructors.isEmpty()) {
+            for (field in blank) errors.add(Messages.finalFieldNotSet(info.decl.nameSpan, field.name))
+            return
+        }
+        for (ctor in info.decl.constructors) {
+            if (ctor.body.statements.firstOrNull() is Stmt.CtorCall) continue
+            val close = ctor.body.span
+            val brace = Span(close.endLine, maxOf(close.endCol - 1, 1), close.endLine, close.endCol)
+            for (field in blank) if (field !in ctor.assignedFinals) errors.add(Messages.finalFieldNotSet(brace, field.name))
         }
     }
 
@@ -549,7 +672,7 @@ internal class Checker(
             value == null -> if (expected != VOID && expected != ERROR) errors.add(Messages.mustReturnValue(s.span, expected.display))
             expected == VOID -> {
                 expr(value)
-                errors.add(Messages.voidReturnsValue(s.span))
+                errors.add(if (inConstructor) Messages.constructorReturnsValue(s.span) else Messages.voidReturnsValue(s.span))
             }
             else -> {
                 value(value)
@@ -592,6 +715,8 @@ internal class Checker(
             is Expr.Index -> index(e)
             is Expr.NewArray -> newArray(e)
             is Expr.NewObject -> newObject(e)
+            is Expr.This -> thisValue(e)
+            is Expr.InstanceOf -> instanceOf(e)
             is Expr.ArrayInit -> {
                 // A list only stands after `=` in a declaration or inside another list; the parser sees to that.
                 arrayList(e, ERROR)
@@ -712,19 +837,31 @@ internal class Checker(
             return ERROR
         }
         e.symbol = symbol
+        useField(symbol, e.span, e.name)
         requireValue(symbol, e.span)
         e.constant = symbol.constant
         return symbol.type
     }
 
-    /** A local variable or parameter, else a static field. A local hides a field of the same name (TC-D14). */
-    private fun lookup(name: String): VarSymbol? = scopes.lookup(name) ?: fields[name]?.takeIf { allFieldsInScope || name in fieldsInScope }
+    /**
+     * A field named without an object in front of it (or with one): static code cannot use a field of an object, and a
+     * static field of another class that a static starting value reads has to be set first.
+     */
+    private fun useField(symbol: VarSymbol, span: Span, name: String) {
+        if (symbol.owner == null) return
+        if (!symbol.isStatic && inStatic) errors.add(Messages.notStatic(span, name))
+        val owner = symbol.owner
+        if (symbol.isStatic && inStaticInitializer && owner != null && owner !== cur) cur.staticDependencies.add(owner)
+    }
 
-    private fun fieldNamesInScope(): List<String> = fields.keys.filter { allFieldsInScope || it in fieldsInScope }
+    /** A local variable or parameter, else a field of this class. A local hides a field of the same name (TC-D14). */
+    private fun lookup(name: String): VarSymbol? = scopes.lookup(name) ?: cur.fields[name]?.takeIf { cur.allFieldsInScope || name in cur.fieldsInScope }
 
-    /** Reading a variable that might have no value yet is E005. Said once per variable. A static field always has one. */
+    private fun fieldNamesInScope(): List<String> = cur.fields.keys.filter { cur.allFieldsInScope || it in cur.fieldsInScope }
+
+    /** Reading a variable that might have no value yet is E005. Said once per variable. A field always has one. */
     private fun requireValue(symbol: VarSymbol, span: Span) {
-        if (symbol.isStatic || flow.has(symbol)) return
+        if (symbol.owner != null || flow.has(symbol)) return
         errors.add(Messages.mightNotHaveValue(span, symbol.name))
         flow.assigned.add(symbol)
     }
@@ -747,7 +884,7 @@ internal class Checker(
     }
 
     private fun incDec(e: Expr.IncDec): JType {
-        if (inFieldInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
+        if (inStaticInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
         val element = e.target as? Expr.Index
         if (element != null) {
             val type = index(element).also { element.jtype = it }
@@ -770,17 +907,12 @@ internal class Checker(
 
     /** The variable an assignment or `++` writes to, or null after reporting why there is none. */
     private fun targetVariable(target: Expr, op: String, span: Span): VarSymbol? {
-        // `Main.count = 1;` names a static field of this class.
-        if (target is Expr.Select) {
-            val field = if (classNameOf(target.target) == className) fields[target.name] else null
-            if (field != null) {
-                target.symbol = field
-                target.jtype = field.type
-                return field
-            }
-        }
         if (target !is Expr.Name) {
-            value(target)
+            val type = value(target)
+            // `Main.count = 1;`, `c.count = 1;`, `this.label = label;`: a field.
+            val field = (target as? Expr.Select)?.symbol
+            if (field != null && type != ERROR) return field
+            if (type == ERROR) return null
             // `a.length = 5` and `a.length++`: the length of an array is a final field.
             if (target is Expr.Select && target.isArrayLength) {
                 errors.add(Messages.finalCannotChange(target.span, "length"))
@@ -796,8 +928,12 @@ internal class Checker(
         }
         target.symbol = symbol
         target.jtype = symbol.type
+        useField(symbol, target.span, target.name)
         return symbol
     }
+
+    /** Is [target] the field written as a bare name or as `this.name`? A constructor may give a `final` field its value only like that. */
+    private fun isOwnField(target: Expr): Boolean = target is Expr.Name || (target is Expr.Select && target.target is Expr.This)
 
     private fun binary(e: Expr.Binary): JType {
         val left = value(e.left)
@@ -839,12 +975,10 @@ internal class Checker(
             "<", "<=", ">", ">=" -> if (bothNumeric) BOOLEAN else null
             // Two wrappers (or a wrapper and null) are compared as objects; a wrapper and a primitive by value.
             "==", "!=" -> when {
-                // An array is compared with the same kind of array, or with null.
-                leftType is JType.Arr || rightType is JType.Arr ->
-                    if (leftType == rightType || leftType == JType.NULL || rightType == JType.NULL) BOOLEAN else null
-                // Two different kinds of object cannot be the same object (javac: incomparable types).
+                // Two kinds of object that can never be the same object (javac: incomparable types) cannot be compared;
+                // an array only with the same kind of array, with null, or with an Object.
                 leftType.isReference && rightType.isReference ->
-                    if (leftType != rightType && leftType != JType.NULL && rightType != JType.NULL) null else BOOLEAN
+                    if (Types.related(leftType, rightType)) BOOLEAN else null
                 bothNumeric || bothBoolean -> BOOLEAN
                 else -> null
             }
@@ -865,7 +999,7 @@ internal class Checker(
     }
 
     private fun assign(e: Expr.Assign): JType {
-        if (inFieldInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
+        if (inStaticInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
         val element = e.target as? Expr.Index
         if (element != null) return assignElement(e, element)
         val symbol = targetVariable(e.target, e.op, e.span)
@@ -876,7 +1010,14 @@ internal class Checker(
         if (e.op == "=") {
             value(e.value)
             assignable(e.value, symbol.type)
-            if (symbol.isFinal) {
+            if (symbol.isFinal && symbol.owner != null && !symbol.isStatic) {
+                // A `final` field of an object: only a constructor of its class may give it its value, once, and only if it has none yet.
+                if (symbol.hasInitializer || !inConstructor || symbol.owner !== cur || !isOwnField(e.target)) {
+                    errors.add(Messages.finalCannotChange(e.target.span, symbol.name))
+                } else {
+                    constructorAssigned.add(symbol)
+                }
+            } else if (symbol.isFinal) {
                 // A static field already has its value from its declaration.
                 if (symbol.isStatic || (!flow.dead && symbol in flow.maybe)) {
                     errors.add(Messages.finalCannotChange(e.target.span, symbol.name))
@@ -965,10 +1106,18 @@ internal class Checker(
 
     /** `new String("hi")`, `new StringBuilder()` (J7): the library class's constructors, picked by the argument types (rule 7.15). */
     private fun newObject(e: Expr.NewObject): JType {
+        val cls = classes[e.name]
+        if (cls != null) return newUserObject(e, cls)
         val types = e.args.map { value(it) }
         val candidates = Library.candidates(e.name, LibMethod.INIT, isStatic = true)
         if (candidates.isEmpty()) {
-            unsupported(e.span, "new ${e.name}(...)")
+            if (e.name in JdkNames.classes || e.name in Features.MODELLED_CLASSES) {
+                unsupported(e.span, "new ${e.name}(...)")
+            } else {
+                // `Thing t = new Thing();` names the missing class twice: once is enough.
+                val said = errors.any { it.code == "E026" && it.span.startLine == e.nameSpan.startLine && it.message == "There is no type named ${e.name}." }
+                if (!said) errors.add(Messages.unknownType(e.nameSpan, e.name, Similar.to(e.name, classes.keys + Types.WRITABLE.keys)))
+            }
             return ERROR
         }
         if (types.any { it == ERROR }) return ERROR
@@ -981,6 +1130,29 @@ internal class Checker(
         return method.returns
     }
 
+    /** `new Counter("clicks")`: an object of a class of the program, made by the constructor that fits the arguments (rule 7.15). */
+    private fun newUserObject(e: Expr.NewObject, cls: ClassInfo): JType {
+        val types = e.args.map { value(it) }
+        // Making an object takes steps (rule 4.5), which a starting value of a static field cannot have.
+        if (inStaticInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
+        e.cls = cls
+        if (types.any { it == ERROR }) return cls.type
+        val given = types.joinToString(", ") { it.display }
+        // A class with no constructor gets one from Java that takes nothing and does nothing.
+        if (cls.constructors.isEmpty()) {
+            if (types.isNotEmpty()) errors.add(Messages.noSuchVersion(e.span, cls.name, given, "${cls.name}()"))
+            return cls.type
+        }
+        val ctor = Overloads.resolve(cls.constructors, types)
+        if (ctor == null) {
+            errors.add(Messages.noSuchVersion(e.span, cls.name, given, cls.constructors.joinToString(", ") { it.signature }))
+            return cls.type
+        }
+        checkAccess(ctor.decl.isPrivate, cls, e.span, ctor.signature)
+        e.ctor = ctor.decl
+        return cls.type
+    }
+
     /** Reports E002 or E003 when the value of [e] cannot be stored in a variable of type [to]. */
     private fun assignable(e: Expr, to: JType): Boolean = fits(e.jtype, to, e.span, e.constant)
 
@@ -989,8 +1161,25 @@ internal class Checker(
         val ok = when {
             from == ERROR || to == ERROR -> return false
             from == to -> true
+            // An array of objects used as an `Object[]` would let a store of the wrong kind through (ArrayStoreException): not run yet.
+            to is JType.Arr && from is JType.Arr && to.element == JType.OBJECT && from.element.isReference -> {
+                unsupported(span, "an array of ${from.element.display} used as an Object[]")
+                return false
+            }
             to is JType.Arr -> from == NULL
             to == STRING || to == JType.STRING_BUILDER -> from == NULL
+            // Anything that is an object goes into an Object; a number or a truth value is boxed on the way.
+            to == JType.OBJECT -> {
+                if (from.isReference) {
+                    true
+                } else if (from.boxed != null) {
+                    true
+                } else {
+                    unsupported(span, "a ${from.display} used as an Object")
+                    return false
+                }
+            }
+            to is JType.Obj -> Types.refAssignable(from, to)
             // null goes into any wrapper; a primitive is boxed when it is exactly the wrapper's primitive.
             to.isBox -> from == NULL || from == to.unboxed || (to == JType.CHARACTER && Types.constantFits(constant, CHAR))
             from.isBox && to.isNumeric -> from.unboxed == to || Types.widens(from.unboxed!!, to)
@@ -1028,6 +1217,8 @@ internal class Checker(
             b.isBox && a == NULL -> b
             a is JType.Arr && b == NULL -> a
             b is JType.Arr && a == NULL -> b
+            a is JType.Obj && b == NULL -> a
+            b is JType.Obj && a == NULL -> b
             (a == STRING || a == NULL) && (b == STRING || b == NULL) -> STRING
             else -> {
                 // Java allows this by wrapping both values into objects, which arrives much later.
@@ -1046,29 +1237,57 @@ internal class Checker(
         if (to == ERROR || from == ERROR) return ERROR
         val ok = from == to || (from.isNumeric && to.isNumeric) || (to == STRING && from == NULL) ||
             (from.isBox && to.isNumeric && (from.unboxed == to || Types.widens(from.unboxed!!, to))) ||
-            (to.isBox && (from == to.unboxed || from == NULL))
+            (to.isBox && (from == to.unboxed || from == NULL)) ||
+            referenceCast(from, to)
         if (!ok) {
-            errors.add(Messages.wrongType(e.operand.span, from.display, to.display))
+            errors.add(
+                if (from.isReference && to.isReference) Messages.neverTheSame(e.operand.span, from.display, to.display)
+                else Messages.wrongType(e.operand.span, from.display, to.display),
+            )
             return ERROR
         }
-        if (!to.isBox) e.constant = e.operand.constant?.let { Arith.cast(it, to) }
+        if (!to.isBox && (to.isNumeric || to == BOOLEAN || to == STRING)) e.constant = e.operand.constant?.let { Arith.cast(it, to) }
         return to
     }
 
-    /** `target.name` used as a value. The only one level J1a has, `System.out`, is not a value a program may keep. */
+    /**
+     * A cast with an object type: up to a type that holds it, or down to what an `Object` (or, from J8b, a parent) may really
+     * be, which is checked when the program runs. Two classes that can never meet are an error, as in javac. `(Object) 5`
+     * boxes, and `(int) obj` unboxes an `Integer`.
+     */
+    private fun referenceCast(from: JType, to: JType): Boolean = when {
+        to == JType.OBJECT && from.boxed != null -> true
+        from == JType.OBJECT && to.boxed != null -> true
+        from.isReference && to.isReference -> Types.related(from, to)
+        else -> false
+    }
+
+    /** `value instanceof Type`: the value must be an object, and its type and the tested one must be able to meet. */
+    private fun instanceOf(e: Expr.InstanceOf): JType {
+        val from = value(e.operand)
+        val to = resolveType(e.type)
+        e.tested = to
+        if (from == ERROR || to == ERROR) return BOOLEAN
+        when {
+            !from.isReference -> errors.add(Messages.wrongType(e.operand.span, from.display, "an object"))
+            !to.isReference -> errors.add(Messages.wrongType(e.type.span, to.display, "an object type"))
+            !Types.related(from, to) -> errors.add(Messages.neverTheSame(e.operand.span, from.display, to.display))
+        }
+        return BOOLEAN
+    }
+
+    /** `this`: the object whose method or constructor is running. */
+    private fun thisValue(e: Expr.This): JType {
+        if (inStatic) errors.add(Messages.notStatic(e.span, "this"))
+        return cur.type
+    }
+
+    /** `target.name` used as a value: a static field (`Main.count`), the field of an object (`c.count`), a constant (`Integer.MAX_VALUE`) or `array.length`. */
     private fun select(e: Expr.Select): JType {
         val className = classNameOf(e.target)
+        val cls = className?.let { classes[it] }
         when {
-            className == this.className -> {
-                val field = fields[e.name]
-                if (field == null) {
-                    errors.add(Messages.noSuchMember(e.nameSpan, className, "field", e.name, Similar.to(e.name, fields.keys)))
-                    return ERROR
-                }
-                e.symbol = field
-                e.constant = field.constant
-                return field.type
-            }
+            cls != null -> return staticField(e, cls)
             className == "System" && e.name == "out" -> unsupported(e.span, SYSTEM_OUT_AS_VALUE)
             className != null -> {
                 // `Integer.MAX_VALUE` and the like are constants of the program.
@@ -1081,6 +1300,7 @@ internal class Checker(
             }
             else -> when (val type = value(e.target)) {
                 ERROR -> {}
+                is JType.Obj -> return objectField(e, type.info)
                 is JType.Arr -> {
                     if (e.name == "length") {
                         e.isArrayLength = true
@@ -1099,12 +1319,50 @@ internal class Checker(
         return ERROR
     }
 
+    /** `Counter.total`: a static field of a class of the program. */
+    private fun staticField(e: Expr.Select, cls: ClassInfo): JType {
+        val field = cls.fields[e.name]
+        if (field == null) {
+            errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "field", e.name, Similar.to(e.name, cls.fields.keys)))
+            return ERROR
+        }
+        if (!field.isStatic) {
+            errors.add(Messages.notStatic(e.nameSpan, e.name))
+            return ERROR
+        }
+        checkAccess(field.isPrivate, cls, e.nameSpan, e.name)
+        e.symbol = field
+        e.constant = field.constant
+        useField(field, e.nameSpan, e.name)
+        return field.type
+    }
+
+    /** `c.count`, `this.label`: a field of the object [e]'s target gives. */
+    private fun objectField(e: Expr.Select, cls: ClassInfo): JType {
+        val field = cls.fields[e.name]
+        if (field == null) {
+            // A method name without ( ) is the usual slip.
+            val method = if (cls.methods.containsKey(e.name)) "${e.name}()" else null
+            errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "field", e.name, method ?: Similar.to(e.name, cls.fields.keys)))
+            return ERROR
+        }
+        checkAccess(field.isPrivate, cls, e.nameSpan, e.name)
+        e.symbol = field
+        return field.type
+    }
+
+    /** A `private` member can only be used by the code of its own class (E019). */
+    private fun checkAccess(isPrivate: Boolean, owner: ClassInfo, span: Span, what: String) {
+        if (isPrivate && owner !== cur) errors.add(Messages.privateMember(span, what, owner.name))
+    }
+
     private fun call(e: Expr.Call): JType {
         val target = e.target
-        if (target == null) return userCall(e)
+        if (target == null) return userCall(e, cur, Via.NAME)
         if (isSystemOut(target)) return printCall(e)
         val className = classNameOf(target)
-        if (className == this.className) return userCall(e)
+        val cls = className?.let { classes[it] }
+        if (cls != null) return userCall(e, cls, if (cls === cur) Via.OWN_CLASS else Via.CLASS)
         if (className != null) {
             val types = e.args.map { value(it) }
             if (needsImport(className, target)) return ERROR
@@ -1113,6 +1371,7 @@ internal class Checker(
             return ERROR
         }
         val type = value(target)
+        if (type is JType.Obj) return userCall(e, type.info, Via.OBJECT)
         val types = e.args.map { value(it) }
         val owner = Library.ownerOf(type)
         when {
@@ -1123,6 +1382,9 @@ internal class Checker(
         }
         return ERROR
     }
+
+    /** How a call of a method of the program names it. */
+    private enum class Via { NAME, OWN_CLASS, CLASS, OBJECT }
 
     /** A method called on an array: `a.length()` is a slip, the methods every object has are not supported yet. */
     private fun arrayMethod(e: Expr.Call, type: JType.Arr) {
@@ -1148,25 +1410,53 @@ internal class Checker(
         return true
     }
 
-    /** A call of a method of the program, as `add(1, 2)` or `Main.add(1, 2)`: the overloads decide which one runs (rule 7.15). */
-    private fun userCall(e: Expr.Call): JType {
+    /** The methods of [cls] called [name]: its own, and the ones every object has (`equals`, `hashCode`, `toString`) that it does not replace. */
+    private fun candidatesOf(cls: ClassInfo, name: String): List<Overloadable> {
+        val own = cls.methods[name].orEmpty()
+        val inherited = Library.candidates("Object", name, isStatic = false).filter { lib -> own.none { it.params == lib.params } }
+        return own + inherited
+    }
+
+    /**
+     * A call of a method of the program, as `add(1, 2)`, `Main.add(1, 2)`, `Dog.make("Rex")` or `c.increment()`: the overloads of
+     * [cls] decide which one runs (rule 7.15). [via] says how the call names it.
+     */
+    private fun userCall(e: Expr.Call, cls: ClassInfo, via: Via): JType {
         val args = e.args.map { value(it) }
-        if (inFieldInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
-        val candidates = methodTable[e.name]
-        if (candidates == null) {
-            errors.add(Messages.unknownMethod(e.nameSpan, e.name, Similar.to(e.name, methodTable.keys)))
+        if (inStaticInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
+        val candidates = candidatesOf(cls, e.name)
+        if (candidates.isEmpty()) {
+            when {
+                "Object.${e.name}" in JdkNames.members -> unsupported(e.nameSpan, "Object.${e.name}()")
+                via == Via.NAME || via == Via.OWN_CLASS -> errors.add(Messages.unknownMethod(e.nameSpan, e.name, Similar.to(e.name, cls.methods.keys)))
+                else -> errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "method", e.name, Similar.to(e.name, cls.methods.keys)))
+            }
             return ERROR
         }
         if (args.any { it == ERROR }) return ERROR
         val method = Overloads.resolve(candidates, args)
         if (method == null) {
             val given = args.joinToString(", ") { it.display }
-            errors.add(Messages.noSuchVersion(e.span, e.name, given, candidates.joinToString(", ") { it.signature }))
+            val signatures = candidates.joinToString(", ") { (it as? MethodSym)?.signature ?: (it as LibMethod).signature }
+            errors.add(Messages.noSuchVersion(e.span, e.name, given, signatures))
             return ERROR
         }
-        if (!method.isStatic && inStatic) errors.add(Messages.notStatic(e.nameSpan, e.name))
-        e.method = method.decl
-        return method.decl.returns
+        // An instance method needs an object: a bare name in static code, or a class name in front, has none.
+        val needsObject = (via == Via.NAME && inStatic) || via == Via.CLASS || via == Via.OWN_CLASS
+        return when (method) {
+            is MethodSym -> {
+                checkAccess(method.decl.isPrivate, method.decl.owner ?: cls, e.nameSpan, method.signature)
+                if (!method.isStatic && needsObject) errors.add(Messages.notStatic(e.nameSpan, e.name))
+                e.method = method.decl
+                method.decl.returns
+            }
+            is LibMethod -> {
+                if (needsObject) errors.add(Messages.notStatic(e.nameSpan, e.name))
+                e.lib = method
+                method.returns
+            }
+            else -> ERROR
+        }
     }
 
     /** A call of a built-in method: `Math.max(a, b)`, `Integer.parseInt(s)`, `s.length()`. */
@@ -1292,12 +1582,13 @@ internal class Checker(
 
     /** The type a learner wrote without its `[]` pairs. */
     private fun resolveElementType(node: TypeNode): JType {
+        classes[node.name]?.let { return it.type }
         Types.WRITABLE[node.name]?.let { return it }
         val simple = node.name.substringAfterLast('.')
         when {
             node.name in JavaWords.PRIMITIVE_TYPES -> unsupported(node.span, node.name)
             simple in Features.MODELLED_CLASSES || simple in JdkNames.classes -> unsupported(node.span, "class $simple")
-            else -> errors.add(Messages.unknownType(node.span, node.name, Similar.to(node.name, Types.WRITABLE.keys)))
+            else -> errors.add(Messages.unknownType(node.span, node.name, Similar.to(node.name, classes.keys + Types.WRITABLE.keys)))
         }
         return ERROR
     }
@@ -1321,6 +1612,13 @@ internal class Checker(
         const val SYSTEM_OUT_AS_VALUE = "System.out used as a value"
         const val LABEL_NOT_ON_LOOP = "labels on statements that are not loops"
         const val MAIN_ARGS = "the args parameter of main"
+        /** The public methods of `Object` that a class may replace, by name, with the parameter types of each. */
+        val OBJECT_METHODS: Map<String, List<List<JType>>> = mapOf(
+            "toString" to listOf(emptyList()),
+            "hashCode" to listOf(emptyList()),
+            "equals" to listOf(listOf(JType.OBJECT)),
+        )
+
         const val FIELD_INITIALIZER_EFFECT = "a call or an assignment in the initializer of a static field"
 
         /** The JDK classes a program has to import, and the package each is in. */

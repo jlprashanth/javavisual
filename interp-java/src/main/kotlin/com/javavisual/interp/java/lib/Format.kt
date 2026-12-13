@@ -5,6 +5,25 @@ import com.javavisual.interp.java.eval.RValue
 
 /** How values turn into text. */
 internal object Format {
+    /**
+     * How the text of an object of the program is made while a program runs: its own `toString()` if it wrote one (that is a
+     * call, with steps), else `Name@hash`. Set by the evaluator for the thread that runs the program; empty outside a run.
+     */
+    private val objectText = ThreadLocal<((RValue.ObjV) -> String)?>()
+
+    fun <T> withObjectText(hook: (RValue.ObjV) -> String, block: () -> T): T {
+        val before = objectText.get()
+        objectText.set(hook)
+        try {
+            return block()
+        } finally {
+            objectText.set(before)
+        }
+    }
+
+    /** What `Object.toString()` gives: the class name, `@`, and the hash code in hexadecimal. */
+    fun defaultText(v: RValue.ObjV, hash: Int): String = v.cls.name + "@" + Integer.toHexString(hash)
+
     /** What `System.out.print` writes for a value, and what `+` joins onto a String. */
     fun text(v: RValue): String = when (v) {
         is RValue.IntV -> v.v.toString()
@@ -22,6 +41,7 @@ internal object Format {
         is RValue.BuilderV -> v.text.toString()
         // Java prints `[I@` and a number that changes from run to run; ours is the same every time.
         is RValue.ArrayV -> typeCode(v.jtype) + "@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
+        is RValue.ObjV -> objectText.get()?.invoke(v) ?: defaultText(v, (v.heapId?.n ?: 0) * 31)
         RValue.NullV -> "null"
     }
 
@@ -46,6 +66,8 @@ internal object Format {
         is RValue.BuilderV -> quote(v.text.toString())
         is RValue.BoxV -> show(v.prim)
         is RValue.ArrayV -> showArray(v, 0)
+        // An object is told by its class, not by its text: asking for the text could run the program's own `toString()`.
+        is RValue.ObjV -> (if (v.cls.name.first() in "AEIOU") "an " else "a ") + v.cls.name
         else -> text(v)
     }
 

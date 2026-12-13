@@ -1,6 +1,8 @@
 package com.javavisual.interp.java.eval
 
 import com.javavisual.interp.java.ast.Expr
+import com.javavisual.interp.java.ast.MethodDecl
+import com.javavisual.interp.java.check.ClassInfo
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
@@ -56,10 +58,51 @@ internal class ExprEval(
     private var indexes = IdentityHashMap<Expr.Index, Int>()
 
     /**
-     * Runs a method of the program with the arguments given: the evaluator's side of a call.
-     * Gives back the value, or null for a `void` method.
+     * Runs a method or constructor of the program with the arguments given (the receiver is null for a static method): the
+     * evaluator's side of a call. [Span] is the call. Gives back the value, or null for a `void` method.
      */
-    lateinit var callMethod: (Expr.Call, List<RValue>) -> RValue?
+    lateinit var invoke: (Span, MethodDecl, RValue.ObjV?, List<RValue>) -> RValue?
+
+    /** Gives a new object the starting values of its fields (the evaluator's side of making an object of a class with no constructor). */
+    lateinit var initFields: (RValue.ObjV, ClassInfo) -> Unit
+
+    /** The expression that is being turned into text, so a `toString()` that runs for it has a line to stand on. */
+    var textSpan: Span = Span(1, 1, 1, 1)
+
+    /**
+     * Runs [block] (a call made while an expression is half worked out): the parts of the expression that is waiting for the
+     * value are kept apart, because the method's own statements use `top` too, and put back afterwards.
+     */
+    private fun <T> isolated(block: () -> T): T {
+        val outerSeen = seen
+        val outerSkipped = skipped
+        val outerIndexes = indexes
+        seen = IdentityHashMap()
+        skipped = IdentityHashMap()
+        indexes = IdentityHashMap()
+        try {
+            return block()
+        } finally {
+            seen = outerSeen
+            skipped = outerSkipped
+            indexes = outerIndexes
+        }
+    }
+
+    /** `toString()` of an object of the program, as `+` and `println` ask for it: the class's own if it wrote one, else `Name@hash`. */
+    fun textOfObject(v: RValue.ObjV): String {
+        val span = textSpan
+        val own = v.cls.find("toString", emptyList())
+        if (own != null) {
+            return when (val result = isolated { invoke(span, own, v, emptyList()) }) {
+                is RValue.StrV -> result.text
+                else -> "null"
+            }
+        }
+        val hashCode = v.cls.find("hashCode", emptyList())
+        val hash = if (hashCode == null) (v.heapId?.n ?: 0) * 31 else (isolated { invoke(span, hashCode, v, emptyList()) } as RValue.IntV).v
+        return Format.defaultText(v, hash)
+    }
 
     /** Evaluates one whole expression of a statement. */
     fun top(e: Expr): RValue {
@@ -111,6 +154,15 @@ internal class ExprEval(
     /** Turns a value into the type a variable or parameter has (boxing, unboxing, widening). [source] is the expression that gave it. */
     fun convert(v: RValue, to: JType, source: Expr): RValue =
         try {
+            // A number or truth value put in an `Object` is boxed on the way.
+            if (to == JType.OBJECT && v.isPrimitive) machine.box(v.jtype.boxed ?: v.jtype, v) else machine.convert(v, to)
+        } catch (nothing: NullUnbox) {
+            unboxFailed(source)
+        }
+
+    /** The conversion of an argument of a library method: what [convert] does, but a value put in an `Object` stays as it is. */
+    private fun libConvert(v: RValue, to: JType, source: Expr): RValue =
+        try {
             machine.convert(v, to)
         } catch (nothing: NullUnbox) {
             unboxFailed(source)
@@ -130,7 +182,12 @@ internal class ExprEval(
             is RValue.StrV -> machine.intern(c.text)
             else -> c
         }.also { seen[e] = it }
-        is Expr.Name -> machine.read(e.symbol!!).also { seen[e] = it }
+        is Expr.Name -> readName(e).also { seen[e] = it }
+        is Expr.This -> (machine.receiver ?: error("this in static code")).also { seen[e] = it }
+        is Expr.InstanceOf -> {
+            val v = eval(e.operand)
+            RValue.BoolV(v !== RValue.NullV && isInstance(v, e.tested)).also { seen[e] = it }
+        }
         is Expr.Paren -> eval(e.inner)
         is Expr.Unary -> {
             val operand = eval(e.operand)
@@ -146,7 +203,7 @@ internal class ExprEval(
             val taken = if (truth(eval(e.condition), e.condition)) e.whenTrue else e.whenFalse
             convert(eval(taken), e.jtype, taken).also { seen[e] = it }
         }
-        is Expr.Cast -> convert(eval(e.operand), e.jtype, e.operand).also { seen[e] = it }
+        is Expr.Cast -> cast(e).also { seen[e] = it }
         is Expr.IncDec -> {
             val w = incDec(e)
             val name = w.name
@@ -166,12 +223,7 @@ internal class ExprEval(
             seen[e] = w.result
             w.result
         }
-        is Expr.Select ->
-            if (e.isArrayLength) {
-                arrayLength(e).also { seen[e] = it }
-            } else {
-                (e.symbol?.let { machine.read(it) } ?: e.constant ?: error("Not a value: ${source.text(e.span)}")).also { seen[e] = it }
-            }
+        is Expr.Select -> selectValue(e).also { seen[e] = it }
         is Expr.Index -> index(e).also { seen[e] = it }
         is Expr.NewArray -> newArray(e).also { seen[e] = it }
         is Expr.NewObject -> newObject(e).also { seen[e] = it }
@@ -180,37 +232,47 @@ internal class ExprEval(
     }
 
     /**
-     * A call of a method of the program. The arguments come first, left to right, and are turned into the
-     * parameter types. The method's own statements use `top` too, so the parts of the expression
-     * that is waiting for the value are kept apart and put back afterwards.
+     * A call of a method of the program. The object it is called on comes first, then the arguments, left to right, turned into
+     * the parameter types; only then is the object looked at (null throws). The method's own statements use `top` too, so the
+     * parts of the expression that is waiting for the value are kept apart and put back afterwards.
      */
     private fun userCall(e: Expr.Call): RValue {
         val method = e.method!!
+        val target = e.target
+        // A static method has no object: `Main.add(1, 2)` names a class, which is not a value.
+        val holder: RValue? = when {
+            method.isStatic -> null
+            target == null -> machine.receiver
+            else -> eval(target)
+        }
         val args = ArrayList<RValue>(e.args.size)
         for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.paramTypes[i], arg))
-        val outerSeen = seen
-        val outerSkipped = skipped
-        val outerIndexes = indexes
-        seen = IdentityHashMap()
-        skipped = IdentityHashMap()
-        indexes = IdentityHashMap()
-        try {
-            // A void method gives nothing; only a statement can call one, and it never looks at the value.
-            return callMethod(e, args) ?: RValue.NullV
-        } finally {
-            seen = outerSeen
-            skipped = outerSkipped
-            indexes = outerIndexes
+        var receiver: RValue.ObjV? = null
+        if (!method.isStatic) {
+            if (holder !is RValue.ObjV) {
+                val name = source.text(target!!.span)
+                throwJava(
+                    e.span, "NullPointerException", "Cannot call ${e.name}() because $name is null.",
+                    Narrator.throwBecause("$name is null, so ${e.name}() has no object to work on", "NullPointerException"),
+                )
+            }
+            receiver = holder
         }
+        val run = if (receiver != null) receiver.cls.dispatch(method) else method
+        // A void method gives nothing; only a statement can call one, and it never looks at the value.
+        return isolated { invoke(e.span, run, receiver, args) } ?: RValue.NullV
     }
 
     /** A call of a built-in method. The receiver comes first, then the arguments, left to right. */
     private fun libCall(e: Expr.Call): RValue {
         val method = e.lib ?: error("Not a value: ${source.text(e.span)}")
-        val receiver = if (method.isStatic) null else eval(e.target!!)
+        // `toString()` written alone in a method of a class is a call on `this`.
+        val receiver = if (method.isStatic) null else if (e.target == null) machine.receiver else eval(e.target)
         val args = ArrayList<RValue>(e.args.size)
         // The extra arguments of `String.format(String, Object...)` keep the kind they have.
-        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.params.getOrNull(i) ?: method.variadic!!, arg))
+        // A number put where an `Object` is wanted is boxed, so `o.equals(42)` asks an `Integer`; the other library methods keep what they are given.
+        val convertArg: (RValue, JType, Expr) -> RValue = if (method.owner == "Object") ::convert else ::libConvert
+        for ((i, arg) in e.args.withIndex()) args.add(convertArg(eval(arg), method.params.getOrNull(i) ?: method.variadic!!, arg))
         if (receiver === RValue.NullV) {
             val target = source.text(e.target!!.span)
             val message = "Cannot call ${e.name}() because $target is null."
@@ -219,6 +281,12 @@ internal class ExprEval(
                 Narrator.throwBecause("$target is null, so ${e.name}() has nothing to work on", "NullPointerException"),
             )
         }
+        // An object of the program that wrote its own `equals`, `hashCode` or `toString` answers with that.
+        if (method.owner == "Object" && receiver is RValue.ObjV) {
+            val own = receiver.cls.find(method.name, method.params)
+            if (own != null) return isolated { invoke(e.span, own, receiver, args) } ?: RValue.NullV
+        }
+        textSpan = e.span
         val result = try {
             method.run(libEnv, receiver, args)
         } catch (error: LibError) {
@@ -231,14 +299,111 @@ internal class ExprEval(
 
     /** `new String("hi")`, `new StringBuilder()`: the arguments left to right, then the constructor. The object reaches the heap with the statement's step. */
     private fun newObject(e: Expr.NewObject): RValue {
+        e.cls?.let { return newUserObject(e, it) }
         val method = e.lib ?: error("Not a value: ${source.text(e.span)}")
         val args = ArrayList<RValue>(e.args.size)
-        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.params[i], arg))
+        for ((i, arg) in e.args.withIndex()) args.add(libConvert(eval(arg), method.params[i], arg))
         return try {
             method.run(libEnv, null, args)
         } catch (error: LibError) {
             throwJava(e.span, error.type, error.detail, Narrator.throwNotAllowed("new ${e.name}(" + args.joinToString(", ") { Format.show(it) } + ")", error.type))
         }
+    }
+
+    /**
+     * `new Counter("clicks")` (rule 4.5): the object is made first, with every field at its starting value, and the `New` step shows
+     * it; then the arguments, left to right; then the constructor runs, or, for a class with none, the fields get their written
+     * starting values.
+     */
+    private fun newUserObject(e: Expr.NewObject, cls: ClassInfo): RValue {
+        val obj = machine.newObject(cls)
+        trace.emit(Event.New(obj.heapId!!, cls.name), e.span, Narrator.created(cls.name))
+        val ctor = e.ctor
+        val args = ArrayList<RValue>(e.args.size)
+        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), ctor!!.paramTypes[i], arg))
+        isolated {
+            if (ctor != null) invoke(e.span, ctor, obj, args) else initFields(obj, cls)
+        }
+        return obj
+    }
+
+    /** A name used as a value: a variable, a static field, or a field of `this`. */
+    private fun readName(e: Expr.Name): RValue {
+        val symbol = e.symbol!!
+        if (!symbol.isInstanceField) return machine.read(symbol)
+        return readField(machine.receiver ?: error("A field of an object in static code"), symbol)
+    }
+
+    private fun readField(obj: RValue.ObjV, symbol: VarSymbol): RValue {
+        trace.noteRead(Loc.Field(obj.heapId!!, symbol.name))
+        return obj.fields[symbol.slot]
+    }
+
+    /** `target.name` as a value: `array.length`, a static field, the field of an object, or a constant. */
+    private fun selectValue(e: Expr.Select): RValue {
+        if (e.isArrayLength) return arrayLength(e)
+        val symbol = e.symbol ?: return e.constant ?: error("Not a value: ${source.text(e.span)}")
+        if (symbol.isStatic) return machine.read(symbol)
+        val holder = checkedObject(eval(e.target), e, "read")
+        return readField(holder, symbol)
+    }
+
+    /** The object a field is looked up in; a `null` there throws NullPointerException. [verb] is `read` or `assign`. */
+    private fun checkedObject(holder: RValue, select: Expr.Select, verb: String): RValue.ObjV {
+        if (holder is RValue.ObjV) return holder
+        val name = source.text(select.target.span)
+        throwJava(
+            select.span, "NullPointerException", "Cannot $verb field ${select.name} because $name is null.",
+            Narrator.throwBecause("$name is null, so it has no field ${select.name}", "NullPointerException"),
+        )
+    }
+
+    /** Is [v] an object that a variable of type [to] may hold (`instanceof`, casts)? `null` is not. */
+    private fun isInstance(v: RValue, to: JType): Boolean = when {
+        v === RValue.NullV -> false
+        to == JType.OBJECT -> true
+        to is JType.Obj -> v is RValue.ObjV && v.cls.isSubclassOf(to.info)
+        else -> v.jtype == to
+    }
+
+    /** How a value is named when a cast fails: `a Dog`, `an Integer`. */
+    private fun kindOf(v: RValue): String = kindOf(if (v is RValue.ObjV) v.cls.name else v.jtype.display)
+
+    private fun kindOf(name: String): String = (if (name.first() in "AEIOU") "an " else "a ") + name
+
+    /** `(Dog) animal`, `(Object) 5`, `(int) obj`, `(double) n`: a cast between objects is checked when it runs. */
+    private fun cast(e: Expr.Cast): RValue {
+        val v = eval(e.operand)
+        val to = e.jtype
+        val from = e.operand.jtype
+        val fromObject = from == JType.OBJECT || from is JType.Obj
+        when {
+            fromObject && to.isReference -> {
+                if (v !== RValue.NullV && !isInstance(v, to)) castFailed(e, v, to.display)
+                return v
+            }
+            fromObject && to.boxed != null -> {
+                val name = source.text(e.operand.span)
+                if (v === RValue.NullV) {
+                    throwJava(
+                        e.span, "NullPointerException", "Cannot call ${to.display}Value() because $name is null.",
+                        Narrator.throwBecause("$name is null, so it has no ${to.display} value", "NullPointerException"),
+                    )
+                }
+                if (v is RValue.BoxV && v.jtype == to.boxed) return v.prim
+                castFailed(e, v, to.boxed!!.display)
+            }
+        }
+        return convert(v, to, e.operand)
+    }
+
+    private fun castFailed(e: Expr.Cast, v: RValue, target: String): Nothing {
+        val name = source.text(e.operand.span)
+        val held = if (v is RValue.ObjV) v.cls.name else v.jtype.display
+        throwJava(
+            e.span, "ClassCastException", "class $held cannot be cast to class $target",
+            Narrator.throwBecause("$name holds ${kindOf(v)}, which is not ${kindOf(target)}", "ClassCastException"),
+        )
     }
 
     /** What the narration calls the builder a call works on: its name, also for a chain `sb.append(a).append(b)`. */
@@ -282,10 +447,17 @@ internal class ExprEval(
         trace.emit(Event.Op(target.id, e.name, emptyList(), null), e.span, narration)
     }
 
+    /** The values of the arguments of a call that is a statement of its own (`this(...)`), turned into the parameter types. */
+    fun arguments(args: List<Expr>, types: List<JType>): List<RValue> {
+        startStatement()
+        return args.mapIndexed { i, arg -> convert(eval(arg), types[i], arg) }
+    }
+
     /** The statement `System.out.printf(...)`: what it writes, as one text. */
     fun printfText(e: Expr.Call): String {
         startStatement()
         val values = e.args.map { eval(it) }
+        textSpan = e.span
         return try {
             libEnv.clip(Printf.format(libEnv, values[0], StringLib.spread(values.drop(1))))
         } catch (error: LibError) {
@@ -324,7 +496,7 @@ internal class ExprEval(
         val left = eval(e.left)
         val right = eval(e.right)
         if (e.jtype == JType.STRING && e.op == "+") {
-            val text = join(left, right)
+            val text = join(left, right, e.span)
             // A constant expression is one shared object, like a literal.
             return if (e.constant != null) machine.intern(text) else RValue.StrV(text, interned = false)
         }
@@ -342,7 +514,8 @@ internal class ExprEval(
      * at its limit, and the run stops at the step that shows it. Without this a loop that doubles
      * a String (`s += s;`) would use up the device's memory long before the step limit.
      */
-    private fun join(left: RValue, right: RValue): String {
+    private fun join(left: RValue, right: RValue, at: Span): String {
+        textSpan = at
         val a = Format.text(left)
         val b = Format.text(right)
         if (a.length.toLong() + b.length <= maxTextChars) return a + b
@@ -353,6 +526,7 @@ internal class ExprEval(
     private fun incDec(e: Expr.IncDec): Written {
         val element = e.target as? Expr.Index
         if (element != null) return incDecElement(e, element)
+        if (isObjectField(e.target)) return incDecField(e)
         val symbol = symbolOf(e.target)
         val old = machine.read(symbol)
         // The sum is cast back to the variable's type: a byte at 127 becomes -128, an Integer gets a new object.
@@ -371,6 +545,7 @@ internal class ExprEval(
     private fun assign(e: Expr.Assign): Written {
         val element = e.target as? Expr.Index
         if (element != null) return assignElement(e, element)
+        if (isObjectField(e.target)) return assignField(e)
         val symbol = symbolOf(e.target)
         if (e.op == "=") {
             val new = convert(eval(e.value), symbol.type, e.value)
@@ -383,7 +558,7 @@ internal class ExprEval(
         val right = eval(e.value)
         val op = e.op.dropLast(1)
         val new = if (symbol.type == JType.STRING) {
-            RValue.StrV(join(left, right), interned = false)
+            RValue.StrV(join(left, right, e.span), interned = false)
         } else {
             try {
                 // Compound assignment casts the result back to the variable's type.
@@ -398,6 +573,63 @@ internal class ExprEval(
         val old = machine.peek(symbol)
         val (loc, before, after) = machine.assign(symbol, new)
         return Written(symbol.name, loc, before, after, old, new, result = new, operand = right)
+    }
+
+    // ---- Fields of objects (J8a) ----
+
+    /** True for `count`, `this.count` and `c.count` when they name a field of an object (not a static field, not a variable). */
+    private fun isObjectField(target: Expr): Boolean =
+        ((target as? Expr.Name)?.symbol ?: (target as? Expr.Select)?.symbol)?.isInstanceField == true
+
+    /** What the narration calls the field: `this.label` for a bare name, the source text for `c.count`. */
+    private fun fieldName(target: Expr): String = if (target is Expr.Name) "this.${target.name}" else source.text(target.span)
+
+    /** The object a field target names, before it is looked at: `this` for a bare name, the value in front of the dot otherwise. */
+    private fun holderValue(target: Expr): RValue =
+        if (target is Expr.Select) eval(target.target) else (machine.receiver ?: error("A field of an object in static code"))
+
+    private fun lookedAt(holder: RValue, target: Expr, verb: String): RValue.ObjV =
+        if (target is Expr.Select) checkedObject(holder, target, verb) else holder as RValue.ObjV
+
+    /** `c.count = value;` The object first, then the value; only then is the object looked at (JLS 15.26.1). */
+    private fun assignField(e: Expr.Assign): Written {
+        val symbol = symbolOf(e.target)
+        val holder = holderValue(e.target)
+        if (e.op == "=") {
+            val new = convert(eval(e.value), symbol.type, e.value)
+            val obj = lookedAt(holder, e.target, "assign")
+            val old = obj.fields[symbol.slot]
+            val (loc, before, after) = machine.storeField(obj, symbol, new)
+            return Written(fieldName(e.target), loc, before, after, old, new, result = new)
+        }
+        // `c.count += value`: the object is looked at first, and the field is read before the right side runs.
+        val obj = lookedAt(holder, e.target, "read")
+        val left = readField(obj, symbol)
+        val right = eval(e.value)
+        val op = e.op.dropLast(1)
+        val new = if (symbol.type == JType.STRING) {
+            RValue.StrV(join(left, right, e.span), interned = false)
+        } else {
+            try {
+                machine.convert(Arith.cast(Arith.binary(op, left, right), symbol.type.prim), symbol.type)
+            } catch (zero: DivideByZero) {
+                throwDivideByZero(e.span, "${Format.show(left)} $op ${Format.show(right)}")
+            } catch (nothing: NullUnbox) {
+                unboxFailed(if (left === RValue.NullV) e.target else e.value)
+            }
+        }
+        val (loc, before, after) = machine.storeField(obj, symbol, new)
+        return Written(fieldName(e.target), loc, before, after, left, new, result = new, operand = right)
+    }
+
+    /** `c.count++` and friends. */
+    private fun incDecField(e: Expr.IncDec): Written {
+        val symbol = symbolOf(e.target)
+        val obj = lookedAt(holderValue(e.target), e.target, "read")
+        val old = readField(obj, symbol)
+        val new = convert(Arith.cast(sumWithOne(e, old), symbol.type.prim), symbol.type, e.target)
+        val (loc, before, after) = machine.storeField(obj, symbol, new)
+        return Written(fieldName(e.target), loc, before, after, old, new, result = if (e.prefix) new else old)
     }
 
     // ---- Arrays (J6) ----
@@ -484,7 +716,7 @@ internal class ExprEval(
         val right = eval(e.value)
         val op = e.op.dropLast(1)
         val new = if (type == JType.STRING) {
-            RValue.StrV(join(left, right), interned = false)
+            RValue.StrV(join(left, right, e.span), interned = false)
         } else {
             try {
                 machine.convert(Arith.cast(Arith.binary(op, left, right), type.prim), type)

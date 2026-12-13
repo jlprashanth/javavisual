@@ -8,6 +8,8 @@ internal object AstDump {
     fun expr(e: Expr): String = when (e) {
         is Expr.Literal -> e.text
         is Expr.Name -> e.name
+        is Expr.This -> "this"
+        is Expr.InstanceOf -> "(${expr(e.operand)} instanceof ${e.type.name})"
         is Expr.Unary -> "(${e.op}${expr(e.operand)})"
         is Expr.IncDec -> if (e.prefix) "(${e.op}${expr(e.target)})" else "(${expr(e.target)}${e.op})"
         is Expr.Binary -> "(${expr(e.left)} ${e.op} ${expr(e.right)})"
@@ -43,6 +45,7 @@ internal object AstDump {
         is Stmt.Continue -> "continue" + (s.label?.let { " $it" } ?: "") + ";"
         is Stmt.Labeled -> "${s.label}: ${stmt(s.body)}"
         is Stmt.Empty -> ";"
+        is Stmt.CtorCall -> "this" + s.args.joinToString(", ", "(", ")") { expr(it) } + ";"
     }
 
     private fun braces(parts: List<String>): String = if (parts.isEmpty()) "{ }" else parts.joinToString(" ", "{ ", " }")
