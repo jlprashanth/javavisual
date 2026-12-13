@@ -1,0 +1,620 @@
+{
+ "schema": 1,
+ "id": "java-s06-l04",
+ "language": "java",
+ "stage": 6,
+ "day": 86,
+ "title": "Arrays are references",
+ "goal": "Tell two names for one array from a real copy, and change an array in a method.",
+ "minutes": 25,
+ "warmup": {
+  "lesson": "java-s05-l07",
+  "item": "p1"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "Two names, one array",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 2, 3};",
+     "        int[] b = a;",
+     "        b[0] = 99;",
+     "        System.out.println(Arrays.toString(a));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a",
+      "b"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "b = a copies the arrow, not the boxes: a and b are two names for one array."
+    },
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "b[0] = 99 changes that one array."
+    },
+    {
+     "at": {
+      "line": 8,
+      "hit": 1
+     },
+     "text": "So a shows the 99 too: [99, 2, 3]."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: a real copy",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {1, 2, 3};",
+     "        int[] b = Arrays.copyOf(a, a.length);",
+     "        b[0] = 99;",
+     "        System.out.println(Arrays.toString(a));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a",
+      "b"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "Arrays.copyOf makes a new array with the same values: now there are two arrays."
+    },
+    {
+     "at": {
+      "line": 8,
+      "hit": 1
+     },
+     "text": "b[0] = 99 changed only the copy. a is still [1, 2, 3]."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "An array passed to a method",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    static void bump(int x, int[] box) {",
+     "        x = x + 1;",
+     "        box[0] = box[0] + 1;",
+     "    }",
+     "",
+     "    public static void main(String[] args) {",
+     "        int n = 5;",
+     "        int[] b = {5};",
+     "        bump(n, b);",
+     "        System.out.println(n + \" \" + b[0]);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "box",
+      "b"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 2,
+      "hit": 1
+     },
+     "text": "x gets a copy of 5. box gets a copy of the arrow, so it points at main's array."
+    },
+    {
+     "at": {
+      "line": 3,
+      "hit": 1
+     },
+     "text": "x changes, but x is bump's own copy. n in main is still 5."
+    },
+    {
+     "at": {
+      "line": 4,
+      "hit": 1
+     },
+     "text": "box[0] = 6 writes into main's array: there is only one."
+    },
+    {
+     "at": {
+      "line": 11,
+      "hit": 1
+     },
+     "text": "n is 5 and b[0] is 6: the method changed the array, not the int."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "int[] b = a; makes two names for one array: a change through b shows through a.",
+  "Arrays.copyOf makes a second array, so the two no longer change together.",
+  "A method given an array can change the caller's boxes; a new array for the parameter reaches nobody."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] p = {4, 5};",
+     "        int[] q = p;",
+     "        q[1] = q[0] + 10;",
+     "        p[0] = 0;",
+     "        System.out.println(q[0] + \" \" + p[1]);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "4 5",
+     "why": "q = p makes one array with two names. q[1] = 14 and p[0] = 0 both change it.",
+     "replay": {
+      "line": 5,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "4 14",
+     "why": "p[0] = 0 changes the same array, so q[0] is 0 as well.",
+     "replay": {
+      "line": 6,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "p",
+      "q"
+     ]
+    }
+   ],
+   "review": "w1",
+   "warmupOk": false
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    static void zeroFirst(int[] a) {",
+     "        a[0] = 0;",
+     "    }",
+     "",
+     "    public static void main(String[] args) {",
+     "        int[] v = {7, 3, 9};",
+     "        zeroFirst(v);",
+     "        int sum = v[0] + v[1] + v[2];",
+     "        System.out.println(sum);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "19",
+     "why": "a points at v's array, so a[0] = 0 changes v[0]: 0 + 3 + 9 = 12.",
+     "replay": {
+      "line": 3,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a",
+      "v"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": true
+  },
+  {
+   "id": "p3",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    static void reset(int[] a) {",
+     "        a = new int[3];",
+     "        a[0] = 5;",
+     "    }",
+     "",
+     "    public static void main(String[] args) {",
+     "        int[] v = {1, 2, 3};",
+     "        reset(v);",
+     "        System.out.println(v[0]);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "5",
+     "why": "a = new int[3] points a at a new array, and a[0] = 5 changes that one. main's v still points at the old array.",
+     "replay": {
+      "line": 3,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "0",
+     "why": "v was not replaced: only a, reset's copy of the arrow, points at the new array.",
+     "replay": {
+      "line": 10,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a",
+      "v"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": false
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 8 runs. Write i and total right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {2, 4, 6, 8};",
+     "        int[] b = a;",
+     "        int total = 0;",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            b[i] = b[i] / 2;",
+     "            total = total + a[i];",
+     "        }",
+     "        System.out.println(total);",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 8
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "total"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "columnWhy": {
+    "i": "i goes over the boxes, 0 to 3.",
+    "total": "b[i] was just halved, and a is the same array: a[i] is the halved value."
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a",
+      "b"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "addAll(a, k) should add k to every value of the array it is given: 5, 8 with k 2 become 7, 10. The array stays as it was.",
+  "mode": "functions",
+  "code": [
+   "static void addAll(int[] a, int k) {",
+   "    for (int x : a) {",
+   "        x = x + k;",
+   "    }",
+   "}"
+  ],
+  "fixed": [
+   "static void addAll(int[] a, int k) {",
+   "    for (int i = 0; i < a.length; i++) {",
+   "        a[i] = a[i] + k;",
+   "    }",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "int[] a = {5, 8};",
+     "addAll(a, 2);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "addAll({5, 8}, 2)"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "int[] a = {0};",
+     "addAll(a, 0);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "addAll({0}, 0)",
+    "edge": "adding 0"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "int[] a = {1, 2, 3};",
+     "addAll(a, -1);",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "addAll({1, 2, 3}, -1)"
+   }
+  ],
+  "bugWhy": "x was a copy of each value, so adding to x changed nothing in the array. Write into the boxes by index: a[i] = a[i] + k.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ]
+   }
+  ]
+ },
+ "write": {
+  "mode": "functions",
+  "prompt": [
+   "Write a method named cap. It is given an array",
+   "of whole numbers and a limit. It changes each",
+   "value above the limit to the limit, in that same",
+   "array, and gives back how many it changed."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "int[] a = {5, 12, 7, 20};",
+     "int c = cap(a, 10);",
+     "System.out.print(c + \": \");",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "cap({5, 12, 7, 20}, 10)",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "int[] a = {1, 2};",
+     "int c = cap(a, 5);",
+     "System.out.print(c + \": \");",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "cap({1, 2}, 5)",
+    "edge": "nothing above the limit"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "int[] a = {10, 10};",
+     "int c = cap(a, 10);",
+     "System.out.print(c + \": \");",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "cap({10, 10}, 10)",
+    "edge": "values equal to the limit"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "int[] a = {9, 4};",
+     "int c = cap(a, 0);",
+     "System.out.print(c + \": \");",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "cap({9, 4}, 0)"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "int[] a = {-3, 8, -1};",
+     "int c = cap(a, -2);",
+     "System.out.print(c + \": \");",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "cap({-3, 8, -1}, -2)"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "int[] a = {30};",
+     "int c = cap(a, 7);",
+     "System.out.print(c + \": \");",
+     "for (int x : a) {",
+     "    System.out.print(x + \" \");",
+     "}"
+    ],
+    "show": "cap({30}, 7)",
+    "edge": "one value"
+   }
+  ],
+  "solution": [
+   "static int cap(int[] a, int limit) {",
+   "    int count = 0;",
+   "    for (int i = 0; i < a.length; i++) {",
+   "        if (a[i] > limit) {",
+   "            a[i] = limit;",
+   "            count++;",
+   "        }",
+   "    }",
+   "    return count;",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "at-least",
+    "line": 4,
+    "find": "a[i] > limit",
+    "replace": "a[i] >= limit",
+    "why": "A value equal to the limit is counted as changed, but 10 is not above 10. Change only the values above the limit."
+   },
+   {
+    "id": "wrong-way",
+    "line": 5,
+    "find": "a[i] = limit",
+    "replace": "limit = a[i]",
+    "why": "The array did not change: limit = a[i] changes the limit. The box gets the limit, so a[i] goes on the left."
+   },
+   {
+    "id": "below",
+    "line": 4,
+    "find": "a[i] > limit",
+    "replace": "a[i] < limit",
+    "why": "The small values were changed, not the large ones. Change the values above the limit."
+   },
+   {
+    "id": "no-count",
+    "line": 6,
+    "find": "count++;",
+    "replace": "",
+    "why": "The array is right, but the count is always 0: add one for each value you change."
+   }
+  ],
+  "hints": [
+   "Go over the boxes by their index. When a box holds more than the limit, write the limit into it and count it. Give back the count.",
+   "The values are 5, 12, 7, 20 and the limit is 10. 5 stays. 12 is above 10: it becomes 10, count 1. 7 stays. 20 becomes 10, count 2. The array is now 5 10 7 10. Give back 2."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "i"
+    ]
+   },
+   {
+    "type": "iterationTable",
+    "loopLine": 4,
+    "columns": [
+     "i",
+     "count"
+    ]
+   }
+  ]
+ }
+}

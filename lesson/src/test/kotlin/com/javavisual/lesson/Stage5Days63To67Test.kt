@@ -124,7 +124,7 @@ class Stage5Days63To67Test {
     @Test
     fun theLearnListShowsStageFiveAfterStageFourInOrder() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
-        val stage = course.stages.last()
+        val stage = course.stages.first { it.id == "s05" }
         assertEquals("s05", stage.id)
         assertEquals(5, stage.number)
         assertEquals("Methods and recursion", stage.title)

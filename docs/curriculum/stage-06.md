@@ -5383,3 +5383,11 @@ Two lessons differ from the day list in what they show, not the Write:
 
 - **Day 86** does not show the heap. The heap graph is Stage 8's (M39); Day 86 shows two names for one array with `indexedBoxes` only (see "Interpreter features", point 4).
 - **Day 95** shows multiplication in a Watch and the Trace, with 2 by 2 matrices only.
+
+## Built in M31 (Days 83 to 87)
+
+- The five lessons are `java-s06-l01` to `l05`; `course.json` has a stage `s06` ("Arrays") with them.
+- All 15 Watch, 13 Predict and 5 Trace programs take exactly the step counts given here (recounted on the interpreter's real traces); no note, replay or trace row had to move.
+- **Typed driver lines.** Day 85's test 6 is `int[] a = {10, 8, 3, 2}; int s = spread(a); System.out.println(s);` and Day 87's test 6 is `int[] a = {5, 8, 5, 1}; int i = lastIndex(a, 5); System.out.println(i);`, so a method of another return type is told `wrong-return-type` on the driver line. Days 83 and 86 already type every driver line; Day 84's `stats` prints and gives nothing back. Outputs and the tests every mutant fails are as given above.
+- **Day 86's warm-up.** `java-s05-l07` (Day 69) `p1` is now `warmupOk: true`, so Day 69 has two marked items (`p1` for Day 86, `p2` for Day 70), as point 6 of "Interpreter features" asked.
+

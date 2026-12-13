@@ -162,11 +162,11 @@ class Stage5Days78To82Test {
     @Test
     fun theLearnListShowsStageFiveToDay82InOrder() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
-        val stage = course.stages.last()
+        val stage = course.stages.first { it.id == "s05" }
         assertEquals("s05", stage.id)
         assertEquals("Methods and recursion", stage.title)
         assertEquals((1..20).map { "java-s05-l%02d".format(it) }, stage.lessons)
-        assertEquals((1..82).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..82).toList(), course.lessonIds.take(82).map { TestLessons.lesson(it).day })
     }
 
     @Test

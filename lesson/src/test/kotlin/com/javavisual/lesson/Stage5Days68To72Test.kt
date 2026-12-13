@@ -121,13 +121,14 @@ class Stage5Days68To72Test {
         // Day 69's bug (a returned value main does not store) can only be fixed in main, which is the read-only driver in functions mode.
         assertEquals(listOf("functions", "file", "functions", "functions", "functions"), days.map { it.fix.mode.name.lowercase() })
         // Each lesson marks exactly the Predict item the next lesson's warm-up names (Days 68 to 72 are the sources of Days 69 to 73).
-        assertEquals(listOf("p1", "p2", "p2", "p2", "p2"), days.map { l -> l.predict.single { it.warmupOk }.id })
+        // Day 69 has two: `p2` is Day 70's warm-up and `p1` is Day 86's (marked by M31, as stage-06.md asks).
+        assertEquals(listOf("p1", "p1, p2", "p2", "p2", "p2"), days.map { l -> l.predict.filter { it.warmupOk }.joinToString(", ") { it.id } })
     }
 
     @Test
     fun theLearnListShowsStageFiveAfterStageFourInOrder() {
         val course = LessonJson.parseCourse(TestLessons.courseText)
-        val stage = course.stages.last()
+        val stage = course.stages.first { it.id == "s05" }
         assertEquals("s05", stage.id)
         assertEquals(5, stage.number)
         assertEquals("Methods and recursion", stage.title)
@@ -217,7 +218,7 @@ class Stage5Days68To72Test {
                 val expected = if (answer.contains(Char(10))) InputKind.CHOICE else InputKind.TEXT
                 assertEquals("${lesson.id} ${item.id}", expected, item.input)
             }
-            assertEquals("${lesson.id}: one warm-up source", 1, lesson.predict.count { it.warmupOk })
+            assertEquals("${lesson.id}: warm-up sources", if (lesson.day == 69) 2 else 1, lesson.predict.count { it.warmupOk })
         }
     }
 

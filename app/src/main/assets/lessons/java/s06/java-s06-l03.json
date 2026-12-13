@@ -1,0 +1,581 @@
+{
+ "schema": 1,
+ "id": "java-s06-l03",
+ "language": "java",
+ "stage": 6,
+ "day": 85,
+ "title": "Largest and smallest",
+ "goal": "Find the largest or smallest value, and the box it is in.",
+ "minutes": 20,
+ "warmup": {
+  "lesson": "java-s06-l02",
+  "item": "p1"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "The largest so far",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {3, 9, 2, 7};",
+     "        int best = a[0];",
+     "        for (int i = 1; i < a.length; i++) {",
+     "            if (a[i] > best) {",
+     "                best = a[i];",
+     "            }",
+     "        }",
+     "        System.out.println(best);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    },
+    {
+     "type": "iterationTable",
+     "loopLine": 5,
+     "columns": [
+      "i",
+      "best"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 4,
+      "hit": 1
+     },
+     "text": "best starts as the first value, 3: the largest seen so far."
+    },
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "9 > 3, so best becomes 9."
+    },
+    {
+     "at": {
+      "line": 6,
+      "hit": 2
+     },
+     "text": "2 > 9 is false: best stays 9."
+    },
+    {
+     "at": {
+      "line": 6,
+      "hit": 3
+     },
+     "text": "7 > 9 is false too. After the last box, best is the largest: 9."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: < keeps the smallest",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {3, 9, 2, 7};",
+     "        int best = a[0];",
+     "        for (int i = 1; i < a.length; i++) {",
+     "            if (a[i] < best) {",
+     "                best = a[i];",
+     "            }",
+     "        }",
+     "        System.out.println(best);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    },
+    {
+     "type": "iterationTable",
+     "loopLine": 5,
+     "columns": [
+      "i",
+      "best"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "9 < 3 is false: with < only a smaller value replaces best."
+    },
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "2 < 3, so best becomes 2, the smallest so far."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "Where the largest is",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {3, 9, 2, 9};",
+     "        int best = a[0];",
+     "        int at = 0;",
+     "        for (int i = 1; i < a.length; i++) {",
+     "            if (a[i] > best) {",
+     "                best = a[i];",
+     "                at = i;",
+     "            }",
+     "        }",
+     "        System.out.println(best + \" at \" + at);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i",
+      "at"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 5,
+      "hit": 1
+     },
+     "text": "at keeps the box of best. best is a[0], so at starts at 0."
+    },
+    {
+     "at": {
+      "line": 9,
+      "hit": 1
+     },
+     "text": "best and at change together: 9 is in box 1."
+    },
+    {
+     "at": {
+      "line": 7,
+      "hit": 3
+     },
+     "text": "9 > 9 is false, so the first 9 stays: at is still 1."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Start the best at a[0], not 0, because every value might be below 0.",
+  "To know where the best is, keep its box number and change both together.",
+  "> keeps the first of two equal values; >= moves to the last."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] t = {-5, -2, -8};",
+     "        int best = 0;",
+     "        for (int x : t) {",
+     "            if (x > best) {",
+     "                best = x;",
+     "            }",
+     "        }",
+     "        System.out.println(best);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "-2",
+     "why": "No value is above 0, so best never moves from its start, 0. Start best at the first value instead.",
+     "replay": {
+      "line": 6,
+      "hit": 2
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "t"
+     ]
+    }
+   ],
+   "review": "w1",
+   "warmupOk": false
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 1, 4, 1};",
+     "        int at = 0;",
+     "        for (int i = 1; i < a.length; i++) {",
+     "            if (a[i] <= a[at]) {",
+     "                at = i;",
+     "            }",
+     "        }",
+     "        System.out.println(at);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "1",
+     "why": "<= also moves at when the value equals the smallest so far: 1 <= 1, so at becomes 3.",
+     "replay": {
+      "line": 7,
+      "hit": 2
+     }
+    },
+    {
+     "answer": "0",
+     "why": "a[1] is 1, and 1 <= 4, so at moves to box 1 in the first round.",
+     "replay": {
+      "line": 7,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i",
+      "at"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": true
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 11 runs. Write i, min and at right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {6, 8, 3, 5, 1};",
+     "        int min = a[0];",
+     "        int at = 0;",
+     "        for (int i = 1; i < a.length; i++) {",
+     "            if (a[i] < min) {",
+     "                min = a[i];",
+     "                at = i;",
+     "            }",
+     "            System.out.print(min + \" \");",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 11
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "min"
+    },
+    {
+     "var": "at"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "columnWhy": {
+    "i": "i starts at 1: box 0 is already in min.",
+    "min": "min changes only when a[i] is smaller: 8 is not, 3 is.",
+    "at": "at is the box of min, so it changes when min does."
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i",
+      "at"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "whereMax(a) should give back the box of the largest value: 1 for 2, 5, 1. It stops with an error.",
+  "mode": "functions",
+  "code": [
+   "static int whereMax(int[] a) {",
+   "    int at = 0;",
+   "    for (int i = 1; i < a.length; i++) {",
+   "        if (a[i] > a[at]) {",
+   "            at = a[i];",
+   "        }",
+   "    }",
+   "    return at;",
+   "}"
+  ],
+  "fixed": [
+   "static int whereMax(int[] a) {",
+   "    int at = 0;",
+   "    for (int i = 1; i < a.length; i++) {",
+   "        if (a[i] > a[at]) {",
+   "            at = i;",
+   "        }",
+   "    }",
+   "    return at;",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "int[] a = {2, 5, 1};",
+     "System.out.println(whereMax(a));"
+    ],
+    "show": "whereMax({2, 5, 1})"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "int[] a = {1, 2, 0};",
+     "System.out.println(whereMax(a));"
+    ],
+    "show": "whereMax({1, 2, 0})"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "int[] a = {7};",
+     "System.out.println(whereMax(a));"
+    ],
+    "show": "whereMax({7})",
+    "edge": "one value"
+   }
+  ],
+  "bugWhy": "at = a[i] kept the value, not its box, and a[at] then read a box that is not there. at keeps the box: at = i.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "i",
+     "at"
+    ]
+   }
+  ]
+ },
+ "write": {
+  "mode": "functions",
+  "prompt": [
+   "Write a method named spread. It is given an",
+   "array of whole numbers (at least one) and gives",
+   "back the largest value minus the smallest:",
+   "7 for 3, 9, 2 and 5."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "int[] a = {3, 9, 2, 5};",
+     "System.out.println(spread(a));"
+    ],
+    "show": "spread({3, 9, 2, 5})",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "int[] a = {4};",
+     "System.out.println(spread(a));"
+    ],
+    "show": "spread({4})",
+    "edge": "one value"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "int[] a = {-6, -1, -9};",
+     "System.out.println(spread(a));"
+    ],
+    "show": "spread({-6, -1, -9})",
+    "edge": "every value below 0"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "int[] a = {5, 5, 5};",
+     "System.out.println(spread(a));"
+    ],
+    "show": "spread({5, 5, 5})",
+    "edge": "all the same"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "int[] a = {1, 2, 3, 10};",
+     "System.out.println(spread(a));"
+    ],
+    "show": "spread({1, 2, 3, 10})"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "int[] a = {10, 8, 3, 2};",
+     "int s = spread(a);",
+     "System.out.println(s);"
+    ],
+    "show": "spread({10, 8, 3, 2})"
+   }
+  ],
+  "solution": [
+   "static int spread(int[] a) {",
+   "    int max = a[0];",
+   "    int min = a[0];",
+   "    for (int x : a) {",
+   "        if (x > max) {",
+   "            max = x;",
+   "        }",
+   "        if (x < min) {",
+   "            min = x;",
+   "        }",
+   "    }",
+   "    return max - min;",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "max-starts-at-0",
+    "line": 2,
+    "find": "int max = a[0]",
+    "replace": "int max = 0",
+    "why": "With every value below 0 the largest stays 0. Start the largest at the first value."
+   },
+   {
+    "id": "min-starts-at-0",
+    "line": 3,
+    "find": "int min = a[0]",
+    "replace": "int min = 0",
+    "why": "With every value above 0 the smallest stays 0. Start the smallest at the first value."
+   },
+   {
+    "id": "swapped",
+    "line": 12,
+    "find": "max - min",
+    "replace": "min - max",
+    "why": "The answer is below 0: it is the smallest minus the largest. Take the largest minus the smallest."
+   },
+   {
+    "id": "min-uses-greater",
+    "line": 8,
+    "find": "x < min",
+    "replace": "x > min",
+    "why": "The smallest follows the larger values, so the answer is often 0. The smallest changes when x is smaller."
+   }
+  ],
+  "hints": [
+   "Keep the largest and the smallest seen so far, both starting at the first value. Check every value against both, then give back largest minus smallest.",
+   "The values are 3, 9, 2, 5. Both start at 3. 9 is larger: the largest is 9. 2 is smaller: the smallest is 2. 5 changes neither. 9 - 2 = 7, so give back 7."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ]
+   },
+   {
+    "type": "iterationTable",
+    "loopLine": 5,
+    "columns": [
+     "x",
+     "max",
+     "min"
+    ]
+   }
+  ]
+ }
+}

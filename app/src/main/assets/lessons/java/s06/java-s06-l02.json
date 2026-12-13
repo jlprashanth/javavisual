@@ -1,0 +1,564 @@
+{
+ "schema": 1,
+ "id": "java-s06-l02",
+ "language": "java",
+ "stage": 6,
+ "day": 84,
+ "title": "Walking an array",
+ "goal": "Walk every box of an array to add the values and find their average.",
+ "minutes": 20,
+ "warmup": {
+  "lesson": "java-s06-l01",
+  "item": "p1"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "Adding up every box",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] pts = {4, 7, 2, 5};",
+     "        int sum = 0;",
+     "        for (int i = 0; i < pts.length; i++) {",
+     "            sum = sum + pts[i];",
+     "        }",
+     "        System.out.println(sum);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "pts"
+     ],
+     "pointers": [
+      "i"
+     ]
+    },
+    {
+     "type": "iterationTable",
+     "loopLine": 5,
+     "columns": [
+      "i",
+      "sum"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "i is 0, so pts[i] is the value in box 0: sum = 0 + 4 = 4."
+    },
+    {
+     "at": {
+      "line": 6,
+      "hit": 4
+     },
+     "text": "i is 3, the last box: sum = 13 + 5 = 18."
+    },
+    {
+     "at": {
+      "line": 5,
+      "event": "Condition",
+      "hit": "last"
+     },
+     "text": "i is 4, which is pts.length: every box was read once."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: for-each",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] pts = {4, 7, 2, 5};",
+     "        int sum = 0;",
+     "        for (int x : pts) {",
+     "            sum = sum + x;",
+     "        }",
+     "        System.out.println(sum);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "pts"
+     ]
+    },
+    {
+     "type": "iterationTable",
+     "loopLine": 5,
+     "columns": [
+      "x",
+      "sum"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 5,
+      "event": "Declare",
+      "hit": 1
+     },
+     "text": "x takes the value of each box in turn, from box 0 on. First x is 4."
+    },
+    {
+     "at": {
+      "line": 6,
+      "hit": 2
+     },
+     "text": "No index here: x is 7, the value in box 1."
+    },
+    {
+     "at": {
+      "line": 5,
+      "event": "Condition",
+      "hit": "last"
+     },
+     "text": "No box is left, so the loop ends. The sum is 18 again."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "for-each gives copies",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 7, 2};",
+     "        for (int x : a) {",
+     "            x = x * 2;",
+     "        }",
+     "        System.out.println(Arrays.toString(a));",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            a[i] = a[i] * 2;",
+     "        }",
+     "        System.out.println(Arrays.toString(a));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "x is a copy of the value in box 0. Doubling x does not touch the box."
+    },
+    {
+     "at": {
+      "line": 9,
+      "hit": 1
+     },
+     "text": "The array is unchanged: 4, 7, 2."
+    },
+    {
+     "at": {
+      "line": 11,
+      "hit": 1
+     },
+     "text": "a[i] = ... writes into box i itself."
+    },
+    {
+     "at": {
+      "line": 13,
+      "hit": 1
+     },
+     "text": "To change the boxes, use the index loop: 8, 14, 4."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A loop over the box numbers gives a[i], the value, and i, only its number.",
+  "for (int x : a) gives a copy of each value: changing x does not change the array.",
+  "Divide a sum by a.length with (double), or the fraction is dropped."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {3, 8, 6};",
+     "        int s = 0;",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            s = s + i;",
+     "        }",
+     "        System.out.println(s);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "17",
+     "why": "s adds i, the box number: 0 + 1 + 2 = 3. The value in box i is a[i].",
+     "replay": {
+      "line": 6,
+      "hit": 3
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    },
+    {
+     "type": "iterationTable",
+     "loopLine": 5,
+     "columns": [
+      "i",
+      "s"
+     ]
+    }
+   ],
+   "review": "w1",
+   "warmupOk": true
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 1, 4};",
+     "        int sum = 0;",
+     "        for (int x : a) {",
+     "            sum = sum + x;",
+     "        }",
+     "        double half = sum / 2;",
+     "        System.out.println(half);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "4.5",
+     "why": "sum / 2 divides two whole numbers: 9 / 2 = 4. The fraction is gone before half gets it.",
+     "replay": {
+      "line": 8,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "4",
+     "why": "half is a double, so it holds 4.0 and prints as 4.0.",
+     "replay": {
+      "line": 8,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ]
+    }
+   ],
+   "review": "w2",
+   "warmupOk": false
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 7 runs. Write x and sum right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] t = {5, -2, 9, 0};",
+     "        int sum = 0;",
+     "        for (int x : t) {",
+     "            sum = sum + x;",
+     "            System.out.print(sum + \" \");",
+     "        }",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 7
+   },
+   "columns": [
+    {
+     "var": "x"
+    },
+    {
+     "var": "sum"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "columnWhy": {
+    "x": "x is the value of the next box: 5, then -2, 9 and 0.",
+    "sum": "sum adds x each round: 5 + -2 = 3."
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "t"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "sumAbove(a, limit) should give back the sum of the values above limit: 15 for 4, 9, 2, 6 and limit 5. It gives back 4.",
+  "mode": "functions",
+  "code": [
+   "static int sumAbove(int[] a, int limit) {",
+   "    int sum = 0;",
+   "    for (int i = 0; i < a.length; i++) {",
+   "        if (a[i] > limit) {",
+   "            sum = sum + i;",
+   "        }",
+   "    }",
+   "    return sum;",
+   "}"
+  ],
+  "fixed": [
+   "static int sumAbove(int[] a, int limit) {",
+   "    int sum = 0;",
+   "    for (int i = 0; i < a.length; i++) {",
+   "        if (a[i] > limit) {",
+   "            sum = sum + a[i];",
+   "        }",
+   "    }",
+   "    return sum;",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "int[] a = {4, 9, 2, 6};",
+     "System.out.println(sumAbove(a, 5));"
+    ],
+    "show": "sumAbove({4, 9, 2, 6}, 5)"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "int[] a = {1, 2};",
+     "System.out.println(sumAbove(a, 5));"
+    ],
+    "show": "sumAbove({1, 2}, 5)",
+    "edge": "nothing above the limit"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "int[] a = {7, 8, 9};",
+     "System.out.println(sumAbove(a, 0));"
+    ],
+    "show": "sumAbove({7, 8, 9}, 0)"
+   }
+  ],
+  "bugWhy": "i is the box number, not the value in it. The test used a[i], but the sum added i: add a[i].",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "i"
+    ]
+   }
+  ]
+ },
+ "write": {
+  "mode": "functions",
+  "prompt": [
+   "Write a method named stats. It is given an array",
+   "of whole numbers (at least one). It prints their",
+   "sum and their average on one line, the average",
+   "with its fraction: 10 2.5 for 1, 2, 3 and 4."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "int[] a = {1, 2, 3, 4};",
+     "stats(a);"
+    ],
+    "show": "stats({1, 2, 3, 4})",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "int[] a = {7};",
+     "stats(a);"
+    ],
+    "show": "stats({7})",
+    "edge": "one value"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "int[] a = {-3, 3};",
+     "stats(a);"
+    ],
+    "show": "stats({-3, 3})",
+    "edge": "the sum is 0"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "int[] a = {4, 6, 9, 1};",
+     "stats(a);"
+    ],
+    "show": "stats({4, 6, 9, 1})"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "int[] a = {3, 1, 4, 1, 5};",
+     "stats(a);"
+    ],
+    "show": "stats({3, 1, 4, 1, 5})"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "int[] a = {-5, -2};",
+     "stats(a);"
+    ],
+    "show": "stats({-5, -2})",
+    "edge": "values below 0"
+   }
+  ],
+  "solution": [
+   "static void stats(int[] a) {",
+   "    int sum = 0;",
+   "    for (int x : a) {",
+   "        sum = sum + x;",
+   "    }",
+   "    double avg = (double) sum / a.length;",
+   "    System.out.println(sum + \" \" + avg);",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "int-division",
+    "line": 6,
+    "find": "(double) sum",
+    "replace": "sum",
+    "why": "The average lost its fraction: 10 / 4 is 2 for two whole numbers. Make the sum a double before dividing."
+   },
+   {
+    "id": "one-less",
+    "line": 6,
+    "find": "a.length",
+    "replace": "(a.length - 1)",
+    "why": "The average divides by one too few. There are a.length values; a.length - 1 is the number of the last box."
+   },
+   {
+    "id": "last-only",
+    "line": 4,
+    "find": "sum + x",
+    "replace": "x",
+    "why": "Only the last value is kept, because each round replaces the sum. Add each value to the sum."
+   },
+   {
+    "id": "first-twice",
+    "line": 2,
+    "find": "int sum = 0",
+    "replace": "int sum = a[0]",
+    "why": "The first value is counted twice: the loop adds it as well. The sum starts at 0."
+   }
+  ],
+  "hints": [
+   "Add every value to a sum that starts at 0. Then divide the sum, made a double, by the number of values, and print the sum and the average.",
+   "The values are 1, 2, 3, 4. The sum goes 1, 3, 6, 10. There are 4 values, and 10.0 / 4 = 2.5. Print 10 2.5."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ]
+   },
+   {
+    "type": "iterationTable",
+    "loopLine": 4,
+    "columns": [
+     "x",
+     "sum"
+    ]
+   }
+  ]
+ }
+}

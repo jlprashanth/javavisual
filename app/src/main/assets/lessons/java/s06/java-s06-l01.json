@@ -1,0 +1,630 @@
+{
+ "schema": 1,
+ "id": "java-s06-l01",
+ "language": "java",
+ "stage": 6,
+ "day": 83,
+ "title": "Array basics",
+ "goal": "Make an array, read and write its boxes, and fill it in a loop.",
+ "minutes": 25,
+ "warmup": {
+  "lesson": "java-s02-l04",
+  "item": "p2"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "Four boxes, numbered from 0",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = new int[4];",
+     "        System.out.println(Arrays.toString(a));",
+     "        a[0] = 5;",
+     "        a[3] = 8;",
+     "        System.out.println(Arrays.toString(a));",
+     "        System.out.println(a.length + \" \" + a[3]);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 5,
+      "hit": 1
+     },
+     "text": "new int[4] makes 4 boxes, numbered 0 to 3. Each box starts at 0."
+    },
+    {
+     "at": {
+      "line": 7,
+      "hit": 1
+     },
+     "text": "a[0] = 5 writes 5 into box 0, the first box."
+    },
+    {
+     "at": {
+      "line": 8,
+      "hit": 1
+     },
+     "text": "Box 3 is the last of the 4 boxes, because the numbers start at 0."
+    },
+    {
+     "at": {
+      "line": 10,
+      "hit": 1
+     },
+     "text": "a.length is 4, the number of boxes. a[3] reads box 3: 8."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: boxes of boolean",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        boolean[] seen = new boolean[4];",
+     "        System.out.println(Arrays.toString(seen));",
+     "        seen[0] = true;",
+     "        seen[3] = true;",
+     "        System.out.println(Arrays.toString(seen));",
+     "        System.out.println(seen.length + \" \" + seen[3]);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "seen"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 5,
+      "hit": 1
+     },
+     "text": "A boolean box starts as false. A double box starts as 0.0, and a String box as null."
+    },
+    {
+     "at": {
+      "line": 10,
+      "hit": 1
+     },
+     "text": "Still 4 boxes: only the type of the boxes changed."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "Filling the boxes in a loop",
+   "program": {
+    "frame": "file",
+    "code": [
+     "import java.util.Arrays;",
+     "",
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] sq = new int[5];",
+     "        for (int i = 0; i < sq.length; i++) {",
+     "            sq[i] = i * i;",
+     "        }",
+     "        System.out.println(Arrays.toString(sq));",
+     "        System.out.println(sq[sq.length - 1]);",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "sq"
+     ],
+     "pointers": [
+      "i"
+     ]
+    },
+    {
+     "type": "iterationTable",
+     "loopLine": 6,
+     "columns": [
+      "i"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 6,
+      "hit": 1
+     },
+     "text": "i starts at 0, the first box, and goes up while it is below sq.length, 5."
+    },
+    {
+     "at": {
+      "line": 7,
+      "hit": 3
+     },
+     "text": "i is 2, so box 2 gets 2 x 2 = 4: the box number comes from i."
+    },
+    {
+     "at": {
+      "line": 6,
+      "event": "Condition",
+      "hit": "last"
+     },
+     "text": "i is 5, and 5 < 5 is false: there is no box 5, so the loop stops."
+    },
+    {
+     "at": {
+      "line": 10,
+      "hit": 1
+     },
+     "text": "The last box is sq.length - 1, box 4. It holds 16."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "new int[n] makes n boxes, numbered 0 to n - 1, each starting at 0 (false, or null).",
+  "a.length is the number of boxes, so the last box is a[a.length - 1].",
+  "A method can be given an array and can give a new one back."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = new int[5];",
+     "        a[1] = 4;",
+     "        a[2] = a[1] + 3;",
+     "        System.out.println(a[2] + \" \" + a[3] + \" \" + a.length);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "3 0 5",
+     "why": "Box 1 got 4 on the line before, so a[1] + 3 is 4 + 3 = 7.",
+     "replay": {
+      "line": 5,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "7 0 4",
+     "why": "a.length is the number of boxes, 5. The last box is number 4.",
+     "replay": {
+      "line": 6,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "7 null 5",
+     "why": "Box 3 was never written. An int box starts at 0, not null.",
+     "replay": {
+      "line": 6,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ]
+    }
+   ],
+   "review": "w1",
+   "warmupOk": true
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    static int last(int[] a) {",
+     "        return a[a.length - 1];",
+     "    }",
+     "",
+     "    public static void main(String[] args) {",
+     "        int[] x = {6, 2, 9};",
+     "        int[] y = {4};",
+     "        System.out.println(last(x) + last(y));",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "10",
+     "why": "a.length - 1 is the last box. For x it is box 2, which holds 9. y has one box, box 0, with 4. 9 + 4 = 13.",
+     "replay": {
+      "line": 3,
+      "hit": 1
+     }
+    },
+    {
+     "answer": "94",
+     "why": "last gives back whole numbers, so + adds them: 9 + 4 = 13.",
+     "replay": {
+      "line": 9,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": false
+  },
+  {
+   "id": "p3",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = new int[6];",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            a[i] = i % 4;",
+     "        }",
+     "        System.out.println(a[3] + \" \" + a[5]);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "3 5",
+     "why": "Box 5 got 5 % 4, the remainder of 5 divided by 4: 1.",
+     "replay": {
+      "line": 5,
+      "hit": 6
+     }
+    },
+    {
+     "answer": "2 0",
+     "why": "Box 3 is where i was 3, so it holds 3 % 4 = 3. Box numbers start at 0.",
+     "replay": {
+      "line": 5,
+      "hit": 4
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": false
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 7 runs. Write i and v right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] c = new int[4];",
+     "        int v = 10;",
+     "        for (int i = 0; i < c.length; i++) {",
+     "            c[i] = v;",
+     "            v = v - 3;",
+     "        }",
+     "        System.out.println(c[0] + \" \" + c[3]);",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 7
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "v"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "columnWhy": {
+    "i": "i is the box number. It goes 0, 1, 2, 3: one round for each box.",
+    "v": "v goes down by 3 each round, after it is written into box i."
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "c"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "squares(n) should give back an array of the n squares 1, 4, 9 ... up to n x n. It stops with an error.",
+  "mode": "functions",
+  "code": [
+   "static int[] squares(int n) {",
+   "    int[] a = new int[n];",
+   "    for (int i = 1; i <= n; i++) {",
+   "        a[i] = i * i;",
+   "    }",
+   "    return a;",
+   "}"
+  ],
+  "fixed": [
+   "static int[] squares(int n) {",
+   "    int[] a = new int[n];",
+   "    for (int i = 1; i <= n; i++) {",
+   "        a[i - 1] = i * i;",
+   "    }",
+   "    return a;",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "int[] s = squares(3);",
+     "for (int i = 0; i < s.length; i++) {",
+     "    System.out.print(s[i] + \" \");",
+     "}"
+    ],
+    "show": "squares(3)"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "int[] s = squares(1);",
+     "for (int i = 0; i < s.length; i++) {",
+     "    System.out.print(s[i] + \" \");",
+     "}"
+    ],
+    "show": "squares(1)",
+    "edge": "n is 1"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "int[] s = squares(0);",
+     "for (int i = 0; i < s.length; i++) {",
+     "    System.out.print(s[i] + \" \");",
+     "}"
+    ],
+    "show": "squares(0)",
+    "edge": "n is 0"
+   }
+  ],
+  "bugWhy": "An array of n has boxes 0 to n - 1. Box n does not exist, so a[n] stopped the run. Square i goes in box i - 1.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "i"
+    ]
+   }
+  ]
+ },
+ "write": {
+  "mode": "functions",
+  "prompt": [
+   "Write a method named cycle. It is given two",
+   "whole numbers n and k, and gives back a new array",
+   "of n boxes that count 0, 1, ... up to k - 1 and",
+   "start again at 0: 0 1 2 0 1 2 0 for n 7, k 3."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "int[] c = cycle(7, 3);",
+     "for (int i = 0; i < c.length; i++) {",
+     "    System.out.print(c[i] + \" \");",
+     "}"
+    ],
+    "show": "cycle(7, 3)",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "int[] c = cycle(3, 5);",
+     "for (int i = 0; i < c.length; i++) {",
+     "    System.out.print(c[i] + \" \");",
+     "}"
+    ],
+    "show": "cycle(3, 5)",
+    "edge": "n is below k"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "int[] c = cycle(0, 3);",
+     "for (int i = 0; i < c.length; i++) {",
+     "    System.out.print(c[i] + \" \");",
+     "}"
+    ],
+    "show": "cycle(0, 3)",
+    "edge": "n is 0: no boxes"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "int[] c = cycle(4, 1);",
+     "for (int i = 0; i < c.length; i++) {",
+     "    System.out.print(c[i] + \" \");",
+     "}"
+    ],
+    "show": "cycle(4, 1)",
+    "edge": "k is 1"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "int[] c = cycle(6, 2);",
+     "for (int i = 0; i < c.length; i++) {",
+     "    System.out.print(c[i] + \" \");",
+     "}"
+    ],
+    "show": "cycle(6, 2)"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "int[] c = cycle(5, 5);",
+     "for (int i = 0; i < c.length; i++) {",
+     "    System.out.print(c[i] + \" \");",
+     "}"
+    ],
+    "show": "cycle(5, 5)"
+   }
+  ],
+  "solution": [
+   "static int[] cycle(int n, int k) {",
+   "    int[] a = new int[n];",
+   "    for (int i = 0; i < n; i++) {",
+   "        a[i] = i % k;",
+   "    }",
+   "    return a;",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "starts-at-1",
+    "line": 4,
+    "find": "i % k",
+    "replace": "i % k + 1",
+    "why": "Each box is one too big: 1 2 3 1 2 3 1. The count starts at 0."
+   },
+   {
+    "id": "divides",
+    "line": 4,
+    "find": "i % k",
+    "replace": "i / k",
+    "why": "0 0 0 1 1 1 2: i / k counts the whole rounds. The remainder of i divided by k goes 0 to k - 1."
+   },
+   {
+    "id": "one-short",
+    "line": 3,
+    "find": "i < n",
+    "replace": "i < n - 1",
+    "why": "The last box keeps its 0: the loop stops one box early. The boxes are 0 to n - 1."
+   },
+   {
+    "id": "mod-n",
+    "line": 4,
+    "find": "i % k",
+    "replace": "i % n",
+    "why": "The boxes count 0, 1, 2 ... up to n - 1 and never start again. Start again after k - 1."
+   }
+  ],
+  "hints": [
+   "Make an array of n boxes. In a loop over the boxes, put the remainder of i divided by k in box i. Then give the array back.",
+   "n is 7, k is 3. Box 0 gets 0 % 3 = 0, box 1 gets 1, box 2 gets 2, box 3 gets 3 % 3 = 0, box 4 gets 1, box 5 gets 2, box 6 gets 0. Give back 0 1 2 0 1 2 0."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "i"
+    ]
+   },
+   {
+    "type": "iterationTable",
+    "loopLine": 4,
+    "columns": [
+     "i"
+    ]
+   }
+  ]
+ }
+}

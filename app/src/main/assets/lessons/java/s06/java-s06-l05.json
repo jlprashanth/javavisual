@@ -1,0 +1,594 @@
+{
+ "schema": 1,
+ "id": "java-s06-l05",
+ "language": "java",
+ "stage": 6,
+ "day": 87,
+ "title": "Linear search",
+ "goal": "Search an array for a value, and see what happens past the last box.",
+ "minutes": 25,
+ "warmup": {
+  "lesson": "java-s06-l03",
+  "item": "p2"
+ },
+ "watch": [
+  {
+   "id": "w1",
+   "title": "Search from box 0",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    static int find(int[] a, int x) {",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            if (a[i] == x) {",
+     "                return i;",
+     "            }",
+     "        }",
+     "        return -1;",
+     "    }",
+     "",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 8, 15, 16};",
+     "        System.out.println(find(a, 15));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 4,
+      "hit": 1
+     },
+     "text": "Box 0 holds 4, not 15: go on to the next box."
+    },
+    {
+     "at": {
+      "line": 5,
+      "hit": 1
+     },
+     "text": "Box 2 holds 15. return 2 gives back the box number and ends find at once."
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "title": "One change: a value that is not there",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    static int find(int[] a, int x) {",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            if (a[i] == x) {",
+     "                return i;",
+     "            }",
+     "        }",
+     "        return -1;",
+     "    }",
+     "",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 8, 15, 16};",
+     "        System.out.println(find(a, 23));",
+     "    }",
+     "}"
+    ]
+   },
+   "viz": [
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 4,
+      "hit": 4
+     },
+     "text": "Box 3 holds 16, not 23, and no box is left after it."
+    },
+    {
+     "at": {
+      "line": 3,
+      "event": "Condition",
+      "hit": "last"
+     },
+     "text": "i is 4, which is a.length: every box was checked."
+    },
+    {
+     "at": {
+      "line": 8,
+      "hit": 1
+     },
+     "text": "Only now, after the loop, does find give back -1: not there."
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "title": "Going past the end",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {4, 8, 15};",
+     "        int i = 0;",
+     "        while (a[i] != 23) {",
+     "            i++;",
+     "        }",
+     "        System.out.println(i);",
+     "    }",
+     "}"
+    ],
+    "ends": "crash:ArrayIndexOutOfBoundsException"
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "at": {
+      "line": 5,
+      "event": "Condition",
+      "hit": 3
+     },
+     "text": "Box 2 holds 15, not 23, so i becomes 3."
+    },
+    {
+     "at": {
+      "line": 5,
+      "event": "Throw",
+      "hit": 1
+     },
+     "text": "a[3] does not exist: the boxes are 0 to 2. Java stops the run with this exception."
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "return i inside the loop gives back the first box that matches and ends the method.",
+  "Give back -1 only after the loop has looked at every box.",
+  "Reading a[a.length] is past the end: Java stops with ArrayIndexOutOfBoundsException."
+ ],
+ "predict": [
+  {
+   "id": "p1",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    static int find(int[] a, int x) {",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            if (a[i] == x) {",
+     "                return i;",
+     "            }",
+     "        }",
+     "        return -1;",
+     "    }",
+     "",
+     "    public static void main(String[] args) {",
+     "        int[] a = {3, 7, 2, 7};",
+     "        System.out.println(find(a, 7));",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "3",
+     "why": "return ends find at the first 7, in box 1. The loop never gets to box 3.",
+     "replay": {
+      "line": 5,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ],
+   "review": "w1",
+   "warmupOk": false
+  },
+  {
+   "id": "p2",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    static int find(int[] a, int x) {",
+     "        for (int i = 0; i < a.length; i++) {",
+     "            if (a[i] == x) {",
+     "                return i;",
+     "            }",
+     "            return -1;",
+     "        }",
+     "        return -1;",
+     "    }",
+     "",
+     "    public static void main(String[] args) {",
+     "        int[] a = {3, 8, 5};",
+     "        System.out.println(find(a, 5));",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "2",
+     "why": "In the first round box 0 holds 3, not 5, so return -1 ends find. Boxes 1 and 2 are never checked.",
+     "replay": {
+      "line": 7,
+      "hit": 1
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "stackFrames"
+    },
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ],
+   "review": "w2",
+   "warmupOk": false
+  },
+  {
+   "id": "p3",
+   "prompt": "What does this print?",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {6, 1, 9};",
+     "        int sum = 0;",
+     "        for (int i = a.length - 1; i > 0; i--) {",
+     "            sum = sum + a[i];",
+     "        }",
+     "        System.out.println(sum);",
+     "    }",
+     "}"
+    ]
+   },
+   "ask": {
+    "kind": "output"
+   },
+   "input": "text",
+   "wrong": [
+    {
+     "answer": "16",
+     "why": "i > 0 stops before box 0: only boxes 2 and 1 are added, 9 + 1. Box 0 needs i >= 0.",
+     "replay": {
+      "line": 5,
+      "event": "Condition",
+      "hit": "last"
+     }
+    }
+   ],
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ],
+   "review": "w3",
+   "warmupOk": true
+  }
+ ],
+ "trace": [
+  {
+   "id": "t1",
+   "prompt": "One row each time line 10 runs. Write i and found right after it runs.",
+   "program": {
+    "frame": "file",
+    "code": [
+     "public class Main {",
+     "    public static void main(String[] args) {",
+     "        int[] a = {9, 4, 12, 7};",
+     "        int i = 0;",
+     "        int found = -1;",
+     "        while (i < a.length && found == -1) {",
+     "            if (a[i] > 10) {",
+     "                found = i;",
+     "            }",
+     "            i++;",
+     "        }",
+     "        System.out.println(found);",
+     "    }",
+     "}"
+    ]
+   },
+   "rows": {
+    "line": 10
+   },
+   "columns": [
+    {
+     "var": "i"
+    },
+    {
+     "var": "found"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "columnWhy": {
+    "i": "i moves on by one after each box is checked.",
+    "found": "found stays -1 until a box holds more than 10: box 2, with 12."
+   },
+   "viz": [
+    {
+     "type": "indexedBoxes",
+     "vars": [
+      "a"
+     ],
+     "pointers": [
+      "i"
+     ]
+    }
+   ]
+  }
+ ],
+ "fix": {
+  "story": "find(a, x) should give back the box that holds x, or -1 if none does. Looking for a value that is not there stops with an error.",
+  "mode": "functions",
+  "code": [
+   "static int find(int[] a, int x) {",
+   "    for (int i = 0; i <= a.length; i++) {",
+   "        if (a[i] == x) {",
+   "            return i;",
+   "        }",
+   "    }",
+   "    return -1;",
+   "}"
+  ],
+  "fixed": [
+   "static int find(int[] a, int x) {",
+   "    for (int i = 0; i < a.length; i++) {",
+   "        if (a[i] == x) {",
+   "            return i;",
+   "        }",
+   "    }",
+   "    return -1;",
+   "}"
+  ],
+  "tests": [
+   {
+    "id": "f1",
+    "driver": [
+     "int[] a = {4, 8, 15};",
+     "System.out.println(find(a, 8));"
+    ],
+    "show": "find({4, 8, 15}, 8)"
+   },
+   {
+    "id": "f2",
+    "driver": [
+     "int[] a = {4, 8, 15};",
+     "System.out.println(find(a, 5));"
+    ],
+    "show": "find({4, 8, 15}, 5)",
+    "edge": "not there"
+   },
+   {
+    "id": "f3",
+    "driver": [
+     "int[] a = {};",
+     "System.out.println(find(a, 5));"
+    ],
+    "show": "find({}, 5)",
+    "edge": "no boxes"
+   }
+  ],
+  "bugWhy": "i <= a.length let i reach a.length, and that box does not exist. The last box is a.length - 1: go on while i < a.length.",
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "i"
+    ]
+   }
+  ]
+ },
+ "write": {
+  "mode": "functions",
+  "prompt": [
+   "Write a method named lastIndex. It is given an",
+   "array of whole numbers and a value x. It gives",
+   "back the box of the last x, or -1 if no box",
+   "holds x: 3 for 7, 2, 9, 7 and x = 7."
+  ],
+  "tests": [
+   {
+    "id": "t1",
+    "driver": [
+     "int[] a = {7, 2, 9, 7};",
+     "System.out.println(lastIndex(a, 7));"
+    ],
+    "show": "lastIndex({7, 2, 9, 7}, 7)",
+    "example": true
+   },
+   {
+    "id": "t2",
+    "driver": [
+     "int[] a = {7, 2, 9};",
+     "System.out.println(lastIndex(a, 7));"
+    ],
+    "show": "lastIndex({7, 2, 9}, 7)",
+    "edge": "only in box 0"
+   },
+   {
+    "id": "t3",
+    "driver": [
+     "int[] a = {1, 2, 3};",
+     "System.out.println(lastIndex(a, 5));"
+    ],
+    "show": "lastIndex({1, 2, 3}, 5)",
+    "edge": "not there"
+   },
+   {
+    "id": "t4",
+    "driver": [
+     "int[] a = {};",
+     "System.out.println(lastIndex(a, 4));"
+    ],
+    "show": "lastIndex({}, 4)",
+    "edge": "no boxes"
+   },
+   {
+    "id": "t5",
+    "driver": [
+     "int[] a = {4, 4, 4};",
+     "System.out.println(lastIndex(a, 4));"
+    ],
+    "show": "lastIndex({4, 4, 4}, 4)"
+   },
+   {
+    "id": "t6",
+    "driver": [
+     "int[] a = {5, 8, 5, 1};",
+     "int i = lastIndex(a, 5);",
+     "System.out.println(i);"
+    ],
+    "show": "lastIndex({5, 8, 5, 1}, 5)"
+   }
+  ],
+  "solution": [
+   "static int lastIndex(int[] a, int x) {",
+   "    for (int i = a.length - 1; i >= 0; i--) {",
+   "        if (a[i] == x) {",
+   "            return i;",
+   "        }",
+   "    }",
+   "    return -1;",
+   "}"
+  ],
+  "mutants": [
+   {
+    "id": "skips-box-0",
+    "line": 2,
+    "find": "i >= 0",
+    "replace": "i > 0",
+    "why": "A value only in box 0 is not found: the loop stops before box 0. Go down to box 0 as well."
+   },
+   {
+    "id": "forward",
+    "line": 2,
+    "find": "int i = a.length - 1; i >= 0; i--",
+    "replace": "int i = 0; i < a.length; i++",
+    "why": "It gives back the first x, not the last. Start at the last box and go down: the first match is then the last x."
+   },
+   {
+    "id": "early-minus-1",
+    "line": 5,
+    "find": "}",
+    "replace": "} return -1;",
+    "why": "It gives up after the last box: -1 inside the loop ends the search. Give back -1 only after the loop."
+   },
+   {
+    "id": "value",
+    "line": 4,
+    "find": "return i;",
+    "replace": "return a[i];",
+    "why": "It gives back the value, x itself, not the box it is in. Give back i."
+   }
+  ],
+  "hints": [
+   "Look at the boxes from the last one down to box 0. At the first box that holds x, give back its number. After the loop, give back -1.",
+   "The boxes are 7, 2, 9, 7 and x is 7. Start at the last box, box 3: it holds 7, so give back 3 at once. If no box held 7, the loop would end after box 0 and the answer would be -1."
+  ],
+  "viz": [
+   {
+    "type": "stackFrames"
+   },
+   {
+    "type": "indexedBoxes",
+    "vars": [
+     "a"
+    ],
+    "pointers": [
+     "i"
+    ]
+   }
+  ]
+ }
+}
