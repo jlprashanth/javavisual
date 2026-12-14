@@ -53,6 +53,13 @@
       "lessons": ["java-s08-l01", "java-s08-l02", "java-s08-l03", "java-s08-l04", "java-s08-l05",
         "java-s08-l06", "java-s08-l07", "java-s08-l08", "java-s08-l09", "java-s08-l10",
         "java-s08-l11", "java-s08-l12", "java-s08-l13", "java-s08-l14"]
+    },
+    {
+      "id": "s09",
+      "number": 9,
+      "title": "Collections and hashing",
+      "lessons": ["java-s09-l01", "java-s09-l02", "java-s09-l03", "java-s09-l04", "java-s09-l05",
+        "java-s09-l06"]
     }
   ]
 }

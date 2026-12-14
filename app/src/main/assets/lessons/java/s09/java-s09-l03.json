@@ -1,0 +1,672 @@
+{
+  "schema": 1,
+  "id": "java-s09-l03",
+  "language": "java",
+  "stage": 9,
+  "day": 123,
+  "title": "Queue and stack",
+  "goal": "A queue serves the oldest value first, a stack the newest; ask isEmpty() before pop.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s09-l02",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A queue: first in, first out",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Queue<String> q = new ArrayDeque<>();",
+          "        q.offer(\"ann\");",
+          "        q.offer(\"bo\");",
+          "        q.offer(\"cy\");",
+          "        System.out.println(q.poll());",
+          "        System.out.println(q.poll());",
+          "        System.out.println(q + \" \" + q.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "q"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "offer puts ann at the back of the queue. It is empty, so ann is also the front."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "poll takes the front: ann, who came first."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "Only cy is left. A queue serves in the order the values came."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: push and pop make it a stack",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Deque<String> q = new ArrayDeque<>();",
+          "        q.push(\"ann\");",
+          "        q.push(\"bo\");",
+          "        q.push(\"cy\");",
+          "        System.out.println(q.pop());",
+          "        System.out.println(q.pop());",
+          "        System.out.println(q + \" \" + q.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "q"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "push puts cy on top, above bo and ann."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "pop takes the top: cy, the last one in. A stack serves the newest first."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "ann came first, so she is served last."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "peek, isEmpty, and an empty stack",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Deque<Integer> s = new ArrayDeque<>();",
+          "        for (int i = 1; i <= 3; i++) {",
+          "            s.push(i * 10);",
+          "        }",
+          "        System.out.println(s + \" \" + s.peek());",
+          "        while (!s.isEmpty()) {",
+          "            System.out.print(s.pop() + \" \");",
+          "        }",
+          "        System.out.println();",
+          "        System.out.println(s.poll());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "A stack prints its top first. peek looks at the top, 30, without taking it."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 4,
+            "event": "Condition"
+          },
+          "text": "The stack is empty now, so the loop stops before a pop could fail."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "poll on an empty stack gives back null. pop would stop the program."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "offer and poll make a queue: first in, first out. push and pop make a stack: last in, first out.",
+    "peek looks at the next value without taking it.",
+    "pop on an empty stack stops the program, so ask isEmpty() first."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Deque<Character> s = new ArrayDeque<>();",
+          "        s.push('a');",
+          "        s.push('b');",
+          "        char x = s.pop();",
+          "        s.push('c');",
+          "        s.push(x);",
+          "        System.out.println(s.pop() + \" \" + s.pop() + \" \" + s.pop());",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "a c b",
+          "why": "pop takes the top, the newest value, not the oldest. b was pushed again last, so it comes out first.",
+          "replay": {
+            "line": 11,
+            "hit": 1,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "c b a",
+          "why": "x is b, pushed back after c, so b is on top again.",
+          "replay": {
+            "line": 10,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Queue<Integer> q = new ArrayDeque<>();",
+          "        Deque<Integer> s = new ArrayDeque<>();",
+          "        for (int i = 1; i <= 3; i++) {",
+          "            q.offer(i);",
+          "            s.push(i);",
+          "        }",
+          "        System.out.println(q.poll() + \" \" + s.pop() + \" \" + q.peek());",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "1 1 2",
+          "why": "The stack gives back the last value pushed, 3, not the first.",
+          "replay": {
+            "line": 11,
+            "hit": 2,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "1 3 1",
+          "why": "poll took the 1, so the front of the queue is 2 now.",
+          "replay": {
+            "line": 11,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "q",
+            "s"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Deque<Character> s = new ArrayDeque<>();",
+          "        s.push('[');",
+          "        s.push('(');",
+          "        char c = ']';",
+          "        char top = s.pop();",
+          "        boolean ok = (c == ')' && top == '(') || (c == ']' && top == '[');",
+          "        System.out.println(top + \" \" + ok);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[ true",
+          "why": "pop takes the top, and ( was pushed last. ] needs a [ on top.",
+          "replay": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "( true",
+          "why": "] closes only a [. The top is a (, so they do not match.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 14 runs. Write c and n right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String keys = \"a--bc-d\";",
+          "        Deque<Character> s = new ArrayDeque<>();",
+          "        for (int i = 0; i < keys.length(); i++) {",
+          "            char c = keys.charAt(i);",
+          "            if (c != '-') {",
+          "                s.push(c);",
+          "            } else if (!s.isEmpty()) {",
+          "                s.pop();",
+          "            }",
+          "            int n = s.size();",
+          "        }",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 14
+      },
+      "columns": [
+        {
+          "var": "c"
+        },
+        {
+          "var": "n"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "c": "c is the letter of keys at i, left to right.",
+        "n": "A letter is pushed; a - pops one, but only if the stack is not empty."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "s"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "c",
+            "n"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Parens.closed(t) answers whether every ( in t is closed by a later ): (()) is true, (() is false.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Parens {",
+      "    static boolean closed(String t) {",
+      "        Deque<Character> s = new ArrayDeque<>();",
+      "        for (int i = 0; i < t.length(); i++) {",
+      "            if (t.charAt(i) == '(') {",
+      "                s.push('(');",
+      "            } else {",
+      "                if (s.isEmpty()) {",
+      "                    return false;",
+      "                }",
+      "                s.pop();",
+      "            }",
+      "        }",
+      "        return true;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Parens {",
+      "    static boolean closed(String t) {",
+      "        Deque<Character> s = new ArrayDeque<>();",
+      "        for (int i = 0; i < t.length(); i++) {",
+      "            if (t.charAt(i) == '(') {",
+      "                s.push('(');",
+      "            } else {",
+      "                if (s.isEmpty()) {",
+      "                    return false;",
+      "                }",
+      "                s.pop();",
+      "            }",
+      "        }",
+      "        return s.isEmpty();",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "boolean ok = Parens.closed(\"(())\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Parens.closed(\"(())\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "boolean ok = Parens.closed(\"(()\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Parens.closed(\"(()\")"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "boolean ok = Parens.closed(\"())\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Parens.closed(\"())\")"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "boolean ok = Parens.closed(\"((\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Parens.closed(\"((\")",
+        "edge": "nothing is closed"
+      }
+    ],
+    "bugWhy": "A ( still on the stack at the end was never closed. The text is closed only if the stack is empty.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Brackets with a method",
+      "named ok. It is given a text of ( ) [ ] and",
+      "answers whether each bracket is closed by one",
+      "of its kind, in the right order."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "boolean ok = Brackets.ok(\"([])\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Brackets.ok(\"([])\")",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "boolean ok = Brackets.ok(\"\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Brackets.ok(\"\")",
+        "edge": "an empty text"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "boolean ok = Brackets.ok(\"([)]\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Brackets.ok(\"([)]\")",
+        "edge": "closed in the wrong order"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "boolean ok = Brackets.ok(\"((\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Brackets.ok(\"((\")",
+        "edge": "left open"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "boolean ok = Brackets.ok(\")(\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Brackets.ok(\")(\")",
+        "edge": "closed before it is opened"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "boolean ok = Brackets.ok(\"[()()]\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Brackets.ok(\"[()()]\")"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "boolean ok = Brackets.ok(\"(]\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Brackets.ok(\"(]\")"
+      },
+      {
+        "id": "t8",
+        "driver": [
+          "boolean ok = Brackets.ok(\"[)\");",
+          "System.out.println(ok);"
+        ],
+        "show": "Brackets.ok(\"[)\")"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Brackets {",
+      "    static boolean ok(String t) {",
+      "        Deque<Character> s = new ArrayDeque<>();",
+      "        for (int i = 0; i < t.length(); i++) {",
+      "            char c = t.charAt(i);",
+      "            if (c == '(' || c == '[') {",
+      "                s.push(c);",
+      "            } else {",
+      "                if (s.isEmpty()) {",
+      "                    return false;",
+      "                }",
+      "                char top = s.pop();",
+      "                if (c == ')' && top != '(') {",
+      "                    return false;",
+      "                }",
+      "                if (c == ']' && top != '[') {",
+      "                    return false;",
+      "                }",
+      "            }",
+      "        }",
+      "        return s.isEmpty();",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "ends-true",
+        "line": 23,
+        "find": "return s.isEmpty();",
+        "replace": "return true;",
+        "why": "A bracket left open was not noticed. At the end, the text is ok only if the stack is empty."
+      },
+      {
+        "id": "peek-not-pop",
+        "line": 14,
+        "find": "s.pop()",
+        "replace": "s.peek()",
+        "why": "peek looked at the top but left it there, so the next closer met the same bracket. Take it off with pop."
+      },
+      {
+        "id": "queue-not-stack",
+        "line": 9,
+        "find": "s.push(c);",
+        "replace": "s.offer(c);",
+        "why": "offer put each opener at the back, and pop took the oldest. A closer must meet the newest opener: push."
+      },
+      {
+        "id": "one-kind",
+        "line": 15,
+        "find": "c == ')' && top != '('",
+        "replace": "top != '(' && top != '['",
+        "why": "A ) took away a [. A ) must meet a (, and a ] must meet a [."
+      }
+    ],
+    "hints": [
+      "Push each ( or [. At a ) or ], the stack must not be empty, and the top you pop must be the same kind. At the end, the stack must be empty.",
+      "([]): bracket 1, (, goes on the stack. Bracket 2, [, goes on top. Bracket 3 is ]: the top is [, the same kind, so pop it. Bracket 4 is ): the top is (, pop it. 0 are left on the stack: true."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "s"
+        ]
+      }
+    ]
+  }
+}

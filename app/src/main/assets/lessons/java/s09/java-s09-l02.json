@@ -1,0 +1,615 @@
+{
+  "schema": 1,
+  "id": "java-s09-l02",
+  "language": "java",
+  "stage": 9,
+  "day": 122,
+  "title": "Changing a list while walking it",
+  "goal": "A loop that removes from a list it walks must use an Iterator, or look at box i again.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s09-l01",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Removing inside a for-each loop",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> names = new ArrayList<>(List.of(\"ann\", \"bo\", \"cy\", \"di\"));",
+          "        for (String n : names) {",
+          "            if (n.length() == 2) {",
+          "                names.remove(n);",
+          "            }",
+          "        }",
+          "        System.out.println(names);",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:ConcurrentModificationException"
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "names"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "for-each walks the list with a hidden iterator, one value a round."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "bo has 2 letters, so remove takes it out while the loop is walking the list."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "The next round finds the list changed. The run stops: ConcurrentModificationException."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: walk with an Iterator, remove through it",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> names = new ArrayList<>(List.of(\"ann\", \"bo\", \"cy\", \"di\"));",
+          "        Iterator<String> it = names.iterator();",
+          "        while (it.hasNext()) {",
+          "            String n = it.next();",
+          "            if (n.length() == 2) {",
+          "                it.remove();",
+          "            }",
+          "        }",
+          "        System.out.println(names);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "names"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "n"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "iterator() gives an object that walks the list for you."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "hasNext() asked whether a value is left. next() gives it, ann, and moves on."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "it.remove() takes out bo, the value next() just gave. The iterator knows, so the walk goes on."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "Every 2-letter name is gone, and the walk reached the end."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Removing box i in a counting loop skips a value",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> a = new ArrayList<>(List.of(4, -1, -2, 5));",
+          "        for (int i = 0; i < a.size(); i++) {",
+          "            if (a.get(i) < 0) {",
+          "                a.remove(i);",
+          "            }",
+          "        }",
+          "        System.out.println(a);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "remove(1) takes out -1. The -2 moves left, into box 1."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 2,
+            "event": "Assign"
+          },
+          "text": "i goes on to 2, so the -2, now in box 1, is never looked at."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "The -2 is still there: a counting loop that removes skips the next value."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A for-each loop that removes from its list stops with ConcurrentModificationException.",
+    "it.remove() takes out the value next() just gave, and the walk goes on.",
+    "In a counting loop, remove(i) moves the next value into box i: do not skip it."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> a = new ArrayList<>(List.of(3, 8, 6, 5));",
+          "        Iterator<Integer> it = a.iterator();",
+          "        int sum = 0;",
+          "        while (it.hasNext()) {",
+          "            int x = it.next();",
+          "            if (x % 2 == 0) {",
+          "                it.remove();",
+          "                sum = sum + x;",
+          "            }",
+          "        }",
+          "        System.out.println(a + \" \" + sum);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[3, 6, 5] 8",
+          "why": "it.remove() does not skip anything: after 8 is removed, next() gives 6, which is even too.",
+          "replay": {
+            "line": 9,
+            "hit": 3,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "[8, 6] 14",
+          "why": "it.remove() takes out the value next() gave: the even ones go, the odd ones stay.",
+          "replay": {
+            "line": 11,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 8,
+          "columns": [
+            "x",
+            "sum"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = new ArrayList<>(List.of(\"a\", \"bb\", \"cc\", \"d\"));",
+          "        for (int i = 0; i < w.size(); i++) {",
+          "            if (w.get(i).length() == 2) {",
+          "                w.remove(i);",
+          "            }",
+          "        }",
+          "        System.out.println(w);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[a, d]",
+          "why": "When bb is removed, cc moves into box 1. i goes on to 2, so cc is never looked at.",
+          "replay": {
+            "line": 6,
+            "hit": 2,
+            "event": "Assign"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "w"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 15 runs. Write x, kept and n right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> a = new ArrayList<>(List.of(7, 2, 9, 4, 1));",
+          "        Iterator<Integer> it = a.iterator();",
+          "        int kept = 0;",
+          "        while (it.hasNext()) {",
+          "            int x = it.next();",
+          "            if (x > 5) {",
+          "                it.remove();",
+          "            } else {",
+          "                kept = kept + x;",
+          "            }",
+          "            int n = a.size();",
+          "        }",
+          "        System.out.println(a);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 15
+      },
+      "columns": [
+        {
+          "var": "x"
+        },
+        {
+          "var": "kept"
+        },
+        {
+          "var": "n"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "x": "next() gives every value in turn, also the one after a removed value.",
+        "kept": "kept adds only the values that stay: 5 or less.",
+        "n": "Each it.remove() makes the list one shorter; n is its size right then."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 8,
+          "columns": [
+            "x",
+            "kept",
+            "n"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Nums.dropZeros(a) should take every 0 out of the list: [0, 0, 5, 0] becomes [5].",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Nums {",
+      "    static void dropZeros(List<Integer> a) {",
+      "        for (int i = 0; i < a.size(); i++) {",
+      "            if (a.get(i) == 0) {",
+      "                a.remove(i);",
+      "            }",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Nums {",
+      "    static void dropZeros(List<Integer> a) {",
+      "        for (int i = 0; i < a.size(); i++) {",
+      "            if (a.get(i) == 0) {",
+      "                a.remove(i);",
+      "                i--;",
+      "            }",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(0, 0, 5, 0));",
+          "Nums.dropZeros(a);",
+          "System.out.println(a);"
+        ],
+        "show": "Nums.dropZeros([0, 0, 5, 0])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(3, 0, 4));",
+          "Nums.dropZeros(a);",
+          "System.out.println(a);"
+        ],
+        "show": "Nums.dropZeros([3, 0, 4])"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(0, 0));",
+          "Nums.dropZeros(a);",
+          "System.out.println(a);"
+        ],
+        "show": "Nums.dropZeros([0, 0])",
+        "edge": "only zeros"
+      }
+    ],
+    "bugWhy": "After remove(i), the next value moved into box i and i++ skipped it. Look at box i again, or walk with an Iterator.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "a"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Split with a method named",
+      "take. It is given a list of whole numbers and a",
+      "number k. It takes every multiple of k out of",
+      "the list and gives them back in a new list."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(3, 6, 7, 9, 10));",
+          "List<Integer> m = Split.take(a, 3);",
+          "System.out.println(a + \" \" + m);"
+        ],
+        "show": "Split.take([3, 6, 7, 9, 10], 3)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(1, 2, 4));",
+          "List<Integer> m = Split.take(a, 5);",
+          "System.out.println(a + \" \" + m);"
+        ],
+        "show": "Split.take([1, 2, 4], 5)",
+        "edge": "no multiples"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(4, 8));",
+          "List<Integer> m = Split.take(a, 2);",
+          "System.out.println(a + \" \" + m);"
+        ],
+        "show": "Split.take([4, 8], 2)",
+        "edge": "every value is a multiple"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "List<Integer> a = new ArrayList<>();",
+          "List<Integer> m = Split.take(a, 3);",
+          "System.out.println(a + \" \" + m);"
+        ],
+        "show": "Split.take([], 3)",
+        "edge": "an empty list"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(5, 10, 15, 2));",
+          "List<Integer> m = Split.take(a, 5);",
+          "System.out.println(a + \" \" + m);"
+        ],
+        "show": "Split.take([5, 10, 15, 2], 5)",
+        "edge": "three multiples side by side"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Split {",
+      "    static List<Integer> take(List<Integer> a, int k) {",
+      "        List<Integer> out = new ArrayList<>();",
+      "        Iterator<Integer> it = a.iterator();",
+      "        while (it.hasNext()) {",
+      "            int x = it.next();",
+      "            if (x % k == 0) {",
+      "                it.remove();",
+      "                out.add(x);",
+      "            }",
+      "        }",
+      "        return out;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "not-removed",
+        "line": 10,
+        "find": "it.remove();",
+        "replace": "",
+        "why": "The multiples were copied into the new list but stayed in the old one. Take each out with it.remove()."
+      },
+      {
+        "id": "keeps-multiples",
+        "line": 9,
+        "find": "x % k == 0",
+        "replace": "x % k != 0",
+        "why": "The other values were taken out, and the multiples stayed. A multiple of k is one where x % k is 0."
+      },
+      {
+        "id": "not-added",
+        "line": 11,
+        "find": "out.add(x);",
+        "replace": "",
+        "why": "The multiples left the list, but the new list stayed empty. Add each one to it as you take it out."
+      },
+      {
+        "id": "returns-a",
+        "line": 14,
+        "find": "return out;",
+        "replace": "return a;",
+        "why": "The method gave back the old list, not the one it filled. Give back the new list."
+      }
+    ],
+    "hints": [
+      "Make a new list. Walk the given list with an Iterator. When a value is a multiple of k, remove it through the iterator and add it to the new list. Give the new list back.",
+      "[3, 6, 7, 9, 10] with k 3: 3 % 3 is 0, so 3 leaves the list and goes in the new one. 6 the same. 7 stays. 9 goes. 10 stays. The list is [7, 10]. Give back [3, 6, 9]."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "a",
+          "out"
+        ]
+      }
+    ]
+  }
+}

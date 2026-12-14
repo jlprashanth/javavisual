@@ -92,7 +92,7 @@ Three rules were checked by hand, because no test reads them:
   - Day 132: a whole program in `file` mode: one pass with a map (19 lines).
 - **No signature in a prompt.** Every prompt names the classes and methods and says in words what they are given and what they give back. No prompt shows a parameter type or a return type.
 - **Visualizers.**
-  - `indexedBoxes` for a list, a queue or a stack (`VISUALIZERS.md` section 4 takes a `SeqObj`), with markers for the index variables.
+  - `indexedBoxes` for a list, a queue or a stack (`VISUALIZERS.md` section 10 takes a `SeqObj`), with markers for the index variables.
   - `hashBuckets` for a `HashSet` or a `HashMap` (section 12), from Day 124 on; with `detail: ["hash"]` on every Watch of Days 126 and 127, its banner walks through hash, index, compare and place.
   - `heapGraph` on Day 128, where which object is which matters.
   - `stackFrames` wherever a method of the learner's classes runs, and on every Fix and Write.

@@ -1,0 +1,576 @@
+{
+  "schema": 1,
+  "id": "java-s09-l05",
+  "language": "java",
+  "stage": 9,
+  "day": 125,
+  "title": "HashMap",
+  "goal": "A HashMap pairs each key with one value; getOrDefault answers for a missing key.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s09-l04",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "put pairs a key with a value; get reads it",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<String, Integer> age = new HashMap<>();",
+          "        age.put(\"ann\", 30);",
+          "        age.put(\"bo\", 25);",
+          "        System.out.println(age.get(\"ann\") + \" \" + age.get(\"cy\"));",
+          "        age.put(\"ann\", 31);",
+          "        System.out.println(age + \" \" + age.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "age"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "put pairs the key ann with the value 30."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "get(\"ann\") gives back 30. cy is not a key, so get gives back null."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "ann is a key already: put replaces its value. A key is never there twice."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "Still 2 pairs. A map prints each key = its value."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: getOrDefault gives 0 for a missing key",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<String, Integer> age = new HashMap<>();",
+          "        age.put(\"ann\", 30);",
+          "        age.put(\"bo\", 25);",
+          "        System.out.println(age.get(\"ann\") + \" \" + age.getOrDefault(\"cy\", 0));",
+          "        age.put(\"ann\", 31);",
+          "        System.out.println(age + \" \" + age.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "age"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "cy is not a key, so getOrDefault gives back the 0 it was given, not null."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Walking the pairs",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<String, Integer> stock = new HashMap<>();",
+          "        stock.put(\"tea\", 4);",
+          "        stock.put(\"jam\", 0);",
+          "        stock.put(\"egg\", 12);",
+          "        for (Map.Entry<String, Integer> e : stock.entrySet()) {",
+          "            if (e.getValue() > 0) {",
+          "                System.out.println(e.getKey() + \" \" + e.getValue());",
+          "            }",
+          "        }",
+          "        System.out.println(stock.containsKey(\"jam\"));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "stock"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 9,
+          "columns": [
+            "e"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "entrySet gives the pairs one at a time. e is one pair: a key and its value."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "getKey() and getValue() read the two halves of the pair."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1
+          },
+          "text": "jam is a key, with the value 0, so containsKey gives back true."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "put sets the value of a key, and replaces the old value if the key is there.",
+    "get gives back null for a missing key; getOrDefault gives back the default you name.",
+    "A null cannot be stored in an int: it stops the program."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<String, String> m = new HashMap<>();",
+          "        m.put(\"a\", \"x\");",
+          "        m.put(\"b\", \"y\");",
+          "        m.put(\"a\", \"z\");",
+          "        System.out.println(m.get(\"a\") + \" \" + m.get(\"c\") + \" \" + m.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "x null 2",
+          "why": "put(\"a\", \"z\") replaces the value of a, so get(\"a\") gives back z.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "z null 3",
+          "why": "a is a key already, so the third put adds no pair. There are 2 keys.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<Integer, String> day = new HashMap<>();",
+          "        day.put(1, \"mon\");",
+          "        day.put(2, \"tue\");",
+          "        String a = day.getOrDefault(2, \"none\");",
+          "        String b = day.getOrDefault(9, \"none\");",
+          "        System.out.println(a + \" \" + b + \" \" + day.get(9));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "tue none none",
+          "why": "get has no default: for the missing key 9 it gives back null.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "none none null",
+          "why": "2 is a key, so getOrDefault gives back its value, tue.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Declare"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "day"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 12 runs. Write k, v and total right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<Integer, Integer> price = new HashMap<>();",
+          "        price.put(2, 5);",
+          "        price.put(1, 3);",
+          "        price.put(3, 4);",
+          "        int total = 0;",
+          "        for (Map.Entry<Integer, Integer> e : price.entrySet()) {",
+          "            int k = e.getKey();",
+          "            int v = e.getValue();",
+          "            total = total + k * v;",
+          "        }",
+          "        System.out.println(total);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 12
+      },
+      "columns": [
+        {
+          "var": "k"
+        },
+        {
+          "var": "v"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "k": "The map walks its keys in its own order: here 1, 2, 3, not the order of the puts.",
+        "v": "v is the value paired with k: 3 for 1, 5 for 2, 4 for 3.",
+        "total": "total adds k * v for each pair."
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "price"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 10,
+          "columns": [
+            "k",
+            "v",
+            "total"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Menu.cost(order, prices) adds up the price of each item in the order. An item with no price costs 0: tea and cake with only tea priced at 2 is 2.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Menu {",
+      "    static int cost(List<String> order, Map<String, Integer> prices) {",
+      "        int total = 0;",
+      "        for (String x : order) {",
+      "            int p = prices.get(x);",
+      "            total = total + p;",
+      "        }",
+      "        return total;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Menu {",
+      "    static int cost(List<String> order, Map<String, Integer> prices) {",
+      "        int total = 0;",
+      "        for (String x : order) {",
+      "            int p = prices.getOrDefault(x, 0);",
+      "            total = total + p;",
+      "        }",
+      "        return total;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Map<String, Integer> p = new HashMap<>();",
+          "p.put(\"tea\", 2);",
+          "p.put(\"jam\", 3);",
+          "int n = Menu.cost(List.of(\"tea\", \"jam\"), p);",
+          "System.out.println(n);"
+        ],
+        "show": "Menu.cost([tea, jam], {tea=2, jam=3})"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Map<String, Integer> p = new HashMap<>();",
+          "p.put(\"tea\", 2);",
+          "int n = Menu.cost(List.of(\"tea\", \"cake\"), p);",
+          "System.out.println(n);"
+        ],
+        "show": "Menu.cost([tea, cake], {tea=2})",
+        "edge": "an item with no price"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Map<String, Integer> p = new HashMap<>();",
+          "p.put(\"tea\", 2);",
+          "int n = Menu.cost(List.of(), p);",
+          "System.out.println(n);"
+        ],
+        "show": "Menu.cost([], {tea=2})",
+        "edge": "an empty order"
+      }
+    ],
+    "bugWhy": "get gives back null for an item with no price, and null cannot be stored in an int. getOrDefault(x, 0) gives 0 instead.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "prices"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Dict with a method named",
+      "translate. It is given a list of words and a",
+      "map from words to words. It gives back a new",
+      "list: each word, or its value if it is a key."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Map<String, String> d = new HashMap<>();",
+          "d.put(\"the\", \"el\");",
+          "d.put(\"cat\", \"gato\");",
+          "List<String> out = Dict.translate(List.of(\"the\", \"cat\", \"sat\"), d);",
+          "System.out.println(out);"
+        ],
+        "show": "Dict.translate([the, cat, sat], {the=el, cat=gato})",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Map<String, String> d = new HashMap<>();",
+          "d.put(\"a\", \"b\");",
+          "List<String> out = Dict.translate(List.of(), d);",
+          "System.out.println(out);"
+        ],
+        "show": "Dict.translate([], {a=b})",
+        "edge": "no words"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Map<String, String> d = new HashMap<>();",
+          "List<String> out = Dict.translate(List.of(\"hi\", \"yo\"), d);",
+          "System.out.println(out);"
+        ],
+        "show": "Dict.translate([hi, yo], {})",
+        "edge": "an empty map"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Map<String, String> d = new HashMap<>();",
+          "d.put(\"cat\", \"gato\");",
+          "List<String> out = Dict.translate(List.of(\"cat\", \"cat\"), d);",
+          "System.out.println(out);"
+        ],
+        "show": "Dict.translate([cat, cat], {cat=gato})",
+        "edge": "the same word twice"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Map<String, String> d = new HashMap<>();",
+          "d.put(\"a\", \"b\");",
+          "d.put(\"b\", \"c\");",
+          "List<String> out = Dict.translate(List.of(\"a\", \"b\"), d);",
+          "System.out.println(out);"
+        ],
+        "show": "Dict.translate([a, b], {a=b, b=c})",
+        "edge": "a value that is also a key"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Map<String, String> d = new HashMap<>();",
+          "d.put(\"cat\", \"gato\");",
+          "List<String> out = Dict.translate(List.of(\"gato\"), d);",
+          "System.out.println(out);"
+        ],
+        "show": "Dict.translate([gato], {cat=gato})"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Dict {",
+      "    static List<String> translate(List<String> words, Map<String, String> d) {",
+      "        List<String> out = new ArrayList<>();",
+      "        for (String w : words) {",
+      "            out.add(d.getOrDefault(w, w));",
+      "        }",
+      "        return out;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "get-not-default",
+        "line": 7,
+        "find": "d.getOrDefault(w, w)",
+        "replace": "d.get(w)",
+        "why": "A word that is not a key became null. Keep the word itself when it is not a key: getOrDefault(w, w)."
+      },
+      {
+        "id": "default-empty",
+        "line": 7,
+        "find": "d.getOrDefault(w, w)",
+        "replace": "d.getOrDefault(w, \"\")",
+        "why": "A word that is not a key became empty text. The default should be the word itself."
+      },
+      {
+        "id": "keeps-words",
+        "line": 7,
+        "find": "out.add(d.getOrDefault(w, w));",
+        "replace": "out.add(w);",
+        "why": "Every word stayed as it was. Look each word up in the map and add its value."
+      },
+      {
+        "id": "walks-keys",
+        "line": 6,
+        "find": "String w : words",
+        "replace": "String w : d.keySet()",
+        "why": "The loop walked the keys of the map, not the given words. Walk the list, and look each word up."
+      }
+    ],
+    "hints": [
+      "Make a new list. For each word, add its value from the map, or the word itself when it is not a key. Give the new list back.",
+      "[the, cat, sat]: the is a key, its value is el. cat is a key: gato. sat is not a key, so it stays sat. Give back [el, gato, sat], 3 words."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "d"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "out"
+        ]
+      }
+    ]
+  }
+}

@@ -94,7 +94,8 @@ class Stage8Days117To120Test {
     /** Each lesson marks one item, and each is the item the next lessons use as a warm-up; no earlier item needed marking this time. */
     @Test
     fun theWarmUpItemsAreMarked() {
-        assertEquals(List(4) { "p1" }, days.map { l -> l.predict.single { it.warmupOk }.id })
+        // Day 119 also marks p2: Day 121 (M46) takes it as its warm-up (stage-09.md, "Warm-ups").
+        assertEquals(listOf(listOf("p1"), listOf("p1"), listOf("p1", "p2"), listOf("p1")), days.map { l -> l.predict.filter { it.warmupOk }.map { it.id } })
         for ((lesson, item) in days.map { d -> d.warmup!!.let { it.lesson to it.item } }) {
             assertTrue("$lesson $item", TestLessons.lesson(lesson).predict.single { it.id == item }.warmupOk)
         }
@@ -105,8 +106,8 @@ class Stage8Days117To120Test {
         val course = LessonJson.parseCourse(TestLessons.courseText)
         val stage = course.stages.single { it.id == "s08" }
         assertEquals((1..14).map { "java-s08-l%02d".format(it) }, stage.lessons)
-        assertEquals(course.stages.last(), stage)
-        assertEquals((1..120).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals(course.stages[course.stages.size - 2], stage)
+        assertEquals((1..126).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     @Test

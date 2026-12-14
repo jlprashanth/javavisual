@@ -1,0 +1,548 @@
+{
+  "schema": 1,
+  "id": "java-s09-l04",
+  "language": "java",
+  "stage": 9,
+  "day": 124,
+  "title": "HashSet",
+  "goal": "A HashSet keeps one of each value; add says whether the value was new.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s09-l03",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A list keeps every copy",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> c = new ArrayList<>();",
+          "        c.add(\"pear\");",
+          "        c.add(\"apple\");",
+          "        c.add(\"pear\");",
+          "        System.out.println(c + \" \" + c.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "c"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "A list takes pear again: it keeps every copy, in order."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Three values, one of them twice."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: a set keeps one of each",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Set<String> c = new HashSet<>();",
+          "        c.add(\"pear\");",
+          "        c.add(\"apple\");",
+          "        c.add(\"pear\");",
+          "        System.out.println(c + \" \" + c.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "c"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "pear is in the set already, so this add changes nothing."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Two values, each once. The order is the set's own, not the order of adding."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "add answers whether the value was new",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Set<Integer> s = new HashSet<>();",
+          "        boolean a = s.add(7);",
+          "        boolean b = s.add(7);",
+          "        System.out.println(a + \" \" + b);",
+          "        s.add(3);",
+          "        System.out.println(s.contains(3) + \" \" + s.contains(5));",
+          "        s.remove(3);",
+          "        System.out.println(s.contains(3) + \" \" + s.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "s"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "7 was not in the set: add puts it in and gives back true."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "7 is there already: add gives back false, and the set stays the same."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "contains asks whether a value is in the set: 3 is, 5 is not."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1
+          },
+          "text": "remove took 3 out. Only 7 is left."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A set keeps one of each value, in an order of its own.",
+    "add gives back true for a new value and false for one that is there.",
+    "A set's size counts the different values."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = List.of(\"to\", \"be\", \"or\", \"not\", \"to\", \"be\");",
+          "        Set<String> s = new HashSet<>();",
+          "        int again = 0;",
+          "        for (String x : w) {",
+          "            if (!s.add(x)) {",
+          "                again++;",
+          "            }",
+          "        }",
+          "        System.out.println(s.size() + \" \" + again);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "6 2",
+          "why": "A set keeps one of each: the second to and the second be change nothing. 4 different words.",
+          "replay": {
+            "line": 13,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "4 0",
+          "why": "add gives back false for a word already there, so !s.add(x) is true for the second to and be.",
+          "replay": {
+            "line": 9,
+            "hit": 5,
+            "event": "Condition"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "s"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 8,
+          "columns": [
+            "x",
+            "again"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Set<Integer> s = new HashSet<>();",
+          "        s.add(2);",
+          "        s.add(5);",
+          "        s.add(2);",
+          "        s.remove(5);",
+          "        s.add(9);",
+          "        System.out.println(s.size() + \" \" + s.contains(5));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3 false",
+          "why": "The second add(2) changed nothing: the set holds 2 and 9, so its size is 2.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "2 true",
+          "why": "remove(5) took 5 out, so contains(5) is false.",
+          "replay": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "s"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write x, added and n right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Set<Integer> s = new HashSet<>();",
+          "        for (int x : List.of(3, 8, 3, 3, 5)) {",
+          "            boolean added = s.add(x);",
+          "            int n = s.size();",
+          "            System.out.println(x + \" \" + added + \" \" + n);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "x"
+        },
+        {
+          "var": "added"
+        },
+        {
+          "var": "n"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "x": "x takes the values of the list in order, repeats too.",
+        "added": "add gives back true only the first time a value comes.",
+        "n": "The size grows only when add gave back true."
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "s"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "x",
+            "added",
+            "n"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Tags.fresh(w) should give back how many different words the list has: [a, b, a] has 2.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Tags {",
+      "    static int fresh(List<String> w) {",
+      "        Set<String> s = new HashSet<>();",
+      "        int count = 0;",
+      "        for (String x : w) {",
+      "            s.add(x);",
+      "            count++;",
+      "        }",
+      "        return count;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Tags {",
+      "    static int fresh(List<String> w) {",
+      "        Set<String> s = new HashSet<>();",
+      "        int count = 0;",
+      "        for (String x : w) {",
+      "            s.add(x);",
+      "            count++;",
+      "        }",
+      "        return s.size();",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int n = Tags.fresh(List.of(\"a\", \"b\", \"a\"));",
+          "System.out.println(n);"
+        ],
+        "show": "Tags.fresh([a, b, a])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int n = Tags.fresh(List.of(\"x\"));",
+          "System.out.println(n);"
+        ],
+        "show": "Tags.fresh([x])",
+        "edge": "one word"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int n = Tags.fresh(List.of(\"b\", \"b\", \"b\"));",
+          "System.out.println(n);"
+        ],
+        "show": "Tags.fresh([b, b, b])",
+        "edge": "the same word three times"
+      }
+    ],
+    "bugWhy": "count went up for every word, repeats too. The set keeps one of each, so its size is the answer.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "s"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Repeats with a method",
+      "named count. It is given a list of whole",
+      "numbers and gives back how many different",
+      "values come more than once."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int n = Repeats.count(List.of(1, 2, 1, 1, 3, 2));",
+          "System.out.println(n);"
+        ],
+        "show": "Repeats.count([1, 2, 1, 1, 3, 2])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int n = Repeats.count(List.of());",
+          "System.out.println(n);"
+        ],
+        "show": "Repeats.count([])",
+        "edge": "an empty list"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int n = Repeats.count(List.of(4, 5, 6));",
+          "System.out.println(n);"
+        ],
+        "show": "Repeats.count([4, 5, 6])",
+        "edge": "no value comes twice"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int n = Repeats.count(List.of(7, 7, 7, 7));",
+          "System.out.println(n);"
+        ],
+        "show": "Repeats.count([7, 7, 7, 7])",
+        "edge": "one value, four times"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "int n = Repeats.count(List.of(3, 1, 3, 1, 2, 2));",
+          "System.out.println(n);"
+        ],
+        "show": "Repeats.count([3, 1, 3, 1, 2, 2])"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int n = Repeats.count(List.of(9));",
+          "System.out.println(n);"
+        ],
+        "show": "Repeats.count([9])",
+        "edge": "one value"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Repeats {",
+      "    static int count(List<Integer> a) {",
+      "        Set<Integer> seen = new HashSet<>();",
+      "        Set<Integer> twice = new HashSet<>();",
+      "        for (int x : a) {",
+      "            if (!seen.add(x)) {",
+      "                twice.add(x);",
+      "            }",
+      "        }",
+      "        return twice.size();",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "twice-is-list",
+        "line": 6,
+        "find": "Set<Integer> twice = new HashSet<>();",
+        "replace": "List<Integer> twice = new ArrayList<>();",
+        "why": "A value that came three times was counted twice. A set for the repeats keeps each repeated value once."
+      },
+      {
+        "id": "counts-seen",
+        "line": 12,
+        "find": "return twice.size();",
+        "replace": "return seen.size();",
+        "why": "That is how many different values there are. Count only the values that came again."
+      },
+      {
+        "id": "never-added",
+        "line": 8,
+        "find": "!seen.add(x)",
+        "replace": "seen.contains(x)",
+        "why": "Nothing was ever put in seen, so no value looked like a repeat. add puts it in and answers in one go."
+      }
+    ],
+    "hints": [
+      "Keep two sets: the values seen so far, and the values seen again. When add to the first gives back false, add the value to the second. Give back the size of the second.",
+      "[1, 2, 1, 1, 3, 2]: 1 and 2 are new. The second 1 is not new, so 1 goes in the repeats. The third 1 is there already. 3 is new. The second 2 is not new: 2 goes in. The repeats hold 1 and 2, so the answer is 2."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "twice"
+      }
+    ]
+  }
+}
