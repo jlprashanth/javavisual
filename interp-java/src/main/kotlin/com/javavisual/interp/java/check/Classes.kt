@@ -31,6 +31,13 @@ internal class ClassInfo(val decl: ClassDecl) {
     /** The interfaces this class implements, or, for an interface, the ones it extends (J8b). */
     val interfaces = ArrayList<ClassInfo>()
 
+    /** The JDK interfaces this class names after `implements` (J9b): `Comparable<Person>`, `Comparator<Person>`, with their argument. */
+    val jdkInterfaces = ArrayList<JType.Coll>()
+
+    /** `Comparable<T>` or `Comparator<T>` as this class, a parent or an interface of it has it, or null. */
+    fun jdkInterface(name: String): JType.Coll? =
+        (classChain + allInterfaces).firstNotNullOfOrNull { c -> c.jdkInterfaces.firstOrNull { it.name == name } }
+
     val isInterface: Boolean get() = decl.isInterface
     val isAbstract: Boolean get() = decl.isInterface || "abstract" in decl.modifiers
     val isFinal: Boolean get() = "final" in decl.modifiers

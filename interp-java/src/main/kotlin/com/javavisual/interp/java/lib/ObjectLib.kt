@@ -15,14 +15,25 @@ import com.javavisual.interp.java.eval.ViewV
  */
 internal object ObjectLib {
     val methods: List<LibMethod> = listOf(
-        LibMethod("Object", "equals", false, listOf(JType.OBJECT), JType.BOOLEAN) { _, self, args -> RValue.BoolV(same(self!!, args[0])) },
-        LibMethod("Object", "hashCode", false, emptyList(), JType.INT) { _, self, _ -> RValue.IntV(hash(self!!)) },
+        // What `Object` itself does: the learner's own `equals` and `hashCode` were looked for first, so an object of the program is
+        // compared by place here (`super.equals(o)` must not run the child's `equals` again).
+        LibMethod("Object", "equals", false, listOf(JType.OBJECT), JType.BOOLEAN) { _, self, args ->
+            RValue.BoolV(if (self is RValue.ObjV) self === args[0] else same(self!!, args[0]))
+        },
+        LibMethod("Object", "hashCode", false, emptyList(), JType.INT) { _, self, _ -> RValue.IntV(if (self is RValue.ObjV) placeHash(self) else hash(self!!)) },
         LibMethod("Object", "toString", false, emptyList(), JType.STRING) { env, self, _ -> env.text(Format.text(self!!)) },
     )
 
-    /** What `equals` of `Object` says: the same object. A String compares its text, a wrapper its type and value, as theirs do. */
+    /** The hash of an object whose class writes no `hashCode`: its place on the heap. */
+    fun placeHash(v: RValue.ObjV): Int = (v.heapId?.n ?: 0) * 31
+
+    /**
+     * `a.equals(b)`: the learner's own `equals` for an object of the program that wrote one, else the same object. A String
+     * compares its text, a wrapper its type and value, as theirs do. A collection compares what it holds.
+     */
     fun same(a: RValue, b: RValue): Boolean = when {
         a === b -> true
+        a is RValue.ObjV -> Users.current?.equals(a, b) ?: false
         a is RValue.StrV -> b is RValue.StrV && a.text == b.text
         a is RValue.BoxV -> b is RValue.BoxV && a.jtype == b.jtype && a.prim == b.prim
         // Collections compare what they hold (J9a).
@@ -41,7 +52,7 @@ internal object ObjectLib {
             is RValue.BoolV -> if (p.v) 1231 else 1237
             else -> 0
         }
-        is RValue.ObjV -> (v.heapId?.n ?: 0) * 31
+        is RValue.ObjV -> Users.current?.hashCode(v) ?: placeHash(v)
         is RValue.ArrayV -> (v.heapId?.n ?: 0) * 31
         is RValue.BuilderV -> (v.heapId?.n ?: 0) * 31
         is SeqV, is HashV, is ViewV, is EntryV, is IterV -> CollLib.hashOf(v)

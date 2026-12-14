@@ -646,8 +646,8 @@ class J8aTest {
 
     @Test
     fun aLaterLevelFeatureIsNotSupportedYetNotAMistake() {
-        val diagnostics = runtime.check(main("        LinkedHashMap m;"))
-        assertEquals(listOf("LinkedHashMap"), diagnostics.map { it.feature })
+        val diagnostics = runtime.check(main("        Optional<String> m;"))
+        assertEquals(listOf("Optional"), diagnostics.map { it.feature })
         assertTrue(diagnostics.single().message.startsWith("Not supported yet"))
     }
 }

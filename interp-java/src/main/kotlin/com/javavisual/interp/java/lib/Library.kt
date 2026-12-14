@@ -42,6 +42,9 @@ internal class LibEnv(val machine: Machine, private val maxText: Int = Int.MAX_V
 
     fun fail(type: String, detail: String?): Nothing = throw LibError(type, detail)
 
+    /** Gives what turns a hash table's work on [key] into Hash steps (rule 4.9), or null when they are off: the evaluator's side. */
+    var probes: (com.javavisual.interp.java.eval.HashV, RValue) -> Probe? = { _, _ -> null }
+
     /** The hash steps' facts of the last hash-table call (`put`, `add`, `remove`): read by the evaluator for the `Op` step (rule 4.6). */
     var hashInfo: com.javavisual.trace.HashInfo? = null
 }

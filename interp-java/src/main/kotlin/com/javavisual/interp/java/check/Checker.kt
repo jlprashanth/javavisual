@@ -173,6 +173,10 @@ internal class Checker(
                 }
             }
             for (node in decl.interfaces) {
+                if (node.name.removePrefix("java.util.").removePrefix("java.lang.") in JDK_INTERFACES) {
+                    jdkInterface(info, node)
+                    continue
+                }
                 if (node.name == "Object") {
                     errors.add(Messages.useExtends(node.span, "Object", decl.isInterface))
                     continue
@@ -197,6 +201,27 @@ internal class Checker(
                 info.interfaces.clear()
             }
         }
+    }
+
+    /** `implements Comparable<Person>` or `implements Comparator<Person>` (J9b): remembered on the class, with its type argument. */
+    private fun jdkInterface(info: ClassInfo, node: TypeNode) {
+        val name = node.name.removePrefix("java.util.").removePrefix("java.lang.")
+        if (name == "Comparator" && !node.name.startsWith("java.util.")) requireTypeImport(name, node.span)
+        if (!node.hasArgs || node.diamond) {
+            if (node.diamond) errors.add(Messages.diamondOutsideNew(node.span)) else unsupported(node.span, RAW_TYPE)
+            return
+        }
+        if (node.args.size != 1) {
+            errors.add(Messages.wrongTypeArgumentCount(node.span, name, 1, node.args.size))
+            return
+        }
+        val argument = typeArgument(node.args[0])
+        if (argument == ERROR) return
+        if (info.isInterface) {
+            unsupported(node.span, "an interface that extends $name")
+            return
+        }
+        info.jdkInterfaces.add(JType.Coll(name, listOf(argument)))
     }
 
     /** The class of the program a `extends` or `implements` names. A JDK class is not supported yet; anything else is not a type. */
@@ -248,6 +273,21 @@ internal class Checker(
         return found
     }
 
+    /**
+     * The JDK interface (`Comparable`, `Comparator`) whose method a method of [info] with these parameters implements, or null:
+     * `compareTo(T)` for `Comparable<T>`, `compare(T, T)` for `Comparator<T>`.
+     */
+    private fun jdkMethodReplaced(info: ClassInfo, name: String, params: List<JType>): String? {
+        for (c in info.classChain + info.allInterfaces) {
+            for (i in c.jdkInterfaces) {
+                val arg = i.args.single()
+                if (i.name == "Comparable" && name == "compareTo" && params == listOf(arg)) return "Comparable"
+                if (i.name == "Comparator" && name == "compare" && params == listOf(arg, arg)) return "Comparator"
+            }
+        }
+        return null
+    }
+
     /** A method that replaces another: no weaker access, the same kind of return value, and not a `final` one. `@Override` needs something to replace. */
     private fun checkOverrides(info: ClassInfo) {
         for (method in info.decl.methods) {
@@ -273,13 +313,29 @@ internal class Checker(
                     (ours.isReference && theirs.isReference && Types.refAssignable(ours, theirs))
                 if (!fine) errors.add(Messages.badOverrideReturn(method.nameSpan, sym.signature, owner, theirs.display, ours.display))
             }
+            val jdk = jdkMethodReplaced(info, method.name, sym.params)
+            if (jdk != null) {
+                if (accessRank(method.modifiers) < 3) errors.add(Messages.weakerAccess(method.nameSpan, sym.signature, jdk, "public"))
+                if (method.returns != JType.INT && method.returns != ERROR) {
+                    errors.add(Messages.badOverrideReturn(method.nameSpan, sym.signature, jdk, "int", method.returns.display))
+                }
+            }
             val override = method.overrideSpan
-            if (override != null && above.isEmpty() && !ofObject) errors.add(Messages.nothingToOverride(override, sym.signature))
+            if (override != null && above.isEmpty() && !ofObject && jdk == null) errors.add(Messages.nothingToOverride(override, sym.signature))
         }
     }
 
     /** A class that is not abstract has a body for every method it inherits without one. javac names the first it finds. */
     private fun checkImplementsAll(info: ClassInfo) {
+        for (i in info.classChain.flatMap { it.jdkInterfaces }) {
+            val arg = i.args.single()
+            val (method, params) = if (i.name == "Comparable") "compareTo" to listOf(arg) else "compare" to listOf(arg, arg)
+            val written = info.classChain.any { c -> c.methods[method].orEmpty().any { it.params == params && !it.isStatic && it.decl.hasBody } }
+            if (!written) {
+                errors.add(Messages.mustImplement(info.decl.nameSpan, info.name, "$method(${params.joinToString(", ") { it.display }})", i.name))
+                return
+            }
+        }
         val missing = info.unimplemented().firstOrNull { it.params !in OBJECT_METHODS[it.decl.name].orEmpty() } ?: return
         val holder = missing.decl.owner ?: info
         errors.add(
@@ -1365,7 +1421,7 @@ internal class Checker(
             }
             to is JType.Arr -> from == NULL
             // A collection goes into a variable of its own kind or a kind it is, with the same arguments (J9a).
-            to is JType.Coll -> from == NULL || (from is JType.Coll && Colls.assignable(from, to))
+            to is JType.Coll -> from == NULL || (from is JType.Coll && Colls.assignable(from, to)) || (from is JType.Obj && Types.implementsJdk(from, to))
             to == STRING || to == JType.STRING_BUILDER -> from == NULL
             // Anything that is an object goes into an Object; a number or a truth value is boxed on the way.
             to == JType.OBJECT -> {
@@ -1919,11 +1975,6 @@ internal class Checker(
     /** The collection type of class [name] with [args] (already resolved); ERROR when an argument is. */
     private fun collectionOf(name: String, args: List<JType>, span: Span, diamond: Boolean = false): JType {
         if (args.any { it == ERROR }) return ERROR
-        // A table finds a key by the key's own `equals` and `hashCode`: a class that writes them arrives with the hashing lessons (J9b).
-        if (name in HASHED_KEYS && ownEquality(args[0])) {
-            unsupported(span, OWN_EQUALITY)
-            return ERROR
-        }
         return JType.Coll(name, args, diamond)
     }
 
@@ -1940,18 +1991,6 @@ internal class Checker(
             return ERROR
         }
         return type
-    }
-
-    /** Does a class of the program that [type] can hold write its own `equals` or `hashCode`? (`Object` can hold any.) */
-    private fun ownEquality(type: JType): Boolean {
-        fun writes(info: ClassInfo) = info.classChain.any { c ->
-            c.decl.methods.any { m -> (m.name == "equals" && m.params.size == 1) || (m.name == "hashCode" && m.params.isEmpty()) }
-        }
-        return when (type) {
-            is JType.Obj -> classes.values.any { it.isSubclassOf(type.info) && writes(it) }
-            JType.OBJECT -> classes.values.any { writes(it) }
-            else -> false
-        }
     }
 
     /** `new ArrayList<>()`, `new HashMap<String, Integer>()`: a collection made by the library. */
@@ -2004,11 +2043,6 @@ internal class Checker(
         val method = Overloads.resolve(candidates, args)
         if (method == null) {
             errors.add(Messages.noSuchVersion(e.span, e.name, args.joinToString(", ") { it.display }, candidates.joinToString(", ") { it.signature }))
-            return ERROR
-        }
-        // `contains`, `indexOf`, `remove(Object)` and `equals` ask the values' own `equals`.
-        if (e.name in ASKS_EQUALS && method.params.any { it == JType.OBJECT } && recv.args.any { ownEquality(it) }) {
-            unsupported(e.nameSpan, OWN_EQUALITY)
             return ERROR
         }
         e.lib = method
@@ -2064,17 +2098,22 @@ internal class Checker(
                     return ERROR
                 }
                 val element = list.args.getOrElse(0) { JType.OBJECT }
-                if (e.name in ORDERED && !CollLib.isNaturallyOrdered(element)) {
-                    // A class of the program is compared by its own `compareTo`, which arrives with J9b; a `Comparator` too.
-                    if (element is JType.Obj || element == JType.OBJECT) unsupported(e.span, "Collections.${e.name} of your own class (Comparable)")
-                    else errors.add(Messages.wrongType(e.args[0].span, list.display, "a list of numbers, text or characters"))
+                val withComparator = args.size == 2 && e.name in ORDERED
+                if (withComparator) {
+                    // `Collections.sort(list, new ByName())`: the second value must be a `Comparator` of the list's values (or of a parent of them).
+                    val given = args[1]
+                    val wanted = JType.Coll("Comparator", listOf(element))
+                    if (given != NULL && !Overloads.fits(given, wanted, loose = false)) {
+                        val shown = if (e.name == "sort") "sort(List<${element.display}>, Comparator<${element.display}>)" else "${e.name}(Collection<${element.display}>, Comparator<${element.display}>)"
+                        errors.add(Messages.noSuchVersion(e.span, e.name, args.joinToString(", ") { it.display }, shown))
+                        return ERROR
+                    }
+                } else if (e.name in ORDERED && !CollLib.isNaturallyOrdered(element)) {
+                    // Without a `Comparator` the values need an order of their own: numbers, text, or a class that implements `Comparable`.
+                    errors.add(Messages.notComparable(e.args[0].span, list.display, element.display))
                     return ERROR
                 }
-                if (e.name == "sort" && args.size == 2) {
-                    unsupported(e.span, "Collections.sort with a Comparator")
-                    return ERROR
-                }
-                val method = CollLib.collectionsMethod(e.name, list)!!
+                val method = CollLib.collectionsMethod(e.name, list, withComparator)!!
                 if (Overloads.resolve(listOf(method), args) == null) {
                     errors.add(Messages.noSuchVersion(e.span, e.name, args.joinToString(", ") { it.display }, method.signature))
                     return ERROR
@@ -2116,10 +2155,9 @@ internal class Checker(
         )
 
         const val RAW_TYPE = "a collection without <...> (a raw type)"
-        const val OWN_EQUALITY = "equals or hashCode of your own class in a collection"
+        /** The JDK interfaces a class of the program may implement (J9b). */
+        private val JDK_INTERFACES = setOf("Comparable", "Comparator")
         private val OBJECT_ELEMENT: JType = JType.CLASS_PLACEHOLDER
-        private val HASHED_KEYS = setOf("HashSet", "Set", "HashMap", "Map")
-        private val ASKS_EQUALS = setOf("contains", "indexOf", "lastIndexOf", "remove", "containsValue", "equals", "search")
         private val COLLECTIONS_METHODS = setOf("sort", "reverse", "max", "min", "swap")
         private val ORDERED = setOf("sort", "max", "min")
 

@@ -3,6 +3,7 @@ package com.javavisual.interp.java
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.DiagnosticKind
 import com.javavisual.trace.Frame
+import com.javavisual.trace.HashObj
 import com.javavisual.trace.Limits
 import com.javavisual.trace.Outcome
 import com.javavisual.trace.RunRequest
@@ -46,6 +47,7 @@ class CatalogTest {
         assertEquals("J8b run cases", 6, runCases.count { it.level == "J8b" })
         assertEquals("J8b compile-error cases", 1, cases.count { it.level == "J8b" && it.kind == "compile-error" })
         assertEquals("J9a run cases", 7, runCases.count { it.level == "J9a" })
+        assertEquals("J9b run cases", 5, runCases.count { it.level == "J9b" })
         assertEquals("unsupported cases", 15, cases.count { it.kind == "unsupported" })
     }
 
@@ -120,6 +122,13 @@ class CatalogTest {
     private fun run(case: CatalogCase): Trace = when (val result = runtime.run(RunRequest(case.source, CatalogParser.SPECIAL_LIMITS[case.id] ?: Limits()))) {
         is RunResult.Ran -> result.trace
         is RunResult.Rejected -> throw AssertionError("was rejected: ${result.diagnostics}")
+    }
+
+    /** The table the variable [name] refers to after [step]. */
+    private fun hashTable(step: Step, check: CatalogCheck, name: String): HashObj {
+        val variable = find(frameOf(step, check), name) ?: throw AssertionError("$name is not visible after step ${step.index}")
+        val ref = variable.value as? Value.Ref ?: throw AssertionError("$name is not a reference after step ${step.index}")
+        return step.heap[ref.id] as? HashObj ?: throw AssertionError("$name is not a hash table after step ${step.index}")
     }
 
     /** What section 9.2 asks of every run case. */
@@ -201,6 +210,18 @@ class CatalogTest {
                 val b = heapIdOf(right)
                 if (same) assertEquals("$left and $right must be the same object", a, b)
                 else assertNotEquals("$left and $right must be different objects", a, b)
+            }
+            "bucketcount" -> {
+                val step = hit(trace, check)
+                val table = hashTable(step, check, check.expectation.substringBefore('='))
+                assertEquals(check.expectation, check.expectation.substringBefore('=') + "=" + table.buckets.size)
+            }
+            "chain" -> {
+                val step = hit(trace, check)
+                val name = check.expectation.substringBefore('[')
+                val bucket = check.expectation.substringAfter('[').substringBefore(']').toInt()
+                val table = hashTable(step, check, name)
+                assertEquals(check.expectation.substringAfter('=').toInt(), table.buckets[bucket].size)
             }
             "depth" -> assertEquals(check.expectation.toInt(), hit(trace, check).frames.size)
             "max-depth" -> assertEquals(check.expectation.toInt(), trace.steps.maxOf { it.frames.size })

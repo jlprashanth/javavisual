@@ -91,7 +91,14 @@ internal object WrapperLib {
         instance(owner, "toString", emptyList(), JType.STRING) { env, self, _ -> env.text(Format.text(self)) },
         static(owner, "toString", listOf(prim), JType.STRING) { env, args -> env.text(Format.text(args[0])) },
         static(owner, "valueOf", listOf(prim), box) { env, args -> env.box(box, args[0]) },
+        // The order and the hash of a wrapper (J9b): what a sort, a `TreeMap` and a `HashMap` ask of it.
+        instance(owner, "compareTo", listOf(box), JType.INT) { _, self, args -> RValue.IntV(Natural.compare(self, args[0])) },
+        instance(owner, "hashCode", emptyList(), JType.INT) { _, self, _ -> RValue.IntV(ObjectLib.hash(self)) },
+        static(owner, "compare", listOf(prim, prim), JType.INT) { _, args -> RValue.IntV(Natural.compare(boxed(args[0]), boxed(args[1]))) },
     )
+
+    /** A primitive as the wrapper that `Natural.compare` takes (`Integer.compare(a, b)`). */
+    private fun boxed(v: RValue): RValue = RValue.BoxV(v.jtype.boxed ?: v.jtype, v)
 
     private fun numberValues(owner: String): List<LibMethod> = listOf(
         instance(owner, "intValue", emptyList(), JType.INT) { _, self, _ -> Arith.cast(self.prim, JType.INT) },

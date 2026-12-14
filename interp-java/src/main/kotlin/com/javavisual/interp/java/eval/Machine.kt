@@ -5,6 +5,10 @@ import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
 import com.javavisual.interp.java.lib.HashTable
+import com.javavisual.interp.java.lib.MapTable
+import com.javavisual.interp.java.lib.TableKind
+import com.javavisual.trace.MapEntry
+import com.javavisual.trace.MapObj
 import com.javavisual.trace.ArrayObj
 import com.javavisual.trace.BoxObj
 import com.javavisual.trace.BuilderObj
@@ -411,22 +415,34 @@ internal class Machine {
     }
 
     /** Makes a `HashMap` or `HashSet` on the heap. */
-    fun newHash(cls: String, setLike: Boolean, table: HashTable): HashV {
+    fun newHash(cls: String, setLike: Boolean, table: MapTable): HashV {
         val hash = HashV(cls, setLike, table)
         val shown = hashObject(hash, 0)
-        hash.heapId = allocate { id -> shown.copy(id = id) }
+        hash.heapId = allocate { id -> withId(shown, id) }
         return hash
     }
 
-    private fun hashObject(hash: HashV, id: Int): HashObj {
-        val buckets = hash.table.snapshot({ toValue(it) }, { it?.let { v -> toValue(v) } })
-        return HashObj(HeapId(id), hash.cls, buckets, hash.table.size, hash.setLike)
+    /** A `HashMap` or `HashSet` is shown as its buckets; the ordered ones (`LinkedHash...`, `Tree...`) as their entries in order. */
+    private fun hashObject(hash: HashV, id: Int): HeapObject {
+        val table = hash.table
+        if (table is HashTable && table.kind == TableKind.HASH) {
+            val buckets = table.snapshot({ toValue(it) }, { it?.let { v -> toValue(v) } })
+            return HashObj(HeapId(id), hash.cls, buckets, table.size, hash.setLike)
+        }
+        val entries = table.nodes().map { MapEntry(toValue(it.key), if (hash.setLike) null else it.value?.let { v -> toValue(v) } ?: Value.Null) }
+        return MapObj(HeapId(id), hash.cls, entries, hash.setLike)
+    }
+
+    private fun withId(shown: HeapObject, id: HeapId): HeapObject = when (shown) {
+        is HashObj -> shown.copy(id = id)
+        is MapObj -> shown.copy(id = id)
+        else -> shown
     }
 
     /** The table changed: the heap shows it, and every window onto it that was shown, from the next step on. */
     fun syncHash(hash: HashV) {
         val id = hash.heapId ?: error("A table without a place on the heap")
-        val shown = hashObject(hash, id.n).copy(id = id)
+        val shown = withId(hashObject(hash, id.n), id)
         heap = heap.put(id, shown)
         for (view in hash.views) syncView(view)
     }

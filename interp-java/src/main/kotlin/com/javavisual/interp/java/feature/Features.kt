@@ -38,7 +38,7 @@ internal object Features {
      * Levels the interpreter runs today. A milestone that implements a level adds it here;
      * that takes the level's features off the not-yet list.
      */
-    val implementedLevels: Set<Level> = setOf(J1a, J2, J1b, J5, J6, J7, J8a, J8b, J9a)
+    val implementedLevels: Set<Level> = setOf(J1a, J2, J1b, J5, J6, J7, J8a, J8b, J9a, J9b)
 
     private val registered = ArrayList<Rule>()
 
@@ -109,16 +109,16 @@ internal object Features {
     private val STATIC_MEMBERS: Map<String, Map<String, Level>> = mapOf(
         "System" to members(J1a, "out"),
         "Math" to members(J1b, "abs", "max", "min", "pow", "sqrt", "round", "floor", "ceil"),
-        "Integer" to members(J1b, "parseInt", "valueOf", "toString", "MAX_VALUE", "MIN_VALUE"),
-        "Long" to members(J1b, "parseLong", "valueOf", "toString", "MAX_VALUE", "MIN_VALUE"),
-        "Double" to members(J1b, "parseDouble", "valueOf", "toString", "MAX_VALUE", "MIN_VALUE"),
-        "Boolean" to members(J1b, "valueOf", "toString"),
+        "Integer" to members(J1b, "parseInt", "valueOf", "toString", "MAX_VALUE", "MIN_VALUE") + members(J9b, "compare"),
+        "Long" to members(J1b, "parseLong", "valueOf", "toString", "MAX_VALUE", "MIN_VALUE") + members(J9b, "compare"),
+        "Double" to members(J1b, "parseDouble", "valueOf", "toString", "MAX_VALUE", "MIN_VALUE") + members(J9b, "compare"),
+        "Boolean" to members(J1b, "valueOf", "toString") + members(J9b, "compare"),
         "Byte" to members(J1b, "MAX_VALUE", "MIN_VALUE"),
         "Short" to members(J1b, "MAX_VALUE", "MIN_VALUE"),
         "Character" to members(J1b, "valueOf", "toString", "MAX_VALUE", "MIN_VALUE") + members(
             J7, "isDigit", "isLetter", "isLetterOrDigit", "isUpperCase", "isLowerCase", "isWhitespace",
             "toUpperCase", "toLowerCase", "getNumericValue",
-        ),
+        ) + members(J9b, "compare"),
         "String" to members(J1b, "valueOf") + members(J7, "join", "format"),
         "Arrays" to members(J6, "toString", "deepToString", "sort", "equals", "fill", "copyOf") +
             members(J9a, "asList") + members(J11b, "stream"),

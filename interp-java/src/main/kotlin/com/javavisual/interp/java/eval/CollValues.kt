@@ -1,7 +1,8 @@
 package com.javavisual.interp.java.eval
 
 import com.javavisual.interp.java.check.JType
-import com.javavisual.interp.java.lib.HashTable
+import com.javavisual.interp.java.lib.MapNode
+import com.javavisual.interp.java.lib.MapTable
 import com.javavisual.trace.HeapId
 import com.javavisual.trace.SeqKind
 import com.javavisual.trace.Variable
@@ -19,12 +20,15 @@ internal class SeqV(val cls: String, val kind: SeqKind, val items: ArrayList<RVa
 
     /** Counts changes of the size (and `sort`): an iterator that sees another number than it started with fails (rule 7 item 22). */
     var modCount = 0
+
+    /** For a `PriorityQueue` (J9b): the `Comparator` it was made with (an object of the program), or null for the natural order. */
+    var comparator: RValue? = null
     override val jtype: JType get() = JType.Coll(cls, emptyList())
     override val isPrimitive get() = false
 }
 
-/** A `HashMap` or `HashSet`: the real table (`lib/HashTable.kt`), so the order of walking it is the JDK's. */
-internal class HashV(val cls: String, val setLike: Boolean, val table: HashTable) : RValue() {
+/** A `HashMap`, `HashSet`, `LinkedHashMap`, `TreeMap` or one of the sets: the real table (`lib/HashTable.kt`, `lib/TreeTable.kt`), so the order of walking it is the JDK's. */
+internal class HashV(val cls: String, val setLike: Boolean, val table: MapTable) : RValue() {
     var heapId: HeapId? = null
 
     /** `keySet()`, `values()` and `entrySet()` that were made and shown: they follow the map, so each change updates them. */
@@ -43,14 +47,14 @@ internal class ViewV(val map: HashV, val kind: ViewKind) : RValue() {
 }
 
 /** One `Map.Entry`: the table's own node, so `setValue` changes the map. */
-internal class EntryV(val node: HashTable.Node, val owner: HashV) : RValue() {
+internal class EntryV(val node: MapNode, val owner: HashV) : RValue() {
     var heapId: HeapId? = null
     override val jtype: JType get() = JType.Coll("Map.Entry", emptyList())
     override val isPrimitive get() = false
 
     companion object {
         /** The one `Map.Entry` object a node has, so `==` and the heap agree. */
-        fun of(map: HashV, node: HashTable.Node): EntryV = node.entry ?: EntryV(node, map).also { node.entry = it }
+        fun of(map: HashV, node: MapNode): EntryV = node.entry ?: EntryV(node, map).also { node.entry = it }
     }
 }
 

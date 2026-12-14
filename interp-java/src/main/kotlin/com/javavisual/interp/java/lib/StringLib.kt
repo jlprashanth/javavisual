@@ -218,6 +218,7 @@ internal object StringLib {
             RValue.BoolV(other is RValue.StrV && other.text.equals(s.text, ignoreCase = true))
         },
         inst("compareTo", listOf(JType.STRING), JType.INT) { env, s, args -> RValue.IntV(s.text.compareTo(textOf(env, args[0]))) },
+        inst("hashCode", emptyList(), JType.INT) { _, s, _ -> RValue.IntV(s.text.hashCode()) },
         inst("compareToIgnoreCase", listOf(JType.STRING), JType.INT) { env, s, args ->
             RValue.IntV(s.text.compareTo(textOf(env, args[0]), ignoreCase = true))
         },

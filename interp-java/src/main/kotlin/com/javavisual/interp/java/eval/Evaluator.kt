@@ -11,6 +11,8 @@ import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.lib.CollLib
 import com.javavisual.interp.java.lib.Format
 import com.javavisual.interp.java.lib.LibError
+import com.javavisual.interp.java.lib.Users
+import com.javavisual.trace.RunOptions
 import com.javavisual.interp.java.narrate.Explain
 import com.javavisual.interp.java.narrate.Narrator
 import com.javavisual.trace.Construct
@@ -35,6 +37,7 @@ internal class Evaluator(
     private val unit: CompilationUnit,
     private val source: String,
     private val limits: Limits = Limits(),
+    options: RunOptions = RunOptions(),
 ) {
     private val machine = Machine()
     private val trace = TraceBuilder(machine, limits)
@@ -57,13 +60,15 @@ internal class Evaluator(
         machine.elementBudget = limits.maxArrayElements
         exprs.invoke = ::invoke
         exprs.implicitConstruct = ::implicitConstruct
+        exprs.hashSteps = options.hashSteps
     }
 
     fun run(): Trace {
         val entry = unit.entry ?: unit.classes.first()
         val main = entry.methods.first { it.name == "main" }
         // An object written with `+` or `println` asks its class for the text, which is a call with steps of its own.
-        val outcome = Format.withObjectText(exprs::textOfObject) { runMain(main) }
+        // The library also calls the program's `hashCode`, `equals`, `compareTo` and `compare` (J9b).
+        val outcome = Users.with(exprs.userCalls) { Format.withObjectText(exprs::textOfObject) { runMain(main) } }
         return Trace(
             language = LanguageId.JAVA,
             source = source,

@@ -6,11 +6,16 @@ import com.javavisual.interp.java.check.ClassInfo
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.interp.java.lib.HashTable
+import com.javavisual.interp.java.lib.Probe
+import com.javavisual.interp.java.lib.TableKind
+import com.javavisual.trace.HashPhase
 import com.javavisual.interp.java.lib.LibEnv
 import com.javavisual.interp.java.lib.LibMethod
 import com.javavisual.interp.java.lib.LibError
 import com.javavisual.interp.java.lib.Printf
 import com.javavisual.interp.java.lib.StringLib
+import com.javavisual.interp.java.lib.UserCalls
 import com.javavisual.interp.java.narrate.Calc
 import com.javavisual.interp.java.narrate.Explain
 import com.javavisual.interp.java.narrate.Narrator
@@ -71,6 +76,38 @@ internal class ExprEval(
 
     /** The expression that is being turned into text, so a `toString()` that runs for it has a line to stand on. */
     var textSpan: Span = Span(1, 1, 1, 1)
+
+    /** `RunOptions.hashSteps`: every `put`, `add` and `remove` on a hash table also gives its Hash steps (rule 4.9). */
+    var hashSteps: Boolean = false
+
+    /**
+     * What the library asks of the program's classes (J9b): `hashCode`, `equals`, `compareTo` and `compare`. Each is a call like any
+     * other, made on the line of the library call that needs it (`textSpan`).
+     */
+    val userCalls: UserCalls = object : UserCalls {
+        private fun run(method: MethodDecl, receiver: RValue.ObjV, args: List<RValue>): RValue? = isolated { invoke(textSpan, method, receiver, args) }
+
+        override fun hashCode(v: RValue.ObjV): Int? =
+            v.cls.find("hashCode", emptyList())?.let { (run(it, v, emptyList()) as RValue.IntV).v }
+
+        override fun equals(a: RValue.ObjV, b: RValue): Boolean? =
+            a.cls.find("equals", listOf(JType.OBJECT))?.let { (run(it, a, listOf(b)) as RValue.BoolV).v }
+
+        override fun compareTo(a: RValue.ObjV, b: RValue): Int? {
+            if (a.cls.jdkInterface("Comparable") == null) return null
+            val method = a.cls.classChain.firstNotNullOfOrNull { c ->
+                c.methods["compareTo"]?.firstOrNull { it.params.size == 1 && !it.isStatic && it.decl.hasBody }
+            }?.decl ?: return null
+            return (run(method, a, listOf(b)) as RValue.IntV).v
+        }
+
+        override fun compare(comparator: RValue.ObjV, a: RValue, b: RValue): Int {
+            val method = comparator.cls.classChain.firstNotNullOfOrNull { c ->
+                c.methods["compare"]?.firstOrNull { it.params.size == 2 && !it.isStatic && it.decl.hasBody }
+            }?.decl ?: throw LibError("ClassCastException", "class ${comparator.cls.name} cannot be cast to class java.util.Comparator")
+            return (run(method, comparator, listOf(a, b)) as RValue.IntV).v
+        }
+    }
 
     /**
      * Runs [block] (a call made while an expression is half worked out): the parts of the expression that is waiting for the
@@ -159,7 +196,51 @@ internal class ExprEval(
         return incDec(e)
     }
 
-    private val libEnv = LibEnv(machine, maxTextChars) { trace.textCut = true }
+    private val libEnv = LibEnv(machine, maxTextChars) { trace.textCut = true }.also { env ->
+        env.probes = { map, key -> if (hashSteps && map.table is HashTable && map.table.kind == TableKind.HASH) StepProbe(map, key) else null }
+    }
+
+    /** Turns what a hash table does for one key into Hash steps, each on the line of the call (rule 4.9). */
+    private inner class StepProbe(private val map: HashV, private val key: RValue) : Probe {
+        private val table = map.table as HashTable
+        private val shown = Format.show(key)
+        private var hash = 0
+        private var bucket = 0
+        private var buckets = table.capacity
+        private var looked = false
+
+        private fun emit(phase: HashPhase, chainPos: Int?, narration: String) {
+            trace.emit(Event.Hash(map.heapId!!, phase, machine.toValue(key), hash, bucket, chainPos), textSpan, narration)
+        }
+
+        override fun hashed(hash: Int) {
+            this.hash = hash
+            buckets = table.capacity
+            bucket = hash and (buckets - 1)
+            emit(HashPhase.HASH, null, Narrator.hashOf(shown, hash))
+        }
+
+        override fun indexed(bucket: Int) {
+            this.bucket = bucket
+            emit(HashPhase.INDEX, null, Narrator.hashIndex(hash, buckets, bucket))
+        }
+
+        override fun compared(position: Int, other: RValue, same: Boolean) {
+            looked = true
+            emit(HashPhase.COMPARE, position, Narrator.hashCompare(bucket, Format.show(other), shown, same))
+        }
+
+        override fun placed(position: Int) = emit(HashPhase.PLACE, position, Narrator.hashPlace(shown, bucket, !looked))
+
+        override fun replaced(position: Int) = emit(HashPhase.REPLACE, position, Narrator.hashReplace(shown, map.setLike))
+
+        override fun resized(buckets: Int) {
+            val before = this.bucket
+            this.bucket = buckets
+            emit(HashPhase.RESIZE, null, Narrator.hashResize(buckets))
+            this.bucket = before
+        }
+    }
 
     /** Turns a value into the type a variable or parameter has (boxing, unboxing, widening). [source] is the expression that gave it. */
     fun convert(v: RValue, to: JType, source: Expr): RValue =
@@ -329,7 +410,7 @@ internal class ExprEval(
         val gave = if (method.returns == JType.VOID) null else Format.show(result)
         val narration = Narrator.collChanged(
             method = e.name, call = call, args = shown, result = gave, name = name, now = Format.show(target),
-            owner = method.owner, hash = libEnv.hashInfo, isStatic = receiver == null,
+            owner = (receiver as? SeqV)?.cls ?: (receiver as? HashV)?.cls ?: method.owner, hash = libEnv.hashInfo, isStatic = receiver == null,
         )
         val resultValue = if (method.returns == JType.VOID) null else machine.toValue(result)
         trace.emit(Event.Op(ref.id, e.name, args.map { machine.toValue(it) }, resultValue, libEnv.hashInfo), e.span, narration)

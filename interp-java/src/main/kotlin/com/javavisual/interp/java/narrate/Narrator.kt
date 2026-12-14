@@ -316,8 +316,9 @@ internal object Narrator {
         val first = args.getOrNull(0).orEmpty()
         val second = args.getOrNull(1).orEmpty()
         val got = result.orEmpty()
-        val isSet = owner == "HashSet" || owner == "Set"
-        val isMap = owner == "HashMap" || owner == "Map"
+        val isSet = owner == "HashSet" || owner == "Set" || owner == "LinkedHashSet" || owner == "TreeSet"
+        val isMap = owner == "HashMap" || owner == "Map" || owner == "LinkedHashMap" || owner == "TreeMap"
+        val isPriority = owner == "PriorityQueue"
         val isStack = owner == "Stack"
         val isQueueLike = owner == "ArrayDeque" || owner == "Deque" || owner == "Queue" || owner == "LinkedList"
         val isIterator = owner == "Iterator"
@@ -338,6 +339,12 @@ internal object Narrator {
             isSet && method == "add" -> if (got == "true") "adds $first. The set did not have it." else "finds $first already in the set, so nothing changes."
             isSet && method == "remove" -> if (got == "true") "removes $first from the set." else "$first is not in the set, so nothing changes."
             method == "add" && args.size == 2 -> "puts $second in box $first. The values after it move one box right."
+            isStatic && method == "sort" || method == "sort" -> "puts the values in order."
+            isPriority && (method == "add" || method == "offer") -> "adds $first. The smallest value is kept at the front."
+            isPriority && (method == "poll" || method == "remove" && args.isEmpty()) ->
+                if (empty) "finds nothing in the queue, so it gives null." else "takes $got, the smallest value."
+            method == "pollFirst" && isSet -> if (empty) "finds nothing in the set, so it gives null." else "takes $got, the smallest value."
+            method == "pollLast" && isSet -> if (empty) "finds nothing in the set, so it gives null." else "takes $got, the biggest value."
             method == "add" || method == "offer" || method == "addLast" || method == "offerLast" ->
                 if (isQueueLike && !isStack) "puts $first at the back." else "adds $first at the end."
             method == "push" -> if (isStack) "puts $first on top." else "puts $first at the front."
@@ -359,6 +366,31 @@ internal object Narrator {
         }
         return fit("${clip(call, MAX_SINGLE_VALUE)} $what", effect)
     }
+
+    // ---- Hash steps (rule 4.9) ----
+
+    /** `The hash of "Aa" is 2112.` */
+    fun hashOf(key: String, hash: Int): String = "The hash of ${clip(key, MAX_SINGLE_VALUE)} is $hash."
+
+    /** `2112 & 15 is 0: it belongs in bucket 0.` */
+    fun hashIndex(hash: Int, buckets: Int, bucket: Int): String = "$hash & ${buckets - 1} is $bucket: it belongs in bucket $bucket."
+
+    /** One key of the chain is looked at. */
+    fun hashCompare(bucket: Int, other: String, key: String, same: Boolean): String =
+        fit("Bucket $bucket holds ${clip(other, MAX_SINGLE_VALUE)}.", if (same) "It is the same key as ${clip(key, MAX_SINGLE_VALUE)}." else "It is not ${clip(key, MAX_SINGLE_VALUE)}.")
+
+    /** The key is not in the table: where it goes. */
+    fun hashPlace(key: String, bucket: Int, empty: Boolean): String =
+        if (empty) "Bucket $bucket is empty, so ${clip(key, MAX_SINGLE_VALUE)} goes in it."
+        else "${clip(key, MAX_SINGLE_VALUE)} is not in bucket $bucket yet: it goes at the end of the chain."
+
+    /** The key is there already. */
+    fun hashReplace(key: String, setLike: Boolean): String =
+        if (setLike) "${clip(key, MAX_SINGLE_VALUE)} is in the set already, so nothing changes."
+        else "${clip(key, MAX_SINGLE_VALUE)} is a key already, so its value is replaced."
+
+    /** The table doubles. */
+    fun hashResize(buckets: Int): String = "The table is more than 3/4 full, so it grows to $buckets buckets."
 
     /** The check of a for-each loop that finds another element: `nums has an element at index 2.` */
     fun forEachNext(array: String, index: Int): String = "${clip(array)} has an element at index $index."

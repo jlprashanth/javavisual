@@ -126,7 +126,20 @@ internal object Types {
         to == JType.OBJECT -> from.isReference
         from is JType.Obj && to is JType.Obj -> from.info.isSubclassOf(to.info)
         from is JType.Coll && to is JType.Coll -> Colls.assignable(from, to)
+        from is JType.Obj && to is JType.Coll -> implementsJdk(from, to)
         else -> false
+    }
+
+    /**
+     * Does the class of [from] implement the JDK interface [to] (`Comparable<Person>`, `Comparator<Person>`)? A `Comparator<Animal>` may
+     * stand where a `Comparator<Dog>` is wanted (the JDK's `Comparator<? super T>`), so the argument may be a parent of the wanted one.
+     */
+    fun implementsJdk(from: JType.Obj, to: JType.Coll): Boolean {
+        val own = from.info.jdkInterface(to.name) ?: return false
+        if (to.diamond || own.args == to.args) return true
+        val ownArg = own.args.singleOrNull() as? JType.Obj ?: return false
+        val wanted = to.args.singleOrNull() as? JType.Obj ?: return false
+        return to.name == "Comparator" && wanted.info.isSubclassOf(ownArg.info)
     }
 
     /** Can a value of reference type [a] and one of [b] be the same object? (`==`, `instanceof` and casts need this.) */
@@ -135,8 +148,8 @@ internal object Types {
         // Two collections can be the same object when one is a kind of the other (`List` and `ArrayList`) with the same arguments;
         // a collection and an object of the program only through an interface of the program (never: the JDK types are not theirs).
         a is JType.Coll && b is JType.Coll -> Colls.assignable(a, b) || Colls.assignable(b, a)
-        a is JType.Coll && b is JType.Obj -> false
-        a is JType.Obj && b is JType.Coll -> false
+        a is JType.Coll && b is JType.Obj -> implementsJdk(b, a)
+        a is JType.Obj && b is JType.Coll -> implementsJdk(a, b)
         a is JType.Obj && b is JType.Obj -> when {
             a.info.isSubclassOf(b.info) || b.info.isSubclassOf(a.info) -> true
             // Two interfaces can always meet in one class; a class and an interface unless the class is final (it cannot have a child that implements it).
@@ -196,10 +209,11 @@ internal object Colls {
     val ARITY: Map<String, Int> = mapOf(
         "ArrayList" to 1, "LinkedList" to 1, "List" to 1, "ArrayDeque" to 1, "Deque" to 1, "Queue" to 1, "Stack" to 1,
         "HashSet" to 1, "Set" to 1, "HashMap" to 2, "Map" to 2, "Map.Entry" to 2, "Iterator" to 1, "Collection" to 1,
+        "PriorityQueue" to 1, "LinkedHashMap" to 2, "TreeMap" to 2, "LinkedHashSet" to 1, "TreeSet" to 1, "Comparator" to 1, "Comparable" to 1,
     )
 
     /** The classes a learner can make with `new`. */
-    val CONCRETE = setOf("ArrayList", "LinkedList", "ArrayDeque", "Stack", "HashSet", "HashMap")
+    val CONCRETE = setOf("ArrayList", "LinkedList", "ArrayDeque", "Stack", "HashSet", "HashMap", "PriorityQueue", "LinkedHashMap", "TreeMap", "LinkedHashSet", "TreeSet")
 
     /** For each class, the classes and interfaces it is a kind of (itself first). */
     private val KINDS: Map<String, Set<String>> = mapOf(
@@ -214,6 +228,13 @@ internal object Colls {
         "Set" to setOf("Set", "Collection"),
         "Collection" to setOf("Collection"),
         "HashMap" to setOf("HashMap", "Map"),
+        "LinkedHashMap" to setOf("LinkedHashMap", "HashMap", "Map"),
+        "TreeMap" to setOf("TreeMap", "Map"),
+        "LinkedHashSet" to setOf("LinkedHashSet", "HashSet", "Set", "Collection"),
+        "TreeSet" to setOf("TreeSet", "Set", "Collection"),
+        "PriorityQueue" to setOf("PriorityQueue", "Queue", "Collection"),
+        "Comparator" to setOf("Comparator"),
+        "Comparable" to setOf("Comparable"),
         "Map" to setOf("Map"),
         "Map.Entry" to setOf("Map.Entry"),
         "Iterator" to setOf("Iterator"),
@@ -235,7 +256,7 @@ internal object Colls {
     fun elementOf(type: JType.Coll): JType = type.args.firstOrNull() ?: JType.OBJECT
 
     fun isList(type: JType.Coll): Boolean = isKindOf(type.name, "List")
-    fun isDeque(type: JType.Coll): Boolean = isKindOf(type.name, "Deque") || type.name == "Queue"
+    fun isDeque(type: JType.Coll): Boolean = isKindOf(type.name, "Deque") || type.name == "Queue" || type.name == "PriorityQueue"
     fun isSet(type: JType.Coll): Boolean = isKindOf(type.name, "Set")
     fun isMap(type: JType.Coll): Boolean = isKindOf(type.name, "Map")
 }

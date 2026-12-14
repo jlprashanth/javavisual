@@ -57,6 +57,12 @@ internal object Messages {
     fun wrongType(span: Span, from: String, to: String) =
         compile("E003", span, "$from cannot be used where $to is needed.")
 
+    /** `Collections.sort(people)` where `Person` does not implement `Comparable`: javac says no suitable method; this says what is missing. */
+    fun notComparable(span: Span, list: String, element: String) = compile(
+        "E047", span, "$list cannot be put in order: $element has no order of its own.",
+        "Make $element implement Comparable<$element>, or pass a Comparator as a second value.",
+    )
+
     fun alreadyDeclared(span: Span, name: String, line: Int) =
         compile("E004", span, "$name is already declared on line $line.")
 

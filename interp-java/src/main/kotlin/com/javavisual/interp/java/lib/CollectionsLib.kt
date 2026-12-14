@@ -10,6 +10,7 @@ import com.javavisual.interp.java.eval.RValue
 import com.javavisual.interp.java.eval.SeqV
 import com.javavisual.interp.java.eval.ViewKind
 import com.javavisual.interp.java.eval.ViewV
+import com.javavisual.trace.HashInfo
 import com.javavisual.trace.SeqKind
 
 /**
@@ -70,6 +71,15 @@ internal object CollLib {
         add("toString", emptyList(), JType.STRING) { env, self, _ -> env.text(Format.text(self)) }
 
         when {
+            name == "Comparator" -> {
+                add("compare", listOf(e, e), int) { _, self, a ->
+                    val comparator = self as? RValue.ObjV ?: throw LibError("NullPointerException", null)
+                    RValue.IntV(Users.current!!.compare(comparator, a[0], a[1]))
+                }
+            }
+            name == "Comparable" -> {
+                add("compareTo", listOf(e), int) { _, self, a -> RValue.IntV(Natural.compare(self, a[0])) }
+            }
             name == "Map.Entry" -> {
                 val k = recv.args.getOrElse(0) { OBJECT }
                 val v = recv.args.getOrElse(1) { OBJECT }
@@ -106,8 +116,8 @@ internal object CollLib {
                 fun hm(self: RValue): HashV = self as HashV
                 add("put", listOf(k, v), v, changes = true) { env, self, a ->
                     val map = hm(self)
-                    val put = map.table.put(a[0], a[1])
-                    env.hashInfo = put.info.copy(key = env.machine.toValue(a[0]))
+                    val put = map.table.put(a[0], a[1], probe = env.probes(map, a[0]))
+                    env.hashInfo = put.info?.copy(key = env.machine.toValue(a[0]))
                     env.machine.reserve(if (put.existed) 0 else 1)
                     env.machine.syncHash(map)
                     put.old ?: RValue.NullV
@@ -123,16 +133,14 @@ internal object CollLib {
                 }
                 add("remove", listOf(OBJECT), v, changes = true) { env, self, a ->
                     val map = hm(self)
-                    val (h, bucket, pos) = map.table.locate(a[0])
-                    val node = map.table.remove(a[0])
-                    env.hashInfo = com.javavisual.trace.HashInfo(env.machine.toValue(a[0]), h, bucket, pos, collided = false, replaced = false, resizedTo = null)
+                    val node = removeKey(env, map, a[0])
                     env.machine.syncHash(map)
                     node?.value ?: RValue.NullV
                 }
                 add("putIfAbsent", listOf(k, v), v, changes = true) { env, self, a ->
                     val map = hm(self)
-                    val put = map.table.put(a[0], a[1], onlyIfAbsent = true)
-                    env.hashInfo = put.info.copy(key = env.machine.toValue(a[0]))
+                    val put = map.table.put(a[0], a[1], onlyIfAbsent = true, probe = env.probes(map, a[0]))
+                    env.hashInfo = put.info?.copy(key = env.machine.toValue(a[0]))
                     env.machine.reserve(if (put.existed) 0 else 1)
                     env.machine.syncHash(map)
                     put.old ?: RValue.NullV
@@ -160,6 +168,7 @@ internal object CollLib {
                     env.machine.syncHash(map)
                     RValue.NullV
                 }
+                if (name == "TreeMap") treeMapMethods(k, v, ::add)
             }
             else -> {
                 // A collection of values: a list, a queue, a deque, a stack, a set, or `Collection` itself.
@@ -173,6 +182,7 @@ internal object CollLib {
                 add("addAll", listOf(collOfE), bool, changes = true) { env, self, a -> RValue.BoolV(addAll(env, self, a[0])) }
                 if (Colls.isList(recv)) listMethods(recv, e, ::add)
                 if (Colls.isDeque(recv)) dequeMethods(recv, e, ::add)
+                if (name == "TreeSet") treeSetMethods(e, ::add)
                 if (name == "Stack") stackMethods(e, ::add)
             }
         }
@@ -241,11 +251,15 @@ internal object CollLib {
             env.machine.syncSeq(s)
             old
         }
+        add("sort", listOf(JType.Coll("Comparator", listOf(e))), JType.VOID, true) { env, self, a ->
+            sortSeq(env, self as SeqV, a[0])
+            RValue.NullV
+        }
         add("indexOf", listOf(OBJECT), int, false) { env, self, a -> RValue.IntV(indexIn(env, self as SeqV, a[0])) }
         add("lastIndexOf", listOf(OBJECT), int, false) { env, self, a ->
             val s = self as SeqV
             nullCheck(env, s, a[0])
-            RValue.IntV(s.items.indexOfLast { ObjectLib.same(it, a[0]) })
+            RValue.IntV(s.items.indexOfLast { ObjectLib.same(a[0], it) })
         }
     }
 
@@ -256,11 +270,16 @@ internal object CollLib {
     ) {
         val bool = JType.BOOLEAN
         val void = JType.VOID
-        val isQueue = recv.name == "Queue"
+        val isQueue = recv.name == "Queue" || recv.name == "PriorityQueue"
         fun front(env: LibEnv, s: SeqV, remove: Boolean, fails: Boolean): RValue {
             if (s.items.isEmpty()) {
                 if (fails) env.fail("NoSuchElementException", null)
                 return RValue.NullV
+            }
+            if (remove && s.cls == "PriorityQueue") {
+                val smallest = Heap.poll(s)!!
+                env.machine.syncSeq(s)
+                return smallest
             }
             val v = s.items[0]
             if (remove) removeAtIndex(env, s, 0)
@@ -316,9 +335,67 @@ internal object CollLib {
         add("empty", emptyList(), JType.BOOLEAN, false) { _, self, _ -> RValue.BoolV((self as SeqV).items.isEmpty()) }
         add("search", listOf(OBJECT), JType.INT, false) { _, self, a ->
             val s = self as SeqV
-            val i = s.items.indexOfLast { ObjectLib.same(it, a[0]) }
+            val i = s.items.indexOfLast { ObjectLib.same(a[0], it) }
             RValue.IntV(if (i >= 0) s.items.size - i else -1)
         }
+    }
+
+    // ---- TreeMap and TreeSet (J9b) ----
+
+    private fun tree(self: RValue): TreeTable = (self as HashV).table as TreeTable
+
+    private fun treeMapMethods(
+        k: JType,
+        v: JType,
+        add: (String, List<JType>, JType, Boolean, (LibEnv, RValue, List<RValue>) -> RValue) -> Unit,
+    ) {
+        add("firstKey", emptyList(), k, false) { env, self, _ -> tree(self).first()?.key ?: env.fail("NoSuchElementException", null) }
+        add("lastKey", emptyList(), k, false) { env, self, _ -> tree(self).last()?.key ?: env.fail("NoSuchElementException", null) }
+        add("floorKey", listOf(k), k, false) { _, self, a -> tree(self).floor(a[0])?.key ?: RValue.NullV }
+        add("ceilingKey", listOf(k), k, false) { _, self, a -> tree(self).ceiling(a[0])?.key ?: RValue.NullV }
+        add("higherKey", listOf(k), k, false) { _, self, a -> tree(self).higher(a[0])?.key ?: RValue.NullV }
+        add("lowerKey", listOf(k), k, false) { _, self, a -> tree(self).lower(a[0])?.key ?: RValue.NullV }
+    }
+
+    private fun treeSetMethods(
+        e: JType,
+        add: (String, List<JType>, JType, Boolean, (LibEnv, RValue, List<RValue>) -> RValue) -> Unit,
+    ) {
+        add("first", emptyList(), e, false) { env, self, _ -> tree(self).first()?.key ?: env.fail("NoSuchElementException", null) }
+        add("last", emptyList(), e, false) { env, self, _ -> tree(self).last()?.key ?: env.fail("NoSuchElementException", null) }
+        add("floor", listOf(e), e, false) { _, self, a -> tree(self).floor(a[0])?.key ?: RValue.NullV }
+        add("ceiling", listOf(e), e, false) { _, self, a -> tree(self).ceiling(a[0])?.key ?: RValue.NullV }
+        add("higher", listOf(e), e, false) { _, self, a -> tree(self).higher(a[0])?.key ?: RValue.NullV }
+        add("lower", listOf(e), e, false) { _, self, a -> tree(self).lower(a[0])?.key ?: RValue.NullV }
+        add("pollFirst", emptyList(), e, true) { env, self, _ ->
+            val gone = tree(self).pollFirst()
+            env.machine.syncHash(self as HashV)
+            gone?.key ?: RValue.NullV
+        }
+        add("pollLast", emptyList(), e, true) { env, self, _ ->
+            val gone = tree(self).pollLast()
+            env.machine.syncHash(self as HashV)
+            gone?.key ?: RValue.NullV
+        }
+    }
+
+    /**
+     * `list.sort(c)` and `Collections.sort(list, c)`: the JDK's own sort (`Arrays.sort` with a comparator, the merge sort `TimSort`),
+     * so the learner's `compareTo` or `compare` is called as often, and in the same order, as the JDK calls it, and the sort is stable.
+     */
+    fun sortSeq(env: LibEnv, s: SeqV, comparator: RValue) {
+        if (s.mutability == Mutability.READ_ONLY) env.fail("UnsupportedOperationException", null)
+        val compare = Natural.by(comparator.takeIf { it !== RValue.NullV })
+        val array = s.items.toTypedArray()
+        try {
+            java.util.Arrays.sort(array, java.util.Comparator<RValue> { a, b -> compare(a, b) })
+        } catch (e: IllegalArgumentException) {
+            env.fail("IllegalArgumentException", e.message)
+        }
+        for (i in array.indices) s.items[i] = array[i]
+        // `ArrayList.sort` and `Vector.sort` count as a change of the list; `LinkedList` sorts through `set`.
+        if (s.cls != "LinkedList") s.modCount++
+        env.machine.syncSeq(s)
     }
 
     // ---- Seq helpers ----
@@ -334,7 +411,7 @@ internal object CollLib {
 
     private fun indexIn(env: LibEnv, s: SeqV, o: RValue): Int {
         nullCheck(env, s, o)
-        return s.items.indexOfFirst { ObjectLib.same(it, o) }
+        return s.items.indexOfFirst { ObjectLib.same(o, it) }
     }
 
     /** A class's own message for an index outside a list (JDK 21). */
@@ -357,6 +434,11 @@ internal object CollLib {
         growCheck(env, s)
         if (v === RValue.NullV && s.cls == "ArrayDeque") env.fail("NullPointerException", null)
         env.machine.reserve(1)
+        if (s.cls == "PriorityQueue") {
+            Heap.offer(s, v)
+            env.machine.syncSeq(s)
+            return
+        }
         s.items.add(at, v)
         s.modCount++
         env.machine.syncSeq(s)
@@ -382,7 +464,7 @@ internal object CollLib {
     private fun containsIn(env: LibEnv, c: RValue, o: RValue): Boolean = when (c) {
         is SeqV -> {
             nullCheck(env, c, o)
-            c.items.any { ObjectLib.same(it, o) }
+            c.items.any { ObjectLib.same(o, it) }
         }
         is HashV -> c.table.containsKey(o)
         is ViewV -> when (c.kind) {
@@ -420,8 +502,8 @@ internal object CollLib {
             true
         }
         is HashV -> {
-            val put = c.table.put(v, null)
-            env.hashInfo = put.info.copy(key = env.machine.toValue(v))
+            val put = c.table.put(v, null, probe = env.probes(c, v))
+            env.hashInfo = put.info?.copy(key = env.machine.toValue(v))
             env.machine.reserve(if (put.existed) 0 else 1)
             env.machine.syncHash(c)
             !put.existed
@@ -433,8 +515,11 @@ internal object CollLib {
         is SeqV -> {
             growCheck(env, c)
             nullCheck(env, c, o)
-            val at = c.items.indexOfFirst { ObjectLib.same(it, o) }
-            if (at >= 0) {
+            val at = c.items.indexOfFirst { ObjectLib.same(o, it) }
+            if (at >= 0 && c.cls == "PriorityQueue") {
+                Heap.removeAt(c, at)
+                env.machine.syncSeq(c)
+            } else if (at >= 0) {
                 c.items.removeAt(at)
                 c.modCount++
                 env.machine.syncSeq(c)
@@ -442,9 +527,7 @@ internal object CollLib {
             at >= 0
         }
         is HashV -> {
-            val (h, bucket, pos) = c.table.locate(o)
-            val node = c.table.remove(o)
-            env.hashInfo = com.javavisual.trace.HashInfo(env.machine.toValue(o), h, bucket, pos, collided = false, replaced = false, resizedTo = null)
+            val node = removeKey(env, c, o)
             env.machine.syncHash(c)
             node != null
         }
@@ -470,8 +553,13 @@ internal object CollLib {
                 growCheck(env, c)
                 if (c.cls == "ArrayDeque" && values.any { it === RValue.NullV }) env.fail("NullPointerException", null)
                 env.machine.reserve(values.size)
-                c.items.addAll(values)
-                if (values.isNotEmpty()) c.modCount++
+                if (c.cls == "PriorityQueue") {
+                    if (other === c) env.fail("IllegalArgumentException", null)
+                    for (v in values) Heap.offer(c, v)
+                } else {
+                    c.items.addAll(values)
+                    if (values.isNotEmpty()) c.modCount++
+                }
                 env.machine.syncSeq(c)
             }
             is HashV -> {
@@ -499,7 +587,20 @@ internal object CollLib {
         else -> emptyList()
     }
 
-    private fun projection(kind: ViewKind, map: HashV, node: HashTable.Node): RValue = when (kind) {
+    /** `remove(key)` on a table: the key's hash steps if they are on, and what the table did for the `Op` step. */
+    private fun removeKey(env: LibEnv, map: HashV, key: RValue): MapNode? {
+        val table = map.table
+        val node = table.remove(key, env.probes(map, key))
+        env.hashInfo = if (table is HashTable && table.kind == TableKind.HASH) {
+            val (h, bucket, pos) = table.located
+            HashInfo(env.machine.toValue(key), h, bucket, pos, collided = false, replaced = false, resizedTo = null)
+        } else {
+            null
+        }
+        return node
+    }
+
+    private fun projection(kind: ViewKind, map: HashV, node: MapNode): RValue = when (kind) {
         ViewKind.KEYS -> node.key
         ViewKind.VALUES -> node.value ?: RValue.NullV
         ViewKind.ENTRIES -> EntryV.of(map, node)
@@ -518,10 +619,90 @@ internal object CollLib {
     // ---- Iterators ----
 
     fun iteratorOf(c: RValue): IterV = when (c) {
-        is SeqV -> SeqIter(c)
-        is HashV -> HashIter(c, c) { it.key }
-        is ViewV -> HashIter(c, c.map) { projection(c.kind, c.map, it) }
+        is SeqV -> if (c.cls == "PriorityQueue") HeapIter(c) else SeqIter(c)
+        is HashV -> tableIterator(c, c) { it.key }
+        is ViewV -> tableIterator(c, c.map) { projection(c.kind, c.map, it) }
         else -> error("Not a collection")
+    }
+
+    /** The walk of a table: bucket by bucket for a `HashMap` (the JDK's `HashIterator`), else along the entries in their order. */
+    private fun tableIterator(source: RValue, map: HashV, project: (MapNode) -> RValue): IterV =
+        if (map.table is HashTable && map.table.kind == TableKind.HASH) HashIter(source, map) { project(it) } else OrderedIter(source, map, project)
+
+    /** The walk of a `LinkedHashMap` or a `TreeMap`: its entries in order; a change under the walk fails the next step. */
+    private class OrderedIter(
+        override val source: RValue,
+        private val map: HashV,
+        private val project: (MapNode) -> RValue,
+    ) : IterV() {
+        private val table = map.table
+        private val walk = table.nodes()
+        private var at = 0
+        private var last: MapNode? = null
+        private var expected = table.modCount
+        override val given: Int get() = at
+
+        override fun test(): String = "$at < ${walk.size}"
+        override fun hasNext(): Boolean = at < walk.size
+
+        override fun next(): RValue {
+            if (table.modCount != expected) throw LibError("ConcurrentModificationException", null)
+            if (at >= walk.size) throw LibError("NoSuchElementException", null)
+            val node = walk[at++]
+            last = node
+            return project(node)
+        }
+
+        override fun remove() {
+            val node = last ?: throw LibError("IllegalStateException", null)
+            if (table.modCount != expected) throw LibError("ConcurrentModificationException", null)
+            table.remove(node.key)
+            last = null
+            expected = table.modCount
+        }
+    }
+
+    /** The walk of a `PriorityQueue`: along its array; `remove` may move the last value into a place the walk has passed (the JDK's `forgetMeNot`). */
+    private class HeapIter(private val queue: SeqV) : IterV() {
+        override val source: RValue get() = queue
+        private var cursor = 0
+        private var lastRet = -1
+        private var lastRetElt: RValue? = null
+        private val forgetMeNot = ArrayDeque<RValue>()
+        private var expected = queue.modCount
+        override val given: Int get() = cursor
+        override fun test(): String = "$cursor < ${queue.items.size}"
+        override fun hasNext(): Boolean = cursor < queue.items.size || forgetMeNot.isNotEmpty()
+
+        override fun next(): RValue {
+            if (expected != queue.modCount) throw LibError("ConcurrentModificationException", null)
+            if (cursor < queue.items.size) {
+                lastRet = cursor++
+                return queue.items[lastRet]
+            }
+            if (forgetMeNot.isNotEmpty()) {
+                lastRet = -1
+                lastRetElt = forgetMeNot.removeFirst()
+                return lastRetElt!!
+            }
+            throw LibError("NoSuchElementException", null)
+        }
+
+        override fun remove() {
+            if (expected != queue.modCount) throw LibError("ConcurrentModificationException", null)
+            if (lastRet != -1) {
+                val moved = Heap.removeAt(queue, lastRet)
+                lastRet = -1
+                if (moved == null) cursor-- else forgetMeNot.addLast(moved)
+            } else if (lastRetElt != null) {
+                val at = queue.items.indexOfFirst { it === lastRetElt }
+                if (at >= 0) Heap.removeAt(queue, at)
+                lastRetElt = null
+            } else {
+                throw LibError("IllegalStateException", null)
+            }
+            expected = queue.modCount
+        }
     }
 
     /** What the JDK's list iterators do: `ArrayList`'s and `Vector`'s `hasNext` is `cursor != size`, `LinkedList`'s `cursor < size`, and `ArrayDeque`'s counts what is left. */
@@ -580,7 +761,7 @@ internal object CollLib {
         private val map: HashV,
         private val project: (HashTable.Node) -> RValue,
     ) : IterV() {
-        private val table = map.table
+        private val table = map.table as HashTable
         private var nextNode: HashTable.Node?
         private var bucket: Int
         private var last: HashTable.Node? = null
@@ -643,7 +824,7 @@ internal object CollLib {
         }
 
     /** Does a `List`'s `equals` apply (an `ArrayDeque` and an iterator have none of their own: they are equal to themselves only)? */
-    private fun isListLike(v: RValue): Boolean = v is SeqV && v.cls != "ArrayDeque"
+    private fun isListLike(v: RValue): Boolean = v is SeqV && v.cls != "ArrayDeque" && v.cls != "PriorityQueue"
 
     private fun isSetLike(v: RValue): Boolean = (v is HashV && v.setLike) || (v is ViewV && v.kind != ViewKind.VALUES)
 
@@ -652,11 +833,24 @@ internal object CollLib {
         a === b -> true
         isListLike(a) -> isListLike(b) && (a as SeqV).items.size == (b as SeqV).items.size &&
             a.items.indices.all { ObjectLib.same(a.items[it], b.items[it]) }
-        isSetLike(a) -> isSetLike(b) && sizeOf(a) == sizeOf(b) && valuesOf(a).all { x -> valuesOf(b).any { ObjectLib.same(x, it) } }
+        // `AbstractSet.equals`: the sizes are the same and the receiver `contains` each value of the other (a table lookup, not a search).
+        isSetLike(a) -> isSetLike(b) && sizeOf(a) == sizeOf(b) && valuesOf(b).all { x -> holds(a, x) }
+        // `AbstractMap.equals`: for each entry of the receiver, its value `equals` the other map's value for the key.
         a is HashV && !a.setLike -> b is HashV && !b.setLike && a.table.size == b.table.size &&
-            a.table.nodes().all { n -> b.table.find(n.key)?.let { ObjectLib.same(it.value ?: RValue.NullV, n.value ?: RValue.NullV) } == true }
+            a.table.nodes().all { n -> b.table.find(n.key)?.let { ObjectLib.same(n.value ?: RValue.NullV, it.value ?: RValue.NullV) } == true }
         a is EntryV -> b is EntryV && ObjectLib.same(a.node.key, b.node.key) &&
             ObjectLib.same(a.node.value ?: RValue.NullV, b.node.value ?: RValue.NullV)
+        else -> false
+    }
+
+    /** Does the set-like collection [c] hold [o]? (Its own `contains`: a lookup in the table or the tree.) */
+    private fun holds(c: RValue, o: RValue): Boolean = when (c) {
+        is HashV -> c.table.containsKey(o)
+        is ViewV -> when (c.kind) {
+            ViewKind.KEYS -> c.map.table.containsKey(o)
+            ViewKind.ENTRIES -> o is EntryV && c.map.table.find(o.node.key)?.let { ObjectLib.same(o.node.value ?: RValue.NullV, it.value ?: RValue.NullV) } == true
+            ViewKind.VALUES -> c.map.table.nodes().any { ObjectLib.same(o, it.value ?: RValue.NullV) }
+        }
         else -> false
     }
 
@@ -702,40 +896,109 @@ internal object CollLib {
                 }
                 list
             }
-            "HashSet" -> listOf(
-                ctor(emptyList()) { env, _ -> env.machine.newHash("HashSet", true, HashTable()) },
-                ctor(listOf(JType.INT)) { env, a ->
-                    val n = (a[0] as RValue.IntV).v
-                    if (n < 0) env.fail("IllegalArgumentException", "Illegal initial capacity: $n")
-                    env.machine.newHash("HashSet", true, HashTable(n))
-                },
-                ctor(listOf(collOfE)) { env, a ->
-                    if (a[0] === RValue.NullV) env.fail("NullPointerException", null)
-                    val values = valuesOf(a[0])
-                    val table = HashTable(maxOf((values.size / HashTable.LOAD_FACTOR).toInt() + 1, 16))
-                    env.machine.reserve(values.size)
-                    for (v in values) table.put(v, null)
-                    env.machine.newHash("HashSet", true, table)
-                },
-            )
-            "HashMap" -> {
-                val k = recv.args.getOrElse(0) { OBJECT }
-                val v = recv.args.getOrElse(1) { OBJECT }
+            "HashSet", "LinkedHashSet" -> {
+                val linked = recv.name == "LinkedHashSet"
                 listOf(
-                    ctor(emptyList()) { env, _ -> env.machine.newHash("HashMap", false, HashTable()) },
+                    ctor(emptyList()) { env, _ -> env.machine.newHash(recv.name, true, HashTable(0, linked)) },
                     ctor(listOf(JType.INT)) { env, a ->
                         val n = (a[0] as RValue.IntV).v
                         if (n < 0) env.fail("IllegalArgumentException", "Illegal initial capacity: $n")
-                        env.machine.newHash("HashMap", false, HashTable(n))
+                        env.machine.newHash(recv.name, true, HashTable(n, linked))
+                    },
+                    ctor(listOf(collOfE)) { env, a ->
+                        if (a[0] === RValue.NullV) env.fail("NullPointerException", null)
+                        val values = valuesOf(a[0])
+                        val table = HashTable(maxOf((values.size / HashTable.LOAD_FACTOR).toInt() + 1, 16), linked)
+                        env.machine.reserve(values.size)
+                        for (v in values) table.put(v, null)
+                        env.machine.newHash(recv.name, true, table)
+                    },
+                )
+            }
+            "HashMap", "LinkedHashMap" -> {
+                val linked = recv.name == "LinkedHashMap"
+                val k = recv.args.getOrElse(0) { OBJECT }
+                val v = recv.args.getOrElse(1) { OBJECT }
+                listOf(
+                    ctor(emptyList()) { env, _ -> env.machine.newHash(recv.name, false, HashTable(0, linked)) },
+                    ctor(listOf(JType.INT)) { env, a ->
+                        val n = (a[0] as RValue.IntV).v
+                        if (n < 0) env.fail("IllegalArgumentException", "Illegal initial capacity: $n")
+                        env.machine.newHash(recv.name, false, HashTable(n, linked))
                     },
                     ctor(listOf(JType.Coll("Map", listOf(k, v), recv.diamond))) { env, a ->
                         val other = a[0] as? HashV ?: env.fail("NullPointerException", null)
-                        val table = HashTable()
+                        val table = HashTable(0, linked)
                         val nodes = other.table.nodes()
                         table.presize(nodes.size)
                         env.machine.reserve(nodes.size)
                         for (n in nodes) table.put(n.key, n.value)
-                        env.machine.newHash("HashMap", false, table)
+                        env.machine.newHash(recv.name, false, table)
+                    },
+                )
+            }
+            "TreeSet" -> listOf(
+                ctor(emptyList()) { env, _ -> env.machine.newHash("TreeSet", true, TreeTable(Natural.by(null), natural = true)) },
+                ctor(listOf(JType.Coll("Comparator", listOf(e), recv.diamond))) { env, a ->
+                    val comparator = a[0].takeIf { it !== RValue.NullV }
+                    env.machine.newHash("TreeSet", true, TreeTable(Natural.by(comparator), natural = comparator == null))
+                },
+                ctor(listOf(collOfE)) { env, a ->
+                    if (a[0] === RValue.NullV) env.fail("NullPointerException", null)
+                    val table = TreeTable(Natural.by(null), natural = true)
+                    val values = valuesOf(a[0])
+                    env.machine.reserve(values.size)
+                    for (v in values) table.put(v, null)
+                    env.machine.newHash("TreeSet", true, table)
+                },
+            )
+            "TreeMap" -> {
+                val k = recv.args.getOrElse(0) { OBJECT }
+                val v = recv.args.getOrElse(1) { OBJECT }
+                listOf(
+                    ctor(emptyList()) { env, _ -> env.machine.newHash("TreeMap", false, TreeTable(Natural.by(null), natural = true)) },
+                    ctor(listOf(JType.Coll("Comparator", listOf(k), recv.diamond))) { env, a ->
+                        val comparator = a[0].takeIf { it !== RValue.NullV }
+                        env.machine.newHash("TreeMap", false, TreeTable(Natural.by(comparator), natural = comparator == null))
+                    },
+                    ctor(listOf(JType.Coll("Map", listOf(k, v), recv.diamond))) { env, a ->
+                        val other = a[0] as? HashV ?: env.fail("NullPointerException", null)
+                        val table = TreeTable(Natural.by(null), natural = true)
+                        val nodes = other.table.nodes()
+                        env.machine.reserve(nodes.size)
+                        for (n in nodes) table.put(n.key, n.value)
+                        env.machine.newHash("TreeMap", false, table)
+                    },
+                )
+            }
+            "PriorityQueue" -> {
+                fun queue(env: LibEnv, comparator: RValue?, values: List<RValue> = emptyList()): SeqV {
+                    val q = env.machine.newSeq("PriorityQueue", SeqKind.QUEUE, values)
+                    q.comparator = comparator?.takeIf { it !== RValue.NullV }
+                    if (values.isNotEmpty()) {
+                        Heap.heapify(q)
+                        env.machine.syncSeq(q)
+                    }
+                    return q
+                }
+                val comparatorType = JType.Coll("Comparator", listOf(e), recv.diamond)
+                listOf(
+                    ctor(emptyList()) { env, _ -> queue(env, null) },
+                    ctor(listOf(JType.INT)) { env, a ->
+                        val n = (a[0] as RValue.IntV).v
+                        if (n < 1) env.fail("IllegalArgumentException", null)
+                        queue(env, null)
+                    },
+                    ctor(listOf(comparatorType)) { env, a -> queue(env, a[0]) },
+                    ctor(listOf(JType.INT, comparatorType)) { env, a ->
+                        if ((a[0] as RValue.IntV).v < 1) env.fail("IllegalArgumentException", null)
+                        queue(env, a[1])
+                    },
+                    ctor(listOf(collOfE)) { env, a ->
+                        if (a[0] === RValue.NullV) env.fail("NullPointerException", null)
+                        val values = valuesOf(a[0])
+                        if (values.any { it === RValue.NullV }) env.fail("NullPointerException", null)
+                        queue(env, (a[0] as? SeqV)?.takeIf { it.cls == "PriorityQueue" }?.comparator, values)
                     },
                 )
             }
@@ -773,37 +1036,20 @@ internal object CollLib {
     /** True for the element types `Collections.sort`, `max` and `min` can compare without a `Comparator`. */
     fun isNaturallyOrdered(type: JType): Boolean =
         type == JType.STRING || type == JType.INTEGER || type == JType.LONG_BOX || type == JType.DOUBLE_BOX ||
-            type == JType.CHARACTER || type == JType.BOOLEAN_BOX
+            type == JType.CHARACTER || type == JType.BOOLEAN_BOX ||
+            (type is JType.Obj && type.info.jdkInterface("Comparable") != null)
 
-    private fun compareValues(a: RValue, b: RValue): Int = when {
-        a is RValue.StrV && b is RValue.StrV -> a.text.compareTo(b.text)
-        a is RValue.BoxV && b is RValue.BoxV -> when (val x = a.prim) {
-            is RValue.IntV -> x.v.compareTo((b.prim as RValue.IntV).v)
-            is RValue.LongV -> x.v.compareTo((b.prim as RValue.LongV).v)
-            is RValue.DoubleV -> java.lang.Double.compare(x.v, (b.prim as RValue.DoubleV).v)
-            is RValue.CharV -> x.v.compareTo((b.prim as RValue.CharV).v)
-            is RValue.BoolV -> x.v.compareTo((b.prim as RValue.BoolV).v)
-            else -> 0
-        }
-        else -> 0
-    }
-
-    /** `Collections.sort`, `reverse`, `swap`, `max` and `min`, for a list or collection of type [list] (checked: a list of naturally ordered values). */
-    fun collectionsMethod(name: String, list: JType.Coll): LibMethod? {
+    /** `Collections.sort`, `reverse`, `swap`, `max` and `min`, for a list or collection of type [list]; [withComparator] for the versions that take a `Comparator`. */
+    fun collectionsMethod(name: String, list: JType.Coll, withComparator: Boolean = false): LibMethod? {
         val e = list.args.getOrElse(0) { OBJECT }
         val listType = JType.Coll("List", listOf(e))
+        val comparatorType = JType.Coll("Comparator", listOf(e))
         fun make(params: List<JType>, returns: JType, changes: Boolean, run: (LibEnv, List<RValue>) -> RValue) =
             LibMethod("Collections", name, true, params, returns) { env, _, args -> run(env, args) }.also { it.changesColl = changes; it.boxArgs = true }
         return when (name) {
-            "sort" -> make(listOf(listType), JType.VOID, true) { env, a ->
+            "sort" -> make(if (withComparator) listOf(listType, comparatorType) else listOf(listType), JType.VOID, true) { env, a ->
                 val s = a[0] as? SeqV ?: env.fail("NullPointerException", null)
-                if (s.mutability == Mutability.READ_ONLY) env.fail("UnsupportedOperationException", null)
-                if (s.items.any { it === RValue.NullV }) env.fail("NullPointerException", null)
-                val sorted = s.items.sortedWith(::compareValues)
-                for (i in sorted.indices) s.items[i] = sorted[i]
-                // `ArrayList.sort` and `Vector.sort` count as a change of the list; `LinkedList` sorts through `set`.
-                if (s.cls != "LinkedList") s.modCount++
-                env.machine.syncSeq(s)
+                sortSeq(env, s, if (withComparator) a[1] else RValue.NullV)
                 RValue.NullV
             }
             "reverse" -> make(listOf(listType), JType.VOID, true) { env, a ->
@@ -826,12 +1072,16 @@ internal object CollLib {
                 env.machine.syncSeq(s)
                 RValue.NullV
             }
-            "max", "min" -> make(listOf(JType.Coll("Collection", listOf(e))), e, false) { env, a ->
+            "max", "min" -> make(
+                if (withComparator) listOf(JType.Coll("Collection", listOf(e)), comparatorType) else listOf(JType.Coll("Collection", listOf(e))),
+                e, false,
+            ) { env, a ->
                 val values = valuesOf(a[0].also { if (it === RValue.NullV) env.fail("NullPointerException", null) })
                 if (values.isEmpty()) env.fail("NoSuchElementException", null)
+                val compare = Natural.by(if (withComparator) a[1].takeIf { it !== RValue.NullV } else null)
                 var best = values[0]
                 for (v in values.drop(1)) {
-                    val c = compareValues(v, best)
+                    val c = compare(v, best)
                     if ((name == "max" && c > 0) || (name == "min" && c < 0)) best = v
                 }
                 best
