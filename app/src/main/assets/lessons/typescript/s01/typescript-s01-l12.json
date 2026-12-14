@@ -1,0 +1,528 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l12",
+  "language": "typescript",
+  "stage": 1,
+  "day": 12,
+  "title": "Callbacks and the event loop",
+  "goal": "Predict when a setTimeout callback runs, and put the code that must wait inside it.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "typescript-s01-l08",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "setTimeout runs its callback later",
+      "program": {
+        "frame": "body",
+        "code": [
+          "console.log(\"one\");",
+          "setTimeout(() => console.log(\"two\"), 0);",
+          "console.log(\"three\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 1
+          },
+          "text": "setTimeout hands the arrow to the event loop and goes on at once. Nothing waits here."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "three comes before two: a queued callback runs only once the script has finished."
+        },
+        {
+          "at": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "Now the call stack is empty, so the loop runs the callback, even with a delay of 0."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Timers run in order of their delay",
+      "program": {
+        "frame": "body",
+        "code": [
+          "setTimeout(() => console.log(\"slow\"), 30);",
+          "setTimeout(() => console.log(\"fast\"), 10);",
+          "setTimeout(() => console.log(\"now\"), 0);",
+          "console.log(\"set\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "All three timers are set, and none has run: the script runs to its end first."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "Then the timers run by delay, 0 first, not in the order they were set."
+        },
+        {
+          "at": {
+            "line": 1,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "The 30 ms timer is last."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A callback gets the result later",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function load(name: string, done: (text: string) => void): void {",
+          "  setTimeout(() => done(\"page \" + name), 10);",
+          "}",
+          "console.log(\"a\");",
+          "load(\"home\", (text) => {",
+          "  console.log(text);",
+          "  console.log(\"c\");",
+          "});",
+          "console.log(\"b\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 1,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "load sets a timer and returns at once. It gives back no page: the page goes to done later."
+        },
+        {
+          "at": {
+            "line": 9,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "b prints before the page. The script does not wait for load."
+        },
+        {
+          "at": {
+            "line": 6,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "The timer fired and called done with the text. Code that needs the page goes inside done."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "setTimeout(f, ms) queues f and goes on at once. f runs later, never in the middle of other code.",
+    "Queued callbacks run only after the script has finished: timers by delay, ties in the order they were set.",
+    "Code that needs a later result goes inside the callback that receives it."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "In which order are the letters printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "console.log(\"A\");",
+          "setTimeout(() => console.log(\"B\"), 20);",
+          "setTimeout(() => console.log(\"C\"), 5);",
+          "console.log(\"D\");"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "A\nB\nC\nD",
+          "why": "setTimeout does not wait. It queues the callback and the script goes on to D.",
+          "replay": {
+            "line": 2,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "A\nD\nB\nC",
+          "why": "Timers run by delay, not by the order they were set: 5 ms comes before 20 ms.",
+          "replay": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let status = \"idle\";",
+          "setTimeout(() => {",
+          "  status = \"ready\";",
+          "}, 0);",
+          "console.log(status);",
+          "setTimeout(() => console.log(status), 0);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "ready\nready",
+          "why": "Line 5 runs while the script is still going, before any callback. status is still idle.",
+          "replay": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "idle\nidle",
+          "why": "The first callback ran before the second, so status was ready by then.",
+          "replay": {
+            "line": 3,
+            "event": "Assign",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "In which order are the letters printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "setTimeout(() => console.log(\"x\"), 10);",
+          "setTimeout(() => console.log(\"y\"), 10);",
+          "setTimeout(() => console.log(\"z\"), 0);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "x\ny\nz",
+          "why": "z has the shortest delay, so it runs first.",
+          "replay": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "z\ny\nx",
+          "why": "x and y have the same delay. Then the one set first runs first.",
+          "replay": {
+            "line": 1,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 4 runs, in the order it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "for (let i = 1; i <= 3; i++) {",
+          "  const wait = 40 - 10 * i;",
+          "  setTimeout(() => {",
+          "    console.log(i, wait);",
+          "  }, wait);",
+          "}",
+          "console.log(\"loop done\");"
+        ]
+      },
+      "rows": {
+        "line": 4
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "wait"
+        }
+      ],
+      "given": [
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "Each round has its own i and wait, kept by its callback. The callbacks run by delay, so i = 3 comes first.",
+        "wait": "i = 3 waits 40 - 30 = 10 ms, the shortest. i = 1 waits 30 ms and runs last."
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "report should print its line only after save has printed: save calls done when it is finished.",
+    "mode": "functions",
+    "code": [
+      "function save(name: string, done: () => void): void {",
+      "  setTimeout(() => {",
+      "    console.log(\"saved \" + name);",
+      "    done();",
+      "  }, 10);",
+      "}",
+      "",
+      "function report(name: string): void {",
+      "  save(name, () => {});",
+      "  console.log(\"report \" + name);",
+      "}"
+    ],
+    "fixed": [
+      "function save(name: string, done: () => void): void {",
+      "  setTimeout(() => {",
+      "    console.log(\"saved \" + name);",
+      "    done();",
+      "  }, 10);",
+      "}",
+      "",
+      "function report(name: string): void {",
+      "  save(name, () => console.log(\"report \" + name));",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "report(\"a\");",
+          "console.log(\"asked\");"
+        ],
+        "show": "report(\"a\"), then asked"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "report(\"x\");",
+          "report(\"y\");"
+        ],
+        "show": "report(\"x\"), report(\"y\")",
+        "edge": "two reports"
+      }
+    ],
+    "bugWhy": "save only starts a timer, so report printed before anything was saved. What must come after goes in the callback.",
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a function named later. It is given an",
+      "array of words and a number ms. Each word is",
+      "printed after a wait of its length times ms.",
+      "Then done is printed, after every word."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "later([\"ccc\", \"a\", \"bb\"], 10);",
+          "console.log(\"waiting\");"
+        ],
+        "show": "later([ccc, a, bb], 10)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "later([], 10);",
+          "console.log(\"waiting\");"
+        ],
+        "show": "later([], 10)",
+        "edge": "no words"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "later([\"to\", \"be\"], 10);",
+          "console.log(\"waiting\");"
+        ],
+        "show": "later([to, be], 10)",
+        "edge": "same lengths"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "later([\"hello\", \"hi\"], 5);",
+          "console.log(\"waiting\");"
+        ],
+        "show": "later([hello, hi], 5)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "later([\"ab\"], 10);",
+          "later([\"c\"], 10);",
+          "console.log(\"waiting\");"
+        ],
+        "show": "later([ab], 10), later([c], 10)",
+        "edge": "two calls"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "later([\"a\"], 30);",
+          "console.log(\"waiting\");"
+        ],
+        "show": "later([a], 30)"
+      }
+    ],
+    "solution": [
+      "function later(words: string[], ms: number): void {",
+      "  let longest = 0;",
+      "  for (const w of words) {",
+      "    setTimeout(() => console.log(w), w.length * ms);",
+      "    longest = Math.max(longest, w.length);",
+      "  }",
+      "  setTimeout(() => console.log(\"done\"), longest * ms);",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "done-now",
+        "line": 7,
+        "find": "setTimeout(() => console.log(\"done\"), longest * ms);",
+        "replace": "console.log(\"done\");",
+        "why": "done printed before any word: it did not wait. Give done a timer too, as long as the longest word's."
+      },
+      {
+        "id": "prints-now",
+        "line": 4,
+        "find": "setTimeout(() => console.log(w), w.length * ms);",
+        "replace": "console.log(w);",
+        "why": "The words printed at once, before waiting. Each word needs its own timer."
+      },
+      {
+        "id": "same-delay",
+        "line": 4,
+        "find": "w.length * ms",
+        "replace": "ms",
+        "why": "Every word waited the same time, so they printed in the order given. Wait length times ms."
+      },
+      {
+        "id": "last-not-longest",
+        "line": 5,
+        "find": "Math.max(longest, w.length)",
+        "replace": "w.length",
+        "why": "done came before a longer word: it waited as long as the last word, not the longest."
+      }
+    ],
+    "hints": [
+      "Give each word its own setTimeout, with a delay of its length times ms. done needs a timer too: as long as the longest word's, and set after the words' timers so it comes after them.",
+      "Words ccc, a and bb with ms 10: timers of 30, 10 and 20 ms. The longest word has 3 letters, so done waits 30 ms as well. a prints at 10, bb at 20, ccc at 30, then done."
+    ],
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

@@ -93,7 +93,7 @@ class TypeScriptLessonsTest {
     fun theCourseListsDayOneAndItsLessonHasNoWarmUp() {
         val course = LessonJson.parseCourse(TsLessons.courseText)
         assertEquals("typescript", course.language)
-        assertEquals((1..9).map { "typescript-s01-l%02d".format(it) }, course.lessonIds)
+        assertEquals((1..16).map { "typescript-s01-l%02d".format(it) }, course.lessonIds)
         assertEquals(1, t1.day)
         assertEquals(null, t1.warmup)
     }

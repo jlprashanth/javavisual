@@ -12,7 +12,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * TS6: lessons T1 to T9 as `docs/curriculum/typescript.md` specifies them. The expected values (outputs of the
+ * TS6 and TS7: lessons T1 to T16 as `docs/curriculum/typescript.md` specifies them. The expected values (outputs of the
  * Watch programs, Predict answers, trace tables, outputs of every Fix and Write test, which tests each mutant fails)
  * are read from that file, where TS5 recorded them from Node.js; no lesson is retyped here. Together with
  * `TypeScriptLessonsTest` (the validator, and Node.js and tsc on every program) this is the acceptance of TS6.
@@ -48,7 +48,7 @@ class TypeScriptLessonsT2toT9Test {
         return starts.mapIndexed { i, s -> text.substring(s, starts.getOrElse(i + 1) { text.length }) }
     }
 
-    private val lessons: List<Lesson> = (2..9).map { TsLessons.lesson("typescript-s01-l%02d".format(it)) }
+    private val lessons: List<Lesson> = (2..16).map { TsLessons.lesson("typescript-s01-l%02d".format(it)) }
 
     private fun each(check: (n: Int, lesson: Lesson, spec: String) -> Unit) {
         lessons.forEachIndexed { i, lesson -> check(i + 2, lesson, section(i + 2)) }
@@ -108,7 +108,7 @@ class TypeScriptLessonsT2toT9Test {
             assertEquals("T$n ${test.id}", norm(value(segs[i], "Expected")), norm(fixed.results[i].expected))
             assertEquals("T$n ${test.id}: the planted bug passes it", "passes this test" in segs[i], buggy.results[i].passed)
         }
-        val differing = fix.code.zip(fix.fixed).count { (a, b) -> a != b } + kotlin.math.abs(fix.code.size - fix.fixed.size)
+        val differing = com.javavisual.lesson.validate.LessonValidator.changedLines(fix.code, fix.fixed)
         assertTrue("T$n: the fix changes one or two lines", differing in 1..2)
     }
 

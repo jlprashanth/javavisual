@@ -1,0 +1,583 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l11",
+  "language": "typescript",
+  "stage": 1,
+  "day": 11,
+  "title": "Classes, briefly",
+  "goal": "Write a class with fields, a constructor and methods that use this.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "typescript-s01-l09",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Fields from the constructor, and this",
+      "program": {
+        "frame": "body",
+        "code": [
+          "class Account {",
+          "  constructor(public owner: string, private balance: number) {}",
+          "",
+          "  deposit(n: number): void {",
+          "    this.balance = this.balance + n;",
+          "  }",
+          "",
+          "  report(): string {",
+          "    return this.owner + \" has \" + this.balance;",
+          "  }",
+          "}",
+          "const acc = new Account(\"Ann\", 5);",
+          "acc.deposit(3);",
+          "console.log(acc.report());"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "public owner in the constructor makes a field and fills it. No this.owner = owner is needed."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "Inside a method a field is always this.balance. Without this it is an error, unlike Java."
+        },
+        {
+          "at": {
+            "line": 14,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "private is checked before the run: outside the class, acc.balance would not compile."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A class type is a shape too",
+      "program": {
+        "frame": "body",
+        "code": [
+          "class Point {",
+          "  constructor(public x: number, public y: number) {}",
+          "}",
+          "function dist(p: Point): number {",
+          "  return Math.abs(p.x) + Math.abs(p.y);",
+          "}",
+          "console.log(dist(new Point(3, -4)));",
+          "console.log(dist({ x: 1, y: 1 }));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "dist wants a Point, and gets one made with new."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Call",
+            "hit": 2
+          },
+          "text": "A plain object with x and y fits Point too: TypeScript compares shapes, not class names."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "extends and super, as in Java",
+      "program": {
+        "frame": "body",
+        "code": [
+          "class Animal {",
+          "  constructor(public name: string) {}",
+          "  speak(): string {",
+          "    return this.name + \" makes a sound\";",
+          "  }",
+          "}",
+          "class Dog extends Animal {",
+          "  speak(): string {",
+          "    return super.speak() + \": woof\";",
+          "  }",
+          "}",
+          "const pets: Animal[] = [new Animal(\"Cat\"), new Dog(\"Rex\")];",
+          "for (const p of pets) {",
+          "  console.log(p.speak());",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 12,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "Dog writes no constructor, so Animal's runs for it, given the same name."
+        },
+        {
+          "at": {
+            "line": 8,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "The object decides which speak runs, as in Java: Rex is a Dog."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Return",
+            "hit": 2
+          },
+          "text": "super.speak() ran the parent's version first."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Fields are declared with their types. public or private before a constructor parameter makes it a field.",
+    "Inside a class, a field or method is always reached through this.",
+    "extends, super and overriding work as in Java. A class type is a shape that a plain object can fit."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "class Tag {",
+          "  label?: string;",
+          "  size = 1;",
+          "}",
+          "const t = new Tag();",
+          "console.log(t.label, t.size);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "null 1",
+          "why": "A field that is never set holds undefined, not null as in Java.",
+          "replay": {
+            "line": 6,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "undefined undefined",
+          "why": "size = 1 gives that field its starting value. Only label, which has none, is undefined.",
+          "replay": {
+            "line": 5,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "class Pair {",
+          "  constructor(public name: string, count: number) {}",
+          "}",
+          "console.log(new Pair(\"a\", 2));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "Pair { name: 'a', count: 2 }",
+          "why": "Only a parameter with public, private or readonly becomes a field. count is just a parameter.",
+          "replay": {
+            "line": 2,
+            "event": "Call",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "Pair {}",
+          "why": "public name makes a field and fills it with \"a\".",
+          "replay": {
+            "line": 2,
+            "event": "Call",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "class Shape {",
+          "  area(): number {",
+          "    return 0;",
+          "  }",
+          "  describe(): string {",
+          "    return \"area \" + this.area();",
+          "  }",
+          "}",
+          "class Square extends Shape {",
+          "  constructor(private side: number) {",
+          "    super();",
+          "  }",
+          "  area(): number {",
+          "    return this.side * this.side;",
+          "  }",
+          "}",
+          "console.log(new Square(3).describe());"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "area 0",
+          "why": "this is the Square, so this.area() runs Square's area, as in Java.",
+          "replay": {
+            "line": 13,
+            "event": "Call",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 11 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "class Tally {",
+          "  private total = 0;",
+          "  add(n: number): number {",
+          "    this.total = this.total + n;",
+          "    return this.total;",
+          "  }",
+          "}",
+          "const t = new Tally();",
+          "let shown = 0;",
+          "for (const n of [5, 10, 3]) {",
+          "  shown = t.add(n);",
+          "}",
+          "console.log(shown);"
+        ]
+      },
+      "rows": {
+        "line": 11
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "shown"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "n takes 5, 10 and 3 in turn.",
+        "shown": "add changes this.total, the field of t, so the total keeps growing between calls."
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "add should add n to the total the Tally keeps, and value should give that total back.",
+    "mode": "types",
+    "code": [
+      "class Tally {",
+      "  private total = 0;",
+      "",
+      "  add(n: number): void {",
+      "    let total = this.total;",
+      "    total = total + n;",
+      "  }",
+      "",
+      "  value(): number {",
+      "    return this.total;",
+      "  }",
+      "}"
+    ],
+    "fixed": [
+      "class Tally {",
+      "  private total = 0;",
+      "",
+      "  add(n: number): void {",
+      "    this.total = this.total + n;",
+      "  }",
+      "",
+      "  value(): number {",
+      "    return this.total;",
+      "  }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "const t = new Tally();",
+          "t.add(4);",
+          "t.add(6);",
+          "console.log(t.value());"
+        ],
+        "show": "add 4, add 6"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "const t = new Tally();",
+          "console.log(t.value());"
+        ],
+        "show": "nothing added",
+        "edge": "nothing added"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "const a = new Tally();",
+          "const b = new Tally();",
+          "a.add(1);",
+          "b.add(2);",
+          "console.log(a.value(), b.value());"
+        ],
+        "show": "two tallies"
+      }
+    ],
+    "bugWhy": "let total copied the number into a local variable, and only the copy grew. The field changes only through this.total.",
+    "viz": [
+      {
+        "type": "heapGraph"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Playlist with a field name,",
+      "set by new Playlist(name). add(song) adds a song.",
+      "next() gives back the songs in turn, the first",
+      "again after the last, or none if it has none."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "const p = new Playlist(\"run\");",
+          "p.add(\"a\");",
+          "p.add(\"b\");",
+          "console.log(p.next(), p.next(), p.next(), p.name);"
+        ],
+        "show": "a, b; next 3 times",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "const p = new Playlist(\"x\");",
+          "console.log(p.next());"
+        ],
+        "show": "no songs; next",
+        "edge": "no songs"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "const p = new Playlist(\"y\");",
+          "p.add(\"solo\");",
+          "console.log(p.next(), p.next());"
+        ],
+        "show": "solo; next 2 times",
+        "edge": "one song"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "const p = new Playlist(\"z\");",
+          "p.add(\"a\");",
+          "p.add(\"b\");",
+          "p.add(\"c\");",
+          "console.log(p.next(), p.next(), p.next(), p.next());"
+        ],
+        "show": "a, b, c; next 4 times"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "const p = new Playlist(\"p\");",
+          "const q = new Playlist(\"q\");",
+          "p.add(\"a\");",
+          "q.add(\"b\");",
+          "q.add(\"c\");",
+          "console.log(p.next(), q.next(), q.next(), p.next());"
+        ],
+        "show": "two playlists",
+        "edge": "two playlists"
+      }
+    ],
+    "solution": [
+      "class Playlist {",
+      "  private songs: string[] = [];",
+      "  private pos = 0;",
+      "",
+      "  constructor(public name: string) {}",
+      "",
+      "  add(song: string): void {",
+      "    this.songs.push(song);",
+      "  }",
+      "",
+      "  next(): string {",
+      "    if (this.songs.length === 0) {",
+      "      return \"none\";",
+      "    }",
+      "    const song = this.songs[this.pos];",
+      "    this.pos = (this.pos + 1) % this.songs.length;",
+      "    return song;",
+      "  }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-wrap",
+        "line": 16,
+        "find": "(this.pos + 1) % this.songs.length",
+        "replace": "this.pos + 1",
+        "why": "After the last song next gave undefined. Go back to the first: % the number of songs."
+      },
+      {
+        "id": "place-not-kept",
+        "line": 16,
+        "find": "this.pos = ",
+        "replace": "const pos = ",
+        "why": "next always gave the first song: the new place went into a local variable. Keep it in this.pos."
+      },
+      {
+        "id": "moves-first",
+        "line": 15,
+        "find": "const song = this.songs[this.pos];",
+        "replace": "",
+        "also": {
+          "line": 16,
+          "find": "this.pos = (this.pos + 1) % this.songs.length;",
+          "replace": "this.pos = (this.pos + 1) % this.songs.length; const song = this.songs[this.pos];"
+        },
+        "why": "The first song was skipped: the place moved on before the song was read. Read the song, then move."
+      }
+    ],
+    "hints": [
+      "Keep the songs in an array field and the place of the next song in a number field, both reached through this. next gives back the song at that place and moves the place on, to 0 after the last.",
+      "Songs a and b, place 0. next gives a, and the place becomes 1. next gives b. 2 is past the last song, so the place goes back to 0. next gives a again."
+    ],
+    "viz": [
+      {
+        "type": "heapGraph"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

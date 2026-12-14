@@ -1,0 +1,691 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l16",
+  "language": "typescript",
+  "stage": 1,
+  "day": 16,
+  "title": "One after another, or together",
+  "goal": "Choose between awaiting in turn and Promise.all, and await every step of a loop.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "typescript-s01-l14",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Awaiting in turn: the waits add up",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let now = 0;",
+          "function wait(ms: number): Promise<void> {",
+          "  const due = now + ms;",
+          "  return new Promise<void>((resolve) => setTimeout(() => {",
+          "    now = due;",
+          "    resolve();",
+          "  }, ms));",
+          "}",
+          "async function load(name: string, ms: number): Promise<string> {",
+          "  await wait(ms);",
+          "  return name;",
+          "}",
+          "async function main(): Promise<void> {",
+          "  const a = await load(\"users\", 20);",
+          "  const b = await load(\"orders\", 30);",
+          "  console.log(a, b, \"done at \" + now);",
+          "}",
+          "main();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "now is a clock for the lesson: wait moves it on when its timer fires."
+        },
+        {
+          "at": {
+            "line": 15,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "The second load starts only now, after the first has finished at 20 ms."
+        },
+        {
+          "at": {
+            "line": 16,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "20 ms and then 30 ms: done at 50."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Promise.all: both at once",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let now = 0;",
+          "function wait(ms: number): Promise<void> {",
+          "  const due = now + ms;",
+          "  return new Promise<void>((resolve) => setTimeout(() => {",
+          "    now = due;",
+          "    resolve();",
+          "  }, ms));",
+          "}",
+          "async function load(name: string, ms: number): Promise<string> {",
+          "  await wait(ms);",
+          "  return name;",
+          "}",
+          "async function main(): Promise<void> {",
+          "  const [a, b] = await Promise.all([load(\"users\", 20), load(\"orders\", 30)]);",
+          "  console.log(a, b, \"done at \" + now);",
+          "}",
+          "main();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "event": "Call",
+            "hit": 2
+          },
+          "text": "Both loads have started before anything is awaited. Their timers run at the same time."
+        },
+        {
+          "at": {
+            "line": 15,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "Promise.all waits for the slower one only: done at 30, not 50."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Results come in the order asked",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let now = 0;",
+          "function wait(ms: number): Promise<void> {",
+          "  const due = now + ms;",
+          "  return new Promise<void>((resolve) => setTimeout(() => {",
+          "    now = due;",
+          "    resolve();",
+          "  }, ms));",
+          "}",
+          "async function load(name: string, ms: number): Promise<string> {",
+          "  await wait(ms);",
+          "  console.log(\"finished \" + name);",
+          "  return name;",
+          "}",
+          "async function main(): Promise<void> {",
+          "  const names = await Promise.all([load(\"slow\", 30), load(\"fast\", 10)]);",
+          "  console.log(names);",
+          "}",
+          "main();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 11,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "fast finishes first."
+        },
+        {
+          "at": {
+            "line": 16,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "Still, the results are in the order of the calls, not the order they finished."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Awaiting one call, then the next, adds the waits up. Promise.all([...]) runs them at the same time.",
+    "Promise.all gives the results in the order of the calls. If one is rejected, it is rejected with that error.",
+    "forEach does not wait for an async callback. To await each step of a loop, use for...of."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let now = 0;",
+          "function wait(ms: number): Promise<void> {",
+          "  const due = now + ms;",
+          "  return new Promise<void>((resolve) => setTimeout(() => {",
+          "    now = due;",
+          "    resolve();",
+          "  }, ms));",
+          "}",
+          "async function main(): Promise<void> {",
+          "  await wait(10);",
+          "  await Promise.all([wait(20), wait(5)]);",
+          "  console.log(\"done at \" + now);",
+          "}",
+          "main();"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "done at 35",
+          "why": "The waits of 20 and 5 run at the same time, so the longer one, 20, decides: 10 + 20.",
+          "replay": {
+            "line": 12,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "done at 20",
+          "why": "The first wait of 10 ms ends before Promise.all starts: 10 + 20.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "async function get(n: number): Promise<number> {",
+          "  if (n === 2) {",
+          "    throw new Error(\"no \" + n);",
+          "  }",
+          "  return n * 10;",
+          "}",
+          "async function main(): Promise<void> {",
+          "  try {",
+          "    const all = await Promise.all([get(1), get(2), get(3)]);",
+          "    console.log(all);",
+          "  } catch (e) {",
+          "    console.log(\"failed: \" + (e as Error).message);",
+          "  }",
+          "}",
+          "main();"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "[ 10, 30 ]",
+          "why": "Promise.all does not skip a failure: one rejection rejects the whole.",
+          "replay": {
+            "line": 12,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "[ 10, undefined, 30 ]",
+          "why": "get(2) was rejected, so Promise.all was rejected too and await threw.",
+          "replay": {
+            "line": 11,
+            "event": "Catch",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "In which order are the lines printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let now = 0;",
+          "function wait(ms: number): Promise<void> {",
+          "  const due = now + ms;",
+          "  return new Promise<void>((resolve) => setTimeout(() => {",
+          "    now = due;",
+          "    resolve();",
+          "  }, ms));",
+          "}",
+          "async function load(name: string, ms: number): Promise<string> {",
+          "  await wait(ms);",
+          "  console.log(\"got \" + name);",
+          "  return name;",
+          "}",
+          "Promise.all([load(\"a\", 30), load(\"b\", 10), load(\"c\", 20)]).then((r) => console.log(r));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "got a\ngot b\ngot c\n[ 'a', 'b', 'c' ]",
+          "why": "The loads run at the same time, so they finish by their waits: b, c, a.",
+          "replay": {
+            "line": 11,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "got b\ngot c\ngot a\n[ 'b', 'c', 'a' ]",
+          "why": "The results come in the order of the calls, not the order they finished.",
+          "replay": {
+            "line": 14,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "In which order are the lines printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let now = 0;",
+          "function wait(ms: number): Promise<void> {",
+          "  const due = now + ms;",
+          "  return new Promise<void>((resolve) => setTimeout(() => {",
+          "    now = due;",
+          "    resolve();",
+          "  }, ms));",
+          "}",
+          "async function main(): Promise<void> {",
+          "  [30, 10].forEach(async (ms) => {",
+          "    await wait(ms);",
+          "    console.log(\"waited \" + ms);",
+          "  });",
+          "  console.log(\"done at \" + now);",
+          "}",
+          "main();"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "waited 30\nwaited 10\ndone at 40",
+          "why": "forEach calls the async callback and goes on. It does not wait for the promises it gives back.",
+          "replay": {
+            "line": 14,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "done at 0\nwaited 30\nwaited 10",
+          "why": "Both callbacks wait at the same time, so the 10 ms one finishes first.",
+          "replay": {
+            "line": 12,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 11 runs, in the order it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let now = 0;",
+          "function wait(ms: number): Promise<void> {",
+          "  const due = now + ms;",
+          "  return new Promise<void>((resolve) => setTimeout(() => {",
+          "    now = due;",
+          "    resolve();",
+          "  }, ms));",
+          "}",
+          "async function load(name: string, ms: number): Promise<string> {",
+          "  await wait(ms);",
+          "  console.log(name + \" ready\");",
+          "  return name;",
+          "}",
+          "const jobs = [{ name: \"x\", ms: 25 }, { name: \"y\", ms: 5 }, { name: \"z\", ms: 15 }];",
+          "Promise.all(jobs.map((j) => load(j.name, j.ms))).then((r) => console.log(r));"
+        ]
+      },
+      "rows": {
+        "line": 11
+      },
+      "columns": [
+        {
+          "var": "name"
+        },
+        {
+          "var": "ms"
+        }
+      ],
+      "given": [
+        [
+          2,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "name": "map started every load at once, so each finishes after its own wait: y first, x last.",
+        "ms": "The shortest wait ends first: 5, then 15, then 25."
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "sendAll should send the items one by one, 10 ms each, then print all sent with the time.",
+    "mode": "functions",
+    "code": [
+      "let now = 0;",
+      "function wait(ms: number): Promise<void> {",
+      "  const due = now + ms;",
+      "  return new Promise<void>((resolve) => setTimeout(() => {",
+      "    now = due;",
+      "    resolve();",
+      "  }, ms));",
+      "}",
+      "",
+      "async function sendAll(items: string[]): Promise<void> {",
+      "  items.forEach(async (item) => {",
+      "    await wait(10);",
+      "    console.log(\"sent \" + item);",
+      "  });",
+      "  console.log(\"all sent at \" + now);",
+      "}"
+    ],
+    "fixed": [
+      "let now = 0;",
+      "function wait(ms: number): Promise<void> {",
+      "  const due = now + ms;",
+      "  return new Promise<void>((resolve) => setTimeout(() => {",
+      "    now = due;",
+      "    resolve();",
+      "  }, ms));",
+      "}",
+      "",
+      "async function sendAll(items: string[]): Promise<void> {",
+      "  for (const item of items) {",
+      "    await wait(10);",
+      "    console.log(\"sent \" + item);",
+      "  }",
+      "  console.log(\"all sent at \" + now);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "sendAll([\"a\", \"b\"]);"
+        ],
+        "show": "sendAll([a, b])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "sendAll([]);"
+        ],
+        "show": "sendAll([])",
+        "edge": "no items"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "sendAll([\"x\"]).then(() => console.log(\"then \" + now));"
+        ],
+        "show": "sendAll([x]), then the time"
+      }
+    ],
+    "bugWhy": "forEach called the async callback for each item and went straight on. for...of with await waits for each send.",
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write an async function named totalPrice, given",
+      "names and priceOf, an async function giving one",
+      "name's price. Ask for all prices at once. Give",
+      "back their sum, or -1 if any request fails."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "async function priceOf(name: string): Promise<number> {",
+          "  console.log(\"ask \" + name);",
+          "  await new Promise<void>((r) => setTimeout(r, name.length * 10));",
+          "  console.log(\"got \" + name);",
+          "  return name.length;",
+          "}",
+          "totalPrice([\"tea\", \"cake\"], priceOf).then((t) => console.log(t));"
+        ],
+        "show": "tea, cake",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "async function priceOf(name: string): Promise<number> {",
+          "  console.log(\"ask \" + name);",
+          "  await new Promise<void>((r) => setTimeout(r, name.length * 10));",
+          "  console.log(\"got \" + name);",
+          "  return name.length;",
+          "}",
+          "totalPrice([], priceOf).then((t) => console.log(t));"
+        ],
+        "show": "no names",
+        "edge": "no names"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "async function priceOf(name: string): Promise<number> {",
+          "  console.log(\"ask \" + name);",
+          "  if (name === \"out\") {",
+          "    throw new Error(\"no price\");",
+          "  }",
+          "  await new Promise<void>((r) => setTimeout(r, name.length * 10));",
+          "  console.log(\"got \" + name);",
+          "  return name.length;",
+          "}",
+          "totalPrice([\"tea\", \"out\", \"pie\"], priceOf).then((t) => console.log(t));"
+        ],
+        "show": "tea, out, pie; out fails",
+        "edge": "one fails"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "async function priceOf(name: string): Promise<number> {",
+          "  console.log(\"ask \" + name);",
+          "  await new Promise<void>((r) => setTimeout(r, name.length * 10));",
+          "  console.log(\"got \" + name);",
+          "  return name.length;",
+          "}",
+          "totalPrice([\"a\"], priceOf).then((t) => console.log(t));"
+        ],
+        "show": "a"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "async function priceOf(name: string): Promise<number> {",
+          "  console.log(\"ask \" + name);",
+          "  await new Promise<void>((r) => setTimeout(r, name.length * 10));",
+          "  console.log(\"got \" + name);",
+          "  return name.length;",
+          "}",
+          "totalPrice([\"cake\", \"tea\"], priceOf).then((t) => console.log(t));"
+        ],
+        "show": "cake, tea"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "async function priceOf(name: string): Promise<number> {",
+          "  console.log(\"ask \" + name);",
+          "  if (name === \"out\") {",
+          "    throw new Error(\"no price\");",
+          "  }",
+          "  await new Promise<void>((r) => setTimeout(r, name.length * 10));",
+          "  console.log(\"got \" + name);",
+          "  return name.length;",
+          "}",
+          "totalPrice([\"out\"], priceOf).then((t) => console.log(t));"
+        ],
+        "show": "out; it fails",
+        "edge": "only a failure"
+      }
+    ],
+    "solution": [
+      "async function totalPrice(names: string[], priceOf: (name: string) => Promise<number>): Promise<number> {",
+      "  try {",
+      "    const prices = await Promise.all(names.map((n) => priceOf(n)));",
+      "    return prices.reduce((sum, p) => sum + p, 0);",
+      "  } catch (e) {",
+      "    return -1;",
+      "  }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "one-by-one",
+        "line": 3,
+        "find": "const prices = await Promise.all(names.map((n) => priceOf(n)));",
+        "replace": "const prices: number[] = []; for (const n of names) prices.push(await priceOf(n));",
+        "why": "Each price was asked for only after the last one came: the waits added up. Ask for all at once with Promise.all."
+      },
+      {
+        "id": "zero-on-fail",
+        "line": 6,
+        "find": "return -1;",
+        "replace": "return 0;",
+        "why": "A failed request gave 0. Give back -1 when any request fails."
+      },
+      {
+        "id": "counts",
+        "line": 4,
+        "find": "sum + p",
+        "replace": "sum + 1",
+        "why": "It counted the prices instead of adding them up."
+      }
+    ],
+    "hints": [
+      "names.map can call priceOf for every name at once, giving an array of promises. await Promise.all of that array gives the prices; add them up. Put it all in a try, and give back -1 from the catch.",
+      "Names tea and cake: both requests start at once. tea's price, 3, comes after 30 ms and cake's, 4, after 40 ms. Promise.all gives 3 and 4, so the total is 7, after 40 ms, not 70."
+    ],
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

@@ -1,0 +1,531 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l13",
+  "language": "typescript",
+  "stage": 1,
+  "day": 13,
+  "title": "Promises",
+  "goal": "Make a promise with new Promise and read its value or error with then and catch.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "typescript-s01-l12",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A promise is a value that comes later",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const p = new Promise<number>((resolve) => {",
+          "  setTimeout(() => resolve(42), 10);",
+          "});",
+          "console.log(\"waiting\");",
+          "p.then((v) => console.log(\"got \" + v));",
+          "console.log(\"then is set\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 1,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "new Promise runs this arrow at once. It starts a timer and keeps resolve for later."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Op",
+            "hit": 1
+          },
+          "text": "then only stores the callback. p is still pending, so nothing runs yet."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "After 10 ms the timer called resolve(42). p is fulfilled, and the then callback got 42."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "then callbacks go before timers",
+      "program": {
+        "frame": "body",
+        "code": [
+          "setTimeout(() => console.log(\"timer\"), 0);",
+          "Promise.resolve(\"value\").then((v) => console.log(\"then \" + v));",
+          "console.log(\"script\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "hit": 2
+          },
+          "text": "Promise.resolve gives a promise that is already fulfilled. then queues its callback but does not run it yet."
+        },
+        {
+          "at": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "A then callback is a microtask. It runs as soon as the script ends, before any timer, even one of 0 ms."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "reject, and catch the error",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function check(n: number): Promise<number> {",
+          "  return new Promise<number>((resolve, reject) => {",
+          "    if (n < 0) {",
+          "      reject(new Error(\"negative\"));",
+          "    } else {",
+          "      resolve(n);",
+          "    }",
+          "  });",
+          "}",
+          "check(5).then((v) => console.log(\"ok \" + v));",
+          "check(-1)",
+          "  .then((v) => console.log(\"ok \" + v))",
+          "  .catch((e) => console.log(\"failed: \" + e.message));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "check(5) was fulfilled with 5, so then got the value."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Condition",
+            "hit": 2
+          },
+          "text": "For -1, n < 0 is true, so this promise is rejected with an Error instead."
+        },
+        {
+          "at": {
+            "line": 13,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "A rejected promise skips the then callbacks and goes to catch, which gets the error."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A Promise holds a value that comes later: pending, then fulfilled with a value or rejected with an error.",
+    ".then(f) passes the value to f, and what f returns to the next then. .catch(f) gets an error.",
+    "then and catch callbacks are microtasks: they run as soon as the current code ends, before any timer."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "In which order are the numbers printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "console.log(\"1\");",
+          "setTimeout(() => console.log(\"2\"), 0);",
+          "Promise.resolve().then(() => console.log(\"3\"));",
+          "console.log(\"4\");"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1\n4\n2\n3",
+          "why": "The timer was set first, but a then callback is a microtask: it runs before any timer.",
+          "replay": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "1\n3\n4\n2",
+          "why": "then never runs its callback at once, even for a promise that is already fulfilled.",
+          "replay": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "Promise.resolve(5)",
+          "  .then((n) => n * 2)",
+          "  .then((n) => n + 30)",
+          "  .then((n) => console.log(n));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "35",
+          "why": "Each then gets what the one before gave back: 10, not 5.",
+          "replay": {
+            "line": 3,
+            "event": "Call",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "5",
+          "why": "Each then callback gives back a new value for the next one: 5, then 10, then 40.",
+          "replay": {
+            "line": 2,
+            "event": "Return",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const p = Promise.resolve(5);",
+          "console.log(p);",
+          "p.then((v) => console.log(v));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "5\n5",
+          "why": "p is the promise, not its value. Only then gets the value out.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "Promise { <pending> }\n5",
+          "why": "Promise.resolve(5) is fulfilled at once. Printing shows the value inside, but the code still gets it only through then.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 4 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function delay(ms: number, v: number): Promise<number> {",
+          "  return new Promise<number>((resolve) => {",
+          "    setTimeout(() => {",
+          "      console.log(ms + \" ms: \" + v);",
+          "      resolve(v);",
+          "    }, ms);",
+          "  });",
+          "}",
+          "delay(20, 1)",
+          "  .then((n) => delay(10, n + 2))",
+          "  .then((n) => delay(5, n * 2))",
+          "  .then((n) => console.log(\"got \" + n));"
+        ]
+      },
+      "rows": {
+        "line": 4
+      },
+      "columns": [
+        {
+          "var": "ms"
+        },
+        {
+          "var": "v"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "ms": "When a then callback gives back a promise, the next then waits for it. So the delays run one after another: 20, 10, 5.",
+        "v": "Each delay is called with what the promise before it was fulfilled with: 1, then 1 + 2, then 3 * 2."
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "addTax should give back a promise of the price plus a tenth of it.",
+    "mode": "functions",
+    "code": [
+      "function addTax(price: Promise<number>) {",
+      "  return price.then((p) => {",
+      "    const tax = p / 10;",
+      "    p + tax;",
+      "  });",
+      "}"
+    ],
+    "fixed": [
+      "function addTax(price: Promise<number>) {",
+      "  return price.then((p) => {",
+      "    const tax = p / 10;",
+      "    return p + tax;",
+      "  });",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "addTax(Promise.resolve(50)).then((v) => console.log(v));"
+        ],
+        "show": "addTax of a promise of 50"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "addTax(Promise.resolve(0)).then((v) => console.log(v));"
+        ],
+        "show": "addTax of a promise of 0",
+        "edge": "a price of 0"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "addTax(Promise.resolve(8)).then((v) => console.log(v));"
+        ],
+        "show": "addTax of a promise of 8"
+      }
+    ],
+    "bugWhy": "A then callback with braces gives back only what return gives back. Without return, the next then got undefined.",
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a function named check. It is given a",
+      "number n and gives back a promise. For n above",
+      "0 it is fulfilled with ok n after n times 10 ms.",
+      "Else it is rejected at once with Error bad n."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "check(3).then((v) => console.log(v));",
+          "console.log(\"asked\");"
+        ],
+        "show": "check(3)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "check(0)",
+          "  .then((v) => console.log(v))",
+          "  .catch((e) => console.log(e.message));"
+        ],
+        "show": "check(0)",
+        "edge": "zero"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "check(-2)",
+          "  .then((v) => console.log(v))",
+          "  .catch((e) => console.log(e.message));"
+        ],
+        "show": "check(-2)",
+        "edge": "below zero"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "check(5).then((v) => console.log(v));",
+          "check(1).then((v) => console.log(v));"
+        ],
+        "show": "check(5), check(1)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "check(2).then((v) => console.log(v));",
+          "check(-1).catch((e) => console.log(e.message));"
+        ],
+        "show": "check(2), check(-1)",
+        "edge": "rejected before fulfilled"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "check(1).then((v) => console.log(v + \"!\"));"
+        ],
+        "show": "check(1), then add !"
+      }
+    ],
+    "solution": [
+      "function check(n: number): Promise<string> {",
+      "  return new Promise<string>((resolve, reject) => {",
+      "    if (n <= 0) {",
+      "      reject(new Error(\"bad \" + n));",
+      "    } else {",
+      "      setTimeout(() => resolve(\"ok \" + n), n * 10);",
+      "    }",
+      "  });",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "resolve-at-once",
+        "line": 6,
+        "find": "setTimeout(() => resolve(\"ok \" + n), n * 10);",
+        "replace": "resolve(\"ok \" + n);",
+        "why": "Each promise was fulfilled at once, so the calls' order decided. Call resolve from a timer of n times 10 ms."
+      },
+      {
+        "id": "zero-ok",
+        "line": 3,
+        "find": "n <= 0",
+        "replace": "n < 0",
+        "why": "check(0) was fulfilled. 0 is not above 0, so it must be rejected."
+      },
+      {
+        "id": "returns-not-resolves",
+        "line": 6,
+        "find": "resolve(\"ok \" + n)",
+        "replace": "\"ok \" + n",
+        "why": "The timer's arrow gave back the text, but nothing reads it. Only calling resolve fulfils the promise."
+      },
+      {
+        "id": "text-not-error",
+        "line": 4,
+        "find": "reject(new Error(\"bad \" + n));",
+        "replace": "reject(\"bad \" + n);",
+        "why": "It was rejected with a plain text, so e.message was undefined. Reject with new Error(...)."
+      }
+    ],
+    "hints": [
+      "Give back a new Promise. Its arrow gets resolve and reject. For n of 0 or below, call reject with a new Error at once. Else start a timer of n times 10 ms that calls resolve with the text.",
+      "check(3): 3 is above 0, so a 30 ms timer starts. When it fires, resolve gets ok 3, and the then callback prints it. check(0): 0 is not above 0, so reject gets the error bad 0 at once."
+    ],
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

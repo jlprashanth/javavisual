@@ -1,0 +1,623 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l14",
+  "language": "typescript",
+  "stage": 1,
+  "day": 14,
+  "title": "async and await",
+  "goal": "Write async functions that await promises in turn, and know what the caller sees.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "typescript-s01-l13",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "await pauses only its own function",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function wait(ms: number): Promise<void> {",
+          "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+          "}",
+          "async function load(): Promise<void> {",
+          "  console.log(\"start\");",
+          "  await wait(10);",
+          "  console.log(\"end\");",
+          "}",
+          "load();",
+          "console.log(\"after the call\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "await pauses load until the promise from wait is fulfilled. The caller goes on."
+        },
+        {
+          "at": {
+            "line": 10,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "The script did not wait for load: after the call prints while load is paused."
+        },
+        {
+          "at": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "After 10 ms the promise is fulfilled, and load goes on from where it paused."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "await gives the value; async gives a promise",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function priceOf(item: string): Promise<number> {",
+          "  return new Promise<number>((resolve) => {",
+          "    setTimeout(() => resolve(item.length * 2), 10);",
+          "  });",
+          "}",
+          "async function total(): Promise<number> {",
+          "  const a = await priceOf(\"tea\");",
+          "  const b = await priceOf(\"cake\");",
+          "  return a + b;",
+          "}",
+          "const p = total();",
+          "console.log(p);",
+          "p.then((t) => console.log(\"total \" + t));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 12,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "An async function always gives back a promise. total is paused, so p is still pending."
+        },
+        {
+          "at": {
+            "line": 7,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "await gives the value the promise was fulfilled with: a is 6. No then is needed."
+        },
+        {
+          "at": {
+            "line": 9,
+            "event": "Return",
+            "hit": 1
+          },
+          "text": "return a + b fulfils p with 14. That is what then gets."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Two async functions take turns",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function wait(ms: number): Promise<void> {",
+          "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+          "}",
+          "async function worker(name: string, ms: number): Promise<void> {",
+          "  for (let i = 1; i <= 2; i++) {",
+          "    await wait(ms);",
+          "    console.log(name + \" \" + i);",
+          "  }",
+          "}",
+          "worker(\"a\", 10);",
+          "worker(\"b\", 15);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Call",
+            "hit": 2
+          },
+          "text": "worker b starts while a is paused at its await. Now both are waiting."
+        },
+        {
+          "at": {
+            "line": 7,
+            "event": "Print",
+            "hit": 2
+          },
+          "text": "b 1 at 15 ms comes between a's lines, at 10 and 20 ms. Each await lets other code go first."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "await p pauses the async function until p settles, then gives its value. The caller goes on meanwhile.",
+    "An async function always gives back a promise, fulfilled with what it returns.",
+    "Inside one function, awaits run one after another. While it is paused, other code runs."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "In which order are the numbers printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "async function f(): Promise<void> {",
+          "  console.log(\"1\");",
+          "  await Promise.resolve();",
+          "  console.log(\"3\");",
+          "}",
+          "f();",
+          "console.log(\"2\");"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1\n3\n2",
+          "why": "await pauses f even for a promise that is already fulfilled, and the caller goes on first.",
+          "replay": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "2\n1\n3",
+          "why": "Calling f runs it at once, up to its first await.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "async function double(n: number): Promise<number> {",
+          "  return n * 2;",
+          "}",
+          "async function main(): Promise<void> {",
+          "  const a = await double(5);",
+          "  const b = double(5);",
+          "  console.log(a, b);",
+          "}",
+          "main();"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "10 10",
+          "why": "Without await, b is the promise that double gives back, not its value.",
+          "replay": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "Promise { 10 } Promise { 10 }",
+          "why": "With await, a is the value itself: 10.",
+          "replay": {
+            "line": 5,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "In which order are the words printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function wait(ms: number): Promise<void> {",
+          "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+          "}",
+          "async function say(word: string, ms: number): Promise<void> {",
+          "  await wait(ms);",
+          "  console.log(word);",
+          "}",
+          "say(\"late\", 20);",
+          "say(\"soon\", 10);",
+          "console.log(\"now\");"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "late\nsoon\nnow",
+          "why": "say pauses itself at await, not its caller. The script prints now first.",
+          "replay": {
+            "line": 10,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "now\nlate\nsoon",
+          "why": "Both are waiting at the same time, so the shorter wait ends first.",
+          "replay": {
+            "line": 6,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "In which order are the lines printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function wait(ms: number): Promise<void> {",
+          "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+          "}",
+          "async function run(): Promise<void> {",
+          "  for (const ms of [30, 10]) {",
+          "    await wait(ms);",
+          "    console.log(\"waited \" + ms);",
+          "  }",
+          "  console.log(\"end\");",
+          "}",
+          "run();"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "waited 10\nwaited 30\nend",
+          "why": "In one function, the 30 ms wait ends before the 10 ms wait even starts.",
+          "replay": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "end\nwaited 30\nwaited 10",
+          "why": "The loop awaits each wait, so end comes only after the loop.",
+          "replay": {
+            "line": 9,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function wait(ms: number): Promise<void> {",
+          "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+          "}",
+          "async function walk(steps: number[]): Promise<number> {",
+          "  let total = 0;",
+          "  for (const ms of steps) {",
+          "    await wait(ms);",
+          "    total = total + ms;",
+          "  }",
+          "  return total;",
+          "}",
+          "walk([20, 5, 10]).then((t) => console.log(\"took \" + t));"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "ms"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ]
+      ],
+      "columnWhy": {
+        "ms": "The loop waits at each await before it goes on, so the steps come one after another, in order.",
+        "total": "After each wait the time so far grows: 20, then 25, then 35."
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "fillForm should print open, wait 10 ms, print fill, then print submit.",
+    "mode": "functions",
+    "code": [
+      "function wait(ms: number): Promise<void> {",
+      "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+      "}",
+      "",
+      "async function fillForm(): Promise<void> {",
+      "  console.log(\"open\");",
+      "  setTimeout(() => console.log(\"fill\"), 10);",
+      "  console.log(\"submit\");",
+      "}"
+    ],
+    "fixed": [
+      "function wait(ms: number): Promise<void> {",
+      "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+      "}",
+      "",
+      "async function fillForm(): Promise<void> {",
+      "  console.log(\"open\");",
+      "  await wait(10);",
+      "  console.log(\"fill\");",
+      "  console.log(\"submit\");",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "fillForm();"
+        ],
+        "show": "fillForm()"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "fillForm().then(() => console.log(\"done\"));"
+        ],
+        "show": "fillForm(), then done"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "fillForm();",
+          "console.log(\"started\");"
+        ],
+        "show": "fillForm(), then started",
+        "edge": "the caller goes on"
+      }
+    ],
+    "bugWhy": "setTimeout only queued the print, and the function went on to submit at once. await wait(10) pauses the function itself.",
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a wait function as in the lesson, and an",
+      "async function named typeSlowly. It is given a",
+      "word and ms. It prints each letter after waiting",
+      "ms, then gives back the word's length."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "typeSlowly(\"hi\", 10).then((n) => console.log(\"typed \" + n));",
+          "console.log(\"typing\");"
+        ],
+        "show": "typeSlowly(\"hi\", 10)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "typeSlowly(\"\", 10).then((n) => console.log(\"typed \" + n));",
+          "console.log(\"typing\");"
+        ],
+        "show": "typeSlowly(\"\", 10)",
+        "edge": "an empty word"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "typeSlowly(\"ab\", 10);",
+          "typeSlowly(\"cd\", 15);"
+        ],
+        "show": "typeSlowly(\"ab\", 10), typeSlowly(\"cd\", 15)",
+        "edge": "two at once"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "typeSlowly(\"abc\", 0).then((n) => console.log(\"typed \" + n));",
+          "console.log(\"typing\");"
+        ],
+        "show": "typeSlowly(\"abc\", 0)",
+        "edge": "ms of 0"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "async function run(): Promise<void> {",
+          "  const n = await typeSlowly(\"ok\", 5);",
+          "  console.log(\"then \" + n);",
+          "}",
+          "run();"
+        ],
+        "show": "await typeSlowly(\"ok\", 5)"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "typeSlowly(\"xy\", 20);",
+          "typeSlowly(\"z\", 30);"
+        ],
+        "show": "typeSlowly(\"xy\", 20), typeSlowly(\"z\", 30)"
+      }
+    ],
+    "solution": [
+      "function wait(ms: number): Promise<void> {",
+      "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+      "}",
+      "",
+      "async function typeSlowly(word: string, ms: number): Promise<number> {",
+      "  for (const letter of word) {",
+      "    await wait(ms);",
+      "    console.log(letter);",
+      "  }",
+      "  return word.length;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "waits-after",
+        "line": 7,
+        "find": "await wait(ms);",
+        "replace": "console.log(letter);",
+        "also": {
+          "line": 8,
+          "find": "console.log(letter);",
+          "replace": "await wait(ms);"
+        },
+        "why": "The first letter came before typing: it printed before any wait. Wait first, then print."
+      },
+      {
+        "id": "not-awaited",
+        "line": 7,
+        "find": "await wait(ms);",
+        "replace": "wait(ms);",
+        "why": "Without await, wait(ms) only made a promise and the loop went on at once. await it."
+      },
+      {
+        "id": "timer-print",
+        "line": 7,
+        "find": "await wait(ms);",
+        "replace": "setTimeout(() => console.log(letter), ms);",
+        "also": {
+          "line": 8,
+          "find": "console.log(letter);",
+          "replace": ""
+        },
+        "why": "The letters went to timers, so the function finished before any was printed. await a wait instead."
+      }
+    ],
+    "hints": [
+      "wait(ms) gives back a promise that a timer fulfils after ms. In typeSlowly, loop over the letters: await wait(ms), then print the letter. After the loop, give back the length.",
+      "Word hi, ms 10: the function pauses 10 ms and prints h, pauses 10 ms more and prints i, then gives back 2. The caller printed typing while the function was paused, so typing comes first."
+    ],
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

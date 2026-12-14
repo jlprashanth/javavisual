@@ -1,0 +1,499 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l10",
+  "language": "typescript",
+  "stage": 1,
+  "day": 10,
+  "title": "map, filter, reduce",
+  "goal": "Turn arrays into new arrays and single values with map, filter and reduce.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "typescript-s01-l07",
+    "item": "p3"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "map and filter make new arrays",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const prices = [4, 12, 7];",
+          "const doubled = prices.map((p) => p * 2);",
+          "const cheap = prices.filter((p) => p < 10);",
+          "console.log(doubled, cheap, prices);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "map called the arrow on each price and put what it gave back into a new array."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "filter kept the prices for which the arrow answered true."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "prices is unchanged: map and filter each made a new array."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Each step runs over the whole array first",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const r = [1, 2, 3]",
+          "  .map((n) => {",
+          "    console.log(\"map \" + n);",
+          "    return n * 2;",
+          "  })",
+          "  .filter((n) => {",
+          "    console.log(\"filter \" + n);",
+          "    return n > 2;",
+          "  });",
+          "console.log(r);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Print",
+            "hit": 3
+          },
+          "text": "map has run on every number before filter starts. A Java stream takes one number through both."
+        },
+        {
+          "at": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "filter now gets map's whole new array: 2, 4, 6."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "reduce folds an array into one value",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const prices = [4, 12, 7];",
+          "const total = prices.reduce((sum, p) => sum + p, 0);",
+          "const most = prices.reduce((best, p) => (p > best ? p : best), 0);",
+          "console.log(total, most);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "reduce calls the arrow with the sum so far, which starts at 0, and the next price."
+        },
+        {
+          "at": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "What the last call gave back is the result: 4, then 16, then 23."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "The same fold can keep the largest value instead of a sum."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "map and filter call a function on every item and give back a new array. The old one is unchanged.",
+    "Each runs over the whole array at once. A Java stream is lazy and takes one item through every step.",
+    "reduce(f, start) folds an array into one value. Give it a start: an empty array without one crashes."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "In which order are the lines printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "[5, 1].map((n) => {",
+          "  console.log(\"m\" + n);",
+          "  return n + 1;",
+          "}).filter((n) => {",
+          "  console.log(\"f\" + n);",
+          "  return true;",
+          "});"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "m5\nf6\nm1\nf2",
+          "why": "map finishes the whole array first. Only then does filter run, over map's new array.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 2
+          }
+        },
+        {
+          "answer": "m5\nm1\nf5\nf1",
+          "why": "filter is called on what map gave back: 6 and 2.",
+          "replay": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const total = [3, 5, 2].reduce((acc, n) => acc + n * 2, 1);",
+          "console.log(total);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "20",
+          "why": "The start is 1, not 0: 1 + 6 + 10 + 4 is 21.",
+          "replay": {
+            "line": 1,
+            "event": "Call",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "11",
+          "why": "Each n is doubled before it is added: 6, 10 and 4.",
+          "replay": {
+            "line": 1,
+            "event": "Return",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const xs = [4, 9, 16];",
+          "const ys = xs.map((n) => n / 2);",
+          "console.log(xs[0], ys[0], xs.filter((n) => n > 5).length);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "2 2 2",
+          "why": "map gives back a new array. xs still holds 4, 9 and 16.",
+          "replay": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "4 2 3",
+          "why": "filter keeps only 9 and 16, the numbers above 5.",
+          "replay": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 3 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const prices = [4, 10, 6];",
+          "const total = prices.reduce((sum, p) => {",
+          "  const next = sum + p;",
+          "  return next;",
+          "}, 0);",
+          "console.log(total);"
+        ]
+      },
+      "rows": {
+        "line": 3
+      },
+      "columns": [
+        {
+          "var": "sum"
+        },
+        {
+          "var": "p"
+        },
+        {
+          "var": "next"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "sum": "sum is what the call before gave back; in the first call it is the start, 0.",
+        "p": "p is the next price of the array.",
+        "next": "next is sum + p, and it becomes the sum of the next call."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "total should give back the sum of the prices, and 0 when there are no prices.",
+    "mode": "functions",
+    "code": [
+      "function total(prices: number[]): number {",
+      "  return prices.reduce((a, b) => a + b);",
+      "}"
+    ],
+    "fixed": [
+      "function total(prices: number[]): number {",
+      "  return prices.reduce((a, b) => a + b, 0);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "console.log(total([2, 3]));"
+        ],
+        "show": "total([2, 3])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "console.log(total([]));"
+        ],
+        "show": "total([])",
+        "edge": "no prices"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "console.log(total([7]));"
+        ],
+        "show": "total([7])"
+      }
+    ],
+    "bugWhy": "Without a start, reduce has nothing to begin with when the array is empty, and stops with a TypeError. Start at 0.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a function named stockReport. It is given",
+      "an array of items, each with a name, a price and",
+      "inStock, true or false. It gives back a text:",
+      "in stock 2, total 5 (count and price total)."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "console.log(stockReport([",
+          "  { name: \"pen\", price: 2, inStock: true },",
+          "  { name: \"ink\", price: 5, inStock: false },",
+          "  { name: \"pad\", price: 3, inStock: true },",
+          "]));"
+        ],
+        "show": "stockReport([pen 2 yes, ink 5 no, pad 3 yes])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "console.log(stockReport([",
+          "  { name: \"cup\", price: 4, inStock: false },",
+          "]));"
+        ],
+        "show": "stockReport([cup 4 no])",
+        "edge": "nothing in stock"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "console.log(stockReport([",
+          "]));"
+        ],
+        "show": "stockReport([])",
+        "edge": "no items"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "console.log(stockReport([",
+          "  { name: \"a\", price: 1.5, inStock: true },",
+          "  { name: \"b\", price: 2.5, inStock: true },",
+          "]));"
+        ],
+        "show": "stockReport([a 1.5 yes, b 2.5 yes])",
+        "edge": "everything in stock"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "console.log(stockReport([",
+          "  { name: \"x\", price: 10, inStock: true },",
+          "  { name: \"y\", price: 1, inStock: false },",
+          "  { name: \"z\", price: 1, inStock: false },",
+          "]));"
+        ],
+        "show": "stockReport([x 10 yes, y 1 no, z 1 no])"
+      }
+    ],
+    "solution": [
+      "interface Item {",
+      "  name: string;",
+      "  price: number;",
+      "  inStock: boolean;",
+      "}",
+      "",
+      "function stockReport(items: Item[]): string {",
+      "  const inStock = items.filter((it) => it.inStock);",
+      "  const total = inStock.map((it) => it.price).reduce((a, b) => a + b, 0);",
+      "  return \"in stock \" + inStock.length + \", total \" + total;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "keeps-the-others",
+        "line": 8,
+        "find": "(it) => it.inStock",
+        "replace": "(it) => !it.inStock",
+        "why": "filter kept the items that are not in stock. Keep those for which inStock is true."
+      },
+      {
+        "id": "counts-all",
+        "line": 10,
+        "find": "inStock.length",
+        "replace": "items.length",
+        "why": "The count was of every item: filter made a new array, and items is still the whole list. Count the filtered one."
+      },
+      {
+        "id": "totals-all",
+        "line": 9,
+        "find": "inStock.map",
+        "replace": "items.map",
+        "why": "The total added every price. filter does not change items: add up the prices of the filtered array."
+      }
+    ],
+    "hints": [
+      "Keep the items in stock with filter. Take their prices with map and add them with reduce, starting at 0. Put the count and the total into the text.",
+      "pen 2 is in stock, ink 5 is not, pad 3 is. filter keeps pen and pad: that is 2. map gives 2 and 3, and reduce adds them from 0 to 5. So it gives back in stock 2, total 5."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}
