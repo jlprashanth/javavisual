@@ -573,6 +573,9 @@ Every spec from P3 on checks its Writes against this list (`QualityBarTest.noWri
 | 139 to 141 | an interface Deal (a price to a new price) and a Till whose `best` gives back the lower of two Deals' new prices; a Digits whose `endsIn(d)` gives back a Predicate (ends in d) and whose `first` gives back the first number of a list it accepts, or -1; a Nums whose `byLast` gives back a new list sorted by last digit, then smaller first (`comparing(Nums::last)`, `thenComparing`) |
 | 142 to 144 | the words of 3 letters or more as `#` and capitals (`cat` → `#CAT`), with a stream; the k highest different scores, highest first (`distinct`, `sorted`, `limit`); the longest word of a list, the first on a tie, `""` for none, with `reduce` |
 | 145 to 148 | how many marks of 40 or more in each band of ten (`groupingBy`, `counting`); `best 92` or `no scores` (`max`, `Optional.map`, `orElse`); the places of a list whose count is below min (`IntStream.range`); a report on a list of Orders: the total cost and the names of those costing 20 or more, A to Z (`file`) |
+| T1 to T5 (TypeScript) | the sum of the first n odd numbers, printed once after the loop (kept from TS3); the average of the whole numbers a to b, then that average rounded down (`1, 4` → `2.5 2`); `empty`, `right` or `wrong` for what was typed (a text or a number) against a number answer, with `===`; marks given, missing (`null`) and their total, with 0 a real mark (`given 3, missing 1, total 16`); one line per room, with its host or `nobody` (`?.`, `??`) and its seats or 2, 0 kept, then the total |
+| T6 to T11 (TypeScript) | an `interface` Item whose price is a number or a text, and the total of an array of Items; `countWhere`: how many numbers pass a test function; `makeLimiter`: a function that answers `true` for its first `limit` calls, each limiter with its own count; `older`: a new array of new people, each `years` older, the given people unchanged; `stockReport`: `in stock 2, total 5` with `filter` and `reduce`; a `Playlist` class whose `next()` goes round the songs, or `none` |
+| T12 to T17 (TypeScript) | `later`: each word printed after its length times `ms` by `setTimeout`, then `done` after the longest; `check(n)`: a promise fulfilled with `ok n` after `n` times 10 ms, or rejected at once with `Error("bad n")`; `wait` and `typeSlowly`: an async function that prints a word's letters one by one, awaiting `ms` before each, and gives back its length; `attempt(task, tries)`: retry an async task, printing `try i: message` on each error, then the result or `gave up`; `totalPrice`: all prices asked for at once with `Promise.all`, their sum, or -1 if one request fails; a whole test file: steps awaited in turn, 10 ms each, `failed at x` or `passed in N ms` (`file`) |
 
 Stage 2 Watch, Trace and Fix programs that later stages must not repeat as their own Write:
 
@@ -786,7 +789,7 @@ Full specification: `docs/curriculum/stage-11.md` (P11). The titles and ideas ab
 
 # TypeScript delta course (later)
 
-Built after the Java course, by milestones TS1 to TS7. It assumes all of the above and teaches only what differs, plus async/await for Playwright. Same five phases, same gating. Lesson ids `typescript-s01-l01` and so on. Detailed specifications are written in milestone TS5 (`docs/curriculum/typescript.md`).
+Built by milestones TS1 to TS7, after Stage 8 and before Stages 9 to 11 (the user's decision of 2026-12-13, in `PROGRESS.md`). It assumes the Java course to Stage 8 and teaches only what differs, plus async/await for Playwright. Same five phases, same gating. Lesson ids `typescript-s01-l01` to `typescript-s01-l17`, one stage, `s01` "What differs from Java".
 
 | Day | Title | Difference from Java |
 |---|---|---|
@@ -809,3 +812,5 @@ Built after the Java course, by milestones TS1 to TS7. It assumes all of the abo
 | T17 | Finale: a Playwright-shaped test | Awaited steps in order, in `file` mode |
 
 Event-loop visualizer from T12 on.
+
+Full specification: `docs/curriculum/typescript.md` (TS5). The titles and ideas above are kept. Modes: `body` for T1 to T5, `functions` for T6 to T10 and T12 to T16, `types` for T11, `file` for T17. Every Write is new in the course: T12 to T17 give async and await six lessons of practice, ending in a test of Playwright's shape. The file lists three design defects of `:lesson` that TS6 and TS7 must settle (V36 for TypeScript `file` inputs, driver-line feedback keyed on Java's codes, Node runs without the `file` inputs in `TypeScriptLessonsTest`) and one checker gap (TS2783).
