@@ -15,6 +15,7 @@ import com.javavisual.app.ui.screenScope
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.EditorProfile
 import com.javavisual.trace.LanguageId
+import com.javavisual.trace.RunOptions
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.RuntimeRegistry
@@ -175,7 +176,8 @@ class LabViewModel(
         _state.update { it.copy(running = true) }
         viewModelScope.launch {
             val ran = withContext(interpreter) {
-                when (val result = runtime.run(RunRequest(source))) {
+                // A hash table walks through hash, bucket and compare as steps of their own, so the Buckets view can show each stage.
+                when (val result = runtime.run(RunRequest(source, options = RunOptions(hashSteps = true)))) {
                     is RunResult.Rejected -> Ran(result.diagnostics, null, emptyList())
                     // No lesson says which views fit a snippet, so they are picked from the trace.
                     // The whole file is the learner's: no assembled program, so nothing is dimmed.

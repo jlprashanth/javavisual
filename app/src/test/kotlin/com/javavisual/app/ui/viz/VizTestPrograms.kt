@@ -2,6 +2,7 @@ package com.javavisual.app.ui.viz
 
 import com.javavisual.app.lang.buildRegistry
 import com.javavisual.trace.LanguageId
+import com.javavisual.trace.RunOptions
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.Trace
@@ -19,7 +20,7 @@ internal object VizTestPrograms {
     }
 
     /** Runs a whole file. */
-    fun runFile(source: String): Trace = when (val result = runtime.run(RunRequest(source))) {
+    fun runFile(source: String, options: RunOptions = RunOptions()): Trace = when (val result = runtime.run(RunRequest(source, options = options))) {
         is RunResult.Ran -> result.trace
         is RunResult.Rejected -> throw AssertionError("rejected: ${result.diagnostics}")
     }
@@ -28,7 +29,7 @@ internal object VizTestPrograms {
      * Runs a program of `docs/catalog`, by its id. The catalog is read where it stands, so no
      * catalog program is typed again in a test.
      */
-    fun runCatalog(id: String): Trace = runFile(CatalogPrograms.java(id))
+    fun runCatalog(id: String, options: RunOptions = RunOptions()): Trace = runFile(CatalogPrograms.java(id), options)
 
     /** Line 5 is the `while`. Adds 1, 2 and 3. */
     const val WHILE_SUM = "int i = 1;\nint sum = 0;\nwhile (i <= 3) {\n    sum += i;\n    i++;\n}\nSystem.out.println(sum);"

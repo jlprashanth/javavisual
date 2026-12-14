@@ -163,6 +163,19 @@ class LabViewModelTest {
         assertFalse(lab.state.value.checked)
     }
 
+    /** M45: a table's `put` is run with its Hash steps, and the Buckets tab is chosen. */
+    @Test
+    fun aRunWithAHashMapGivesHashStepsAndTheBucketsTab() {
+        val lab = lab()
+        val source = "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n" +
+            "        Map<String, Integer> m = new HashMap<>();\n        m.put(\"Aa\", 1);\n        m.put(\"BB\", 2);\n    }\n}\n"
+        lab.onEdited(source)
+        lab.run(source)
+        val player = lab.state.value.player!!
+        assertTrue(player.trace.steps.any { it.event is com.javavisual.trace.Event.Hash })
+        assertEquals(listOf(com.javavisual.trace.viz.VizSpec.HashBuckets("m")), lab.state.value.viz)
+    }
+
     @Test
     fun aRejectedProgramListsItsProblemsAndTheSnippetsStay() {
         val lab = lab()

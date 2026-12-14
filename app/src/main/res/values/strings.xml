@@ -153,6 +153,26 @@
     <string name="viz_boxes_null">null: no array yet</string>
     <string name="viz_boxes_empty_array">no elements</string>
     <string name="viz_boxes_past_end">%1$s is %2$s: past the end</string>
+    <string name="viz_buckets_null">%1$s is null: no table yet</string>
+    <string name="viz_buckets_not_table">%1$s does not keep its entries in buckets</string>
+    <string name="viz_buckets_idle">The table is not changing at this step.</string>
+    <string name="viz_buckets_hashed_text">%1$s.hashCode() = %2$d</string>
+    <string name="viz_buckets_hashed">Hash of %1$s = %2$d</string>
+    <string name="viz_buckets_indexed">%1$d &amp; %2$d = %3$d: bucket %3$d</string>
+    <string name="viz_buckets_indexed_binary">%1$s &amp; %2$s = bucket %3$d</string>
+    <string name="viz_buckets_compared_same">%1$s.equals(%2$s): true</string>
+    <string name="viz_buckets_compared_not">%1$s.equals(%2$s): false</string>
+    <string name="viz_buckets_compared_hash">%1$s has another hash: not the same key</string>
+    <string name="viz_buckets_placed_first">Bucket %2$d is empty: %1$s goes in</string>
+    <string name="viz_buckets_placed_chain">%1$s goes at the end of bucket %2$d, place %3$d</string>
+    <string name="viz_buckets_replaced">%1$s is there already: its value is replaced</string>
+    <string name="viz_buckets_replaced_set">%1$s is in the set already: nothing changes</string>
+    <string name="viz_buckets_removed">%1$s leaves bucket %2$d</string>
+    <string name="viz_buckets_not_found">%1$s is not in bucket %2$d: nothing is removed</string>
+    <string name="viz_buckets_resized">Size %1$d is over %2$d: the table grows to %3$d buckets</string>
+    <string name="viz_buckets_resized_chain">One chain is too long: the table grows to %1$d buckets</string>
+    <string name="viz_buckets_footer">size %1$d / capacity %2$d, resize at %3$d</string>
+    <string name="viz_buckets_footer_growing">size %1$d / capacity %2$d, growing to %3$d</string>
     <string name="viz_chars_expected">Expected output</string>
     <string name="viz_chars_actual">Actual output</string>
     <string name="viz_chars_type_here">Tap the grid and type.</string>
