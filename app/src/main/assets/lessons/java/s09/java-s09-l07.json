@@ -1,0 +1,571 @@
+{
+  "schema": 1,
+  "id": "java-s09-l07",
+  "language": "java",
+  "stage": 9,
+  "day": 127,
+  "title": "Inside HashMap: collisions and growth",
+  "goal": "Keys in one bucket form a chain; at the 13th key the table doubles to 32 buckets.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s09-l06",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Two keys in one bucket",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Set<Integer> s = new HashSet<>();",
+          "        s.add(5);",
+          "        s.add(21);",
+          "        s.add(37);",
+          "        s.add(6);",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "s"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 2,
+            "event": "Hash"
+          },
+          "text": "21 % 16 is 5, the bucket that holds 5. Two keys, one bucket: a collision."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 3,
+            "event": "Hash"
+          },
+          "text": "21 is compared with 5. They are not equal, so 21 is not there yet."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 4,
+            "event": "Hash"
+          },
+          "text": "37 is compared with every key of the chain: 5, then 21. It joins the end."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Bucket 5 prints its chain in order, 5, 21, 37, then bucket 6: the 6."
+        }
+      ],
+      "detail": [
+        "hash"
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: 21 is added again",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Set<Integer> s = new HashSet<>();",
+          "        s.add(5);",
+          "        s.add(21);",
+          "        s.add(37);",
+          "        s.add(21);",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "s"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 4,
+            "event": "Hash"
+          },
+          "text": "The second key of the chain equals 21: the key is there already."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 5,
+            "event": "Hash"
+          },
+          "text": "So nothing is added. The chain stays 5, 21, 37."
+        }
+      ],
+      "detail": [
+        "hash"
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The table doubles",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<Integer, String> m = new HashMap<>();",
+          "        for (int i = 0; i < 13; i++) {",
+          "            m.put(i * 3, \"v\");",
+          "        }",
+          "        System.out.println(m.keySet());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 35,
+            "event": "Hash"
+          },
+          "text": "33 % 16 is 1. With 16 buckets, 33 goes in bucket 1."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 40,
+            "event": "Hash"
+          },
+          "text": "The 13th key makes the table more than 3/4 full: it doubles to 32 buckets."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Every key was placed again by its hash % 32: 33 is in bucket 1, 36 in bucket 4."
+        }
+      ],
+      "detail": [
+        "hash"
+      ]
+    }
+  ],
+  "takeaways": [
+    "Two keys in one bucket form a chain, in the order they came.",
+    "A key found in the chain by equals is there already: a set changes nothing, a map replaces the value.",
+    "More than 3/4 full and the table doubles; every key is placed again by hash % 32."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Set<Integer> s = new HashSet<>();",
+          "        s.add(9);",
+          "        s.add(2);",
+          "        s.add(25);",
+          "        s.add(18);",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[2, 9, 18, 25]",
+          "why": "Not smallest first: 18 % 16 is 2, so it is in bucket 2, after the 2.",
+          "replay": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "[9, 25, 2, 18]",
+          "why": "The buckets print from 0 up, and 2 and 18 are in bucket 2, before bucket 9.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "s"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<Integer, String> m = new HashMap<>();",
+          "        m.put(4, \"a\");",
+          "        m.put(20, \"b\");",
+          "        m.put(36, \"c\");",
+          "        m.put(20, \"d\");",
+          "        System.out.println(m);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "{4=a, 36=c, 20=d}",
+          "why": "20 is found in the chain, so its value is replaced where it is. It does not move to the end.",
+          "replay": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "{4=a, 20=b, 36=c}",
+          "why": "put on a key that is there replaces its value: b becomes d.",
+          "replay": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 10 runs. Write k, b and c right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int n = 8;",
+          "        int[] count = new int[n];",
+          "        for (int k : List.of(3, 11, 5, 19, 13)) {",
+          "            int b = k % n;",
+          "            count[b]++;",
+          "            int c = count[b];",
+          "        }",
+          "        System.out.println(count[3] + \" \" + count[5]);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 10
+      },
+      "columns": [
+        {
+          "var": "k"
+        },
+        {
+          "var": "b"
+        },
+        {
+          "var": "c"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "k": "k takes the keys of the list in order.",
+        "b": "b is the bucket: k % 8.",
+        "c": "c is how many keys bucket b holds now, this one too."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "count"
+          ],
+          "pointers": [
+            "b"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "k",
+            "b",
+            "c"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Grow.buckets(size) gives the number of buckets a HashMap has after size keys: 16 at the start, doubled whenever the size is more than 3/4 of it. 12 keys: 16.",
+    "mode": "types",
+    "code": [
+      "class Grow {",
+      "    static int buckets(int size) {",
+      "        int cap = 16;",
+      "        while (size >= cap * 3 / 4) {",
+      "            cap = cap * 2;",
+      "        }",
+      "        return cap;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Grow {",
+      "    static int buckets(int size) {",
+      "        int cap = 16;",
+      "        while (size > cap * 3 / 4) {",
+      "            cap = cap * 2;",
+      "        }",
+      "        return cap;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int n = Grow.buckets(12);",
+          "System.out.println(n);"
+        ],
+        "show": "Grow.buckets(12)",
+        "edge": "exactly 3/4 full"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int n = Grow.buckets(13);",
+          "System.out.println(n);"
+        ],
+        "show": "Grow.buckets(13)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int n = Grow.buckets(24);",
+          "System.out.println(n);"
+        ],
+        "show": "Grow.buckets(24)"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "int n = Grow.buckets(0);",
+          "System.out.println(n);"
+        ],
+        "show": "Grow.buckets(0)",
+        "edge": "no keys"
+      }
+    ],
+    "bugWhy": "The table grows when the size is more than 3/4 of it. 12 keys in 16 buckets is exactly 3/4, which is not more: it stays 16.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Chains with a method named",
+      "longest. It is given a list of different whole",
+      "numbers 0 or more and a number n of buckets. It",
+      "gives back how many keys the fullest bucket has."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int n = Chains.longest(List.of(5, 21, 6, 37, 2), 16);",
+          "System.out.println(n);"
+        ],
+        "show": "Chains.longest([5, 21, 6, 37, 2], 16)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int n = Chains.longest(List.of(), 8);",
+          "System.out.println(n);"
+        ],
+        "show": "Chains.longest([], 8)",
+        "edge": "no keys"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int n = Chains.longest(List.of(3), 8);",
+          "System.out.println(n);"
+        ],
+        "show": "Chains.longest([3], 8)",
+        "edge": "one key"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int n = Chains.longest(List.of(0, 8, 16, 24), 8);",
+          "System.out.println(n);"
+        ],
+        "show": "Chains.longest([0, 8, 16, 24], 8)",
+        "edge": "every key in bucket 0"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "int n = Chains.longest(List.of(1, 2, 3, 4), 4);",
+          "System.out.println(n);"
+        ],
+        "show": "Chains.longest([1, 2, 3, 4], 4)",
+        "edge": "no collisions"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int n = Chains.longest(List.of(9, 1, 17, 2, 10), 8);",
+          "System.out.println(n);"
+        ],
+        "show": "Chains.longest([9, 1, 17, 2, 10], 8)"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Chains {",
+      "    static int longest(List<Integer> keys, int n) {",
+      "        int[] count = new int[n];",
+      "        int best = 0;",
+      "        for (int k : keys) {",
+      "            int b = k % n;",
+      "            count[b]++;",
+      "            if (count[b] > best) {",
+      "                best = count[b];",
+      "            }",
+      "        }",
+      "        return best;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "counts-keys",
+        "line": 14,
+        "find": "return best;",
+        "replace": "return keys.size();",
+        "why": "That is how many keys there are in all. Count the keys of each bucket and keep the largest count."
+      },
+      {
+        "id": "quotient",
+        "line": 8,
+        "find": "k % n",
+        "replace": "k / n",
+        "why": "k / n is how many times n goes into k. The bucket is the remainder, k % n."
+      },
+      {
+        "id": "returns-bucket",
+        "line": 11,
+        "find": "best = count[b];",
+        "replace": "best = b;",
+        "why": "best became a bucket number, not a count. Keep the count of the fullest bucket."
+      },
+      {
+        "id": "sets-one",
+        "line": 9,
+        "find": "count[b]++;",
+        "replace": "count[b] = 1;",
+        "why": "Each bucket's count was set to 1, not raised by 1, so a chain of 3 still counted 1."
+      }
+    ],
+    "hints": [
+      "Keep a count for each bucket, 0 to n - 1. For each key, add 1 to the count of its bucket, the key % n. Keep the largest count seen so far and give it back.",
+      "[5, 21, 6, 37, 2] in 16 buckets: 5 goes in bucket 5, which counts 1. 21 also in 5: 2. 6 in bucket 6: 1. 37 in bucket 5: 3. 2 in bucket 2: 1. The largest count is 3."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "count"
+        ],
+        "pointers": [
+          "b"
+        ]
+      }
+    ]
+  }
+}

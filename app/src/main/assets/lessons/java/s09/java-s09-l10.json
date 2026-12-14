@@ -1,0 +1,700 @@
+{
+  "schema": 1,
+  "id": "java-s09-l10",
+  "language": "java",
+  "stage": 9,
+  "day": 130,
+  "title": "Comparable and Comparator",
+  "goal": "compareTo tells the sort how two objects compare; a Comparator gives another order.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s09-l08",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Sorting numbers and words",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> a = new ArrayList<>(List.of(5, 2, 9, 1));",
+          "        Collections.sort(a);",
+          "        List<String> w = new ArrayList<>(List.of(\"pear\", \"Fig\", \"apple\"));",
+          "        Collections.sort(w);",
+          "        System.out.println(a + \" \" + w);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a",
+            "w"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "Collections.sort puts numbers in order, the smallest first."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "Words go A to Z by compareTo, letter by letter."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Fig comes first: every capital letter comes before every small one."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A class says how two of its objects compare",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Person> ps = new ArrayList<>();",
+          "        ps.add(new Person(\"Zed\", 30));",
+          "        ps.add(new Person(\"Amy\", 25));",
+          "        ps.add(new Person(\"Bob\", 30));",
+          "        Collections.sort(ps);",
+          "        for (Person p : ps) {",
+          "            System.out.print(p.name + \" \");",
+          "        }",
+          "    }",
+          "}",
+          "",
+          "class Person implements Comparable<Person> {",
+          "    String name;",
+          "    int age;",
+          "",
+          "    Person(String name, int age) {",
+          "        this.name = name;",
+          "        this.age = age;",
+          "    }",
+          "",
+          "    @Override",
+          "    public int compareTo(Person other) {",
+          "        return age - other.age;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "ps"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 26,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "To sort Persons, sort asks two of them at a time: compareTo."
+        },
+        {
+          "at": {
+            "line": 27,
+            "hit": 1,
+            "event": "Return"
+          },
+          "text": "this is one Person and other the next. age - other.age is negative when this is younger."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": "last",
+            "event": "Print"
+          },
+          "text": "Youngest first. Zed and Bob tie at 30 and keep the order they had."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: a Comparator gives another order",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Person> ps = new ArrayList<>();",
+          "        ps.add(new Person(\"Zed\", 30));",
+          "        ps.add(new Person(\"Amy\", 25));",
+          "        ps.add(new Person(\"Bob\", 30));",
+          "        Collections.sort(ps, new ByName());",
+          "        for (Person p : ps) {",
+          "            System.out.print(p.name + \" \");",
+          "        }",
+          "    }",
+          "}",
+          "",
+          "class Person implements Comparable<Person> {",
+          "    String name;",
+          "    int age;",
+          "",
+          "    Person(String name, int age) {",
+          "        this.name = name;",
+          "        this.age = age;",
+          "    }",
+          "",
+          "    @Override",
+          "    public int compareTo(Person other) {",
+          "        return age - other.age;",
+          "    }",
+          "}",
+          "",
+          "class ByName implements Comparator<Person> {",
+          "    @Override",
+          "    public int compare(Person a, Person b) {",
+          "        return a.name.compareTo(b.name);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "ps"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "New"
+          },
+          "text": "A ByName object holds a way to compare: compare(a, b) on the names."
+        },
+        {
+          "at": {
+            "line": 33,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "sort asks the Comparator now, not compareTo."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": "last",
+            "event": "Print"
+          },
+          "text": "A to Z by name. Person did not change; the sort was given another order."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Collections.sort puts numbers smallest first and text A to Z.",
+    "compareTo gives a negative number when this one comes first, a positive one when the other does.",
+    "A tie is broken only if compareTo compares something else next."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Box a = new Box(2);",
+          "        Box b = new Box(5);",
+          "        int x = a.compareTo(b);",
+          "        int y = b.compareTo(a);",
+          "        System.out.println(x + \" \" + y + \" \" + a.compareTo(new Box(2)));",
+          "    }",
+          "}",
+          "",
+          "class Box implements Comparable<Box> {",
+          "    int w;",
+          "",
+          "    Box(int w) {",
+          "        this.w = w;",
+          "    }",
+          "",
+          "    @Override",
+          "    public int compareTo(Box other) {",
+          "        return w - other.w;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3 -3 0",
+          "why": "a.compareTo(b) is a's w minus b's: 2 - 5 = -3. Negative: a comes first.",
+          "replay": {
+            "line": 20,
+            "hit": 1,
+            "event": "Return"
+          }
+        },
+        {
+          "answer": "-1 1 0",
+          "why": "compareTo gives back w - other.w itself, not just -1 or 1: 2 - 5 is -3.",
+          "replay": {
+            "line": 20,
+            "hit": 1,
+            "event": "Return"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = new ArrayList<>(List.of(\"cc\", \"d\", \"bb\", \"a\"));",
+          "        Collections.sort(w, new ByLen());",
+          "        System.out.println(w);",
+          "    }",
+          "}",
+          "",
+          "class ByLen implements Comparator<String> {",
+          "    @Override",
+          "    public int compare(String x, String y) {",
+          "        return x.length() - y.length();",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[a, d, bb, cc]",
+          "why": "ByLen compares only lengths. d and a tie, so they keep their order: d first.",
+          "replay": {
+            "line": 7,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "[cc, bb, d, a]",
+          "why": "x.length() - y.length() is negative when x is shorter: the shortest come first.",
+          "replay": {
+            "line": 6,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "w"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 10 runs. Write i, r and first right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String[] a = {\"ox\", \"ant\", \"bee\", \"y\"};",
+          "        ByLen c = new ByLen();",
+          "        for (int i = 0; i < a.length - 1; i++) {",
+          "            int r = c.compare(a[i], a[i + 1]);",
+          "            boolean first = r < 0;",
+          "            System.out.println(i + \" \" + r + \" \" + first);",
+          "        }",
+          "    }",
+          "}",
+          "",
+          "class ByLen implements Comparator<String> {",
+          "    @Override",
+          "    public int compare(String x, String y) {",
+          "        if (x.length() != y.length()) {",
+          "            return x.length() - y.length();",
+          "        }",
+          "        return x.compareTo(y);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 10
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "r"
+        },
+        {
+          "var": "first"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box compared with the next box.",
+        "r": "Different lengths: the length difference. The same length: compareTo on the words.",
+        "first": "first is true when a[i] comes before a[i + 1]."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "i",
+            "r",
+            "first"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Tasks should sort with the smallest number first: a task numbered 1 before one numbered 3.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Task implements Comparable<Task> {",
+      "    String name;",
+      "    int n;",
+      "",
+      "    Task(String name, int n) {",
+      "        this.name = name;",
+      "        this.n = n;",
+      "    }",
+      "",
+      "    @Override",
+      "    public int compareTo(Task other) {",
+      "        return other.n - n;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Task implements Comparable<Task> {",
+      "    String name;",
+      "    int n;",
+      "",
+      "    Task(String name, int n) {",
+      "        this.name = name;",
+      "        this.n = n;",
+      "    }",
+      "",
+      "    @Override",
+      "    public int compareTo(Task other) {",
+      "        return n - other.n;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "List<Task> t = new ArrayList<>();",
+          "t.add(new Task(\"mop\", 3));",
+          "t.add(new Task(\"dust\", 1));",
+          "t.add(new Task(\"cook\", 2));",
+          "Collections.sort(t);",
+          "for (Task x : t) {",
+          "    System.out.print(x.name + \" \");",
+          "}",
+          "System.out.println();"
+        ],
+        "show": "sort tasks mop 3, dust 1, cook 2"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "List<Task> t = new ArrayList<>();",
+          "t.add(new Task(\"a\", 1));",
+          "t.add(new Task(\"b\", 2));",
+          "Collections.sort(t);",
+          "for (Task x : t) {",
+          "    System.out.print(x.name + \" \");",
+          "}",
+          "System.out.println();"
+        ],
+        "show": "sort tasks a 1, b 2",
+        "edge": "already in order"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "List<Task> t = new ArrayList<>();",
+          "t.add(new Task(\"x\", 5));",
+          "t.add(new Task(\"y\", 5));",
+          "Collections.sort(t);",
+          "for (Task x : t) {",
+          "    System.out.print(x.name + \" \");",
+          "}",
+          "System.out.println();"
+        ],
+        "show": "sort tasks x 5, y 5",
+        "edge": "a tie"
+      }
+    ],
+    "bugWhy": "other.n - n is negative when this number is larger, so the largest came first. this minus other puts the smallest first.",
+    "viz": [
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "t"
+        ]
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Team, made from a name and",
+      "its points. Teams sort with the most points",
+      "first, and on the same points by name, A to Z.",
+      "Make Team Comparable."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "List<Team> t = new ArrayList<>();",
+          "t.add(new Team(\"Owls\", 3));",
+          "t.add(new Team(\"Bees\", 7));",
+          "t.add(new Team(\"Ants\", 3));",
+          "Collections.sort(t);",
+          "for (Team x : t) {",
+          "    System.out.print(x.name + \" \");",
+          "}",
+          "System.out.println();"
+        ],
+        "show": "sort Owls 3, Bees 7, Ants 3",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "List<Team> t = new ArrayList<>();",
+          "t.add(new Team(\"Cats\", 1));",
+          "t.add(new Team(\"Ants\", 1));",
+          "t.add(new Team(\"Bees\", 1));",
+          "Collections.sort(t);",
+          "for (Team x : t) {",
+          "    System.out.print(x.name + \" \");",
+          "}",
+          "System.out.println();"
+        ],
+        "show": "sort Cats 1, Ants 1, Bees 1",
+        "edge": "every team ties"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "List<Team> t = new ArrayList<>();",
+          "t.add(new Team(\"Solo\", 4));",
+          "Collections.sort(t);",
+          "for (Team x : t) {",
+          "    System.out.print(x.name + \" \");",
+          "}",
+          "System.out.println();"
+        ],
+        "show": "sort Solo 4",
+        "edge": "one team"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "System.out.println(new Team(\"A\", 5).compareTo(new Team(\"B\", 2)) < 0);"
+        ],
+        "show": "Team A 5 compared with Team B 2",
+        "edge": "more points comes first"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "List<Team> t = new ArrayList<>();",
+          "t.add(new Team(\"Yaks\", 0));",
+          "t.add(new Team(\"Elk\", 9));",
+          "t.add(new Team(\"Emu\", 9));",
+          "t.add(new Team(\"Ox\", 4));",
+          "Collections.sort(t);",
+          "for (Team x : t) {",
+          "    System.out.print(x.name + \" \");",
+          "}",
+          "System.out.println();"
+        ],
+        "show": "sort Yaks 0, Elk 9, Emu 9, Ox 4"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "List<Team> t = new ArrayList<>();",
+          "t.add(new Team(\"Ann\", 2));",
+          "t.add(new Team(\"Bo\", 6));",
+          "Collections.sort(t);",
+          "for (Team x : t) {",
+          "    System.out.print(x.name + \" \");",
+          "}",
+          "System.out.println();"
+        ],
+        "show": "sort Ann 2, Bo 6"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Team implements Comparable<Team> {",
+      "    String name;",
+      "    int points;",
+      "",
+      "    Team(String name, int points) {",
+      "        this.name = name;",
+      "        this.points = points;",
+      "    }",
+      "",
+      "    @Override",
+      "    public int compareTo(Team other) {",
+      "        if (points != other.points) {",
+      "            return other.points - points;",
+      "        }",
+      "        return name.compareTo(other.name);",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "fewest-first",
+        "line": 15,
+        "find": "return other.points - points;",
+        "replace": "return points - other.points;",
+        "why": "The fewest points came first. other.points - points is negative when this team has more: it comes first."
+      },
+      {
+        "id": "names-backwards",
+        "line": 17,
+        "find": "return name.compareTo(other.name);",
+        "replace": "return other.name.compareTo(name);",
+        "why": "Teams on the same points went Z to A. name.compareTo(other.name) puts A first."
+      },
+      {
+        "id": "no-tie",
+        "line": 17,
+        "find": "return name.compareTo(other.name);",
+        "replace": "return 0;",
+        "why": "On a tie, the teams kept the order they came in. Compare the names to break the tie."
+      }
+    ],
+    "hints": [
+      "If the points differ, give back the other's points minus this team's: more points then comes first. If they are the same, compare the names.",
+      "Owls 3, Bees 7, Ants 3: Bees against Owls, 3 minus 7 is negative 4, so Bees comes first. Ants against Owls have 3 each, so compare the names: Ants comes before Owls. The order is Bees, Ants, Owls."
+    ],
+    "viz": [
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "t"
+        ]
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

@@ -1,0 +1,588 @@
+{
+  "schema": 1,
+  "id": "java-s09-l09",
+  "language": "java",
+  "stage": 9,
+  "day": 129,
+  "title": "Counting with a map",
+  "goal": "m.put(x, m.getOrDefault(x, 0) + 1) counts; a second walk answers questions.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s07-l09",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Counting the letters of a word",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"banana\";",
+          "        Map<Character, Integer> m = new HashMap<>();",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            char c = s.charAt(i);",
+          "            m.put(c, m.getOrDefault(c, 0) + 1);",
+          "        }",
+          "        System.out.println(m);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "i",
+            "c"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "b is not a key yet: getOrDefault gives 0, and b gets 0 + 1 = 1."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 4,
+            "event": "Op"
+          },
+          "text": "a is a key with 1: getOrDefault gives 1, so a gets 2."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1
+          },
+          "text": "Each letter with the number of times it came. No array of 26 boxes was needed."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: counting words",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> s = List.of(\"red\", \"tan\", \"red\", \"red\", \"tan\", \"sky\");",
+          "        Map<String, Integer> m = new HashMap<>();",
+          "        for (String c : s) {",
+          "            m.put(c, m.getOrDefault(c, 0) + 1);",
+          "        }",
+          "        System.out.println(m);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "c"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 3,
+            "event": "Op"
+          },
+          "text": "The same line counts words: red comes a second time and gets 2."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "Any value can be a key, so the same line counts letters, words or numbers."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The first letter that comes once",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = \"swiss\";",
+          "        Map<Character, Integer> m = new HashMap<>();",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            m.put(s.charAt(i), m.getOrDefault(s.charAt(i), 0) + 1);",
+          "        }",
+          "        for (int i = 0; i < s.length(); i++) {",
+          "            if (m.get(s.charAt(i)) == 1) {",
+          "                System.out.println(s.charAt(i));",
+          "                break;",
+          "            }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 10,
+          "columns": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "The counts are made: s 3, w 1, i 1. Now walk the word again, from its start."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 2,
+            "event": "Condition"
+          },
+          "text": "w came once. Walking the word, not the map, finds the first such letter: w."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1,
+            "event": "Jump"
+          },
+          "text": "Found: break stops the walk, so i is never printed."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "m.put(x, m.getOrDefault(x, 0) + 1) gives 1 to a new value and adds 1 to one met before.",
+    "Walk the values in their own order to find the first one that comes once.",
+    "> keeps the first value met on a tie; >= would take the last."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<String, Integer> m = new HashMap<>();",
+          "        for (String w : List.of(\"ox\", \"ox\", \"elk\")) {",
+          "            m.put(w, m.getOrDefault(w, 0) + 1);",
+          "        }",
+          "        int a = m.get(\"ox\");",
+          "        int b = m.getOrDefault(\"yak\", 0);",
+          "        System.out.println(a + \" \" + m.get(\"elk\") + \" \" + b);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "1 1 0",
+          "why": "The second ox finds the key ox with 1, so it gets 1 + 1 = 2.",
+          "replay": {
+            "line": 7,
+            "hit": 2,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "2 1 null",
+          "why": "yak is not a key, so getOrDefault gives back the default it was given: 0.",
+          "replay": {
+            "line": 10,
+            "hit": 1,
+            "event": "Declare"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "w"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String best = \"\";",
+          "        for (String w : List.of(\"cat\", \"dog\", \"ox\", \"emu\")) {",
+          "            if (w.length() > best.length()) {",
+          "                best = w;",
+          "            }",
+          "        }",
+          "        System.out.println(best);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "emu",
+          "why": "emu is only as long as cat, not longer. With >, a tie keeps the first: cat.",
+          "replay": {
+            "line": 7,
+            "hit": 4,
+            "event": "Condition"
+          }
+        },
+        {
+          "answer": "dog",
+          "why": "dog is as long as cat, not longer, so best stays cat.",
+          "replay": {
+            "line": 7,
+            "hit": 2,
+            "event": "Condition"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "w",
+            "best"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 11 runs. Write x and c right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = List.of(\"b\", \"a\", \"b\", \"c\", \"a\", \"b\");",
+          "        Map<String, Integer> m = new HashMap<>();",
+          "        for (String x : w) {",
+          "            m.put(x, m.getOrDefault(x, 0) + 1);",
+          "        }",
+          "        for (String x : w) {",
+          "            int c = m.get(x);",
+          "        }",
+          "        System.out.println(m);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 11
+      },
+      "columns": [
+        {
+          "var": "x"
+        },
+        {
+          "var": "c"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "x": "The second walk goes over the list again, in its own order, repeats too.",
+        "c": "c is the full count of x, made by the first walk: b 3, a 2, c 1."
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 10,
+          "columns": [
+            "x",
+            "c"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Tally.count(w) should give back a map from each word to how many times it comes: [a, b, a] gives {a=2, b=1}.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Tally {",
+      "    static Map<String, Integer> count(List<String> w) {",
+      "        Map<String, Integer> m = new HashMap<>();",
+      "        for (String x : w) {",
+      "            m.put(x, 1);",
+      "        }",
+      "        return m;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Tally {",
+      "    static Map<String, Integer> count(List<String> w) {",
+      "        Map<String, Integer> m = new HashMap<>();",
+      "        for (String x : w) {",
+      "            m.put(x, m.getOrDefault(x, 0) + 1);",
+      "        }",
+      "        return m;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Map<String, Integer> m = Tally.count(List.of(\"a\", \"b\", \"a\"));",
+          "System.out.println(m);"
+        ],
+        "show": "Tally.count([a, b, a])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Map<String, Integer> m = Tally.count(List.of(\"z\"));",
+          "System.out.println(m);"
+        ],
+        "show": "Tally.count([z])",
+        "edge": "one word"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Map<String, Integer> m = Tally.count(List.of(\"k\", \"k\", \"k\"));",
+          "System.out.println(m);"
+        ],
+        "show": "Tally.count([k, k, k])",
+        "edge": "one word three times"
+      }
+    ],
+    "bugWhy": "put(x, 1) sets the count back to 1 each time. Add 1 to the count so far: getOrDefault(x, 0) + 1.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "m"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Talk with a method named",
+      "top. It is given a list of words and gives back",
+      "the word that comes most often; on a tie, the",
+      "one met first. No words gives back empty text."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "String w = Talk.top(List.of(\"red\", \"tan\", \"red\"));",
+          "System.out.println(w);"
+        ],
+        "show": "Talk.top([red, tan, red])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "String w = Talk.top(List.of(\"z\", \"o\", \"p\", \"p\", \"o\"));",
+          "System.out.println(w);"
+        ],
+        "show": "Talk.top([z, o, p, p, o])",
+        "edge": "a tie: o is met first"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "String w = Talk.top(List.of());",
+          "System.out.println(w);"
+        ],
+        "show": "Talk.top([])",
+        "edge": "no words"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "String w = Talk.top(List.of(\"solo\"));",
+          "System.out.println(w);"
+        ],
+        "show": "Talk.top([solo])",
+        "edge": "one word"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "String w = Talk.top(List.of(\"a\", \"b\", \"c\"));",
+          "System.out.println(w);"
+        ],
+        "show": "Talk.top([a, b, c])",
+        "edge": "every word once"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "String w = Talk.top(List.of(\"x\", \"y\", \"y\"));",
+          "System.out.println(w);"
+        ],
+        "show": "Talk.top([x, y, y])"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "String w = Talk.top(List.of(\"b\", \"a\", \"b\", \"a\"));",
+          "System.out.println(w);"
+        ],
+        "show": "Talk.top([b, a, b, a])"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Talk {",
+      "    static String top(List<String> words) {",
+      "        Map<String, Integer> m = new HashMap<>();",
+      "        for (String w : words) {",
+      "            m.put(w, m.getOrDefault(w, 0) + 1);",
+      "        }",
+      "        String best = \"\";",
+      "        int most = 0;",
+      "        for (String w : words) {",
+      "            if (m.get(w) > most) {",
+      "                most = m.get(w);",
+      "                best = w;",
+      "            }",
+      "        }",
+      "        return best;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "ge-last",
+        "line": 12,
+        "find": "m.get(w) > most",
+        "replace": "m.get(w) >= most",
+        "why": "With >=, a later word that only ties takes over. With >, the first word met keeps its place."
+      },
+      {
+        "id": "put-one",
+        "line": 7,
+        "find": "m.getOrDefault(w, 0) + 1",
+        "replace": "1",
+        "why": "Every count was set to 1, so the first word always won. Add 1 to the count so far."
+      },
+      {
+        "id": "walks-map",
+        "line": 11,
+        "find": "String w : words",
+        "replace": "String w : m.keySet()",
+        "why": "The map gives its keys in its own order, not the list's, so a tie went to the wrong word. Walk the list."
+      },
+      {
+        "id": "best-not-set",
+        "line": 14,
+        "find": "best = w;",
+        "replace": "",
+        "why": "most was raised, but best was never set, so the answer stayed empty. Keep the word with its count."
+      }
+    ],
+    "hints": [
+      "First count every word in a map. Then walk the list again: when a word's count is more than the most seen so far, keep that count and that word.",
+      "[z, o, p, p, o]: the counts are z 1, o 2, p 2. Walk again: z has 1, more than 0, so keep z. o has 2, more than 1: keep o. p has 2, not more than 2, so o stays. The answer is o."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "m"
+      }
+    ]
+  }
+}

@@ -59,7 +59,8 @@
       "number": 9,
       "title": "Collections and hashing",
       "lessons": ["java-s09-l01", "java-s09-l02", "java-s09-l03", "java-s09-l04", "java-s09-l05",
-        "java-s09-l06"]
+        "java-s09-l06", "java-s09-l07", "java-s09-l08", "java-s09-l09", "java-s09-l10", "java-s09-l11",
+        "java-s09-l12"]
     }
   ]
 }

@@ -1,0 +1,535 @@
+{
+  "schema": 1,
+  "id": "java-s09-l11",
+  "language": "java",
+  "stage": 9,
+  "day": 131,
+  "title": "Ordered maps and sets",
+  "goal": "A TreeMap keeps keys sorted; a LinkedHashMap keeps the order they first came.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s09-l05",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A HashMap gives its keys in bucket order",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<Integer, String> m = new HashMap<>();",
+          "        m.put(13, \"c\");",
+          "        m.put(20, \"a\");",
+          "        m.put(5, \"b\");",
+          "        System.out.println(m);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "m"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "20 % 16 is 4, a lower bucket than 13's."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Bucket order: 20 (bucket 4), 5, 13. Neither sorted nor the order of the puts."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: a TreeMap keeps its keys sorted",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        TreeMap<Integer, String> m = new TreeMap<>();",
+          "        m.put(13, \"c\");",
+          "        m.put(20, \"a\");",
+          "        m.put(5, \"b\");",
+          "        System.out.println(m);",
+          "        System.out.println(m.firstKey() + \" \" + m.lastKey());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "A TreeMap puts each new key in its sorted place: 5 goes before 13."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "Smallest key first, whatever order the puts came in."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "firstKey is the smallest key and lastKey the largest."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Arrival order, and a sorted set",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<String, Integer> m = new LinkedHashMap<>();",
+          "        m.put(\"pear\", 3);",
+          "        m.put(\"fig\", 1);",
+          "        m.put(\"pear\", 5);",
+          "        System.out.println(m);",
+          "        Set<String> s = new TreeSet<>();",
+          "        s.add(\"pear\");",
+          "        s.add(\"fig\");",
+          "        s.add(\"kiwi\");",
+          "        s.add(\"fig\");",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "pear is a key already: its value becomes 5, and it keeps its place, first."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1
+          },
+          "text": "A LinkedHashMap gives its keys in the order they first came."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1
+          },
+          "text": "A TreeSet keeps one of each, sorted A to Z."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A HashMap gives its keys in bucket order, which looks random.",
+    "A TreeMap or TreeSet keeps keys sorted; a Linked one keeps arrival order.",
+    "Putting a key again changes its value but not its place."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        TreeMap<String, Integer> m = new TreeMap<>();",
+          "        m.put(\"emu\", 2);",
+          "        m.put(\"Cat\", 4);",
+          "        m.put(\"bee\", 6);",
+          "        m.put(\"emu\", 1);",
+          "        System.out.println(m.firstKey() + \" \" + m.lastKey() + \" \" + m.size());",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "bee emu 3",
+          "why": "Every capital comes before every small letter, so Cat is the first key.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "Cat emu 4",
+          "why": "emu is a key already: the fourth put changes its value. There are 3 keys.",
+          "replay": {
+            "line": 9,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<String, Integer> m = new LinkedHashMap<>();",
+          "        m.put(\"b\", 1);",
+          "        m.put(\"a\", 2);",
+          "        m.put(\"b\", m.get(\"b\") + 5);",
+          "        System.out.println(m);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "{a=2, b=6}",
+          "why": "A LinkedHashMap is not sorted, and b keeps its place when its value changes: b first.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "{b=5, a=2}",
+          "why": "m.get(\"b\") is 1, so the new value is 1 + 5 = 6.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write k, lo and hi right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        TreeMap<Integer, String> m = new TreeMap<>();",
+          "        for (int k : List.of(40, 15, 70, 5)) {",
+          "            m.put(k, \"x\");",
+          "            int lo = m.firstKey();",
+          "            int hi = m.lastKey();",
+          "        }",
+          "        System.out.println(m.keySet());",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "k"
+        },
+        {
+          "var": "lo"
+        },
+        {
+          "var": "hi"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "k": "k is the key put in this round.",
+        "lo": "firstKey is the smallest key so far.",
+        "hi": "lastKey is the largest key so far."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "k",
+            "lo",
+            "hi"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Guests.once(names) should keep each name once, in the order it first came: [Tom, Ann, Tom, Bo] gives [Tom, Ann, Bo].",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Guests {",
+      "    static Set<String> once(List<String> names) {",
+      "        Set<String> s = new HashSet<>();",
+      "        for (String n : names) {",
+      "            s.add(n);",
+      "        }",
+      "        return s;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Guests {",
+      "    static Set<String> once(List<String> names) {",
+      "        Set<String> s = new LinkedHashSet<>();",
+      "        for (String n : names) {",
+      "            s.add(n);",
+      "        }",
+      "        return s;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Set<String> s = Guests.once(List.of(\"Tom\", \"Ann\", \"Tom\", \"Bo\"));",
+          "System.out.println(s);"
+        ],
+        "show": "Guests.once([Tom, Ann, Tom, Bo])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Set<String> s = Guests.once(List.of(\"Cy\"));",
+          "System.out.println(s);"
+        ],
+        "show": "Guests.once([Cy])",
+        "edge": "one name"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Set<String> s = Guests.once(List.of(\"Zoe\", \"Al\", \"Zoe\"));",
+          "System.out.println(s);"
+        ],
+        "show": "Guests.once([Zoe, Al, Zoe])"
+      }
+    ],
+    "bugWhy": "A HashSet keeps one of each but gives them in bucket order. A LinkedHashSet keeps the order in which each first came.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "s"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Scores with a method named",
+      "totals. It is given a list of names and a list",
+      "of their points, box by box. It gives back a map",
+      "from each name to its total, names A to Z."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Map<String, Integer> m = Scores.totals(List.of(\"Bo\", \"Al\", \"Bo\"), List.of(3, 5, 4));",
+          "System.out.println(m);"
+        ],
+        "show": "Scores.totals([Bo, Al, Bo], [3, 5, 4])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Map<String, Integer> m = Scores.totals(List.of(), List.of());",
+          "System.out.println(m);"
+        ],
+        "show": "Scores.totals([], [])",
+        "edge": "no names"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Map<String, Integer> m = Scores.totals(List.of(\"Cy\"), List.of(9));",
+          "System.out.println(m);"
+        ],
+        "show": "Scores.totals([Cy], [9])",
+        "edge": "one name"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Map<String, Integer> m = Scores.totals(List.of(\"Zed\", \"Amy\", \"Max\"), List.of(1, 2, 3));",
+          "System.out.println(m);"
+        ],
+        "show": "Scores.totals([Zed, Amy, Max], [1, 2, 3])",
+        "edge": "each name once"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Map<String, Integer> m = Scores.totals(List.of(\"Al\", \"Al\", \"Al\"), List.of(2, 0, 5));",
+          "System.out.println(m);"
+        ],
+        "show": "Scores.totals([Al, Al, Al], [2, 0, 5])",
+        "edge": "one name three times"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Map<String, Integer> m = Scores.totals(List.of(\"Ed\", \"Di\", \"Ed\"), List.of(0, 4, 6));",
+          "System.out.println(m);"
+        ],
+        "show": "Scores.totals([Ed, Di, Ed], [0, 4, 6])"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Scores {",
+      "    static Map<String, Integer> totals(List<String> who, List<Integer> pts) {",
+      "        Map<String, Integer> m = new TreeMap<>();",
+      "        for (int i = 0; i < who.size(); i++) {",
+      "            String w = who.get(i);",
+      "            m.put(w, m.getOrDefault(w, 0) + pts.get(i));",
+      "        }",
+      "        return m;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "hash-map",
+        "line": 5,
+        "find": "new TreeMap<>()",
+        "replace": "new HashMap<>()",
+        "why": "A HashMap gives its names in bucket order, not A to Z. A TreeMap keeps them sorted."
+      },
+      {
+        "id": "linked",
+        "line": 5,
+        "find": "new TreeMap<>()",
+        "replace": "new LinkedHashMap<>()",
+        "why": "A LinkedHashMap gives the names in the order they came. A TreeMap keeps them A to Z."
+      },
+      {
+        "id": "put-replaces",
+        "line": 8,
+        "find": "m.getOrDefault(w, 0) + pts.get(i)",
+        "replace": "pts.get(i)",
+        "why": "Each name kept only its last points. Add the new points to the total so far."
+      },
+      {
+        "id": "counts",
+        "line": 8,
+        "find": "pts.get(i)",
+        "replace": "1",
+        "why": "That counts how many times each name came. Add the points of box i instead."
+      }
+    ],
+    "hints": [
+      "Use a map that keeps its keys A to Z. Walk the boxes: for box i, add the points of box i to the total so far of the name in box i (0 for a name not met yet).",
+      "Bo 3, Al 5, Bo 4: Bo is new, so its total is 0 plus 3, 3. Al is new: 5. Bo again: 3 plus 4 is 7. The map gives Al first, then Bo: Al 5, Bo 7."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "who",
+          "pts"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,571 @@
+{
+  "schema": 1,
+  "id": "java-s09-l12",
+  "language": "java",
+  "stage": 9,
+  "day": 132,
+  "title": "Stage 9 finale: two numbers that add up",
+  "goal": "One pass with a set or a map finds a pair that adds up to a target.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s09-l09",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Every pair, with two loops",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {3, 8, 5, 1};",
+          "        int target = 6;",
+          "        boolean found = false;",
+          "        for (int i = 0; i < a.length; i++) {",
+          "            for (int j = i + 1; j < a.length; j++) {",
+          "                if (a[i] + a[j] == target) {",
+          "                    found = true;",
+          "                }",
+          "            }",
+          "        }",
+          "        System.out.println(found);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i",
+            "j"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "Every pair is tried: 3 and 8, then 3 and 5, and so on."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1,
+            "event": "Assign"
+          },
+          "text": "The last pair, 5 and 1, adds up to 6."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1
+          },
+          "text": "6 pairs for 4 values. For 1,000 values, about 500,000."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One pass: has the partner been seen?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {3, 8, 5, 1};",
+          "        int target = 6;",
+          "        boolean found = false;",
+          "        Set<Integer> seen = new HashSet<>();",
+          "        for (int x : a) {",
+          "            if (seen.contains(target - x)) {",
+          "                found = true;",
+          "            }",
+          "            seen.add(x);",
+          "        }",
+          "        System.out.println(found);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ]
+        },
+        {
+          "type": "hashBuckets",
+          "variable": "seen"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "3 needs 6 - 3 = 3. Nothing is seen yet, so no partner."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "Only now is 3 added: a value cannot be its own partner."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 4,
+            "event": "Condition"
+          },
+          "text": "1 needs 5, and 5 was seen. One pass, one look in the set per value."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Two loops try every pair; one pass looks for the partner target - x.",
+    "Look for the partner first, then remember x.",
+    "putIfAbsent keeps a value's first box."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {7, 2, 7, 4};",
+          "        Map<Integer, Integer> first = new HashMap<>();",
+          "        for (int i = 0; i < a.length; i++) {",
+          "            first.putIfAbsent(a[i], i);",
+          "        }",
+          "        System.out.println(first.get(7) + \" \" + first.get(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2 3",
+          "why": "putIfAbsent does nothing when the key is there: 7 keeps box 0.",
+          "replay": {
+            "line": 8,
+            "hit": 3,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "7 4",
+          "why": "The map is from each value to its box, so get(7) gives a box number.",
+          "replay": {
+            "line": 10,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "hashBuckets",
+          "variable": "first"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {3, 8, 7, 2};",
+          "        int target = 10;",
+          "        Set<Integer> seen = new HashSet<>();",
+          "        for (int x : a) {",
+          "            if (seen.contains(target - x)) {",
+          "                System.out.print((target - x) + \"+\" + x + \" \");",
+          "            }",
+          "            seen.add(x);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7+3 2+8",
+          "why": "A pair is printed when its second value comes: the partner, seen before, comes first.",
+          "replay": {
+            "line": 10,
+            "hit": 1,
+            "event": "Print"
+          }
+        },
+        {
+          "answer": "3+7",
+          "why": "The walk goes on after the first pair: 2 needs 8, which was seen.",
+          "replay": {
+            "line": 9,
+            "hit": 4,
+            "event": "Condition"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ]
+        },
+        {
+          "type": "hashBuckets",
+          "variable": "seen"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 12 runs. Write x, need and hit right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {4, 9, 1, 6};",
+          "        int target = 10;",
+          "        Set<Integer> seen = new HashSet<>();",
+          "        for (int x : a) {",
+          "            int need = target - x;",
+          "            boolean hit = seen.contains(need);",
+          "            seen.add(x);",
+          "            System.out.println(x + \" \" + need + \" \" + hit);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 12
+      },
+      "columns": [
+        {
+          "var": "x"
+        },
+        {
+          "var": "need"
+        },
+        {
+          "var": "hit"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "x": "x is the value of this round.",
+        "need": "need is the partner x needs: 10 - x.",
+        "hit": "hit is true when need was seen in an earlier round."
+      },
+      "viz": [
+        {
+          "type": "hashBuckets",
+          "variable": "seen"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 8,
+          "columns": [
+            "x",
+            "need",
+            "hit"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Pairs.has(a, target) answers whether two different boxes of a add up to target: [5] with 10 is false, as 5 is in one box only.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Pairs {",
+      "    static boolean has(int[] a, int target) {",
+      "        Set<Integer> seen = new HashSet<>();",
+      "        for (int x : a) {",
+      "            seen.add(x);",
+      "            if (seen.contains(target - x)) {",
+      "                return true;",
+      "            }",
+      "        }",
+      "        return false;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Pairs {",
+      "    static boolean has(int[] a, int target) {",
+      "        Set<Integer> seen = new HashSet<>();",
+      "        for (int x : a) {",
+      "            if (seen.contains(target - x)) {",
+      "                return true;",
+      "            }",
+      "            seen.add(x);",
+      "        }",
+      "        return false;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "boolean found = Pairs.has(new int[] {5}, 10);",
+          "System.out.println(found);"
+        ],
+        "show": "Pairs.has([5], 10)",
+        "edge": "one value, half of target"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "boolean found = Pairs.has(new int[] {3, 7}, 10);",
+          "System.out.println(found);"
+        ],
+        "show": "Pairs.has([3, 7], 10)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "boolean found = Pairs.has(new int[] {5, 1}, 10);",
+          "System.out.println(found);"
+        ],
+        "show": "Pairs.has([5, 1], 10)"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "boolean found = Pairs.has(new int[] {5, 5}, 10);",
+          "System.out.println(found);"
+        ],
+        "show": "Pairs.has([5, 5], 10)",
+        "edge": "two boxes with the same value"
+      }
+    ],
+    "bugWhy": "x was added before its partner was looked for, so 5 found itself as the partner of 5. Look first, then add.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "seen"
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "a holds whole numbers. Find boxes i and j, i < j,",
+      "whose values add up to target: the smallest j,",
+      "then the smallest i. Print i and j, or none.",
+      "Use a map from each value to its first box."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "a": "new int[] {2, 7, 11, 15}",
+          "target": "9"
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "a": "new int[] {1, 2}",
+          "target": "5"
+        },
+        "edge": "no pair"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "a": "new int[] {4, 1}",
+          "target": "8"
+        },
+        "edge": "4 would need itself"
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "a": "new int[] {4, 4}",
+          "target": "8"
+        },
+        "edge": "two boxes, the same value"
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "a": "new int[] {1, 1, 3}",
+          "target": "4"
+        }
+      },
+      {
+        "id": "t6",
+        "inputs": {
+          "a": "new int[] {3, 5, 2, 5}",
+          "target": "10"
+        }
+      },
+      {
+        "id": "t7",
+        "inputs": {
+          "a": "new int[] {}",
+          "target": "0"
+        },
+        "edge": "an empty array"
+      },
+      {
+        "id": "t8",
+        "inputs": {
+          "a": "new int[] {5, 5, 5}",
+          "target": "10"
+        }
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "public class Main {",
+      "    public static void main(String[] args) {",
+      "        int[] a = {2, 7, 11, 15};",
+      "        int target = 9;",
+      "        Map<Integer, Integer> first = new HashMap<>();",
+      "        String answer = \"none\";",
+      "        for (int j = 0; j < a.length; j++) {",
+      "            int need = target - a[j];",
+      "            if (first.containsKey(need)) {",
+      "                answer = first.get(need) + \" \" + j;",
+      "                break;",
+      "            }",
+      "            first.putIfAbsent(a[j], j);",
+      "        }",
+      "        System.out.println(answer);",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "put-not-first",
+        "line": 15,
+        "find": "first.putIfAbsent(a[j], j);",
+        "replace": "first.put(a[j], j);",
+        "why": "put moved a value to its latest box, so i was not the smallest. putIfAbsent keeps the first box."
+      },
+      {
+        "id": "no-break",
+        "line": 13,
+        "find": "break;",
+        "replace": "",
+        "why": "Without break the walk went on, and a later pair replaced the first one found."
+      },
+      {
+        "id": "values-not-boxes",
+        "line": 12,
+        "find": "first.get(need) + \" \" + j",
+        "replace": "need + \" \" + a[j]",
+        "why": "That prints the two values. The answer is their boxes: the map gives the partner's box, and j is this one."
+      },
+      {
+        "id": "starts-at-1",
+        "line": 9,
+        "find": "int j = 0",
+        "replace": "int j = 1",
+        "why": "Box 0 was never put in the map, so a pair that uses it was missed. Start at box 0."
+      }
+    ],
+    "hints": [
+      "Walk j from box 0. The partner of a[j] is target minus a[j]: if the map holds it, print the map's box for it and j, and stop. If not, remember a[j] with its box, unless it is in the map already.",
+      "2, 7, 11, 15 with target 9: box 0 holds 2, which needs 7. The map is empty, so remember 2 at box 0. Box 1 holds 7, which needs 2: the map has 2 at box 0. Print 0 1."
+    ],
+    "viz": [
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "a"
+        ],
+        "pointers": [
+          "j"
+        ]
+      },
+      {
+        "type": "hashBuckets",
+        "variable": "first"
+      }
+    ]
+  }
+}

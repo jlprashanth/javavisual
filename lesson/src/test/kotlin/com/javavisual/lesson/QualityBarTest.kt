@@ -149,7 +149,7 @@ class QualityBarTest {
         val mainAlone = all.filter { it.write.mode == WriteMode.FILE && it.write.solution.count { l -> l.trim().startsWith("static ") && l.trim().endsWith("{") } == 0 && it.write.solution.none { l -> l.startsWith("class ") || l.startsWith("abstract class ") } }
         assertTrue("some Write is a file with main alone", mainAlone.isNotEmpty())
         for (lesson in mainAlone) {
-            assertEquals("Day ${lesson.day}", lesson.write.solution.drop(2).dropLast(2), withoutFrame(lesson))
+            assertEquals("Day ${lesson.day}", withoutImports(lesson.write.solution).drop(2).dropLast(2), withoutFrame(lesson))
         }
     }
 
@@ -173,13 +173,19 @@ class QualityBarTest {
      * `main` alone loses exactly what it lost before (the first two lines and the last two).
      */
     private fun withoutFrame(lesson: Lesson): List<String> {
-        val solution = lesson.write.solution
+        val solution = withoutImports(lesson.write.solution)
         if (lesson.write.mode != WriteMode.FILE) return solution
         val header = solution.indexOfFirst { it.trim() == MAIN_HEADER }
         require(header >= 0) { "Day ${lesson.day}: no main in the Write's solution" }
         val indent = solution[header].takeWhile { it == ' ' }
         val close = (header + 1 until solution.size).first { solution[it] == "$indent}" }
         return solution.filterIndexed { i, line -> i != header && i != close && !CLASS_FRAME.matches(line) }
+    }
+
+    /** Day 132's whole file starts with `import java.util.*;` and a blank line (M47): neither is part of the problem. */
+    private fun withoutImports(code: List<String>): List<String> {
+        val imports = code.takeWhile { it.startsWith("import ") }.size
+        return if (imports == 0) code else code.drop(imports).dropWhile { it.isEmpty() }
     }
 
     private fun inputNames(lesson: Lesson): Set<String> = lesson.write.tests.flatMap { test ->

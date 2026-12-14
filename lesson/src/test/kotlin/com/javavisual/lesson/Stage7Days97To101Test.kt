@@ -144,7 +144,7 @@ class Stage7Days97To101Test {
         assertEquals(7, stage.number)
         assertEquals((1..10).map { "java-s07-l%02d".format(it) }, stage.lessons)
         assertEquals(course.stages[course.stages.size - 3], stage)
-        assertEquals((1..126).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals((1..132).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     @Test
