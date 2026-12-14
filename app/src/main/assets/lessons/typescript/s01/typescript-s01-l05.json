@@ -1,0 +1,510 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l05",
+  "language": "typescript",
+  "stage": 1,
+  "day": 5,
+  "title": "null and undefined",
+  "goal": "Read values that may be missing with ?. and give defaults with ??.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "typescript-s01-l04",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Where undefined comes from",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const names = [\"Ann\", \"Bo\"];",
+          "console.log(names[5]);",
+          "let city: string | undefined;",
+          "console.log(city);",
+          "const user: { name: string; nick?: string } = { name: \"Ann\" };",
+          "console.log(user.nick);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "In Java this index would crash. Here a missing box just gives undefined."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "A let given no value holds undefined, not null."
+        },
+        {
+          "at": {
+            "line": 6,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "nick was never set, so reading it gives undefined."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "?. stops at a missing object",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const ann: { address?: { city: string } } = {};",
+          "const bo: { address?: { city: string } } = { address: { city: \"Oslo\" } };",
+          "console.log(ann.address?.city);",
+          "console.log(bo.address?.city);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "ann has no address. ?. stops there and gives undefined instead of crashing."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "bo has an address, so ?. goes on to its city."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "?? against ||",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const saved: number | undefined = 0;",
+          "console.log(saved || 10);",
+          "console.log(saved ?? 10);",
+          "const unset: number | undefined = undefined;",
+          "console.log(unset ?? 10);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "|| takes 10, because 0 counts as false."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "?? takes 10 only for null or undefined, so the 0 is kept."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "unset is undefined, so ?? gives 10."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Java has null. TypeScript also has undefined: a missing box, field or argument, or a let with no value.",
+    "a?.b gives undefined when a is null or undefined, instead of crashing.",
+    "a ?? b gives b only when a is null or undefined. Unlike ||, it keeps 0 and \"\"."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const order: { id: number; coupon?: { code: string } } = { id: 7 };",
+          "console.log(order.coupon?.code ?? \"none\");"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "undefined",
+          "why": "?. gives undefined here, and then ?? puts \"none\" in its place.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const volume: number | null = 0;",
+          "console.log(volume ?? 5, volume || 5);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "5 5",
+          "why": "?? replaces only null or undefined. The 0 is kept, so volume ?? 5 is 0.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "0 0",
+          "why": "|| replaces every value that counts as false, and 0 does.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "The second call gives no argument. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function hello(name?: string): string {",
+          "  return \"hi \" + (name ?? \"you\");",
+          "}",
+          "console.log(hello(\"Ann\"));",
+          "console.log(hello());"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "hi Ann\nhi undefined",
+          "why": "name was not given, so it is undefined, and ?? puts \"you\" in its place.",
+          "replay": {
+            "line": 2,
+            "event": "Return",
+            "hit": 2
+          }
+        },
+        {
+          "answer": "hi Ann\nhi null",
+          "why": "A missing argument is undefined, not null. ?? replaces it with \"you\".",
+          "replay": {
+            "line": 1,
+            "event": "Call",
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "add has no return. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function add(a: number, b: number) {",
+          "  const s = a + b;",
+          "}",
+          "console.log(add(1, 2));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3",
+          "why": "add works out s but never gives it back. A function with no return gives back undefined.",
+          "replay": {
+            "line": 3,
+            "event": "Return",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const sizes = [3, 0, 5];",
+          "let total = 0;",
+          "for (let i = 0; i < 4; i++) {",
+          "  const s = sizes[i] ?? 1;",
+          "  total = total + s;",
+          "}",
+          "console.log(total);"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "s"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i counts 0, 1, 2, 3: one more than sizes has boxes.",
+        "s": "sizes[3] is past the end, undefined, so ?? gives 1. A 0 is kept.",
+        "total": "total adds s in every round."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "i",
+            "s",
+            "total"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "A missing discount means 10 percent off. A discount of 0 means the full price. This should print the price to pay.",
+    "mode": "body",
+    "code": [
+      "const discount = item.discount || 10;",
+      "const pay = item.price - item.price * discount / 100;",
+      "console.log(pay);"
+    ],
+    "fixed": [
+      "const discount = item.discount ?? 10;",
+      "const pay = item.price - item.price * discount / 100;",
+      "console.log(pay);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "const item: { price: number; discount?: number } = { price: 80, discount: 25 };"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "const item: { price: number; discount?: number } = { price: 80 };"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "const item: { price: number; discount?: number } = { price: 80, discount: 0 };"
+        ],
+        "edge": "a discount of 0"
+      }
+    ],
+    "bugWhy": "|| also put 10 in place of the 0. ?? replaces only a missing discount.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print one line per room: its name, its host's",
+      "name or nobody, and its seats or 2 when not set",
+      "(0 seats is real): A: Ann, 4 seats. Then print",
+      "the total of the seats: total 6"
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "interface Room { name: string; host?: { name: string }; seats?: number }",
+          "const rooms: Room[] = [{ name: \"A\", host: { name: \"Ann\" }, seats: 4 }, { name: \"B\" }];"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "interface Room { name: string; host?: { name: string }; seats?: number }",
+          "const rooms: Room[] = [{ name: \"C\", host: { name: \"Bo\" }, seats: 0 }];"
+        ],
+        "edge": "a room with 0 seats"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "interface Room { name: string; host?: { name: string }; seats?: number }",
+          "const rooms: Room[] = [];"
+        ],
+        "edge": "no rooms"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "interface Room { name: string; host?: { name: string }; seats?: number }",
+          "const rooms: Room[] = [{ name: \"D\", seats: 3 }, { name: \"E\", host: { name: \"Cy\" } }];"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "interface Room { name: string; host?: { name: string }; seats?: number }",
+          "const rooms: Room[] = [{ name: \"F\", host: { name: \"Di\" }, seats: 0 }, { name: \"G\" }];"
+        ]
+      }
+    ],
+    "solution": [
+      "let total = 0;",
+      "for (const r of rooms) {",
+      "  const host = r.host?.name ?? \"nobody\";",
+      "  const seats = r.seats ?? 2;",
+      "  total = total + seats;",
+      "  console.log(r.name + \": \" + host + \", \" + seats + \" seats\");",
+      "}",
+      "console.log(\"total \" + total);"
+    ],
+    "mutants": [
+      {
+        "id": "or-not-nullish",
+        "line": 4,
+        "find": "r.seats ?? 2",
+        "replace": "r.seats || 2",
+        "why": "A room with 0 seats got 2: || replaces every value that counts as false. Use ?? to replace only a missing one."
+      },
+      {
+        "id": "host-no-default",
+        "line": 3,
+        "find": "r.host?.name ?? \"nobody\"",
+        "replace": "r.host?.name",
+        "why": "A room with no host printed undefined. ?. gives undefined there; put nobody in its place with ??."
+      },
+      {
+        "id": "total-skips-default",
+        "line": 5,
+        "find": "total + seats",
+        "replace": "total + (r.seats ?? 0)",
+        "why": "A room with no seats set has 2 seats, so the total must add 2 for it too. Add the seats you printed."
+      }
+    ],
+    "hints": [
+      "For each room, take the host's name with ?. and give nobody with ??. Take the seats with ?? and 2. Add the seats to a total, and print it at the end.",
+      "Room A has host Ann and 4 seats: A: Ann, 4 seats. Room B has neither, so its host is nobody and its seats are 2: B: nobody, 2 seats. 4 + 2 is 6, so it ends with total 6."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "seats",
+          "total"
+        ]
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

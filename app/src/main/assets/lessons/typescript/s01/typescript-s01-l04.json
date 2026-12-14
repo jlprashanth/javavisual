@@ -1,0 +1,501 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l04",
+  "language": "typescript",
+  "stage": 1,
+  "day": 4,
+  "title": "Truthy and falsy",
+  "goal": "Tell when if (x) is safe and when a real 0 needs an exact check.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "typescript-s01-l03",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A string as a condition",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const names = [\"\", \"Ann\"];",
+          "for (const name of names) {",
+          "  if (name) {",
+          "    console.log(\"hello \" + name);",
+          "  } else {",
+          "    console.log(\"no name\");",
+          "  }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Condition",
+            "hit": 1
+          },
+          "text": "Java wants a boolean here. Here the empty string \"\" counts as false."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Condition",
+            "hit": 2
+          },
+          "text": "Any other string counts as true."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "0 counts as false too",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const counts = [3, 0, undefined];",
+          "for (const count of counts) {",
+          "  if (count) {",
+          "    console.log(\"count \" + count);",
+          "  } else {",
+          "    console.log(\"no count\");",
+          "  }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Condition",
+            "hit": 2
+          },
+          "text": "0 counts as false, so a real count of 0 looks like no count at all."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Condition",
+            "hit": 3
+          },
+          "text": "undefined counts as false too. Here no count is right."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: ask exactly for undefined",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const counts = [3, 0, undefined];",
+          "for (const count of counts) {",
+          "  if (count !== undefined) {",
+          "    console.log(\"count \" + count);",
+          "  } else {",
+          "    console.log(\"no count\");",
+          "  }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Condition",
+            "hit": 2
+          },
+          "text": "0 !== undefined is true. The real 0 is printed now."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Condition",
+            "hit": 3
+          },
+          "text": "Only undefined goes to else."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "In a condition, 0, \"\", null, undefined and NaN count as false. Every other value counts as true.",
+    "if (x) also skips a real 0 or \"\". When 0 is a real value, ask exactly: x !== undefined.",
+    "a || b gives back a value, not a boolean: a if it counts as true, b if not."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "How many values count as true? What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const values: any[] = [0, \"0\", \"\", \"no\", null, NaN];",
+          "let truthy = 0;",
+          "for (const v of values) {",
+          "  if (v) {",
+          "    truthy = truthy + 1;",
+          "  }",
+          "}",
+          "console.log(truthy);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "1",
+          "why": "\"0\" is a string with one character in it. Only the empty string \"\" counts as false.",
+          "replay": {
+            "line": 5,
+            "event": "Assign",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "3",
+          "why": "NaN counts as false, as 0 does. Only \"0\" and \"no\" count as true here.",
+          "replay": {
+            "line": 4,
+            "event": "Condition",
+            "hit": 6
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const pages = [0, 12];",
+          "for (const p of pages) {",
+          "  const shown = p || 20;",
+          "  console.log(shown);",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "0\n12",
+          "why": "p || 20 gives 20 when p counts as false, and 0 counts as false.",
+          "replay": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "true\ntrue",
+          "why": "|| gives back one of its two values, not a boolean: 20, then 12.",
+          "replay": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 2
+          }
+        },
+        {
+          "answer": "20\n20",
+          "why": "12 counts as true, so 12 || 20 gives back 12.",
+          "replay": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const n = Number(\"12a\");",
+          "console.log(n ? \"a number\" : \"not a number\");"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "a number",
+          "why": "Number(\"12a\") is NaN, the value for not a number. NaN counts as false.",
+          "replay": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 or line 8 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const stock = [2, 0, 5, 0];",
+          "let inStock = 0;",
+          "let out = 0;",
+          "for (const s of stock) {",
+          "  if (s) {",
+          "    inStock = inStock + 1;",
+          "  } else {",
+          "    out = out + 1;",
+          "  }",
+          "}",
+          "console.log(inStock, out);"
+        ]
+      },
+      "rows": {
+        "lines": [
+          6,
+          8
+        ]
+      },
+      "columns": [
+        {
+          "var": "s"
+        },
+        {
+          "var": "inStock"
+        },
+        {
+          "var": "out"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "s": "s takes each number of stock in turn.",
+        "inStock": "A number that is not 0 counts as true, so it adds 1 here.",
+        "out": "0 counts as false, so a 0 goes to else and adds 1 here."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "s",
+            "inStock",
+            "out"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print how many are left, or unknown when stock is undefined. 0 left is a real answer.",
+    "mode": "body",
+    "code": [
+      "if (stock) {",
+      "  console.log(stock + \" left\");",
+      "} else {",
+      "  console.log(\"unknown\");",
+      "}"
+    ],
+    "fixed": [
+      "if (stock !== undefined) {",
+      "  console.log(stock + \" left\");",
+      "} else {",
+      "  console.log(\"unknown\");",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "const stock: number | undefined = 4;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "const stock: number | undefined = undefined;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "const stock: number | undefined = 0;"
+        ],
+        "edge": "none left"
+      }
+    ],
+    "bugWhy": "if (stock) counts 0 as false, so 0 left looked unknown. Ask exactly: stock !== undefined.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "marks has a number for each mark given and null",
+      "for each one missing. Print how many were given",
+      "(0 is a mark), how many are missing, and the",
+      "total: given 3, missing 1, total 16"
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "const marks: (number | null)[] = [7, null, 0, 9];"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "const marks: (number | null)[] = [5, 8];"
+        ]
+      },
+      {
+        "id": "t3",
+        "given": [
+          "const marks: (number | null)[] = [];"
+        ],
+        "edge": "no marks"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "const marks: (number | null)[] = [null, null];"
+        ],
+        "edge": "all missing"
+      },
+      {
+        "id": "t5",
+        "given": [
+          "const marks: (number | null)[] = [0, null, 0];"
+        ],
+        "edge": "marks of 0"
+      }
+    ],
+    "solution": [
+      "let given = 0;",
+      "let missing = 0;",
+      "let total = 0;",
+      "for (const m of marks) {",
+      "  if (m !== null) {",
+      "    given = given + 1;",
+      "    total = total + m;",
+      "  } else {",
+      "    missing = missing + 1;",
+      "  }",
+      "}",
+      "console.log(\"given \" + given + \", missing \" + missing + \", total \" + total);"
+    ],
+    "mutants": [
+      {
+        "id": "truthy-skips-zero",
+        "line": 5,
+        "find": "m !== null",
+        "replace": "m",
+        "why": "A mark of 0 was counted as missing: 0 counts as false in if (m). Ask exactly: m !== null."
+      },
+      {
+        "id": "given-counts-all",
+        "line": 6,
+        "find": "given = given + 1;",
+        "replace": "",
+        "also": {
+          "line": 4,
+          "find": "for (const m of marks) {",
+          "replace": "for (const m of marks) { given = given + 1;"
+        },
+        "why": "given counted the missing marks too. Count a mark as given only when it is not null."
+      },
+      {
+        "id": "null-as-mark",
+        "line": 9,
+        "find": "missing = missing + 1;",
+        "replace": "given = given + 1;",
+        "why": "A null was counted as a mark given. null means missing: it is not a mark of 0."
+      }
+    ],
+    "hints": [
+      "Go through marks. A mark that is not null is given: count it and add it to the total. A null is missing: count it there.",
+      "marks are 7, null, 0, 9. 7 is given, total 7. null is missing. 0 is a mark, so it is given and the total stays 7. 9 is given, total 16. So: given 3, missing 1, total 16."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 5,
+        "columns": [
+          "m",
+          "given",
+          "missing",
+          "total"
+        ]
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

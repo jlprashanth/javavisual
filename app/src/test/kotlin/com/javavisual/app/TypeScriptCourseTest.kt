@@ -67,7 +67,8 @@ class TypeScriptCourseTest {
         val stage = state.stages.single()
         assertEquals("What differs from Java", stage.title)
         assertEquals(1, stage.number)
-        val row = stage.lessons.single()
+        assertEquals((1..9).map { "typescript-s01-l%02d".format(it) }, stage.lessons.map { it.id })
+        val row = stage.lessons.first()
         assertEquals(t1, row.id)
         assertEquals(1, row.day)
         assertEquals("let, const and var", row.title)
@@ -102,12 +103,14 @@ class TypeScriptCourseTest {
 
         val learn = learn()
         learn.chooseLanguage(LanguageId.TYPESCRIPT)
-        assertEquals(LessonState.AVAILABLE, learn.state.value.stages.single().lessons.single().state)
+        fun first() = learn.state.value.stages.single().lessons.first()
+        assertEquals(LessonState.AVAILABLE, first().state)
         progress.start(t1, Phase.WATCH)
-        assertEquals(LessonState.IN_PROGRESS, learn.state.value.stages.single().lessons.single().state)
+        assertEquals(LessonState.IN_PROGRESS, first().state)
         progress.markPassed(t1)
-        assertEquals(LessonState.PASSED, learn.state.value.stages.single().lessons.single().state)
-        assertNull(learn.state.value.continueLesson)
+        assertEquals(LessonState.PASSED, first().state)
+        // The next lesson of the course is the one to continue with.
+        assertEquals("typescript-s01-l02", learn.state.value.continueLesson?.id)
 
         assertEquals(javaRows, store.lessons.rows.value.filterKeys { it == day24 })
         learn.chooseLanguage(LanguageId.JAVA)
@@ -156,7 +159,7 @@ class TypeScriptCourseTest {
         assertTrue(lesson.state.value.code?.result?.passed ?: true)
         assertEquals(LessonProgressEntity.PASSED, row(t1).state)
         assertEquals(Phase.DONE, lesson.state.value.shown)
-        assertNull(lesson.state.value.done!!.next)
+        assertEquals("typescript-s01-l02", lesson.state.value.done!!.next?.id)
     }
 
     @Test

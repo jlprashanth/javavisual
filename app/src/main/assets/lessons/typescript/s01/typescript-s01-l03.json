@@ -1,0 +1,491 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l03",
+  "language": "typescript",
+  "stage": 1,
+  "day": 3,
+  "title": "== and ===",
+  "goal": "Compare with === and turn text into a number with Number before comparing.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "typescript-s01-l02",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "== changes the type first, === does not",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const typed: any = \"5\";",
+          "const stock = 5;",
+          "console.log(typed == stock);",
+          "console.log(typed === stock);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "any lets typed hold any value, so TypeScript does not check how it is compared."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "== turns the text \"5\" into the number 5, then compares: true."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "=== never changes a type. A string is not a number: false."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "More that == turns into a match",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const zero: any = 0;",
+          "const empty: any = \"\";",
+          "const none: any = null;",
+          "console.log(zero == empty);",
+          "console.log(zero === empty);",
+          "console.log(none == undefined);",
+          "console.log(none === undefined);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "== turns \"\" into the number 0, so 0 == \"\" is true."
+        },
+        {
+          "at": {
+            "line": 6,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "null and undefined are == to each other, and to nothing else."
+        },
+        {
+          "at": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "=== says they are two different values: false."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "=== compares the text of two strings",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const first = \"ab\";",
+          "const word = first + \"c\";",
+          "console.log(word === \"abc\");"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "word is built while the program runs, a new string."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "In Java, == on Strings asks for one object. Here === compares the text: true."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "== converts values before it compares: \"5\" == 5 and 0 == \"\" are true. === never converts.",
+    "Use === and !==. To compare typed text with a number, turn it into one with Number(text).",
+    "=== on two strings compares their text, unlike == on Strings in Java."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const qty: any = \"10\";",
+          "console.log(qty == 10, qty === 10);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "false false",
+          "why": "== turns the text \"10\" into the number 10 before it compares, so == is true. Only === is false.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "true true",
+          "why": "=== does not convert. The string \"10\" is not the number 10.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const code: any = \"2\";",
+          "switch (code) {",
+          "  case 2:",
+          "    console.log(\"two\");",
+          "    break;",
+          "  default:",
+          "    console.log(\"other\");",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "two",
+          "why": "switch compares with ===. The string \"2\" is not the number 2, so it goes to default.",
+          "replay": {
+            "line": 2,
+            "event": "Switch",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "two\nother",
+          "why": "Only one place is chosen, default: === finds no case equal to the string \"2\".",
+          "replay": {
+            "line": 7,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const typed: any = \"5\";",
+          "console.log(typed + 1);",
+          "console.log(Number(typed) + 1);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "6\n6",
+          "why": "+ with a string joins text: \"5\" + 1 is \"51\". Only Number(typed) makes it the number 5.",
+          "replay": {
+            "line": 2,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "51\n51",
+          "why": "Number(typed) turns \"5\" into the number 5, and 5 + 1 is 6.",
+          "replay": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 6 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const items: any[] = [7, \"7\", 8, 7];",
+          "let loose = 0;",
+          "let strict = 0;",
+          "for (const v of items) {",
+          "  loose = loose + (v == 7 ? 1 : 0);",
+          "  strict = strict + (v === 7 ? 1 : 0);",
+          "}",
+          "console.log(loose, strict);"
+        ]
+      },
+      "rows": {
+        "line": 6
+      },
+      "columns": [
+        {
+          "var": "v"
+        },
+        {
+          "var": "loose"
+        },
+        {
+          "var": "strict"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "v": "v takes each value of items in turn, the text \"7\" too.",
+        "loose": "== counts the text \"7\" as well, because it turns it into 7 first.",
+        "strict": "=== counts only the number 7."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "v",
+            "loose",
+            "strict"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print empty when nothing was typed, which is the empty text. A number, 0 too, is printed as qty and the number.",
+    "mode": "body",
+    "code": [
+      "if (qty == \"\") {",
+      "  console.log(\"empty\");",
+      "} else {",
+      "  console.log(\"qty \" + qty);",
+      "}"
+    ],
+    "fixed": [
+      "if (qty === \"\") {",
+      "  console.log(\"empty\");",
+      "} else {",
+      "  console.log(\"qty \" + qty);",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "const qty: any = 3;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "const qty: any = \"\";"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "const qty: any = 0;"
+        ],
+        "edge": "a quantity of 0"
+      }
+    ],
+    "bugWhy": "== turned \"\" into 0, so a real 0 looked empty. === finds only the empty text.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "typed is what was typed: a text or a number.",
+      "Print empty if it is the empty text, right if",
+      "it is the number answer, as text or as number,",
+      "and wrong otherwise."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "const typed: any = \"42\";",
+          "const answer = 42;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "const typed: any = 42;",
+          "const answer = 42;"
+        ],
+        "edge": "a number, not a text"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "const typed: any = \"\";",
+          "const answer = 42;"
+        ],
+        "edge": "nothing typed"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "const typed: any = \"41\";",
+          "const answer = 42;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "const typed: any = 0;",
+          "const answer = 0;"
+        ],
+        "edge": "the answer is 0"
+      },
+      {
+        "id": "t6",
+        "given": [
+          "const typed: any = \"7.5\";",
+          "const answer = 7.5;"
+        ]
+      }
+    ],
+    "solution": [
+      "if (typed === \"\") {",
+      "  console.log(\"empty\");",
+      "} else if (Number(typed) === answer) {",
+      "  console.log(\"right\");",
+      "} else {",
+      "  console.log(\"wrong\");",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "empty-loose",
+        "line": 1,
+        "find": "typed === \"\"",
+        "replace": "typed == \"\"",
+        "why": "A typed 0 was called empty: == turns \"\" into 0. Check for the empty text with ===."
+      },
+      {
+        "id": "no-number",
+        "line": 3,
+        "find": "Number(typed) === answer",
+        "replace": "typed === answer",
+        "why": "The text \"42\" was wrong: === does not turn text into a number. Use Number(typed) first."
+      },
+      {
+        "id": "text-compare",
+        "line": 3,
+        "find": "Number(typed) === answer",
+        "replace": "typed === String(answer)",
+        "why": "Comparing as text misses a typed number: 42 is not the text \"42\". Turn typed into a number instead."
+      }
+    ],
+    "hints": [
+      "First check for the empty text with ===. Then turn typed into a number with Number and compare that with answer using ===.",
+      "typed is \"42\" and answer is 42. \"42\" is not the empty text. Number(\"42\") is the number 42, the same as the answer, so it prints right."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

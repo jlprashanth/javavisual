@@ -1748,12 +1748,21 @@ internal class Checker(private val program: Program) {
     private fun objectLit(e: Expr.ObjectLit, expected: Ty?): Ty {
         val info = ObjInfo(null)
         val expectedInfo = (expected as? Ty.Obj)?.info
+        // Fields written by name so far, which a later spread with the same required field would overwrite (TS2783).
+        val written = HashMap<String, ObjProp>()
         for (p in e.props) {
             when (p.kind) {
                 ObjProp.Kind.SPREAD -> {
                     val t = expr(p.value!!)
                     when {
-                        t is Ty.Obj -> for ((n, pr) in t.info.allProps()) info.props[n] = Prop(n, pr.ty, pr.optional, false)
+                        t is Ty.Obj -> for ((n, pr) in t.info.allProps()) {
+                            val early = written[n]
+                            if (early != null && !pr.optional && !pr.isMethod) {
+                                report(Messages.overwrittenBySpread(n, early.keySpan))
+                                written.remove(n)
+                            }
+                            info.props[n] = Prop(n, pr.ty, pr.optional, false)
+                        }
                         t is Ty.Arr || t is Ty.Tuple || t.isStringLike -> info.index = Ty.Any
                         t.isLoose || t == Ty.Null || t == Ty.Undef -> info.index = Ty.Any
                         else -> {}
@@ -1772,6 +1781,7 @@ internal class Checker(private val program: Program) {
                     val want = key?.let { expectedInfo?.find(it)?.ty } ?: expectedInfo?.index
                     val vt = expr(p.value!!, want)
                     if (key != null) {
+                        if (p.computed == null) written[key] = p
                         nameFunction(p.value, key)
                         info.props[key] = Prop(key, vt, isMethod = p.kind == ObjProp.Kind.METHOD)
                     } else {

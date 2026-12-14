@@ -1,0 +1,494 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l07",
+  "language": "typescript",
+  "stage": 1,
+  "day": 7,
+  "title": "Functions are values",
+  "goal": "Keep functions in variables, pass them to functions and call them there.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "typescript-s01-l06",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A function in a variable",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const double = function (n: number): number {",
+          "  return n * 2;",
+          "};",
+          "const triple = (n: number): number => n * 3;",
+          "console.log(double(4));",
+          "console.log(triple(4));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "The function is a value. double holds it, as a variable holds a number."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "=> makes an arrow function, a shorter way to write the same thing."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Return",
+            "hit": 1
+          },
+          "text": "With no braces, the arrow gives back n * 3 without a return."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A function passed to a function",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function apply(f: (n: number) => number, x: number): number {",
+          "  return f(x);",
+          "}",
+          "const double = (n: number): number => n * 2;",
+          "console.log(apply(double, 5));",
+          "console.log(apply((n) => n + 1, 5));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 1,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "f holds a function. Its type says: it takes a number and gives back a number."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "apply calls f, and here f is double."
+        },
+        {
+          "at": {
+            "line": 6,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "This time f is an arrow written right inside the call."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: braces need a return",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const half = (n: number) => n / 2;",
+          "const halfBlock = (n: number) => {",
+          "  n / 2;",
+          "};",
+          "console.log(half(8));",
+          "console.log(halfBlock(8));"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "Without braces, the arrow gives back n / 2."
+        },
+        {
+          "at": {
+            "line": 6,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "With braces it is a block, and a block gives back nothing without return: undefined."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A function is a value: it can be kept in a variable, passed to a function and called there.",
+    "(n: number) => n * 2 is an arrow function. The type of such a value is (n: number) => number.",
+    "An arrow with braces needs return. Without one, it gives back undefined."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function twice(f: (n: number) => number, x: number): number {",
+          "  return f(f(x));",
+          "}",
+          "console.log(twice((n) => n + 3, 1));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "f runs twice: f(1) is 4, and then f(4) is 7.",
+          "replay": {
+            "line": 2,
+            "event": "Return",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "6",
+          "why": "f is not added to itself. It is called on 1, then called again on what it gave back.",
+          "replay": {
+            "line": 4,
+            "event": "Call",
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const add = (a: number, b: number) => {",
+          "  a + b;",
+          "};",
+          "console.log(add(2, 3));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "5",
+          "why": "The braces make a block. Without return, the arrow gives back undefined.",
+          "replay": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "NaN",
+          "why": "Nothing is computed wrong: a + b is 5, but the block never gives it back, so the result is undefined.",
+          "replay": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const steps = [(n: number) => n + 1, (n: number) => n * 10];",
+          "let v = 2;",
+          "for (const step of steps) {",
+          "  v = step(v);",
+          "}",
+          "console.log(v);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "21",
+          "why": "The steps run in the order of the array: first + 1 gives 3, then * 10 gives 30.",
+          "replay": {
+            "line": 4,
+            "event": "Assign",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "20",
+          "why": "v changes in each round, so the second step gets 3, not 2.",
+          "replay": {
+            "line": 4,
+            "event": "Assign",
+            "hit": 2
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 4 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const step = (n: number): number => n * 2 + 1;",
+          "let x = 1;",
+          "for (let i = 1; i <= 3; i++) {",
+          "  x = step(x);",
+          "}",
+          "console.log(x);"
+        ]
+      },
+      "rows": {
+        "line": 4
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "x"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "i counts the rounds: 1, 2, 3.",
+        "x": "step is called on the x of the round before: x * 2 + 1."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "i",
+            "x"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "applyAll should run each function in turn, each on the result of the one before, and give back the last result.",
+    "mode": "functions",
+    "code": [
+      "function applyAll(x: number, fs: ((n: number) => number)[]): number {",
+      "  let v = x;",
+      "  for (const f of fs) {",
+      "    v = f(x);",
+      "  }",
+      "  return v;",
+      "}"
+    ],
+    "fixed": [
+      "function applyAll(x: number, fs: ((n: number) => number)[]): number {",
+      "  let v = x;",
+      "  for (const f of fs) {",
+      "    v = f(v);",
+      "  }",
+      "  return v;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "console.log(applyAll(2, [(n) => n + 1, (n) => n * 10]));"
+        ],
+        "show": "applyAll(2, [+ 1, * 10])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "console.log(applyAll(5, [(n) => n - 1]));"
+        ],
+        "show": "applyAll(5, [- 1])"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "console.log(applyAll(1, [(n) => n * 2, (n) => n * 2, (n) => n * 2]));"
+        ],
+        "show": "applyAll(1, [* 2, * 2, * 2])",
+        "edge": "one function three times"
+      }
+    ],
+    "bugWhy": "Each function got x, the first value, so only the last one counted. Pass v, the result so far.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a function named countWhere. It is given",
+      "an array of numbers and a test: a function that",
+      "answers true or false for one number. It gives",
+      "back how many numbers pass the test."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "console.log(countWhere([3, 8, 1, 6], (n) => n > 4));"
+        ],
+        "show": "countWhere([3, 8, 1, 6], n > 4)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "console.log(countWhere([], (n) => n > 0));"
+        ],
+        "show": "countWhere([], n > 0)",
+        "edge": "no numbers"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "console.log(countWhere([5, 5, 5], (n) => n === 5));"
+        ],
+        "show": "countWhere([5, 5, 5], n === 5)",
+        "edge": "every number passes"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "console.log(countWhere([2, 4, 7], (n) => n % 2 === 0));"
+        ],
+        "show": "countWhere([2, 4, 7], even)"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "console.log(countWhere([0, 1, 2], (n) => n < 1));"
+        ],
+        "show": "countWhere([0, 1, 2], n < 1)"
+      }
+    ],
+    "solution": [
+      "function countWhere(xs: number[], test: (n: number) => boolean): number {",
+      "  let count = 0;",
+      "  for (let i = 0; i < xs.length; i++) {",
+      "    if (test(xs[i])) {",
+      "      count = count + 1;",
+      "    }",
+      "  }",
+      "  return count;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "counts-fails",
+        "line": 4,
+        "find": "test(xs[i])",
+        "replace": "!test(xs[i])",
+        "why": "That counts the numbers that fail the test. Add 1 when test answers true."
+      },
+      {
+        "id": "tests-index",
+        "line": 4,
+        "find": "test(xs[i])",
+        "replace": "test(i)",
+        "why": "test was given the place i, not the number in that place. Give it xs[i]."
+      },
+      {
+        "id": "skips-first",
+        "line": 3,
+        "find": "let i = 0",
+        "replace": "let i = 1",
+        "why": "The first number was never tested: the boxes start at 0."
+      }
+    ],
+    "hints": [
+      "Start a count at 0. Go through the numbers; call test on each one and add 1 to the count when it answers true. Give back the count.",
+      "The numbers are 3, 8, 1, 6 and the test is n > 4. 3 fails. 8 passes, count 1. 1 fails. 6 passes, count 2. So it gives back 2."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 3,
+        "columns": [
+          "i",
+          "count"
+        ]
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

@@ -1,0 +1,581 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l09",
+  "language": "typescript",
+  "stage": 1,
+  "day": 9,
+  "title": "Objects and arrays",
+  "goal": "Build objects and arrays, copy them with spread and take them apart.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "typescript-s01-l05",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Two names, one object",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const cart = { items: 2, owner: \"Ann\" };",
+          "const same = cart;",
+          "same.items = 5;",
+          "console.log(cart.items);",
+          "cart.owner = \"Bo\";",
+          "console.log(same);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "An object written with braces: no class is needed. cart holds an arrow to it, as in Java."
+        },
+        {
+          "at": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "same gets the same arrow. There is still one object."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "cart is const, but const only stops cart from pointing elsewhere. The object can change."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A copy with spread",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const cart = { items: 2, tags: [\"new\"] };",
+          "const copy = { ...cart, items: 9 };",
+          "copy.tags.push(\"sale\");",
+          "console.log(cart.items, copy.items);",
+          "console.log(cart.tags);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "{ ...cart } makes a new object with cart's fields. items: 9, written after, replaces one."
+        },
+        {
+          "at": {
+            "line": 3,
+            "event": "Op",
+            "hit": 1
+          },
+          "text": "The copy is shallow: copy.tags is the same array as cart.tags."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "So cart sees the new tag too."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Taking values out",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const user = { name: \"Ann\", age: 30, city: \"Oslo\" };",
+          "const { name, age } = user;",
+          "const scores = [9, 7, 4];",
+          "const [first, ...rest] = scores;",
+          "console.log(name, age, first, rest);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "{ name, age } = user makes two variables from the fields with those names."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "[first, ...rest] takes the first box, and the rest as a new array."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "{ } makes an object and [ ] an array, with no class. A variable holds an arrow to it, as in Java.",
+    "const stops the variable from changing, not the object. { ...a } and [...a] make shallow copies.",
+    "=== on objects asks for one object. { a, b } = obj and [x, ...rest] = arr take values out."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const box = { n: 1 };",
+          "const other = box;",
+          "other.n = 7;",
+          "console.log(box.n);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "1",
+          "why": "other and box are two names for one object. Changing other.n changes box.n.",
+          "replay": {
+            "line": 3,
+            "event": "Assign",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const a = { n: 1, tags: [\"x\"] };",
+          "const b = { ...a };",
+          "b.n = 2;",
+          "b.tags.push(\"y\");",
+          "console.log(a.n, a.tags.length);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1 1",
+          "why": "Spread copied the arrow to tags, not the array. a and b share one tags array.",
+          "replay": {
+            "line": 4,
+            "event": "Op",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "2 2",
+          "why": "b is a new object, so b.n = 2 does not change a.n.",
+          "replay": {
+            "line": 3,
+            "event": "Assign",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const p = { x: 1 };",
+          "const q = { x: 1 };",
+          "const r = p;",
+          "console.log(p === q, p === r);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "true true",
+          "why": "=== on objects asks for one object, like == in Java. p and q are two objects with equal fields.",
+          "replay": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "false false",
+          "why": "r was given p's arrow, so they are one object: p === r is true.",
+          "replay": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p4",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const [a, b = 5, ...others] = [1, undefined, 3, 4];",
+          "console.log(a, b, others.length);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1 undefined 2",
+          "why": "A default after = is used when the box holds undefined, so b is 5.",
+          "replay": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "1 5 3",
+          "why": "...others takes what is left after a and b: 3 and 4.",
+          "replay": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const stock = [",
+          "  { name: \"pen\", qty: 3 },",
+          "  { name: \"ink\", qty: 0 },",
+          "  { name: \"pad\", qty: 5 },",
+          "];",
+          "let total = 0;",
+          "for (const { name, qty } of stock) {",
+          "  total = total + qty;",
+          "}",
+          "console.log(total);"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "name"
+        },
+        {
+          "var": "qty"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "name": "Each round takes name out of the next object of stock.",
+        "qty": "qty is taken out of the same object as name.",
+        "total": "total adds qty in each round."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "name",
+            "qty",
+            "total"
+          ]
+        },
+        {
+          "type": "heapGraph"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "withPrice should give back a new item with the new price, and leave the item it was given as it was.",
+    "mode": "functions",
+    "code": [
+      "interface Item {",
+      "  name: string;",
+      "  price: number;",
+      "}",
+      "",
+      "function withPrice(item: Item, price: number): Item {",
+      "  const copy = item;",
+      "  copy.price = price;",
+      "  return copy;",
+      "}"
+    ],
+    "fixed": [
+      "interface Item {",
+      "  name: string;",
+      "  price: number;",
+      "}",
+      "",
+      "function withPrice(item: Item, price: number): Item {",
+      "  const copy = { ...item };",
+      "  copy.price = price;",
+      "  return copy;",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "const a = { name: \"pen\", price: 2 };",
+          "const b = withPrice(a, 3);",
+          "console.log(a.price, b.price);"
+        ],
+        "show": "withPrice(pen at 2, 3)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "const a = { name: \"ink\", price: 5 };",
+          "const b = withPrice(a, 5);",
+          "console.log(a.price, b.price);"
+        ],
+        "show": "withPrice(ink at 5, 5)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "const a = { name: \"pad\", price: 1 };",
+          "const b = withPrice(a, 4);",
+          "const c = withPrice(a, 6);",
+          "console.log(a.price, b.price, c.price);"
+        ],
+        "show": "two new prices for pad",
+        "edge": "two new prices"
+      }
+    ],
+    "bugWhy": "copy = item copied the arrow, not the object, so the old item changed too. { ...item } makes a new object.",
+    "viz": [
+      {
+        "type": "heapGraph"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a function named older. It is given an",
+      "array of people (a name and an age) and years.",
+      "It gives back a new array of new people, each",
+      "years older. The people given stay unchanged."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "const ps = [{ name: \"Ann\", age: 30 }, { name: \"Bo\", age: 5 }];",
+          "const qs = older(ps, 2);",
+          "console.log(qs[0].age, qs[1].age, ps[0].age);"
+        ],
+        "show": "older([Ann 30, Bo 5], 2)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "console.log(older([], 3).length);"
+        ],
+        "show": "older([], 3)",
+        "edge": "no people"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "const ps = [{ name: \"Cy\", age: 40 }];",
+          "const qs = older(ps, 10);",
+          "console.log(ps[0].age, qs[0].age, qs[0].name);"
+        ],
+        "show": "older([Cy 40], 10)",
+        "edge": "the person given is unchanged"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "const ps = [{ name: \"Di\", age: 1 }];",
+          "const qs = older(ps, 0);",
+          "console.log(qs === ps, qs[0] === ps[0], qs[0].age);"
+        ],
+        "show": "older([Di 1], 0)",
+        "edge": "a new array of new objects"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "const ps = [{ name: \"Ed\", age: 20 }, { name: \"Fay\", age: 21 }, { name: \"Gus\", age: 22 }];",
+          "const qs = older(ps, 1);",
+          "console.log(qs[0].age, qs[1].age, qs[2].age);"
+        ],
+        "show": "older([Ed 20, Fay 21, Gus 22], 1)"
+      }
+    ],
+    "solution": [
+      "interface Person {",
+      "  name: string;",
+      "  age: number;",
+      "}",
+      "",
+      "function older(people: Person[], years: number): Person[] {",
+      "  const result: Person[] = [];",
+      "  for (const p of people) {",
+      "    result.push({ ...p, age: p.age + years });",
+      "  }",
+      "  return result;",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "changes-given",
+        "line": 9,
+        "find": "result.push({ ...p, age: p.age + years });",
+        "replace": "p.age = p.age + years; result.push(p);",
+        "why": "The people given got older too: p is an arrow to the caller's object. Push a copy made with spread."
+      },
+      {
+        "id": "same-people",
+        "line": 9,
+        "find": "result.push({ ...p, age: p.age + years });",
+        "replace": "result.push(p);",
+        "why": "The new array holds the same people, still at their old ages. Push a new object for each, with the new age."
+      },
+      {
+        "id": "gives-back-given",
+        "line": 11,
+        "find": "return result;",
+        "replace": "return people;",
+        "why": "The array given came back, not the new one. Give back result."
+      }
+    ],
+    "hints": [
+      "Make an empty array for the result. For each person, push a new object: a copy made with spread, with age replaced by the age plus years. Give back the new array.",
+      "Ann is 30, Bo is 5, and years is 2. The copy of Ann gets age 32 and the copy of Bo age 7. The new array holds the two copies, and Ann herself is still 30: it prints 32 7 30."
+    ],
+    "viz": [
+      {
+        "type": "heapGraph"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

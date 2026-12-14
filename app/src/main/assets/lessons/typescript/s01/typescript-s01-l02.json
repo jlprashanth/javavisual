@@ -1,0 +1,465 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l02",
+  "language": "typescript",
+  "stage": 1,
+  "day": 2,
+  "title": "One number type",
+  "goal": "Use / and Math.floor knowing that every number can hold a fraction.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "typescript-s01-l01",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Halving keeps the fraction",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let n = 7;",
+          "while (n > 1) {",
+          "  n = n / 2;",
+          "  console.log(n);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "7 / 2 is 3.5. There is no int here, so the fraction stays."
+        },
+        {
+          "at": {
+            "line": 2,
+            "event": "Condition",
+            "hit": 4
+          },
+          "text": "0.875 > 1 is false. With Java's int, n would have gone 7, 3, 1."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: Math.floor drops the fraction",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let n = 7;",
+          "while (n > 1) {",
+          "  n = Math.floor(n / 2);",
+          "  console.log(n);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "Math.floor(3.5) is 3. Now n goes 7, 3, 1, as Java's int division would."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "3 is printed as 3, not 3.0: there is only one number type."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "No wrap-around, no crash on / 0",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let big = 2147483647;",
+          "big = big + 1;",
+          "console.log(big);",
+          "const share = 10 / 0;",
+          "console.log(share);"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "A Java int would wrap to -2147483648 here. A number just goes on: 2147483648."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "10 / 0 does not crash. The answer is Infinity."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "There is one number type. 7 / 2 is 3.5, and a whole number prints without .0.",
+    "Math.floor rounds down, even below 0. Math.trunc cuts toward 0, as Java's int division does.",
+    "Numbers do not wrap around, and / 0 gives Infinity instead of a crash."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const pages = 9;",
+          "const perDay = 2;",
+          "const days = pages / perDay;",
+          "console.log(days);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4",
+          "why": "There is no int. 9 / 2 keeps the half, so days is 4.5.",
+          "replay": {
+            "line": 3,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const a = Math.floor(-7 / 2);",
+          "const b = Math.trunc(-7 / 2);",
+          "console.log(a, b);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "-3 -3",
+          "why": "-7 / 2 is -3.5. Math.floor goes down, to -4. Only Math.trunc cuts toward 0, as Java's int division does.",
+          "replay": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "-4 -4",
+          "why": "Math.trunc does not round down. It drops the fraction, so -3.5 becomes -3.",
+          "replay": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "-3.5 -3",
+          "why": "Math.floor does not keep the fraction. It goes down to the whole number below: -4.",
+          "replay": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p3",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const half = 6 / 4;",
+          "const whole = 6 / 3;",
+          "console.log(half, whole);"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "1.5 2.0",
+          "why": "There is no int and double, only number. A whole number prints without .0.",
+          "replay": {
+            "line": 3,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "1 2",
+          "why": "6 / 4 keeps the fraction: 1.5. Nothing rounds it down.",
+          "replay": {
+            "line": 1,
+            "event": "Declare",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let price = 50;",
+          "let week = 0;",
+          "while (price > 10) {",
+          "  week = week + 1;",
+          "  price = price / 2;",
+          "}",
+          "console.log(week, price);"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "week"
+        },
+        {
+          "var": "price"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "week": "week goes up by 1 in each round.",
+        "price": "price is halved each round and keeps its fraction: 25, then 12.5."
+      },
+      "viz": [
+        {
+          "type": "iterationTable",
+          "loopLine": 3,
+          "columns": [
+            "week",
+            "price"
+          ]
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "This should print how many full teams of k players can be made from n players.",
+    "mode": "body",
+    "code": [
+      "const teams = n / k;",
+      "console.log(teams);"
+    ],
+    "fixed": [
+      "const teams = Math.floor(n / k);",
+      "console.log(teams);"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "given": [
+          "const n = 7;",
+          "const k = 2;"
+        ]
+      },
+      {
+        "id": "f2",
+        "given": [
+          "const n = 6;",
+          "const k = 3;"
+        ]
+      },
+      {
+        "id": "f3",
+        "given": [
+          "const n = 2;",
+          "const k = 5;"
+        ],
+        "edge": "fewer players than one team"
+      }
+    ],
+    "bugWhy": "n / k keeps the fraction, so 7 players made 3.5 teams. Math.floor keeps only the full teams.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "body",
+    "prompt": [
+      "Print the average of the numbers from a to b,",
+      "then that average rounded down, on one line.",
+      "a is never above b."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "given": [
+          "const a = 1;",
+          "const b = 4;"
+        ],
+        "example": true
+      },
+      {
+        "id": "t2",
+        "given": [
+          "const a = 3;",
+          "const b = 3;"
+        ],
+        "edge": "one number"
+      },
+      {
+        "id": "t3",
+        "given": [
+          "const a = -3;",
+          "const b = 0;"
+        ],
+        "edge": "below zero"
+      },
+      {
+        "id": "t4",
+        "given": [
+          "const a = 2;",
+          "const b = 6;"
+        ]
+      },
+      {
+        "id": "t5",
+        "given": [
+          "const a = 1;",
+          "const b = 10;"
+        ]
+      }
+    ],
+    "solution": [
+      "let sum = 0;",
+      "for (let i = a; i <= b; i++) {",
+      "  sum = sum + i;",
+      "}",
+      "const avg = sum / (b - a + 1);",
+      "console.log(avg, Math.floor(avg));"
+    ],
+    "mutants": [
+      {
+        "id": "trunc",
+        "line": 6,
+        "find": "Math.floor(avg)",
+        "replace": "Math.trunc(avg)",
+        "why": "-1.5 rounded down is -2. Math.trunc cuts toward 0 and gives -1, as Java's int division would. Use Math.floor."
+      },
+      {
+        "id": "round",
+        "line": 6,
+        "find": "Math.floor(avg)",
+        "replace": "Math.round(avg)",
+        "why": "Math.round takes 2.5 up to 3. Rounding down is Math.floor."
+      },
+      {
+        "id": "count-off",
+        "line": 5,
+        "find": "(b - a + 1)",
+        "replace": "(b - a)",
+        "why": "From a to b there are b - a + 1 numbers. Dividing by b - a counts one too few."
+      },
+      {
+        "id": "floored-first",
+        "line": 5,
+        "find": "sum / (b - a + 1)",
+        "replace": "Math.floor(sum / (b - a + 1))",
+        "why": "The first number lost its fraction: avg was rounded down before it was printed. Print avg as it is, then rounded down."
+      }
+    ],
+    "hints": [
+      "Add the numbers from a to b in a loop. Divide the sum by how many numbers there are. Print that, then Math.floor of it.",
+      "a is 1 and b is 4. 1 + 2 + 3 + 4 is 10, and there are 4 numbers, so the average is 10 / 4, which is 2.5. Rounded down that is 2, so it prints 2.5 2."
+    ],
+    "viz": [
+      {
+        "type": "iterationTable",
+        "loopLine": 4,
+        "columns": [
+          "i",
+          "sum"
+        ]
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

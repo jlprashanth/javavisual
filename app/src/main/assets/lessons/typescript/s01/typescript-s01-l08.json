@@ -1,0 +1,500 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l08",
+  "language": "typescript",
+  "stage": 1,
+  "day": 8,
+  "title": "Closures",
+  "goal": "Make functions that keep and change their own variables between calls.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "typescript-s01-l07",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A counter that remembers",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function makeCounter(): () => number {",
+          "  let n = 0;",
+          "  return () => {",
+          "    n = n + 1;",
+          "    return n;",
+          "  };",
+          "}",
+          "const a = makeCounter();",
+          "const b = makeCounter();",
+          "a();",
+          "a();",
+          "console.log(a(), b());"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 2,
+            "event": "Declare",
+            "hit": 1
+          },
+          "text": "Each call of makeCounter makes a new n."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "makeCounter has ended, but the arrow kept its n alive: n is in its closure."
+        },
+        {
+          "at": {
+            "line": 4,
+            "event": "Assign",
+            "hit": 4
+          },
+          "text": "b was made by a second call, so it has an n of its own, and starts at 1."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A closure reads the variable, not a copy",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let greeting = \"hi\";",
+          "const say = () => console.log(greeting);",
+          "say();",
+          "greeting = \"bye\";",
+          "say();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "In Java a lambda may not use a variable that changes. Here it can."
+        },
+        {
+          "at": {
+            "line": 2,
+            "event": "Print",
+            "hit": 2
+          },
+          "text": "say reads greeting when it runs, so it sees bye now."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Each round of a let loop has its own i",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const fs: (() => number)[] = [];",
+          "for (let i = 0; i < 3; i++) {",
+          "  fs.push(() => i * 10);",
+          "}",
+          "console.log(fs[0](), fs[2]());"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Op",
+            "hit": 1
+          },
+          "text": "The arrow keeps this round's i. A let in a for loop is a new variable each round."
+        },
+        {
+          "at": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "fs[0] still sees its own i, 0, and fs[2] sees 2."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A function keeps the variables around it alive, even after the function that made them has ended.",
+    "It reads them when it runs, so it sees their latest value. Java would not allow one that changes.",
+    "Each call of a maker makes new variables, so closures made by two calls share nothing."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "let rate = 2;",
+          "const price = (n: number): number => n * rate;",
+          "rate = 3;",
+          "console.log(price(10));"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "20",
+          "why": "price reads rate when it is called, not when it was made. By then rate is 3.",
+          "replay": {
+            "line": 2,
+            "event": "Call",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function makeStepper(step: number): () => number {",
+          "  let total = 0;",
+          "  return () => {",
+          "    total = total + step;",
+          "    return total;",
+          "  };",
+          "}",
+          "const byTwo = makeStepper(2);",
+          "const byFive = makeStepper(5);",
+          "byTwo();",
+          "byFive();",
+          "console.log(byTwo(), byFive());"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "4 5",
+          "why": "byFive was called once before too, so its total is 5 + 5.",
+          "replay": {
+            "line": 4,
+            "event": "Assign",
+            "hit": 4
+          }
+        },
+        {
+          "answer": "9 14",
+          "why": "Each call of makeStepper makes its own total, so the two steppers share nothing.",
+          "replay": {
+            "line": 4,
+            "event": "Assign",
+            "hit": 3
+          }
+        },
+        {
+          "answer": "2 5",
+          "why": "A total is kept between calls. It does not start again at 0.",
+          "replay": {
+            "line": 4,
+            "event": "Assign",
+            "hit": 3
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p3",
+      "prompt": "Day 1's var, in a loop that makes arrows. What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "const fs: (() => number)[] = [];",
+          "for (var i = 0; i < 3; i++) {",
+          "  fs.push(() => i * 10);",
+          "}",
+          "console.log(fs[0](), fs[2]());"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "0 20",
+          "why": "var makes one i for the whole script, not one per round. The arrows run after the loop, when i is 3.",
+          "replay": {
+            "line": 5,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "20 20",
+          "why": "After the last round, i++ made i 3, and only then did the loop stop.",
+          "replay": {
+            "line": 2,
+            "event": "Condition",
+            "hit": 4
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 4 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function makeTotal(): (n: number) => number {",
+          "  let sum = 0;",
+          "  return (n: number) => {",
+          "    sum = sum + n;",
+          "    return sum;",
+          "  };",
+          "}",
+          "const add = makeTotal();",
+          "add(5);",
+          "add(2);",
+          "console.log(add(8));"
+        ]
+      },
+      "rows": {
+        "line": 4
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "sum"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "n is the value given to add in that call.",
+        "sum": "sum lives in the closure, so it keeps growing from call to call."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Each ticket machine made by makeTicket should give 1, 2, 3 on its calls. Two machines count apart.",
+    "mode": "functions",
+    "code": [
+      "function makeTicket(): () => number {",
+      "  return () => {",
+      "    let n = 0;",
+      "    n = n + 1;",
+      "    return n;",
+      "  };",
+      "}"
+    ],
+    "fixed": [
+      "function makeTicket(): () => number {",
+      "  let n = 0;",
+      "  return () => {",
+      "    n = n + 1;",
+      "    return n;",
+      "  };",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "const next = makeTicket();",
+          "next();",
+          "console.log(next());"
+        ],
+        "show": "the second ticket"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "const next = makeTicket();",
+          "console.log(next());"
+        ],
+        "show": "the first ticket"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "const a = makeTicket();",
+          "const b = makeTicket();",
+          "a();",
+          "a();",
+          "console.log(a(), b());"
+        ],
+        "show": "two machines",
+        "edge": "two machines"
+      }
+    ],
+    "bugWhy": "n was made new inside the arrow at every call, so it always started at 0. Make it once, outside the arrow.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "functions",
+    "prompt": [
+      "Write a function named makeLimiter. It is given",
+      "a limit and gives back a function. That function",
+      "answers true for its first limit calls, then",
+      "false. Each limiter counts its own calls."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "const ok = makeLimiter(2);",
+          "console.log(ok(), ok(), ok());"
+        ],
+        "show": "makeLimiter(2), 3 calls",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "const ok = makeLimiter(0);",
+          "console.log(ok(), ok());"
+        ],
+        "show": "makeLimiter(0), 2 calls",
+        "edge": "a limit of 0"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "const a = makeLimiter(1);",
+          "const b = makeLimiter(1);",
+          "a();",
+          "console.log(a(), b());"
+        ],
+        "show": "two limiters of 1",
+        "edge": "two limiters"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "const ok = makeLimiter(3);",
+          "console.log(ok(), ok(), ok(), ok(), ok());"
+        ],
+        "show": "makeLimiter(3), 5 calls"
+      }
+    ],
+    "solution": [
+      "function makeLimiter(limit: number): () => boolean {",
+      "  let used = 0;",
+      "  return () => {",
+      "    used = used + 1;",
+      "    return used <= limit;",
+      "  };",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "one-short",
+        "line": 5,
+        "find": "used <= limit",
+        "replace": "used < limit",
+        "why": "The last allowed call answered false. A call that makes used equal to limit is still allowed."
+      },
+      {
+        "id": "count-in-arrow",
+        "line": 2,
+        "find": "let used = 0;",
+        "replace": "",
+        "also": {
+          "line": 3,
+          "find": "return () => {",
+          "replace": "return () => { let used = 0;"
+        },
+        "why": "used was made new at every call, so each call looked like the first. Make it once, outside the arrow."
+      },
+      {
+        "id": "count-shared",
+        "line": 2,
+        "find": "let used = 0;",
+        "replace": "",
+        "also": {
+          "line": 1,
+          "find": "function makeLimiter",
+          "replace": "let used = 0; function makeLimiter"
+        },
+        "why": "Two limiters shared one count, made outside makeLimiter. Make it inside, so each call of makeLimiter makes its own."
+      }
+    ],
+    "hints": [
+      "Inside makeLimiter, before giving back the arrow, keep a count of calls in a let. Each call of the arrow adds 1 and answers whether the count is still within the limit.",
+      "makeLimiter(2): the count starts at 0. The first call makes it 1, and 1 is within 2: true. The second makes it 2: true. The third makes it 3, more than 2: false."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

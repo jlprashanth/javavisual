@@ -178,6 +178,9 @@ internal object Messages {
         else -> compile("TS2740", span, "${missing.take(4).joinToString(", ")} and ${missing.size - 4} more are missing, but ${to.describe()} needs them.")
     }
 
+    fun overwrittenBySpread(name: String, span: Span): Diagnostic =
+        compile("TS2783", span, "'$name' is specified more than once, so this usage will be overwritten.", "Put the spread first, or remove the field.")
+
     fun excessProperty(name: String, to: Ty, span: Span): Diagnostic =
         compile("TS2353", span, "$name is not a known property of ${to.describe()}.", "Remove it, or add it to the type.")
 
