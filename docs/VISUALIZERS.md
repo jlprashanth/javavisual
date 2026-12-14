@@ -306,6 +306,13 @@ For exceptions.
 
 **Driven by:** everything from Stack frames, plus `Frame.handlers`, `Frame.state == UNWINDING`, `Event.Throw`, `Event.Unwind`, `Event.Catch`, `Event.Finally`, and `trace.outcome`.
 
+**Built in M48** (`ExceptionUnwindViz.kt`; the pure `buildExceptionUnwind(trace).at(step)` is what the JVM tests read). It reuses `StackFramesIndex` and `FrameCard`, so the cards are the stack view's. Decisions the text above leaves open:
+
+- **The token is in flight** from a `Throw` step until the next `Catch`: it sits on the frame whose state is `UNWINDING` (the one the step's `Unwind` crosses out), else on the top frame (the throw itself, and a `finally` that runs while the exception passes). On the `Catch` step it is inside the matching badge and the card says `caught here, line N`; on the step after it, nothing is in flight. A `throw e` in a `catch` starts it again.
+- **A crossed-out frame** is one with `state == UNWINDING`: two diagonals over the card. On the next step it is gone from the stack and fades out over the top card, as a returned frame does. `main` stays on screen, crossed out, on the last step.
+- **A badge for each `Handler` of the frame**: `catches A, B · finally`. At the `Catch` step the matching handler is already gone from the frame (the interpreter moves it to `Handler(line, [], true)`), so the badge shown is read from the step before. At a `Finally` step the innermost handler with a `finally` is lit.
+- **The banner** is for the last step of a run whose `outcome` is `Uncaught`; with no message it reads `Uncaught X. The program stopped.`
+
 ---
 
 ## 14. Stream pipeline

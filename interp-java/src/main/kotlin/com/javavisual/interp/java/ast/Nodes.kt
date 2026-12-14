@@ -21,6 +21,9 @@ internal class CompilationUnit(
 ) : Node() {
     /** Set by the checker: the class whose `main` runs (J8a: the class named `Main`, else the first class that has a `main`). */
     var entry: ClassDecl? = null
+
+    /** Set by the checker: the exception classes of the JDK (J10) by name, with any the library may throw that the program never names. */
+    var libraryClasses: MutableMap<String, ClassInfo> = LinkedHashMap()
 }
 
 /** Imports are accepted and ignored. `name` is the dotted name without a trailing `.*`. */
@@ -74,6 +77,8 @@ internal class MethodDecl(
     val hasBody: Boolean = true,
     /** Where `@Override` stood in front of the method, if it did (J8b). */
     val overrideSpan: Span? = null,
+    /** `throws IOException, InterruptedException`: the types as written (J10). */
+    val throwsTypes: List<TypeNode> = emptyList(),
 ) : Node() {
     val isStatic: Boolean get() = "static" in modifiers
     val isPrivate: Boolean get() = "private" in modifiers
@@ -90,6 +95,9 @@ internal class MethodDecl(
 
     /** Set by the checker: how many local variable slots a call of this method needs. */
     var slotCount: Int = 0
+
+    /** Set by the checker: the exception classes the `throws` clause names (J10). */
+    var thrown: List<ClassInfo> = emptyList()
 
     /** Set by the checker: what the method takes and gives back, and the parameters as variables. */
     var paramTypes: List<JType> = emptyList()
@@ -178,6 +186,21 @@ internal sealed class Stmt : Node() {
         var target: MethodDecl? = null
     }
 
+    /** `throw new IllegalStateException("x");` (J10). */
+    class Throw(val value: Expr, override val span: Span) : Stmt()
+
+    /**
+     * `try { ... } catch (A | B e) { ... } finally { ... }` (J10). [finallySpan] is the `finally` keyword, [block] the try body.
+     */
+    class Try(
+        val block: Block,
+        val catches: List<CatchClause>,
+        val finallyBlock: Block?,
+        val tryKeyword: Span,
+        val finallyKeyword: Span?,
+        override val span: Span,
+    ) : Stmt()
+
     class Break(val label: String?, override val span: Span) : Stmt()
 
     class Continue(val label: String?, override val span: Span) : Stmt()
@@ -185,6 +208,22 @@ internal sealed class Stmt : Node() {
     class Labeled(val label: String, val labelSpan: Span, val body: Stmt, override val span: Span) : Stmt()
 
     class Empty(override val span: Span) : Stmt()
+}
+
+/** `catch (IOException | NumberFormatException e) { ... }`: one or more types, the variable, the body (J10). */
+internal class CatchClause(
+    val types: List<TypeNode>,
+    val name: String,
+    val nameSpan: Span,
+    val body: Stmt.Block,
+    val keywordSpan: Span,
+    override val span: Span,
+) : Node() {
+    /** Set by the checker: the exception classes [types] name, in order. */
+    var classes: List<ClassInfo> = emptyList()
+
+    /** Set by the checker: the variable that holds the exception. */
+    var symbol: VarSymbol? = null
 }
 
 internal class Declarator(

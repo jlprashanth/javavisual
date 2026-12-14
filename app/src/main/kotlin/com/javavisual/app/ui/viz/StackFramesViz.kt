@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -204,8 +207,17 @@ fun StackFramesViz(trace: Trace, stepIndex: Int, spec: VizSpec.StackFrames, modi
     }
 }
 
+/**
+ * One frame as a card. [extras] is drawn under the variables (the unwinding view puts its badges and the token
+ * there); [crossedOut] draws a cross over the card for a frame the exception has just thrown away.
+ */
 @Composable
-private fun FrameCard(card: StackCard, pulse: State<Float>) {
+internal fun FrameCard(
+    card: StackCard,
+    pulse: State<Float>,
+    crossedOut: Boolean = false,
+    extras: (@Composable ColumnScope.() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val code = LocalCodeColors.current
     Surface(
@@ -218,6 +230,7 @@ private fun FrameCard(card: StackCard, pulse: State<Float>) {
             .border(1.dp, if (card.waiting) colors.outlineVariant else colors.primary, CARD_SHAPE)
             // A waiting frame is dimmed: it is not the one running.
             .alpha(if (card.waiting) 0.65f else 1f)
+            .then(if (crossedOut) Modifier.crossedOut(colors.error) else Modifier)
             .graphicsLayer {
                 // The new card comes down into its place during the pulse.
                 if (card.entering) {
@@ -235,6 +248,7 @@ private fun FrameCard(card: StackCard, pulse: State<Float>) {
                     color = colors.onSurfaceVariant,
                 )
             }
+            extras?.invoke(this)
             ScopeBoxes(card.scopes, 0)
             card.landed?.let { value ->
                 Chip(stringResource(R.string.viz_stack_landed, value), code.readValue, code.onReadValue)
@@ -284,8 +298,16 @@ private fun VariableRow(row: StackRow) {
     }
 }
 
+/** A cross over the whole card: the frame is thrown away. */
+private fun Modifier.crossedOut(color: Color): Modifier = drawWithContent {
+    drawContent()
+    val stroke = 3.dp.toPx()
+    drawLine(color, Offset(0f, 0f), Offset(size.width, size.height), stroke)
+    drawLine(color, Offset(0f, size.height), Offset(size.width, 0f), stroke)
+}
+
 @Composable
-private fun Chip(text: String, fill: Color, ink: Color) {
+internal fun Chip(text: String, fill: Color, ink: Color) {
     Surface(color = fill, contentColor = ink, shape = RoundedCornerShape(6.dp)) {
         Text(text, style = CodeTextStyle, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
     }

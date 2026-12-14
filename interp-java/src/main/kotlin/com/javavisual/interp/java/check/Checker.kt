@@ -1,6 +1,7 @@
 package com.javavisual.interp.java.check
 
 import com.javavisual.interp.java.ast.Builtin
+import com.javavisual.interp.java.ast.CatchClause
 import com.javavisual.interp.java.ast.ClassDecl
 import com.javavisual.interp.java.ast.CompilationUnit
 import com.javavisual.interp.java.ast.Expr
@@ -46,6 +47,12 @@ internal class Checker(
     private var flow = FlowState()
     private var nextSlot = 0
 
+    /** A checked exception that the code being checked can throw, and where (J10). */
+    private class Thrown(val cls: ClassInfo, val span: Span)
+
+    /** The checked exceptions thrown so far by the `try` body being checked, innermost last; the bottom one is the method's own. */
+    private val throwStack = ArrayList<ArrayList<Thrown>>()
+
     /** Every class of the program by name (J8a). `Main.count` and `Counter.make(1)` name members of one. */
     private val classes = LinkedHashMap<String, ClassInfo>()
 
@@ -90,6 +97,7 @@ internal class Checker(
     /** Empty when the program can run. */
     fun check(): List<Diagnostic> {
         val infos = ArrayList<ClassInfo>()
+        unit.libraryClasses = ExceptionClasses.build()
         for (decl in unit.classes) {
             val earlier = classes[decl.name]
             if (earlier != null) {
@@ -120,7 +128,7 @@ internal class Checker(
         // A class's objects have the fields of its parents first, so a parent is declared before its children.
         val declared = HashSet<ClassInfo>()
         fun declareFieldsFirst(info: ClassInfo) {
-            if (!declared.add(info)) return
+            if (info.isLibrary || !declared.add(info)) return
             info.superclass?.let { declareFieldsFirst(it) }
             info.interfaces.forEach { declareFieldsFirst(it) }
             cur = info
@@ -226,14 +234,28 @@ internal class Checker(
 
     /** The class of the program a `extends` or `implements` names. A JDK class is not supported yet; anything else is not a type. */
     private fun parentNamed(node: TypeNode): ClassInfo? {
-        classes[node.name]?.let { return it }
+        classNamed(node.name, node.span)?.let { return it }
         val simple = node.name.substringAfterLast('.')
         if (simple in Features.MODELLED_CLASSES || simple in JdkNames.classes) {
             unsupported(node.span, "class $simple")
         } else {
-            errors.add(Messages.unknownType(node.span, node.name, Similar.to(node.name, classes.keys)))
+            errors.add(Messages.unknownType(node.span, node.name, Similar.to(node.name, classes.keys + unit.libraryClasses.keys)))
         }
         return null
+    }
+
+    /**
+     * The class of the program called [name], else the exception class of the JDK of that name (J10). One of the JDK needs its
+     * `import` unless it is in `java.lang`, or the name is written in full (E029, as for `Arrays`).
+     */
+    private fun classNamed(name: String, span: Span): ClassInfo? {
+        classes[name]?.let { return it }
+        val simple = name.substringAfterLast('.')
+        val info = unit.libraryClasses[simple]?.takeIf { it.isLibrary && it.name in ExceptionClasses.NAMES } ?: return null
+        if (name.contains('.')) return info.takeIf { name == it.qualifiedName }
+        val pkg = info.qualifiedName.substringBeforeLast('.')
+        if (pkg != "java.lang" && !importedFrom(pkg, simple)) errors.add(Messages.needsImport(span, simple, info.qualifiedName, noImportPlace))
+        return info
     }
 
     /** A method has a body if it is not abstract; an interface's method has one only if it is `default`. */
@@ -320,8 +342,16 @@ internal class Checker(
                     errors.add(Messages.badOverrideReturn(method.nameSpan, sym.signature, jdk, "int", method.returns.display))
                 }
             }
+            // `getMessage()` of an exception class (J10): public, and it gives back a String.
+            val ofThrowable = info.isThrowable && !method.isPrivate && sym.params.isEmpty() && method.name in THROWABLE_METHODS
+            if (ofThrowable) {
+                if (accessRank(method.modifiers) < 3) errors.add(Messages.weakerAccess(method.nameSpan, sym.signature, "Throwable", "public"))
+                if (method.returns != STRING && method.returns != ERROR) {
+                    errors.add(Messages.badOverrideReturn(method.nameSpan, sym.signature, "Throwable", "String", method.returns.display))
+                }
+            }
             val override = method.overrideSpan
-            if (override != null && above.isEmpty() && !ofObject && jdk == null) errors.add(Messages.nothingToOverride(override, sym.signature))
+            if (override != null && above.isEmpty() && !ofObject && !ofThrowable && jdk == null) errors.add(Messages.nothingToOverride(override, sym.signature))
         }
     }
 
@@ -365,6 +395,17 @@ internal class Checker(
         val first = info.decl
         for (method in first.methods + first.constructors) {
             method.owner = info
+            method.thrown = method.throwsTypes.mapNotNull { node ->
+                val type = resolveType(node)
+                when {
+                    type == ERROR -> null
+                    type is JType.Obj && type.info.isThrowable -> type.info
+                    else -> {
+                        errors.add(Messages.wrongType(node.span, type.display, "Throwable"))
+                        null
+                    }
+                }
+            }
             val isVoid = method.returnType.name == "void" && method.returnType.dims == 0
             method.returns = if (isVoid) VOID else resolveType(method.returnType)
             method.frameName = when {
@@ -438,6 +479,9 @@ internal class Checker(
     private fun checkInitializers(info: ClassInfo) {
         flow = FlowState()
         scopes.push()
+        val initializerThrows = ArrayList<Thrown>()
+        throwStack.clear()
+        throwStack.add(initializerThrows)
         val staticsAbove = HashSet<String>()
         val instanceAbove = HashSet<String>()
         for (field in info.decl.fields) {
@@ -467,6 +511,8 @@ internal class Checker(
             }
         }
         scopes.pop(info.decl.span.endLine)
+        for (t in initializerThrows) errors.add(Messages.unreported(t.span, t.cls.name))
+        throwStack.clear()
         inStaticInitializer = false
         info.allFieldsInScope = true
     }
@@ -483,6 +529,9 @@ internal class Checker(
         inStaticInitializer = false
         constructorAssigned.clear()
         val errorsBefore = errors.size
+        val thrown = ArrayList<Thrown>()
+        throwStack.clear()
+        throwStack.add(thrown)
         scopes.push()
         for (symbol in method.paramSymbols) {
             // A parameter whose name is already taken was reported once, in declareMethods.
@@ -492,6 +541,9 @@ internal class Checker(
         }
         block(method.body)
         scopes.pop(method.body.span.endLine)
+        // A checked exception that is not caught must be named in the method's `throws`.
+        for (t in thrown) if (method.thrown.none { t.cls.isSubclassOf(it) }) errors.add(Messages.unreported(t.span, t.cls.name))
+        throwStack.clear()
         method.slotCount = nextSlot
         if (method.isConstructor) method.assignedFinals = constructorAssigned.toSet()
         // What is reachable is judged after the types are known (a constant `while (true)`), and
@@ -527,9 +579,133 @@ internal class Checker(
             is Stmt.Continue -> continueStatement(s)
             is Stmt.Return -> returnStatement(s)
             is Stmt.CtorCall -> ctorCall(s)
+            is Stmt.Throw -> throwStatement(s)
+            is Stmt.Try -> tryStatement(s)
             is Stmt.Empty -> {}
         }
     }
+
+    // ---- Exceptions (J10) ----
+
+    /** A checked exception can be thrown here: the nearest `try` that catches it, or the method's `throws`, must take it. */
+    private fun thrownHere(cls: ClassInfo, span: Span) {
+        if (cls.isUnchecked || !cls.isThrowable) return
+        throwStack.lastOrNull()?.add(Thrown(cls, span))
+    }
+
+    /** `throw value;` The value must be a `Throwable`; what it can throw is its class (or, for a `catch` variable that is not changed, what the `try` could throw). */
+    private fun throwStatement(s: Stmt.Throw) {
+        val type = value(s.value)
+        when {
+            type == ERROR || type == NULL -> {}
+            type is JType.Obj && type.info.isThrowable -> {
+                val variable = (strip(s.value) as? Expr.Name)?.symbol
+                if (variable != null && variable.isCatchParam) variable.rethrowSites.add(s.span) else thrownHere(type.info, s.span)
+            }
+            else -> errors.add(Messages.wrongType(s.value.span, type.display, "Throwable"))
+        }
+        flow = FlowState.dead()
+    }
+
+    /**
+     * `try`, its `catch` clauses and its `finally`. Definite assignment follows JLS 16.2.15: a `catch` starts with what was known
+     * before the `try`; after the statement a variable has a value when every way out of the body and the catches gives it one, or
+     * when the `finally` does.
+     */
+    private fun tryStatement(s: Stmt.Try) {
+        val entry = flow.copy()
+        val body = ArrayList<Thrown>()
+        throwStack.add(body)
+        block(s.block)
+        throwStack.removeAt(throwStack.lastIndex)
+        val ends = ArrayList<FlowState>()
+        ends.add(flow)
+        val maybeAssigned = HashSet(flow.maybe)
+        val earlier = ArrayList<ClassInfo>()
+        for (c in s.catches) {
+            flow = entry.copy().also { it.maybe.addAll(maybeAssigned) }
+            val mine = catchClause(c, body, earlier)
+            ends.add(flow)
+            maybeAssigned.addAll(flow.maybe)
+            earlier.addAll(mine)
+        }
+        // What the body throws and no catch takes goes on to whatever surrounds this statement.
+        for (t in body) if (earlier.none { t.cls.isSubclassOf(it) }) throwStack.lastOrNull()?.add(t)
+        var after = ends.drop(1).fold(ends.first()) { a, b -> FlowState.join(a, b) }
+        val finallyBlock = s.finallyBlock
+        if (finallyBlock != null) {
+            flow = entry.copy().also { it.maybe.addAll(maybeAssigned) }
+            block(finallyBlock)
+            val inFinally = flow
+            after = when {
+                inFinally.dead -> FlowState.dead()
+                after.dead -> after
+                else -> FlowState(HashSet(after.assigned).apply { addAll(inFinally.assigned) }, HashSet(after.maybe).apply { addAll(inFinally.maybe) })
+            }
+        }
+        flow = after
+    }
+
+    /** One `catch (A | B e) { ... }`. Gives back the classes it catches. [body] is what the `try` can throw; [earlier] the classes the clauses above catch. */
+    private fun catchClause(c: CatchClause, body: List<Thrown>, earlier: List<ClassInfo>): List<ClassInfo> {
+        scopes.push()
+        val mine = ArrayList<ClassInfo>()
+        for (node in c.types) {
+            val type = resolveType(node)
+            if (type == ERROR) continue
+            if (type !is JType.Obj || !type.info.isThrowable) {
+                errors.add(Messages.wrongType(node.span, type.display, "Throwable"))
+                continue
+            }
+            val info = type.info
+            val related = mine.firstOrNull { info.isSubclassOf(it) || it.isSubclassOf(info) }
+            val covered = earlier.firstOrNull { info.isSubclassOf(it) }
+            when {
+                related != null -> {
+                    val (child, parent) = if (info.isSubclassOf(related)) info to related else related to info
+                    errors.add(Messages.relatedAlternatives(node.span, child.name, parent.name))
+                }
+                covered != null -> errors.add(Messages.alreadyCaught(node.span, covered.name, info.name))
+                !info.isUnchecked && !(info.isLibrary && (info.name == "Exception" || info.name == "Throwable")) &&
+                    body.none { it.cls.isSubclassOf(info) || info.isSubclassOf(it.cls) } -> errors.add(Messages.neverThrown(node.span, info.name))
+            }
+            mine.add(info)
+        }
+        c.classes = mine
+        val type: JType = when (mine.size) {
+            0 -> ERROR
+            1 -> mine[0].type
+            else -> commonParent(mine).type
+        }
+        val existing = scopes.lookup(c.name)
+        if (existing != null) errors.add(Messages.alreadyDeclared(c.nameSpan, c.name, existing.declLine))
+        val symbol = VarSymbol(c.name, type, c.nameSpan.startLine, mine.size > 1, nextSlot++)
+        symbol.isCatchParam = true
+        scopes.declare(symbol)
+        c.symbol = symbol
+        flow.assign(symbol)
+        block(c.body)
+        // `throw e;` throws what the `try` could (not just the type of `e`) when `e` is never changed.
+        for (site in symbol.rethrowSites) {
+            if (symbol.reassigned) {
+                mine.forEach { thrownHere(it, site) }
+                continue
+            }
+            for (t in body) {
+                when {
+                    earlier.any { t.cls.isSubclassOf(it) } -> {}
+                    mine.any { t.cls.isSubclassOf(it) } -> thrownHere(t.cls, site)
+                    mine.any { it.isSubclassOf(t.cls) } -> mine.filter { it.isSubclassOf(t.cls) }.forEach { thrownHere(it, site) }
+                }
+            }
+        }
+        scopes.pop(c.body.span.endLine)
+        return mine
+    }
+
+    /** The nearest class that every one of [classes] is a kind of. */
+    private fun commonParent(classes: List<ClassInfo>): ClassInfo =
+        classes[0].classChain.first { candidate -> classes.all { it.isSubclassOf(candidate) } }
 
     /** `this(args);` or `super(args);`: it must be the first statement of a constructor, and name a constructor of the class or of its parent. */
     private fun ctorCall(s: Stmt.CtorCall) {
@@ -555,11 +731,17 @@ internal class Checker(
         val candidates = owner.constructors
         val chosen = Overloads.resolve(candidates, args)
         if (chosen == null) {
-            errors.add(Messages.noSuchVersion(s.span, owner.name, given, candidates.joinToString(", ") { it.signature }))
+            // `super(message, cause)` is real Java that is not run yet.
+            if (owner.isLibrary && args.any { it is JType.Obj && it.info.isThrowable }) {
+                unsupported(s.span, "an exception made with a cause")
+            } else {
+                errors.add(Messages.noSuchVersion(s.span, owner.name, given, candidates.joinToString(", ") { it.signature }))
+            }
             return
         }
         if (s.isSuper) checkAccess(chosen.decl.isPrivate, owner, s.span, chosen.signature)
         s.target = chosen.decl
+        chosen.decl.thrown.forEach { thrownHere(it, s.span) }
     }
 
     /** `Counter() { this(1); }` and `Counter(int n) { this(); }`: constructors that call each other round and round never end. */
@@ -1169,6 +1351,7 @@ internal class Checker(
             return null
         }
         target.symbol = symbol
+        symbol.reassigned = true
         target.jtype = symbol.type
         useField(symbol, target.span, target.name)
         inheritedPrivate(symbol, target.span, target.name)
@@ -1349,7 +1532,7 @@ internal class Checker(
 
     /** `new String("hi")`, `new StringBuilder()` (J7): the library class's constructors, picked by the argument types (rule 7.15). */
     private fun newObject(e: Expr.NewObject): JType {
-        val cls = classes[e.name]
+        val cls = classNamed(e.name, e.nameSpan)
         if (cls != null) return newUserObject(e, cls)
         collectionName(e.name)?.let { return newCollection(e, it) }
         val types = e.args.map { value(it) }
@@ -1393,11 +1576,17 @@ internal class Checker(
         }
         val ctor = Overloads.resolve(cls.constructors, types)
         if (ctor == null) {
-            errors.add(Messages.noSuchVersion(e.span, cls.name, given, cls.constructors.joinToString(", ") { it.signature }))
+            // An exception made with a cause is real Java that is not run yet.
+            if (cls.isLibrary && types.any { it is JType.Obj && it.info.isThrowable }) {
+                unsupported(e.span, "an exception made with a cause")
+            } else {
+                errors.add(Messages.noSuchVersion(e.span, cls.name, given, cls.constructors.joinToString(", ") { it.signature }))
+            }
             return cls.type
         }
         checkAccess(ctor.decl.isPrivate, cls, e.span, ctor.signature)
         e.ctor = ctor.decl
+        ctor.decl.thrown.forEach { thrownHere(it, e.span) }
         return cls.type
     }
 
@@ -1735,7 +1924,9 @@ internal class Checker(
     private fun candidatesOf(cls: ClassInfo, name: String): List<Overloadable> {
         val own = cls.visibleMethods(name)
         val inherited = Library.candidates("Object", name, isStatic = false).filter { lib -> own.none { it.params == lib.params } }
-        return own + inherited
+        // An exception also has `getMessage()` (J10).
+        val exception = if (cls.isThrowable) Library.candidates("Throwable", name, isStatic = false).filter { lib -> own.none { it.params == lib.params } } else emptyList()
+        return own + exception + inherited
     }
 
     /**
@@ -1748,6 +1939,7 @@ internal class Checker(
         val candidates = candidatesOf(cls, e.name)
         if (candidates.isEmpty()) {
             when {
+                cls.isThrowable && "Throwable.${e.name}" in JdkNames.members -> unsupported(e.nameSpan, "Throwable.${e.name}()")
                 "Object.${e.name}" in JdkNames.members -> unsupported(e.nameSpan, "Object.${e.name}()")
                 via == Via.NAME || via == Via.OWN_CLASS -> errors.add(Messages.unknownMethod(e.nameSpan, e.name, Similar.to(e.name, cls.allMethodNames)))
                 else -> errors.add(Messages.noSuchMember(e.nameSpan, cls.name, "method", e.name, Similar.to(e.name, cls.allMethodNames)))
@@ -1785,6 +1977,7 @@ internal class Checker(
                     errors.add(Messages.abstractViaSuper(e.nameSpan, method.signature, method.decl.owner?.name ?: cls.name))
                 }
                 e.method = method.decl
+                method.decl.thrown.forEach { thrownHere(it, e.span) }
                 method.decl.returns
             }
             is LibMethod -> {
@@ -1919,14 +2112,14 @@ internal class Checker(
 
     /** The type a learner wrote without its `[]` pairs. */
     private fun resolveElementType(node: TypeNode): JType {
-        classes[node.name]?.let { return it.type }
+        classNamed(node.name, node.span)?.let { return it.type }
         Types.WRITABLE[node.name]?.let { return it }
         collectionType(node)?.let { return it }
         val simple = node.name.substringAfterLast('.')
         when {
             node.name in JavaWords.PRIMITIVE_TYPES -> unsupported(node.span, node.name)
             simple in Features.MODELLED_CLASSES || simple in JdkNames.classes -> unsupported(node.span, "class $simple")
-            else -> errors.add(Messages.unknownType(node.span, node.name, Similar.to(node.name, classes.keys + Types.WRITABLE.keys)))
+            else -> errors.add(Messages.unknownType(node.span, node.name, Similar.to(node.name, classes.keys + unit.libraryClasses.keys + Types.WRITABLE.keys)))
         }
         return ERROR
     }
@@ -2153,6 +2346,9 @@ internal class Checker(
             "hashCode" to listOf(emptyList()),
             "equals" to listOf(listOf(JType.OBJECT)),
         )
+
+        /** The methods an exception class may replace (J10). */
+        private val THROWABLE_METHODS = setOf("getMessage", "getLocalizedMessage")
 
         const val RAW_TYPE = "a collection without <...> (a raw type)"
         /** The JDK interfaces a class of the program may implement (J9b). */

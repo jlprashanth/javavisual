@@ -93,7 +93,7 @@ internal class LibMethod(
 /** The built-in classes of level J1b: what they have and how the checker finds it. */
 internal object Library {
     private val methods: Map<String, List<LibMethod>> =
-        (MathLib.methods + WrapperLib.methods + StringLib.methods + BuilderLib.methods + ArraysLib.methods + ObjectLib.methods).groupBy { "${it.owner}.${it.name}" }
+        (MathLib.methods + WrapperLib.methods + StringLib.methods + BuilderLib.methods + ArraysLib.methods + ObjectLib.methods + ThrowableLib.methods).groupBy { "${it.owner}.${it.name}" }
 
     /** `Math.max`, `Integer.parseInt`, `String.valueOf`, ... (static) or `String.length`, `Integer.intValue`, ... (instance). */
     fun candidates(owner: String, name: String, isStatic: Boolean): List<LibMethod> =

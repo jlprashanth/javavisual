@@ -131,6 +131,7 @@ internal class ExprEval(
 
     /** What `Object.toString()` gives for an object that does not write its own, or when `super.toString()` reaches it: `Name@hash`. */
     private fun objectDefaultText(v: RValue.ObjV): RValue {
+        if (v.cls.isThrowable) return libEnv.text(throwableText(v))
         val hashCode = v.cls.find("hashCode", emptyList())
         val hash = if (hashCode == null) (v.heapId?.n ?: 0) * 31 else (isolated { invoke(textSpan, hashCode, v, emptyList()) } as RValue.IntV).v
         return libEnv.text(Format.defaultText(v, hash))
@@ -146,6 +147,7 @@ internal class ExprEval(
                 else -> "null"
             }
         }
+        if (v.cls.isThrowable) return throwableText(v)
         val hashCode = v.cls.find("hashCode", emptyList())
         val hash = if (hashCode == null) (v.heapId?.n ?: 0) * 31 else (isolated { invoke(span, hashCode, v, emptyList()) } as RValue.IntV).v
         return Format.defaultText(v, hash)
@@ -375,7 +377,7 @@ internal class ExprEval(
             )
         }
         // An object of the program that wrote its own `equals`, `hashCode` or `toString` answers with that.
-        if (method.owner == "Object" && receiver is RValue.ObjV) {
+        if ((method.owner == "Object" || method.owner == "Throwable") && receiver is RValue.ObjV) {
             // `super.toString()` looks from the parent up; any other call starts at the object's own class.
             val start = if (e.target is Expr.Super) e.target.from else receiver.cls
             val own = start?.find(method.name, method.params)
@@ -458,6 +460,7 @@ internal class ExprEval(
      * starting values.
      */
     private fun newUserObject(e: Expr.NewObject, cls: ClassInfo): RValue {
+        if (cls.isLibrary) return newLibraryException(e, cls)
         val obj = machine.newObject(cls)
         trace.emit(Event.New(obj.heapId!!, cls.name), e.span, Narrator.created(cls.name))
         val ctor = e.ctor
@@ -467,6 +470,28 @@ internal class ExprEval(
             if (ctor != null) invoke(e.span, ctor, obj, args) else implicitConstruct(obj, cls, e.span)
         }
         return obj
+    }
+
+    /**
+     * `new IOException("disk full")` (J10): an exception class of the JDK. It appears on the heap with no step of its own (rule 4.5),
+     * as a library collection does, holding its message.
+     */
+    private fun newLibraryException(e: Expr.NewObject, cls: ClassInfo): RValue {
+        val args = ArrayList<RValue>(e.args.size)
+        for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), e.ctor!!.paramTypes[i], arg))
+        val message = args.firstOrNull()
+        // The message text reaches the heap before the exception object, as for one the library throws.
+        message?.let { machine.toValue(it) }
+        val obj = machine.newObject(cls)
+        if (message != null) machine.storeField(obj, cls.instanceFields[0], message)
+        return obj
+    }
+
+    /** `toString()` of an exception that writes none: `java.lang.IllegalStateException: boom`, or just the class when it has no message. */
+    private fun throwableText(v: RValue.ObjV): String {
+        val getter = v.cls.find("getMessage", emptyList())
+        val message = if (getter != null) (isolated { invoke(textSpan, getter, v, emptyList()) } as? RValue.StrV)?.text else machine.messageOf(v)
+        return v.cls.qualifiedName + (if (message != null) ": $message" else "")
     }
 
     /** A name used as a value: a variable, a static field, or a field of `this`. */
@@ -949,8 +974,8 @@ internal class ExprEval(
     /** Creates the exception, records the `Throw` step and starts the unwinding. [message] is null for an exception that has none. */
     fun throwJava(span: Span, type: String, message: String?, narration: String): Nothing {
         val error = machine.newException(type, message)
-        trace.emit(Event.Throw(error, type, message), span, narration)
-        throw JavaThrow(type, message, error, span)
+        trace.emit(Event.Throw(error.heapId!!, type, message), span, narration)
+        throw JavaThrow(error, message, span)
     }
 
     // ---- Text for narration and for Condition events ----

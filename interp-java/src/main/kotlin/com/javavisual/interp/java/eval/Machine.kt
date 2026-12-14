@@ -1,6 +1,8 @@
 package com.javavisual.interp.java.eval
 
 import com.javavisual.interp.java.check.ClassInfo
+import com.javavisual.interp.java.check.ExceptionClasses
+import com.javavisual.trace.Handler
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
@@ -158,6 +160,34 @@ internal class Machine {
     fun setLoop(pos: LoopPos) {
         val loops = top.loops.toPersistentList()
         replaceTop(top.copy(loops = loops.set(loops.lastIndex, pos)))
+    }
+
+    // ---- Try statements (J10) ----
+
+    /** How many `try` statements the executing frame is inside. */
+    val handlerDepth: Int get() = top.handlers.size
+
+    /** Entering a `try`: it becomes the innermost one. */
+    fun pushHandler(handler: Handler) {
+        replaceTop(top.copy(handlers = top.handlers.toPersistentList().add(handler)))
+    }
+
+    /** The `try` at [index] changes what it still guards (a `catch` has started: only its `finally` is left). */
+    fun setHandler(index: Int, handler: Handler) {
+        replaceTop(top.copy(handlers = top.handlers.toPersistentList().set(index, handler)))
+    }
+
+    /** Leaves `try` statements until [depth] are left. */
+    fun popHandlersTo(depth: Int) {
+        var handlers = top.handlers.toPersistentList()
+        if (handlers.size <= depth) return
+        while (handlers.size > depth) handlers = handlers.removeAt(handlers.lastIndex)
+        replaceTop(top.copy(handlers = handlers))
+    }
+
+    /** A `finally` starts after a `return`: the frame runs again, with no value on its way out. */
+    fun setRunning() {
+        replaceTop(top.copy(state = FrameState.RUNNING, returnValue = null))
     }
 
     /** Leaves loops until [depth] are left. A labeled `break` leaves several at once. */
@@ -521,11 +551,23 @@ internal class Machine {
         heap = heap.put(id, obj.copy(text = builder.text.toString()))
     }
 
-    /** A built-in exception object, with its message as a field. */
-    fun newException(typeName: String, message: String?): HeapId {
-        val messageValue = if (message == null) Value.Null else toValue(RValue.StrV(message, interned = false))
-        return allocate { id -> RecordObj(id, typeName, listOf(Variable("message", "String", messageValue, 0))) }
+    /** The exception classes of the JDK, by name (set by the evaluator from the checker's list). */
+    var libraryClasses: MutableMap<String, ClassInfo> = LinkedHashMap()
+
+    /** The exception class called [name]; one the library throws that the program never named is made when first needed. */
+    fun exceptionClass(name: String): ClassInfo = libraryClasses[name] ?: ExceptionClasses.synthesize(libraryClasses, name)
+
+    /** An exception object the library throws, with its message in its one field. The message text is on the heap before the object, as before. */
+    fun newException(typeName: String, message: String?): RValue.ObjV {
+        val text = message?.let { RValue.StrV(it, interned = false) }
+        text?.let { toValue(it) }
+        val obj = newObject(exceptionClass(typeName))
+        if (text != null) storeField(obj, obj.cls.instanceFields[0], text)
+        return obj
     }
+
+    /** The message an exception object holds, or null. */
+    fun messageOf(obj: RValue.ObjV): String? = (obj.fields[0] as? RValue.StrV)?.text
 
     private fun allocate(make: (HeapId) -> HeapObject): HeapId {
         val id = HeapId(nextHeapId++)

@@ -68,7 +68,7 @@ class FeatureScannerTest {
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
         val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
-        assertTrue(later.size > 20)
+        assertTrue(later.size >= 10)
         val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
@@ -86,8 +86,8 @@ class FeatureScannerTest {
                 ranAlready.add(case.id)
             }
         }
-        // TC-X01 (J10) needs only methods and an uncaught exception, which J5 has since M24.
-        assertEquals(listOf("TC-X01"), ranAlready)
+        // J10 is implemented (M48): every case that is left needs a lambda or a stream.
+        assertEquals(emptyList<String>(), ranAlready)
     }
 
     // ---- The registry against the document ----
@@ -132,11 +132,11 @@ class FeatureScannerTest {
 
     @Test
     fun everyFeatureAboveJ1bIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a, Level.J8b, Level.J9a, Level.J9b), Features.implementedLevels)
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a, Level.J8b, Level.J9a, Level.J9b, Level.J10), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
         assertEquals(listOf("methods other than main", "static fields", "return"), Features.rules.filter { it.level == Level.J5 }.map { it.name })
-        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a || it.level == Level.J8b || it.level == Level.J9a || it.level == Level.J9b }.map { it.name }.toSet()
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a || it.level == Level.J8b || it.level == Level.J9a || it.level == Level.J9b || it.level == Level.J10 }.map { it.name }.toSet()
         assertEquals(
             Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
@@ -312,12 +312,15 @@ class FeatureScannerTest {
 
     @Test
     fun exceptions() {
-        assertFeatures(setOf("try / catch / finally"), inMain("try { } catch (Exception e) { } finally { }"))
-        assertFeatures(setOf("throw"), inMain("throw new IllegalStateException(\"x\");"))
+        // J10 is implemented (M48): try, catch, finally, throw and throws are no longer reported.
+        assertFeatures(emptySet(), inMain("try { } catch (Exception e) { } finally { }"))
+        assertFeatures(emptySet(), inMain("throw new IllegalStateException(\"x\");"))
         assertFeatures(
-            setOf("throws"),
+            emptySet(),
             "public class Main {\n    public static void main(String[] args) throws Exception { }\n}\n",
         )
+        // try-with-resources is never supported.
+        assertFeatures(setOf("try-with-resources", "var (type inference for locals)"), inMain("try (var r = 5) { } catch (Exception e) { }"))
     }
 
     @Test

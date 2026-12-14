@@ -23,12 +23,16 @@ internal class LimitSignal(val kind: LimitKind) : Signal()
 
 /** A Java exception on its way up. Its `Throw` step has already been emitted. */
 internal class JavaThrow(
-    val typeName: String,
+    /** The exception object, on the heap since it was made. */
+    val obj: RValue.ObjV,
+    /** Its message, or null for an exception made with none. */
     val detail: String?,
-    val error: HeapId,
     /** Where the frame it is leaving was executing: where it was thrown, then each call it passes. */
     var span: Span,
-) : Signal()
+) : Signal() {
+    val typeName: String get() = obj.cls.name
+    val error: HeapId get() = obj.heapId!!
+}
 
 /** Integer `/` or `%` by zero, raised by [Arith] before anyone knows where in the source it happened. */
 internal object DivideByZero : Signal()

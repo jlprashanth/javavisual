@@ -1,5 +1,6 @@
 package com.javavisual.interp.java.parse
 
+import com.javavisual.interp.java.ast.CatchClause
 import com.javavisual.interp.java.ast.ClassDecl
 import com.javavisual.interp.java.ast.CompilationUnit
 import com.javavisual.interp.java.ast.Declarator
@@ -151,16 +152,23 @@ internal class Parser(tokens: List<JavaToken>) {
             } while (ts.accept(","))
         }
         ts.expect(")")
+        // `throws IOException, NumberFormatException` (J10).
+        val throwsTypes = ArrayList<TypeNode>()
+        if (ts.accept("throws")) {
+            do {
+                throwsTypes.add(exprs.type(allowVoid = false))
+            } while (ts.accept(","))
+        }
         // `abstract void f();`: no body.
         if (!isConstructor && ts.at(";")) {
             val semicolon = ts.next()
             return MethodDecl(
                 name.text, name.span, modifiers, returnType, params, Stmt.Block(emptyList(), semicolon.span), spanOf(start, semicolon),
-                isConstructor, hasBody = false, overrideSpan = overrideSpan,
+                isConstructor, hasBody = false, overrideSpan = overrideSpan, throwsTypes = throwsTypes,
             )
         }
         val body = block()
-        return MethodDecl(name.text, name.span, modifiers, returnType, params, body, spanOf(start, ts.previous), isConstructor, overrideSpan = overrideSpan)
+        return MethodDecl(name.text, name.span, modifiers, returnType, params, body, spanOf(start, ts.previous), isConstructor, overrideSpan = overrideSpan, throwsTypes = throwsTypes)
     }
 
     private fun param(): Param {
@@ -239,6 +247,8 @@ internal class Parser(tokens: List<JavaToken>) {
                 "for" -> return forStatement()
                 "break", "continue" -> return jumpStatement()
                 "return" -> return returnStatement()
+                "try" -> return tryStatement()
+                "throw" -> return throwStatement()
             }
         } else if (token.type == TokType.IDENT && ts.peek(1).isSym(":")) {
             ts.next()
@@ -457,6 +467,42 @@ internal class Parser(tokens: List<JavaToken>) {
         ts.expect(")")
         val body = statement()
         return Stmt.For(init, condition, update, body, spanOf(start, body.span))
+    }
+
+    private fun throwStatement(): Stmt {
+        val start = ts.next()
+        val value = exprs.expression()
+        ts.expect(";")
+        return Stmt.Throw(value, spanOf(start, ts.previous))
+    }
+
+    /** `try { } catch (A | B e) { } finally { }`: at least one `catch` or a `finally` (try-with-resources is never supported). */
+    private fun tryStatement(): Stmt {
+        val start = ts.next()
+        val block = block()
+        val catches = ArrayList<CatchClause>()
+        while (ts.at("catch")) {
+            val keyword = ts.next()
+            ts.expect("(")
+            ts.accept("final")
+            val types = ArrayList<TypeNode>()
+            do {
+                types.add(exprs.type(allowVoid = false))
+            } while (ts.accept("|"))
+            val name = ts.expectIdent()
+            ts.expect(")")
+            val body = block()
+            catches.add(CatchClause(types, name.text, name.span, body, keyword.span, spanOf(keyword, ts.previous)))
+        }
+        var finallyBlock: Stmt.Block? = null
+        var finallyKeyword: Span? = null
+        if (ts.at("finally")) {
+            finallyKeyword = ts.next().span
+            finallyBlock = block()
+        }
+        // A `try` with neither part is not a statement: javac says "'try' without 'catch', 'finally' or resource declarations".
+        if (catches.isEmpty() && finallyBlock == null) ts.fail("'catch' or 'finally'")
+        return Stmt.Try(block, catches, finallyBlock, start.span, finallyKeyword, spanOf(start, ts.previous))
     }
 
     private fun returnStatement(): Stmt {

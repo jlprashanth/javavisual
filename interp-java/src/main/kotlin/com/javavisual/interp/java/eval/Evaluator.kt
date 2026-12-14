@@ -1,6 +1,7 @@
 package com.javavisual.interp.java.eval
 
 import com.javavisual.interp.java.ast.Builtin
+import com.javavisual.interp.java.ast.CatchClause
 import com.javavisual.interp.java.ast.CompilationUnit
 import com.javavisual.interp.java.ast.Expr
 import com.javavisual.interp.java.ast.MethodDecl
@@ -18,6 +19,7 @@ import com.javavisual.interp.java.narrate.Narrator
 import com.javavisual.trace.Construct
 import com.javavisual.trace.Event
 import com.javavisual.trace.FrameState
+import com.javavisual.trace.Handler
 import com.javavisual.trace.JumpKind
 import com.javavisual.trace.LanguageId
 import com.javavisual.trace.Limits
@@ -58,6 +60,7 @@ internal class Evaluator(
 
     init {
         machine.elementBudget = limits.maxArrayElements
+        machine.libraryClasses = unit.libraryClasses
         exprs.invoke = ::invoke
         exprs.implicitConstruct = ::implicitConstruct
         exprs.hashSteps = options.hashSteps
@@ -142,6 +145,15 @@ internal class Evaluator(
      * call. [receiver] is `this` (null for a static method). Gives back what it returns, or null for a `void` method.
      */
     private fun invoke(span: Span, method: MethodDecl, receiver: RValue.ObjV?, args: List<RValue>): RValue? {
+        // The constructor of an exception class of the JDK (`super(message)`): it only keeps the message and has no frame (J10).
+        if (method.owner?.isLibrary == true) {
+            val message = args.firstOrNull()
+            if (message != null && receiver != null) {
+                machine.toValue(message)
+                machine.storeField(receiver, receiver.cls.instanceFields[0], message)
+            }
+            return null
+        }
         // The call that would make frame maxCallDepth + 1 is a throw instead (rule 4.8).
         if (machine.frames.size >= limits.maxCallDepth) {
             exprs.throwJava(span, "StackOverflowError", null, Narrator.stackFull(limits.maxCallDepth))
@@ -292,6 +304,8 @@ internal class Evaluator(
                 else -> error("The checker lets a label through only on a loop")
             }
             is Stmt.Return -> returnStatement(s)
+            is Stmt.Throw -> throwStatement(s)
+            is Stmt.Try -> tryStatement(s)
             is Stmt.Break -> {
                 emit(Event.Jump(JumpKind.BREAK, s.label), s.span, breakNarration(s.label))
                 throw BreakSignal(s.label)
@@ -302,6 +316,108 @@ internal class Evaluator(
             }
             is Stmt.Empty -> {}
             is Stmt.CtorCall -> error("The checker lets this(...) through only as the first statement of a constructor")
+        }
+    }
+
+    // ---- Exceptions (J10) ----
+
+    /** `throw value;`: the `Throw` step, then the exception travels up (rule 4.7). A `null` value throws NullPointerException instead. */
+    private fun throwStatement(s: Stmt.Throw) {
+        val value = exprs.top(s.value)
+        if (value !is RValue.ObjV) {
+            val shown = text.text(s.value.span)
+            exprs.throwJava(
+                s.span, "NullPointerException", "Cannot throw exception because $shown is null.",
+                Narrator.throwBecause("$shown is null, so there is nothing to throw", "NullPointerException"),
+            )
+        }
+        val message = machine.messageOf(value)
+        emit(Event.Throw(value.heapId!!, value.cls.name, message), s.span, Narrator.thrown(value.cls.name, message))
+        throw JavaThrow(value, message, s.span)
+    }
+
+    /** Closes whatever the `try` had open inside it: blocks, loops and the scopes of both. */
+    private fun backTo(scopes: Int, loops: Int) {
+        machine.popLoopsTo(loops)
+        machine.popScopesTo(scopes)
+    }
+
+    /** A block run as a statement of its own: the body of a `try` or a `finally`. */
+    private fun block(b: Stmt.Block) {
+        machine.pushScope(ScopeKind.BLOCK)
+        statements(b.statements)
+        machine.popScope()
+    }
+
+    /**
+     * `try`, `catch` and `finally` (rule 4.7). The body runs with the `try` listed in the frame's handlers. An exception that a
+     * `catch` matches goes to the first one that does (a `Catch` step, the variable in a `CATCH` scope). A `finally` starts with a
+     * `Finally` step and runs whatever happened: the body ended, a `catch` ran, or a `break`, `continue`, `return` or exception is on
+     * its way out; what was on its way goes on afterwards, unless the `finally` itself leaves by a way of its own.
+     */
+    private fun tryStatement(s: Stmt.Try) {
+        val scopes = machine.scopeDepth
+        val loops = machine.loopDepth
+        val handlers = machine.handlerDepth
+        val line = s.tryKeyword.startLine
+        val hasFinally = s.finallyBlock != null
+        val names = s.catches.flatMap { c -> c.types.map { it.name.substringAfterLast('.') } }
+        machine.pushHandler(Handler(line, names, hasFinally))
+        var pending: Signal? = null
+        try {
+            block(s.block)
+        } catch (thrown: JavaThrow) {
+            backTo(scopes, loops)
+            val hit = s.catches.firstNotNullOfOrNull { c -> c.classes.firstOrNull { thrown.obj.cls.isSubclassOf(it) }?.let { c to it } }
+            if (hit == null) {
+                pending = thrown
+            } else {
+                // From here the catches of this `try` no longer apply; its `finally`, if it has one, still does.
+                if (hasFinally) machine.setHandler(handlers, Handler(line, emptyList(), true)) else machine.popHandlersTo(handlers)
+                pending = runCatch(hit.first, hit.second, thrown, scopes, loops)
+            }
+        } catch (limit: LimitSignal) {
+            throw limit
+        } catch (signal: Signal) {
+            backTo(scopes, loops)
+            pending = signal
+        }
+        val finallyBlock = s.finallyBlock
+        if (finallyBlock != null) {
+            backTo(scopes, loops)
+            machine.setHandler(handlers, Handler(line, emptyList(), true))
+            machine.setRunning()
+            val keyword = s.finallyKeyword!!
+            emit(Event.Finally, keyword, Narrator.finallyRuns(), line = keyword.startLine)
+            try {
+                block(finallyBlock)
+            } catch (limit: LimitSignal) {
+                throw limit
+            } catch (signal: Signal) {
+                machine.popHandlersTo(handlers)
+                throw signal
+            }
+        }
+        machine.popHandlersTo(handlers)
+        pending?.let { throw it }
+    }
+
+    /** The `catch` that matched [matched]: the `Catch` step with the exception in its variable, then the body. Gives back what leaves the body, if anything does. */
+    private fun runCatch(c: CatchClause, matched: ClassInfo, thrown: JavaThrow, scopes: Int, loops: Int): Signal? {
+        machine.pushScope(ScopeKind.CATCH)
+        machine.declare(c.symbol!!, thrown.obj)
+        val header = c.types.joinToString(" | ") { it.name } + " " + c.name
+        val span = Span(c.keywordSpan.startLine, c.keywordSpan.startCol, c.nameSpan.endLine, c.nameSpan.endCol)
+        emit(Event.Catch(thrown.error, matched.name), span, Narrator.caught(header), line = c.keywordSpan.startLine)
+        return try {
+            statements(c.body.statements)
+            machine.popScopesTo(scopes)
+            null
+        } catch (limit: LimitSignal) {
+            throw limit
+        } catch (signal: Signal) {
+            backTo(scopes, loops)
+            signal
         }
     }
 
@@ -410,8 +526,8 @@ internal class Evaluator(
             val selector = text.text(s.selector.span)
             val message = "Cannot switch on $selector because it is null."
             val error = machine.newException(type, message)
-            emit(Event.Throw(error, type, message), s.selector.span, Narrator.throwBecause("$selector is null, so switch cannot use it", type), s.span.startLine)
-            throw JavaThrow(type, message, error, s.selector.span)
+            emit(Event.Throw(error.heapId!!, type, message), s.selector.span, Narrator.throwBecause("$selector is null, so switch cannot use it", type), s.span.startLine)
+            throw JavaThrow(error, message, s.selector.span)
         }
         val target = findCase(s, value)
         val label = target?.let { labelText(it.second) }

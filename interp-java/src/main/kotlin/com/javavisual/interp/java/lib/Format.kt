@@ -27,7 +27,13 @@ internal object Format {
     }
 
     /** What `Object.toString()` gives: the class name, `@`, and the hash code in hexadecimal. */
-    fun defaultText(v: RValue.ObjV, hash: Int): String = v.cls.name + "@" + Integer.toHexString(hash)
+    fun defaultText(v: RValue.ObjV, hash: Int): String {
+        if (v.cls.isThrowable) {
+            val message = (v.fields[0] as? RValue.StrV)?.text
+            return v.cls.qualifiedName + (if (message != null) ": $message" else "")
+        }
+        return v.cls.name + "@" + Integer.toHexString(hash)
+    }
 
     /** What `System.out.print` writes for a value, and what `+` joins onto a String. */
     fun text(v: RValue): String = when (v) {

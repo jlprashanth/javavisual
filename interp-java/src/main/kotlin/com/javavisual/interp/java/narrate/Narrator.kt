@@ -224,6 +224,16 @@ internal object Narrator {
     /** A throw with its own reason: `cmd is null, so switch cannot use it. Java throws NullPointerException.` */
     fun throwBecause(reason: String, typeName: String): String = fit("$reason.", "Java throws $typeName.")
 
+    /** `throw`: `Java throws IllegalArgumentException with the message "age must be >= 0".` */
+    fun thrown(typeName: String, message: String?): String =
+        fit(null, if (message == null) "Java throws $typeName." else "Java throws $typeName with the message ${quoted(message)}.")
+
+    /** N28: `catch (ArithmeticException e) matches. Execution continues here.` [header] is what stands in the parentheses. */
+    fun caught(header: String): String = fit(null, "catch ($header) matches. Execution continues here.")
+
+    /** N28 */
+    fun finallyRuns(): String = "finally always runs."
+
     fun unwind(frameName: String): String = "$frameName has no matching catch. Its frame is thrown away."
 
     fun uncaught(typeName: String): String = "Nobody caught $typeName. The program stops."

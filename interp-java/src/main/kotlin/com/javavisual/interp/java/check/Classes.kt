@@ -38,6 +38,18 @@ internal class ClassInfo(val decl: ClassDecl) {
     fun jdkInterface(name: String): JType.Coll? =
         (classChain + allInterfaces).firstNotNullOfOrNull { c -> c.jdkInterfaces.firstOrNull { it.name == name } }
 
+    /** A class of the JDK that the program can use as if it were its own (J10: the exception classes). It has no code of its own to run. */
+    var isLibrary: Boolean = false
+
+    /** The name with its package, as `Throwable.toString()` writes it for a library class: `java.lang.ArithmeticException`. Plain for a class of the program. */
+    var qualifiedName: String = decl.name
+
+    /** Is this class `Throwable` or a kind of it (J10)? Only an object of such a class can be thrown. */
+    val isThrowable: Boolean get() = classChain.any { it.isLibrary && it.name == "Throwable" }
+
+    /** Is this class a kind of `RuntimeException` or `Error`: an exception javac does not make the program catch or declare? */
+    val isUnchecked: Boolean get() = classChain.any { it.isLibrary && (it.name == "RuntimeException" || it.name == "Error") }
+
     val isInterface: Boolean get() = decl.isInterface
     val isAbstract: Boolean get() = decl.isInterface || "abstract" in decl.modifiers
     val isFinal: Boolean get() = "final" in decl.modifiers

@@ -63,6 +63,26 @@ internal object Messages {
         "Make $element implement Comparable<$element>, or pass a Comparator as a second value.",
     )
 
+    /** E022: a checked exception that the code neither catches nor declares. */
+    fun unreported(span: Span, exception: String) = compile(
+        "E022", span, "$exception is a checked exception.", "Catch it, or add throws $exception to the method.",
+    )
+
+    /** E023: a `catch` that an earlier `catch` already covers. */
+    fun alreadyCaught(span: Span, parent: String, child: String) =
+        compile("E023", span, "This catch can never run: $parent above already catches $child.")
+
+    /** E048: `catch (IOException e)` around code that cannot throw it (javac: exception X is never thrown in body of corresponding try statement). */
+    fun neverThrown(span: Span, exception: String) = compile(
+        "E048", span, "$exception is a checked exception, but nothing in this try can throw it.",
+        "Put the code that throws it inside the try, or take this catch away.",
+    )
+
+    /** E049: `catch (A | B e)` where one type is a kind of the other (javac: alternatives in a multi-catch cannot be related by subclassing). */
+    fun relatedAlternatives(span: Span, child: String, parent: String) = compile(
+        "E049", span, "$child is a kind of $parent, so they cannot be listed together.", "Keep only $parent.",
+    )
+
     fun alreadyDeclared(span: Span, name: String, line: Int) =
         compile("E004", span, "$name is already declared on line $line.")
 

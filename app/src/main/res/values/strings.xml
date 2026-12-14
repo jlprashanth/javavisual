@@ -136,6 +136,12 @@
     <string name="viz_stack_returns">returns %1$s</string>
     <string name="viz_stack_returns_nothing">done: gives nothing back</string>
     <string name="viz_stack_landed">got %1$s</string>
+    <string name="viz_unwind_catches">catches %1$s</string>
+    <string name="viz_unwind_finally">finally</string>
+    <string name="viz_unwind_caught">caught here, line %1$d</string>
+    <string name="viz_unwind_thrown">thrown: %1$s</string>
+    <string name="viz_unwind_banner">Uncaught %1$s: %2$s. The program stopped.</string>
+    <string name="viz_unwind_banner_no_message">Uncaught %1$s. The program stopped.</string>
     <string name="viz_calls_so_far">calls so far: %1$d</string>
     <string name="viz_calls_none">No call yet.</string>
     <string name="viz_digits_caption">Each box is one digit of a number.</string>

@@ -46,6 +46,10 @@ internal object AstDump {
         is Stmt.Continue -> "continue" + (s.label?.let { " $it" } ?: "") + ";"
         is Stmt.Labeled -> "${s.label}: ${stmt(s.body)}"
         is Stmt.Empty -> ";"
+        is Stmt.Throw -> "throw ${expr(s.value)};"
+        is Stmt.Try -> "try ${stmt(s.block)}" +
+            s.catches.joinToString("") { c -> " catch (${c.types.joinToString(" | ") { it.name }} ${c.name}) ${stmt(c.body)}" } +
+            (s.finallyBlock?.let { " finally " + stmt(it) } ?: "")
         is Stmt.CtorCall -> "this" + s.args.joinToString(", ", "(", ")") { expr(it) } + ";"
     }
 

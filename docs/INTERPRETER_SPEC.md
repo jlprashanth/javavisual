@@ -649,6 +649,16 @@ Decisions taken in M44 (the library calls the learner's methods with the real `C
 
 `try` / `catch` / `finally`, multi-catch `A | B`, `throw`, `throws`, checked-exception checking, the hierarchy `Throwable` > `Exception` > `RuntimeException` and `Error`, built-ins `ArithmeticException`, `ArrayIndexOutOfBoundsException`, `StringIndexOutOfBoundsException`, `IndexOutOfBoundsException`, `NullPointerException`, `ClassCastException`, `NumberFormatException`, `IllegalArgumentException`, `IllegalStateException`, `UnsupportedOperationException`, `ConcurrentModificationException`, `NoSuchElementException`, `StackOverflowError`, `IOException` (as a checked type to declare and throw). Custom exception classes. `getMessage()`.
 
+**Built in M48** (decisions where this section and the catalog leave a point open; each follows the JDK and javac):
+
+- The library exception types are classes the checker builds itself (`check/ExceptionClasses.kt`, 26 types with their packages), with `()` and `(String)` constructors and the methods `getMessage()` and `getLocalizedMessage()`. A learner class extends them with the J8b rules. `IOException` and every type outside `java.lang` need their `import` (E029 without it) or the full name `java.io.IOException`.
+- `new X(...)` of a library exception makes the object with no `New`, `Call` or `Return` step; the `Throw` step is the first event. `Throwable.toString()` and printing an exception give `java.lang.X: message` (a learner's class: its own name).
+- Event order: `Return` comes before `Finally`; a frame's `Finally` comes before that frame's `Unwind`. The `Catch` step's `typeName` is the type written in the `catch` that matched, and it sits on the `catch` line, with the catch variable in a `CATCH` scope.
+- `Frame.handlers`: one `Handler(tryLine, catches, hasFinally)` for each `try` the frame is inside. In a `catch` body it becomes `Handler(tryLine, [], true)` (removed when there is no `finally`), the same in the `finally` block, and it is removed when the whole `try` is left.
+- A pending `break`, `continue`, `return` or exception is resumed after the `finally`, unless the `finally` itself leaves abruptly (then it replaces it, TC-X03).
+- E006 and E007 follow JLS 14.22 for `try` and `throw`. A catch parameter that is effectively final, rethrown with `throw e`, throws only what the `try` can throw (precise rethrow).
+- Not supported yet (reported as such): try-with-resources, an exception with a cause (`new X("m", cause)`), `getCause()`, `printStackTrace()`, `getStackTrace()`, `addSuppressed`. The `throws` clause of an overriding method is not compared with the overridden one.
+
 ### J11a: lambdas (M50)
 
 Lambdas with expression or block bodies; user-declared functional interfaces; `Runnable`, `Comparator`, and `java.util.function`: `Predicate`, `Function`, `BiFunction`, `Consumer`, `BiConsumer`, `Supplier`, `UnaryOperator`, `BinaryOperator`. Anonymous classes that implement an interface. Method references (`Type::staticMethod`, `object::method`, `Type::instanceMethod`, `Type::new`). The effectively-final rule. `Iterable.forEach`, `Map.forEach`, `Collection.removeIf`, `List.sort`, `Comparator.comparing`, `thenComparing`, `reversed`, `reverseOrder`, `naturalOrder`.
@@ -768,9 +778,11 @@ Documented differences from real Java (lessons must not depend on these, and the
 | E045 | COMPILE | `{name} takes {n} type argument(s), but {m} {was/were} given.` hint: `Write Map<String, Integer>, with a type for the key and one for the value.` (javac: wrong number of type arguments) | J9a (M43) |
 | E046 | COMPILE | `<> can only be written after new, as in new ArrayList<>().` hint: `Write the type between the brackets here: List<Integer>.` (javac: illegal start of type) | J9a (M43) |
 | E047 | COMPILE | `<list> cannot be put in order: <Element> has no order of its own.` hint: `Make <Element> implement Comparable<<Element>>, or pass a Comparator as a second value.` (javac: no suitable method found for sort) | J9b (M44) |
+| E048 | COMPILE | `{exception} is a checked exception, but nothing in this try can throw it.` hint: `Put the code that throws it inside the try, or take this catch away.` (javac: exception {exception} is never thrown in body of corresponding try statement; only for a checked exception that is not `Exception` or `Throwable`; M48) | J10 (M48) |
+| E049 | COMPILE | `{child} is a kind of {parent}, so they cannot be listed together.` hint: `Keep only {parent}.` (javac: Alternatives in a multi-catch statement cannot be related by subclassing; M48) | J10 (M48) |
 | H001 | HARNESS | `The tests need a variable named {name} declared in main.` | section 10.1 |
 
-E025 is unassigned. E022 to E024 belong to J10 and J11a (not built yet). "Did you mean" uses edit distance of 2 or less against names in scope.
+E025 is unassigned. E022, E023, E048 and E049 are built (J10, M48); E024 belongs to J11a (not built yet). "Did you mean" uses edit distance of 2 or less against names in scope.
 
 Catalog `diag` checks assert kind, code and line only. Message text is asserted by separate unit tests in `check/` for one example per code.
 

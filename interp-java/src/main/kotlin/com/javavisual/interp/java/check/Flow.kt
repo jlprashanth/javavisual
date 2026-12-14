@@ -127,6 +127,30 @@ internal class Reachability(private val errors: MutableList<Diagnostic>) {
                 alive = Live.DEAD
             }
             is Stmt.Return -> alive = Live.DEAD
+            is Stmt.Throw -> alive = Live.DEAD
+            is Stmt.Try -> tryStatement(s)
+        }
+    }
+
+    /**
+     * JLS 14.22: a `try` can complete normally when its body or any `catch` can, and its `finally`, if it has one, can. A `catch`
+     * is reachable as soon as the `try` is (the checker has already refused one that is not).
+     */
+    private fun tryStatement(s: Stmt.Try) {
+        scan(s.block)
+        var end = alive
+        for (c in s.catches) {
+            alive = Live.ALIVE
+            scan(c.body)
+            end = end or alive
+        }
+        val finallyBlock = s.finallyBlock
+        if (finallyBlock != null) {
+            alive = Live.ALIVE
+            scan(finallyBlock)
+            alive = if (alive == Live.DEAD) Live.DEAD else end
+        } else {
+            alive = end
         }
     }
 

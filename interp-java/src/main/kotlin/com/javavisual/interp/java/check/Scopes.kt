@@ -26,6 +26,15 @@ internal class VarSymbol(
     /** A field written `private`: only the code of its own class may use it. */
     var isPrivate: Boolean = false
 
+    /** The variable of a `catch` clause (J10). */
+    var isCatchParam: Boolean = false
+
+    /** The variable is the target of an assignment or `++` somewhere: a catch variable that is not is effectively final, and `throw e` throws only what the `try` could. */
+    var reassigned: Boolean = false
+
+    /** Where `throw e` stands in the body of the `catch` this variable belongs to. */
+    val rethrowSites = ArrayList<com.javavisual.trace.Span>()
+
     /** A field with a starting value (`int count = 0;`): a `final` one cannot be given another. */
     var hasInitializer: Boolean = false
 
