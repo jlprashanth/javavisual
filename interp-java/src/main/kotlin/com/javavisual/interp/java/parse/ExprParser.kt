@@ -52,13 +52,46 @@ internal class ExprParser(private val ts: TokenStream) {
             }
             else -> ts.fail("a type")
         }
+        // `List<Integer>`, `Map.Entry<String, List<Integer>>`: type arguments (J9a). `<>` is the diamond of a `new`.
+        var args = emptyList<TypeNode>()
+        var diamond = false
+        if (first.type == TokType.IDENT && ts.at("<") && ts.skipTypeArgs(0) != null) {
+            val parsed = typeArguments()
+            args = parsed.first
+            diamond = parsed.second
+        }
         var dims = 0
         while (ts.at("[") && ts.peek(1).isSym("]")) {
             ts.next()
             ts.next()
             dims++
         }
-        return TypeNode(name, dims, spanOf(first, ts.previous))
+        return TypeNode(name, dims, spanOf(first, ts.previous), args, diamond)
+    }
+
+    /** `<Integer>`, `<String, List<Integer>>` or `<>`: the arguments, and whether it was the diamond. */
+    private fun typeArguments(): Pair<List<TypeNode>, Boolean> {
+        ts.expect("<")
+        if (ts.at(">")) {
+            ts.next()
+            return emptyList<TypeNode>() to true
+        }
+        val args = ArrayList<TypeNode>()
+        do {
+            // `?`, `? extends X` and `? super X` are kept as the name `?`: the checker says they are not supported yet.
+            if (ts.at("?")) {
+                val q = ts.next()
+                if (ts.at("extends") || ts.at("super")) {
+                    ts.next()
+                    type(allowVoid = false)
+                }
+                args.add(TypeNode("?", 0, spanOf(q, ts.previous)))
+            } else {
+                args.add(type(allowVoid = false))
+            }
+        } while (ts.accept(","))
+        ts.expectCloseAngle()
+        return args to false
     }
 
     private fun assignment(): Expr {
@@ -120,9 +153,12 @@ internal class ExprParser(private val ts: TokenStream) {
     private fun startsCast(): Boolean {
         val inside = ts.peek(1)
         if (inside.type == TokType.KEYWORD && inside.text in JavaWords.PRIMITIVE_TYPES) return true
-        if (inside.type != TokType.IDENT || !ts.peek(2).isSym(")")) return false
+        if (inside.type != TokType.IDENT) return false
+        // `(List<Integer>) x`: type arguments in a cast (the checker says casts to a collection are not supported yet).
+        val close = if (ts.peek(2).isSym("<")) ts.skipTypeArgs(2) ?: return false else 2
+        if (!ts.peek(close).isSym(")")) return false
         // `(Name) x` is a cast only when what follows could not continue an expression.
-        val after = ts.peek(3)
+        val after = ts.peek(close + 1)
         return when (after.type) {
             TokType.IDENT, TokType.INT, TokType.LONG, TokType.FLOAT, TokType.DOUBLE,
             TokType.CHAR, TokType.STRING, TokType.TEXT_BLOCK -> true
@@ -212,7 +248,8 @@ internal class ExprParser(private val ts: TokenStream) {
         var i = 1
         if (ts.peek(i).type != TokType.IDENT) return false
         while (ts.peek(i + 1).isSym(".") && ts.peek(i + 2).type == TokType.IDENT) i += 2
-        return ts.peek(i + 1).isSym("(")
+        val after = if (ts.peek(i + 1).isSym("<")) ts.skipTypeArgs(i + 1) ?: return false else i + 1
+        return ts.peek(after).isSym("(")
     }
 
     /** `new String("hi")`, `new StringBuilder()`: the checker decides which classes exist. */
@@ -225,8 +262,16 @@ internal class ExprParser(private val ts: TokenStream) {
             sb.append('.').append(ts.next().text)
         }
         val nameSpan = spanOf(first, ts.previous)
+        // `new ArrayList<Integer>()` and `new ArrayList<>()` (J9a).
+        var typeArgs = emptyList<TypeNode>()
+        var diamond = false
+        if (ts.at("<") && ts.skipTypeArgs(0) != null) {
+            val parsed = typeArguments()
+            typeArgs = parsed.first
+            diamond = parsed.second
+        }
         val args = arguments()
-        return Expr.NewObject(sb.toString(), nameSpan, args, spanOf(newToken, ts.previous))
+        return Expr.NewObject(sb.toString(), nameSpan, args, spanOf(newToken, ts.previous), typeArgs, diamond)
     }
 
     /**

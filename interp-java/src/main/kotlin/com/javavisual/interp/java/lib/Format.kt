@@ -1,7 +1,12 @@
 package com.javavisual.interp.java.lib
 
 import com.javavisual.interp.java.check.JType
+import com.javavisual.interp.java.eval.EntryV
+import com.javavisual.interp.java.eval.HashV
+import com.javavisual.interp.java.eval.IterV
 import com.javavisual.interp.java.eval.RValue
+import com.javavisual.interp.java.eval.SeqV
+import com.javavisual.interp.java.eval.ViewV
 
 /** How values turn into text. */
 internal object Format {
@@ -42,6 +47,9 @@ internal object Format {
         // Java prints `[I@` and a number that changes from run to run; ours is the same every time.
         is RValue.ArrayV -> typeCode(v.jtype) + "@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
         is RValue.ObjV -> objectText.get()?.invoke(v) ?: defaultText(v, (v.heapId?.n ?: 0) * 31)
+        // `[1, 2, 3]` and `{a=1}`: what `AbstractCollection.toString` and `AbstractMap.toString` write (J9a).
+        is SeqV, is HashV, is ViewV, is EntryV -> CollLib.text(v, ::text)
+        is IterV -> "Iterator@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
         RValue.NullV -> "null"
     }
 
@@ -66,6 +74,8 @@ internal object Format {
         is RValue.BuilderV -> quote(v.text.toString())
         is RValue.BoxV -> show(v.prim)
         is RValue.ArrayV -> showArray(v, 0)
+        is SeqV, is HashV, is ViewV, is EntryV -> showColl(v, 0)
+        is IterV -> "an Iterator"
         // An object is told by its class, not by its text: asking for the text could run the program's own `toString()`.
         is RValue.ObjV -> (if (v.cls.name.first() in "AEIOU") "an " else "a ") + v.cls.name
         else -> text(v)
@@ -84,6 +94,19 @@ internal object Format {
             sb.append(if (element is RValue.ArrayV) showArray(element, depth + 1) else show(element))
         }
         return sb.append("]").toString()
+    }
+
+    /** A collection as a narration line shows it: `[1, 2, 3]`, `{"a"=1}`, cut after [SHOWN_ELEMENTS] values and after three levels. */
+    private fun showColl(v: RValue, depth: Int): String {
+        if (depth >= 3) return "[...]"
+        fun item(x: RValue) = if (x is SeqV || x is HashV || x is ViewV || x is EntryV) showColl(x, depth + 1) else show(x)
+        fun cut(items: List<String>, open: String, close: String): String =
+            (if (items.size > SHOWN_ELEMENTS) items.take(SHOWN_ELEMENTS) + "..." else items).joinToString(", ", open, close)
+        return when {
+            v is HashV && !v.setLike -> cut(v.table.nodes().map { item(it.key) + "=" + item(it.value ?: RValue.NullV) }, "{", "}")
+            v is EntryV -> item(v.node.key) + "=" + item(v.node.value ?: RValue.NullV)
+            else -> cut(CollLib.valuesOf(v).map { item(it) }, "[", "]")
+        }
     }
 
     private const val SHOWN_ELEMENTS = 20

@@ -37,11 +37,22 @@ internal sealed class JType(val display: String) {
     /** Something already reported. Nothing more is said about it. */
     object ERROR : JType("?")
 
+    /** Stands for "no common type found" while the type of `List.of(...)` is worked out. Never the type of a variable. */
+    object CLASS_PLACEHOLDER : JType("?")
+
     /** An array of [element]s (J6): `int[]`, `String[]`, `int[][]` (an array of `int[]`). Two array types are equal when their elements are. */
     data class Arr(val element: JType) : JType(element.display + "[]")
 
     /** An object of a class of the program (J8a): `Counter`, `Point`. Two are equal when the class is the same. */
     data class Obj(val info: ClassInfo) : JType(info.name)
+
+    /**
+     * A collection of the JDK (J9a) with its type arguments: `List<Integer>`, `Map<String, List<Integer>>`, `Iterator<String>`,
+     * `Map.Entry<String, Integer>`. [diamond] is the type of `new ArrayList<>()` (and of an empty `List.of()`), whose arguments
+     * are the ones of whatever it is stored in; it only exists until it meets its target. Two are equal when everything is.
+     */
+    data class Coll(val name: String, val args: List<JType>, val diamond: Boolean = false) :
+        JType(name + (if (diamond) "<>" else if (args.isEmpty()) "" else args.joinToString(", ", "<", ">") { it.display }))
 
     override fun toString(): String = display
 
@@ -78,7 +89,7 @@ internal sealed class JType(val display: String) {
         }
 
     /** Values that live on the heap and are compared by identity with `==`. */
-    val isReference: Boolean get() = this == STRING || this == STRING_BUILDER || this == NULL || this == OBJECT || isBox || this is Arr || this is Obj
+    val isReference: Boolean get() = this == STRING || this == STRING_BUILDER || this == NULL || this == OBJECT || isBox || this is Arr || this is Obj || this is Coll
 
     /** The primitive a wrapper holds, or the type itself. What arithmetic and conditions look at. */
     val prim: JType get() = unboxed ?: this
@@ -114,12 +125,18 @@ internal object Types {
         from == JType.NULL -> to.isReference || to is JType.Arr
         to == JType.OBJECT -> from.isReference
         from is JType.Obj && to is JType.Obj -> from.info.isSubclassOf(to.info)
+        from is JType.Coll && to is JType.Coll -> Colls.assignable(from, to)
         else -> false
     }
 
     /** Can a value of reference type [a] and one of [b] be the same object? (`==`, `instanceof` and casts need this.) */
     fun related(a: JType, b: JType): Boolean = when {
         a == JType.NULL || b == JType.NULL || a == JType.OBJECT || b == JType.OBJECT -> true
+        // Two collections can be the same object when one is a kind of the other (`List` and `ArrayList`) with the same arguments;
+        // a collection and an object of the program only through an interface of the program (never: the JDK types are not theirs).
+        a is JType.Coll && b is JType.Coll -> Colls.assignable(a, b) || Colls.assignable(b, a)
+        a is JType.Coll && b is JType.Obj -> false
+        a is JType.Obj && b is JType.Coll -> false
         a is JType.Obj && b is JType.Obj -> when {
             a.info.isSubclassOf(b.info) || b.info.isSubclassOf(a.info) -> true
             // Two interfaces can always meet in one class; a class and an interface unless the class is final (it cannot have a child that implements it).
@@ -171,4 +188,54 @@ internal object Types {
             else -> false
         }
     }
+}
+
+/** The collection classes of J9a (INTERPRETER_SPEC section 6): their names, what each is a kind of, and what is allowed as a type argument. */
+internal object Colls {
+    /** Class name to the number of type arguments it takes. */
+    val ARITY: Map<String, Int> = mapOf(
+        "ArrayList" to 1, "LinkedList" to 1, "List" to 1, "ArrayDeque" to 1, "Deque" to 1, "Queue" to 1, "Stack" to 1,
+        "HashSet" to 1, "Set" to 1, "HashMap" to 2, "Map" to 2, "Map.Entry" to 2, "Iterator" to 1, "Collection" to 1,
+    )
+
+    /** The classes a learner can make with `new`. */
+    val CONCRETE = setOf("ArrayList", "LinkedList", "ArrayDeque", "Stack", "HashSet", "HashMap")
+
+    /** For each class, the classes and interfaces it is a kind of (itself first). */
+    private val KINDS: Map<String, Set<String>> = mapOf(
+        "ArrayList" to setOf("ArrayList", "List", "Collection"),
+        "LinkedList" to setOf("LinkedList", "List", "Deque", "Queue", "Collection"),
+        "List" to setOf("List", "Collection"),
+        "ArrayDeque" to setOf("ArrayDeque", "Deque", "Queue", "Collection"),
+        "Deque" to setOf("Deque", "Queue", "Collection"),
+        "Queue" to setOf("Queue", "Collection"),
+        "Stack" to setOf("Stack", "List", "Collection"),
+        "HashSet" to setOf("HashSet", "Set", "Collection"),
+        "Set" to setOf("Set", "Collection"),
+        "Collection" to setOf("Collection"),
+        "HashMap" to setOf("HashMap", "Map"),
+        "Map" to setOf("Map"),
+        "Map.Entry" to setOf("Map.Entry"),
+        "Iterator" to setOf("Iterator"),
+    )
+
+    fun isKindOf(sub: String, sup: String): Boolean = sup in KINDS[sub].orEmpty()
+
+    /** Can a value of [from] go where [to] is wanted, with no cast? The type arguments must be equal (generics do not bend); a diamond takes the target's. */
+    fun assignable(from: JType.Coll, to: JType.Coll): Boolean {
+        if (!isKindOf(from.name, to.name)) return false
+        if (from.diamond || to.diamond) return true
+        return from.args == to.args
+    }
+
+    /** The collections you can go through with a for-each loop (`Map` and `Iterator` are not). */
+    fun isIterable(type: JType.Coll): Boolean = isKindOf(type.name, "Collection")
+
+    /** The type a for-each loop over [type] gives its variable. */
+    fun elementOf(type: JType.Coll): JType = type.args.firstOrNull() ?: JType.OBJECT
+
+    fun isList(type: JType.Coll): Boolean = isKindOf(type.name, "List")
+    fun isDeque(type: JType.Coll): Boolean = isKindOf(type.name, "Deque") || type.name == "Queue"
+    fun isSet(type: JType.Coll): Boolean = isKindOf(type.name, "Set")
+    fun isMap(type: JType.Coll): Boolean = isKindOf(type.name, "Map")
 }

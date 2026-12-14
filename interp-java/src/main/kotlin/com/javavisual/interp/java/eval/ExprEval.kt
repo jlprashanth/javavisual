@@ -283,7 +283,7 @@ internal class ExprEval(
         val args = ArrayList<RValue>(e.args.size)
         // The extra arguments of `String.format(String, Object...)` keep the kind they have.
         // A number put where an `Object` is wanted is boxed, so `o.equals(42)` asks an `Integer`; the other library methods keep what they are given.
-        val convertArg: (RValue, JType, Expr) -> RValue = if (method.owner == "Object") ::convert else ::libConvert
+        val convertArg: (RValue, JType, Expr) -> RValue = if (method.owner == "Object" || method.boxArgs) ::convert else ::libConvert
         for ((i, arg) in e.args.withIndex()) args.add(convertArg(eval(arg), method.params.getOrNull(i) ?: method.variadic!!, arg))
         if (receiver === RValue.NullV) {
             val target = source.text(e.target!!.span)
@@ -309,8 +309,54 @@ internal class ExprEval(
         }
         if (method.changesArray) arrayChanged(e, method, args)
         if (method.changesBuilder) builderChanged(e, receiver as RValue.BuilderV, args)
+        if (method.changesColl) collChanged(e, method, receiver, args, result)
         return result
     }
+
+    /**
+     * A call that changes a collection, or the iterator over one (`list.add(1)`, `map.put(k, v)`, `it.next()`,
+     * `Collections.sort(list)`): one `Op` step wherever it stands in the expression (rule 4.6). For a hash table the step
+     * carries what the table did (`Op.hash`).
+     */
+    private fun collChanged(e: Expr.Call, method: LibMethod, receiver: RValue?, args: List<RValue>, result: RValue) {
+        val target = receiver ?: args[0]
+        val ref = machine.toValue(target) as? Value.Ref ?: return
+        val core = strip(e.target ?: e.args[0])
+        val name = (core as? Expr.Name)?.name ?: source.text(core.span)
+        val shown = args.map { Format.show(it) }
+        val callee = if (receiver == null) "${(e.target as? Expr.Name)?.name ?: method.owner}.${e.name}" else "$name.${e.name}"
+        val call = callee + "(" + shown.joinToString(", ") + ")"
+        val gave = if (method.returns == JType.VOID) null else Format.show(result)
+        val narration = Narrator.collChanged(
+            method = e.name, call = call, args = shown, result = gave, name = name, now = Format.show(target),
+            owner = method.owner, hash = libEnv.hashInfo, isStatic = receiver == null,
+        )
+        val resultValue = if (method.returns == JType.VOID) null else machine.toValue(result)
+        trace.emit(Event.Op(ref.id, e.name, args.map { machine.toValue(it) }, resultValue, libEnv.hashInfo), e.span, narration)
+    }
+
+    /** The collection a for-each loop goes through, evaluated once. A `null` collection throws. */
+    fun forEachCollection(e: Expr): RValue {
+        val value = top(e)
+        if (value === RValue.NullV) {
+            val name = source.text(e.span)
+            throwJava(
+                e.span, "NullPointerException", "Cannot call iterator() because $name is null.",
+                Narrator.throwBecause("$name is null, so it has no values", "NullPointerException"),
+            )
+        }
+        return value
+    }
+
+    /** Notes that the step to come reads box [index] of the list [seq]. */
+    fun noteListRead(seq: SeqV, index: Int) {
+        trace.clearReads()
+        seq.heapId?.let { trace.noteRead(Loc.Element(it, index)) }
+    }
+
+    /** A collection method that throws (`next()` of a loop): the `Throw` step on [span]. */
+    fun throwFromLibrary(span: Span, error: LibError, call: String): Nothing =
+        throwJava(span, error.type, error.detail, Narrator.throwNotAllowed(call, error.type))
 
     /** `new String("hi")`, `new StringBuilder()`: the arguments left to right, then the constructor. The object reaches the heap with the statement's step. */
     private fun newObject(e: Expr.NewObject): RValue {

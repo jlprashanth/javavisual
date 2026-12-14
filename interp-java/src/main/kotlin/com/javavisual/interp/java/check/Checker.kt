@@ -22,6 +22,7 @@ import com.javavisual.interp.java.feature.Features
 import com.javavisual.interp.java.feature.JdkNames
 import com.javavisual.interp.java.lex.JavaWords
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.interp.java.lib.CollLib
 import com.javavisual.interp.java.lib.LibMethod
 import com.javavisual.interp.java.lib.Library
 import com.javavisual.trace.Diagnostic
@@ -737,6 +738,7 @@ internal class Checker(
         val element = when {
             values == ERROR -> ERROR
             values is JType.Arr -> values.element
+            values is JType.Coll && Colls.isIterable(values) -> Colls.elementOf(values)
             else -> {
                 errors.add(Messages.forEachNeedsArray(s.iterable.span, values.display))
                 ERROR
@@ -1293,6 +1295,7 @@ internal class Checker(
     private fun newObject(e: Expr.NewObject): JType {
         val cls = classes[e.name]
         if (cls != null) return newUserObject(e, cls)
+        collectionName(e.name)?.let { return newCollection(e, it) }
         val types = e.args.map { value(it) }
         val candidates = Library.candidates(e.name, LibMethod.INIT, isStatic = true)
         if (candidates.isEmpty()) {
@@ -1361,6 +1364,8 @@ internal class Checker(
                 return false
             }
             to is JType.Arr -> from == NULL
+            // A collection goes into a variable of its own kind or a kind it is, with the same arguments (J9a).
+            to is JType.Coll -> from == NULL || (from is JType.Coll && Colls.assignable(from, to))
             to == STRING || to == JType.STRING_BUILDER -> from == NULL
             // Anything that is an object goes into an Object; a number or a truth value is boxed on the way.
             to == JType.OBJECT -> {
@@ -1441,6 +1446,11 @@ internal class Checker(
         val to = resolveType(e.type)
         val from = value(e.operand)
         if (to == ERROR || from == ERROR) return ERROR
+        // A cast down to a collection would have to look at what the object is when it runs: not built.
+        if (to is JType.Coll && (from !is JType.Coll || !Colls.assignable(from, to))) {
+            unsupported(e.span, "a cast to a collection type")
+            return ERROR
+        }
         val ok = from == to || (from.isNumeric && to.isNumeric) || (to == STRING && from == NULL) ||
             (from.isBox && to.isNumeric && (from.unboxed == to || Types.widens(from.unboxed!!, to))) ||
             (to.isBox && (from == to.unboxed || from == NULL)) ||
@@ -1474,6 +1484,10 @@ internal class Checker(
         val to = resolveType(e.type)
         e.tested = to
         if (from == ERROR || to == ERROR) return BOOLEAN
+        if (to is JType.Coll) {
+            unsupported(e.type.span, "instanceof with a collection type")
+            return BOOLEAN
+        }
         when {
             !from.isReference -> errors.add(Messages.wrongType(e.operand.span, from.display, "an object"))
             !to.isReference -> errors.add(Messages.wrongType(e.type.span, to.display, "an object type"))
@@ -1584,6 +1598,7 @@ internal class Checker(
         if (className != null) {
             val types = e.args.map { value(it) }
             if (needsImport(className, target)) return ERROR
+            if (className in CollLib.staticOwners || (className == "Arrays" && e.name == "asList")) return collStatic(e, className, types)
             if (className in Library.staticOwners) return libCall(e, className, isStatic = true, types)
             staticMember(className, target.span, e.name, e.nameSpan, isCall = true)
             return ERROR
@@ -1594,6 +1609,7 @@ internal class Checker(
         val owner = Library.ownerOf(type)
         when {
             type == ERROR -> {}
+            type is JType.Coll -> return collCall(e, type, types)
             owner != null -> return libCall(e, owner, isStatic = false, types)
             type is JType.Arr -> arrayMethod(e, type)
             else -> errors.add(Messages.noSuchMember(e.nameSpan, type.display, "method", e.name, null))
@@ -1849,12 +1865,227 @@ internal class Checker(
     private fun resolveElementType(node: TypeNode): JType {
         classes[node.name]?.let { return it.type }
         Types.WRITABLE[node.name]?.let { return it }
+        collectionType(node)?.let { return it }
         val simple = node.name.substringAfterLast('.')
         when {
             node.name in JavaWords.PRIMITIVE_TYPES -> unsupported(node.span, node.name)
             simple in Features.MODELLED_CLASSES || simple in JdkNames.classes -> unsupported(node.span, "class $simple")
             else -> errors.add(Messages.unknownType(node.span, node.name, Similar.to(node.name, classes.keys + Types.WRITABLE.keys)))
         }
+        return ERROR
+    }
+
+    // ---- Collections (J9a) ----
+
+    /** The collection class a written name means (`List`, `java.util.List`, `Map.Entry`, `Entry` when imported), or null. */
+    private fun collectionName(raw: String): String? {
+        val name = raw.removePrefix("java.util.")
+        if (name == "Entry") return if (importedFrom("java.util.Map", "Entry")) "Map.Entry" else null
+        return name.takeIf { it in Colls.ARITY }
+    }
+
+    /** `import java.util.Map.Entry;` or `import java.util.Map.*;` (or, for [pkg] = `java.util`, `import java.util.*;`). */
+    private fun importedFrom(pkg: String, simple: String): Boolean =
+        unit.imports.any { import -> !import.isStatic && if (import.onDemand) import.name == pkg else import.name == "$pkg.$simple" }
+
+    /** A JDK collection class named without its import: E029, as for `Arrays`. `Map.Entry` needs `Map`. */
+    private fun requireTypeImport(name: String, span: Span) {
+        val simple = name.substringBefore('.')
+        if (simple == "Map" && name == "Map.Entry" && importedFrom("java.util.Map", "Entry")) return
+        if (importedFrom("java.util", simple)) return
+        errors.add(Messages.needsImport(span, simple, "java.util.$simple", noImportPlace))
+    }
+
+    /** `List<Integer>`, `Map<String, List<Integer>>`: the written type with its type arguments, or null when the name is no collection. */
+    private fun collectionType(node: TypeNode): JType? {
+        val name = collectionName(node.name) ?: return null
+        if (!node.name.startsWith("java.util.")) requireTypeImport(name, node.span)
+        if (node.diamond) {
+            errors.add(Messages.diamondOutsideNew(node.span))
+            return ERROR
+        }
+        if (!node.hasArgs) {
+            unsupported(node.span, RAW_TYPE)
+            return ERROR
+        }
+        val arity = Colls.ARITY.getValue(name)
+        if (node.args.size != arity) {
+            errors.add(Messages.wrongTypeArgumentCount(node.span, name, arity, node.args.size))
+            return ERROR
+        }
+        return collectionOf(name, node.args.map { typeArgument(it) }, node.span)
+    }
+
+    /** The collection type of class [name] with [args] (already resolved); ERROR when an argument is. */
+    private fun collectionOf(name: String, args: List<JType>, span: Span, diamond: Boolean = false): JType {
+        if (args.any { it == ERROR }) return ERROR
+        // A table finds a key by the key's own `equals` and `hashCode`: a class that writes them arrives with the hashing lessons (J9b).
+        if (name in HASHED_KEYS && ownEquality(args[0])) {
+            unsupported(span, OWN_EQUALITY)
+            return ERROR
+        }
+        return JType.Coll(name, args, diamond)
+    }
+
+    /** One type between the brackets: an object type, not a primitive and not `?`. */
+    private fun typeArgument(arg: TypeNode): JType {
+        if (arg.name == "?") {
+            unsupported(arg.span, "wildcard types (<?>)")
+            return ERROR
+        }
+        val type = resolveType(arg)
+        if (type == ERROR) return ERROR
+        if (type.isNumeric || type == BOOLEAN) {
+            errors.add(Messages.primitiveTypeArgument(arg.span, type.display, type.boxed?.display ?: "the wrapper class of ${type.display}"))
+            return ERROR
+        }
+        return type
+    }
+
+    /** Does a class of the program that [type] can hold write its own `equals` or `hashCode`? (`Object` can hold any.) */
+    private fun ownEquality(type: JType): Boolean {
+        fun writes(info: ClassInfo) = info.classChain.any { c ->
+            c.decl.methods.any { m -> (m.name == "equals" && m.params.size == 1) || (m.name == "hashCode" && m.params.isEmpty()) }
+        }
+        return when (type) {
+            is JType.Obj -> classes.values.any { it.isSubclassOf(type.info) && writes(it) }
+            JType.OBJECT -> classes.values.any { writes(it) }
+            else -> false
+        }
+    }
+
+    /** `new ArrayList<>()`, `new HashMap<String, Integer>()`: a collection made by the library. */
+    private fun newCollection(e: Expr.NewObject, name: String): JType {
+        if (!e.name.startsWith("java.util.")) requireTypeImport(name, e.nameSpan)
+        val types = e.args.map { value(it) }
+        if (name !in Colls.CONCRETE) {
+            errors.add(Messages.abstractNew(e.span, name, isInterface = true))
+            return ERROR
+        }
+        if (!e.diamond && e.typeArgs.isEmpty()) {
+            unsupported(e.span, RAW_TYPE)
+            return ERROR
+        }
+        val arity = Colls.ARITY.getValue(name)
+        val given = types.firstOrNull() as? JType.Coll
+        val type: JType = if (e.diamond) {
+            // The arguments are the target's: what is built here goes into a variable of a type that says them. A collection that
+            // is copied says its own, for the case that nothing says more (`new ArrayList<>(list).get(0)`).
+            val args = given?.args?.takeIf { it.size == arity && !given.diamond } ?: List(arity) { JType.OBJECT }
+            JType.Coll(name, args, diamond = true)
+        } else {
+            if (e.typeArgs.size != arity) {
+                errors.add(Messages.wrongTypeArgumentCount(e.span, name, arity, e.typeArgs.size))
+                return ERROR
+            }
+            collectionOf(name, e.typeArgs.map { typeArgument(it) }, e.span)
+        }
+        if (type == ERROR || types.any { it == ERROR }) return ERROR
+        val recv = type as JType.Coll
+        val candidates = CollLib.constructors(recv)
+        val method = Overloads.resolve(candidates, types)
+        if (method == null) {
+            errors.add(Messages.noSuchVersion(e.span, name, types.joinToString(", ") { it.display }, candidates.joinToString(", ") { it.signature }))
+            return ERROR
+        }
+        e.lib = method
+        return recv
+    }
+
+    /** A method called on a collection: `list.add(5)`, `map.get("a")`, `it.next()`. */
+    private fun collCall(e: Expr.Call, recv: JType.Coll, args: List<JType>): JType {
+        val candidates = CollLib.candidates(recv, e.name)
+        if (candidates.isEmpty()) {
+            if ("${recv.name}.${e.name}" in JdkNames.members) unsupported(e.nameSpan, "${recv.name}.${e.name}()")
+            else errors.add(Messages.noSuchMember(e.nameSpan, recv.display, "method", e.name, Similar.to(e.name, CollLib.names(recv))))
+            return ERROR
+        }
+        if (args.any { it == ERROR }) return ERROR
+        val method = Overloads.resolve(candidates, args)
+        if (method == null) {
+            errors.add(Messages.noSuchVersion(e.span, e.name, args.joinToString(", ") { it.display }, candidates.joinToString(", ") { it.signature }))
+            return ERROR
+        }
+        // `contains`, `indexOf`, `remove(Object)` and `equals` ask the values' own `equals`.
+        if (e.name in ASKS_EQUALS && method.params.any { it == JType.OBJECT } && recv.args.any { ownEquality(it) }) {
+            unsupported(e.nameSpan, OWN_EQUALITY)
+            return ERROR
+        }
+        e.lib = method
+        return method.returns
+    }
+
+    /** `List.of(...)`, `Arrays.asList(...)` and `Collections.sort(...)` and its kin. */
+    private fun collStatic(e: Expr.Call, className: String, args: List<JType>): JType {
+        if (args.any { it == ERROR }) return ERROR
+        fun elementOf(types: List<JType>): JType? {
+            val boxed = types.filter { it != NULL }.map { it.boxed ?: it }
+            val first = boxed.distinct()
+            return when {
+                first.isEmpty() -> OBJECT_ELEMENT
+                first.size == 1 -> first[0]
+                else -> first.firstOrNull { head -> boxed.all { Overloads.fits(it, head, loose = true) } }
+            }
+        }
+        when {
+            className == "List" && e.name == "of" || className == "Arrays" && e.name == "asList" -> {
+                val readOnly = className == "List"
+                // One array of objects stands for its values (`List.of(words)`, `Arrays.asList(words)`); an array of numbers is one value.
+                val single = args.singleOrNull() as? JType.Arr
+                if (single != null && (single.element.isReference)) {
+                    e.lib = CollLib.listOfArray(single.element, readOnly)
+                    return JType.Coll("List", listOf(single.element))
+                }
+                if (args.isEmpty()) {
+                    e.lib = CollLib.listOfValues(className, e.name, JType.OBJECT, 0, readOnly)
+                    return JType.Coll("List", emptyList(), diamond = true)
+                }
+                val element = elementOf(args)
+                if (element == null || element == OBJECT_ELEMENT) {
+                    unsupported(e.span, "${className}.${e.name} with values of different kinds")
+                    return ERROR
+                }
+                e.lib = CollLib.listOfValues(className, e.name, element, args.size, readOnly)
+                return JType.Coll("List", listOf(element))
+            }
+            className == "Collections" -> {
+                val list = args.firstOrNull() as? JType.Coll
+                if (e.name !in COLLECTIONS_METHODS) {
+                    staticMember(className, e.span, e.name, e.nameSpan, isCall = true)
+                    return ERROR
+                }
+                if (list == null || !Colls.isKindOf(list.name, if (e.name == "max" || e.name == "min") "Collection" else "List")) {
+                    val shown = when (e.name) {
+                        "sort", "reverse" -> "${e.name}(List)"
+                        "swap" -> "swap(List, int, int)"
+                        else -> "${e.name}(Collection)"
+                    }
+                    errors.add(Messages.noSuchVersion(e.span, e.name, args.joinToString(", ") { it.display }, shown))
+                    return ERROR
+                }
+                val element = list.args.getOrElse(0) { JType.OBJECT }
+                if (e.name in ORDERED && !CollLib.isNaturallyOrdered(element)) {
+                    // A class of the program is compared by its own `compareTo`, which arrives with J9b; a `Comparator` too.
+                    if (element is JType.Obj || element == JType.OBJECT) unsupported(e.span, "Collections.${e.name} of your own class (Comparable)")
+                    else errors.add(Messages.wrongType(e.args[0].span, list.display, "a list of numbers, text or characters"))
+                    return ERROR
+                }
+                if (e.name == "sort" && args.size == 2) {
+                    unsupported(e.span, "Collections.sort with a Comparator")
+                    return ERROR
+                }
+                val method = CollLib.collectionsMethod(e.name, list)!!
+                if (Overloads.resolve(listOf(method), args) == null) {
+                    errors.add(Messages.noSuchVersion(e.span, e.name, args.joinToString(", ") { it.display }, method.signature))
+                    return ERROR
+                }
+                e.lib = method
+                return method.returns
+            }
+        }
+        // `List.copyOf` and the rest of `List`: real, but not built.
+        if ("$className.${e.name}" in JdkNames.members) unsupported(e.nameSpan, "$className.${e.name}()")
+        else errors.add(Messages.noSuchMember(e.nameSpan, className, "method", e.name, similarMember(className, e.name)))
         return ERROR
     }
 
@@ -1884,10 +2115,18 @@ internal class Checker(
             "equals" to listOf(listOf(JType.OBJECT)),
         )
 
+        const val RAW_TYPE = "a collection without <...> (a raw type)"
+        const val OWN_EQUALITY = "equals or hashCode of your own class in a collection"
+        private val OBJECT_ELEMENT: JType = JType.CLASS_PLACEHOLDER
+        private val HASHED_KEYS = setOf("HashSet", "Set", "HashMap", "Map")
+        private val ASKS_EQUALS = setOf("contains", "indexOf", "lastIndexOf", "remove", "containsValue", "equals", "search")
+        private val COLLECTIONS_METHODS = setOf("sort", "reverse", "max", "min", "swap")
+        private val ORDERED = setOf("sort", "max", "min")
+
         const val FIELD_INITIALIZER_EFFECT = "a call or an assignment in the initializer of a static field"
 
         /** The JDK classes a program has to import, and the package each is in. */
-        private val IMPORT_OF = mapOf("Arrays" to "java.util")
+        private val IMPORT_OF = mapOf("Arrays" to "java.util", "List" to "java.util", "Collections" to "java.util")
 
         private const val MAIN_SIGNATURE = "public static void main(String[] args)"
         private val PRINT_METHODS = listOf("print", "println", "printf")

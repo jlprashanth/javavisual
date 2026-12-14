@@ -1,7 +1,12 @@
 package com.javavisual.interp.java.lib
 
 import com.javavisual.interp.java.check.JType
+import com.javavisual.interp.java.eval.EntryV
+import com.javavisual.interp.java.eval.HashV
+import com.javavisual.interp.java.eval.IterV
 import com.javavisual.interp.java.eval.RValue
+import com.javavisual.interp.java.eval.SeqV
+import com.javavisual.interp.java.eval.ViewV
 
 /**
  * The three methods every object has (J8a): `equals`, `hashCode` and `toString`. This is what runs when a class of the program
@@ -20,6 +25,8 @@ internal object ObjectLib {
         a === b -> true
         a is RValue.StrV -> b is RValue.StrV && a.text == b.text
         a is RValue.BoxV -> b is RValue.BoxV && a.jtype == b.jtype && a.prim == b.prim
+        // Collections compare what they hold (J9a).
+        a is SeqV || a is HashV || a is ViewV || a is EntryV -> CollLib.equalsOf(a, b)
         else -> false
     }
 
@@ -37,6 +44,7 @@ internal object ObjectLib {
         is RValue.ObjV -> (v.heapId?.n ?: 0) * 31
         is RValue.ArrayV -> (v.heapId?.n ?: 0) * 31
         is RValue.BuilderV -> (v.heapId?.n ?: 0) * 31
+        is SeqV, is HashV, is ViewV, is EntryV, is IterV -> CollLib.hashOf(v)
         else -> 0
     }
 }

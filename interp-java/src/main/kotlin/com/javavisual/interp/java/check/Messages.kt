@@ -261,7 +261,24 @@ internal object Messages {
 
     /** `for (int x : 5)` */
     fun forEachNeedsArray(span: Span, type: String) =
-        compile("E032", span, "A for-each loop needs an array to go through, but this is $type.")
+        compile("E032", span, "A for-each loop needs an array or a collection to go through, but this is $type.")
+
+    // ---- Collections (J9a) ----
+
+    /** `List<int>`: a collection holds objects. */
+    fun primitiveTypeArgument(span: Span, type: String, wrapper: String) =
+        compile("E044", span, "A collection holds objects, so $type cannot be its type argument.", "Write $wrapper instead of $type.")
+
+    /** `Map<String>` or `List<String, Integer>`. */
+    fun wrongTypeArgumentCount(span: Span, name: String, needed: Int, given: Int) =
+        compile(
+            "E045", span, "$name takes $needed type ${if (needed == 1) "argument" else "arguments"}, but $given ${if (given == 1) "was" else "were"} given.",
+            if (needed == 1) "Write $name<Integer>, with one type between the brackets." else "Write $name<String, Integer>, with a type for the key and one for the value.",
+        )
+
+    /** `List<> list = ...`: the diamond is for `new`. */
+    fun diamondOutsideNew(span: Span) =
+        compile("E046", span, "<> can only be written after new, as in new ArrayList<>().", "Write the type between the brackets here: List<Integer>.")
 
     /** `a.length()` */
     fun lengthIsNotAMethod(span: Span, type: String) =

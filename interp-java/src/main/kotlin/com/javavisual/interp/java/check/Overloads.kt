@@ -26,11 +26,13 @@ internal object Overloads {
     fun fits(arg: JType, param: JType, loose: Boolean): Boolean = when {
         arg == JType.ERROR || param == JType.ERROR -> true
         arg == param -> true
-        arg == JType.NULL -> param == JType.OBJECT || param == JType.CHAR_SEQUENCE || param == JType.STRING || param == JType.STRING_BUILDER || param.isBox || param is JType.Arr || param is JType.Obj
+        arg == JType.NULL -> param == JType.OBJECT || param == JType.CHAR_SEQUENCE || param == JType.STRING || param == JType.STRING_BUILDER || param.isBox || param is JType.Arr || param is JType.Obj || param is JType.Coll
         // `Object[]` takes any array of objects, as in `Arrays.toString(Object[])`: not an array of a primitive type.
         param is JType.Arr && arg is JType.Arr && param.element == JType.OBJECT ->
-            arg.element == JType.STRING || arg.element == JType.STRING_BUILDER || arg.element.isBox || arg.element is JType.Arr || arg.element == JType.OBJECT || arg.element is JType.Obj
-        param == JType.OBJECT -> arg == JType.STRING || arg == JType.STRING_BUILDER || arg.isBox || arg is JType.Arr || arg is JType.Obj || (loose && (arg.isNumeric || arg == JType.BOOLEAN))
+            arg.element == JType.STRING || arg.element == JType.STRING_BUILDER || arg.element.isBox || arg.element is JType.Arr || arg.element == JType.OBJECT || arg.element is JType.Obj || arg.element is JType.Coll
+        param == JType.OBJECT -> arg == JType.STRING || arg == JType.STRING_BUILDER || arg.isBox || arg is JType.Arr || arg is JType.Obj || arg is JType.Coll || (loose && (arg.isNumeric || arg == JType.BOOLEAN))
+        // A collection goes where a collection of the same kind (or one it is a kind of) with the same arguments is wanted (J9a).
+        param is JType.Coll -> arg is JType.Coll && Colls.assignable(arg, param)
         // An object goes where its own class (or, from J8b, a parent) is wanted.
         param is JType.Obj -> arg is JType.Obj && arg.info.isSubclassOf(param.info)
         param == JType.CHAR_SEQUENCE -> arg == JType.STRING || arg == JType.STRING_BUILDER

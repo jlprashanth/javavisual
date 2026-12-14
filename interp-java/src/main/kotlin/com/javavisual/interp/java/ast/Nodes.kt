@@ -104,12 +104,20 @@ internal class Param(
     override val span: Span,
 ) : Node()
 
-/** A written type: `int`, `String`, `void`. `dims` counts `[]` pairs. */
+/**
+ * A written type: `int`, `String`, `void`. `dims` counts `[]` pairs. From J9a a class name may carry type arguments:
+ * `List<Integer>` has [args] = `[Integer]`; `new ArrayList<>()` has [diamond] set (the arguments are the ones the target has).
+ */
 internal class TypeNode(
     val name: String,
     val dims: Int,
     override val span: Span,
-) : Node()
+    val args: List<TypeNode> = emptyList(),
+    val diamond: Boolean = false,
+) : Node() {
+    /** True when `<...>` was written, empty or not. */
+    val hasArgs: Boolean get() = args.isNotEmpty() || diamond
+}
 
 // ---- Statements ----
 
@@ -293,6 +301,9 @@ internal sealed class Expr : Node() {
         val nameSpan: Span,
         val args: List<Expr>,
         override val span: Span,
+        /** The type arguments written after the name (`new ArrayList<Integer>()`), and whether it was the diamond `<>` (J9a). */
+        val typeArgs: List<TypeNode> = emptyList(),
+        val diamond: Boolean = false,
     ) : Expr() {
         /** Set by the checker: the constructor this runs. */
         var lib: LibMethod? = null

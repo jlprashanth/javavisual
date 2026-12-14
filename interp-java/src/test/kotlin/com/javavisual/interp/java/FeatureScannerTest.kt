@@ -68,7 +68,7 @@ class FeatureScannerTest {
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
         val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
-        assertTrue(later.size > 30)
+        assertTrue(later.size > 20)
         val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
@@ -81,14 +81,26 @@ class FeatureScannerTest {
             if (case.kind == "run" && found.isEmpty()) {
                 // A case of a later level that needs nothing beyond today's levels (TC-X01) simply runs.
                 val result = runtime.run(RunRequest(case.source))
+                // J9b cases that need J9a's collections but one thing M44 adds (stage-09.md, points 3 and 6): held back by that alone.
+                val heldBack = HELD_BACK_FOR_M44[case.id]
+                if (heldBack != null) {
+                    assertTrue("${case.id} is held back by $heldBack only: $result", result is RunResult.Rejected &&
+                        result.diagnostics.map { it.feature } == listOf(heldBack))
+                    continue
+                }
                 assertTrue("${case.id}: nothing reported for a ${case.level} program, and it does not run: $result", result is RunResult.Ran)
                 assertEquals("${case.id}", case.stdout, (result as RunResult.Ran).trace.stdout)
                 ranAlready.add(case.id)
             }
         }
-        // TC-X01 (J10) needs only methods and an uncaught exception, which J5 has since M24.
-        assertEquals(listOf("TC-X01"), ranAlready)
+        // TC-X01 (J10) needs only methods and an uncaught exception, which J5 has since M24; TC-K05 (J9b) only J9a's collections.
+        assertEquals(listOf("TC-X01", "TC-K05"), ranAlready)
     }
+
+    private val HELD_BACK_FOR_M44 = mapOf(
+        "TC-K04" to "String.hashCode()",
+        "TC-K06" to "equals or hashCode of your own class in a collection",
+    )
 
     // ---- The registry against the document ----
 
@@ -132,11 +144,11 @@ class FeatureScannerTest {
 
     @Test
     fun everyFeatureAboveJ1bIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a, Level.J8b), Features.implementedLevels)
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a, Level.J8b, Level.J9a), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
         assertEquals(listOf("methods other than main", "static fields", "return"), Features.rules.filter { it.level == Level.J5 }.map { it.name })
-        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a || it.level == Level.J8b }.map { it.name }.toSet()
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a || it.level == Level.J8b || it.level == Level.J9a }.map { it.name }.toSet()
         assertEquals(
             Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
@@ -168,7 +180,7 @@ class FeatureScannerTest {
             """
             for (int i = 0; i < 3; i++) { }
             while (true) { break; }
-            Stack st = null;
+            TreeMap st = null;
             Object o = null;
             Comparator c = null;
             int[] a = new int[2];
@@ -178,7 +190,7 @@ class FeatureScannerTest {
         )
         val diagnostics = runtime.check(source)
         assertEquals(
-            listOf("var (type inference for locals)", "Scanner (keyboard input)", "collections (List, Set, Map, Queue)", "Comparable / Comparator"),
+            listOf("var (type inference for locals)", "Scanner (keyboard input)", "TreeMap", "Comparable / Comparator"),
             diagnostics.map { it.feature },
         )
         assertEquals(listOf(9, 10, 5, 7), diagnostics.map { it.span.startLine })
@@ -186,18 +198,18 @@ class FeatureScannerTest {
 
     @Test
     fun eachFeatureIsReportedOnceAtItsFirstUse() {
-        val source = inMain("Stack a = null;\nStack b = null;\nStack c = null;")
+        val source = inMain("TreeMap a = null;\nTreeMap b = null;\nTreeMap c = null;")
         val diagnostics = runtime.check(source)
-        assertEquals(listOf("collections (List, Set, Map, Queue)"), diagnostics.map { it.feature })
+        assertEquals(listOf("TreeMap"), diagnostics.map { it.feature })
         assertEquals(3, diagnostics[0].span.startLine)
         assertEquals(1, diagnostics[0].span.startCol)
-        assertEquals(6, diagnostics[0].span.endCol)
+        assertEquals(8, diagnostics[0].span.endCol)
     }
 
     @Test
     fun unsupportedWinsOverASyntaxError() {
-        val diagnostics = runtime.check(inMain("int x = 5\nStack b = null;"))
-        assertEquals(listOf("collections (List, Set, Map, Queue)"), diagnostics.map { it.feature })
+        val diagnostics = runtime.check(inMain("int x = 5\nTreeMap b = null;"))
+        assertEquals(listOf("TreeMap"), diagnostics.map { it.feature })
     }
 
     // ---- Features of a later level ----
@@ -291,15 +303,10 @@ class FeatureScannerTest {
 
     @Test
     fun collectionsAndGenerics() {
-        assertFeatures(
-            setOf("collections (List, Set, Map, Queue)", "generic type arguments (<...>)"),
-            inMain("List<Integer> list = new ArrayList<>();").replace("Integer", "String"),
-        )
-        assertFeatures(
-            setOf("collections (List, Set, Map, Queue)", "generic type arguments (<...>)"),
-            inMain("Map<String, List<Integer>> m = new HashMap<>();"),
-        )
-        assertFeatures(setOf("TreeMap", "generic type arguments (<...>)"), inMain("TreeMap<String, String> m = new TreeMap<>();"))
+        // J9a (M43) accepts lists, queues, sets and maps with their type arguments: found, and no longer reported.
+        assertFeatures(emptySet(), inMain("List<Integer> list = new ArrayList<>();").replace("Integer", "String"))
+        assertFeatures(emptySet(), inMain("Map<String, List<Integer>> m = new HashMap<>();"))
+        assertFeatures(setOf("TreeMap"), inMain("TreeMap<String, String> m = new TreeMap<>();"))
         assertFeatures(setOf("LinkedHashMap"), inMain("LinkedHashMap m;"))
         assertFeatures(setOf("PriorityQueue"), inMain("PriorityQueue q;"))
         assertFeatures(setOf("TreeSet"), inMain("TreeSet s;"))

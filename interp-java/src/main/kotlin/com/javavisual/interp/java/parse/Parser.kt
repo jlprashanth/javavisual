@@ -175,7 +175,7 @@ internal class Parser(tokens: List<JavaToken>) {
             ts.next()
             extraDims++
         }
-        if (extraDims > 0) type = TypeNode(type.name, type.dims + extraDims, type.span)
+        if (extraDims > 0) type = TypeNode(type.name, type.dims + extraDims, type.span, type.args, type.diamond)
         return Param(type, name.text, isFinal, spanOf(start, ts.previous))
     }
 
@@ -288,6 +288,9 @@ internal class Parser(tokens: List<JavaToken>) {
         if (token.type == TokType.KEYWORD) return token.text in JavaWords.PRIMITIVE_TYPES
         if (token.type != TokType.IDENT) return false
         var k = 1
+        while (ts.peek(k).isSym(".") && ts.peek(k + 1).type == TokType.IDENT) k += 2
+        // `List<Integer> list`: type arguments (J9a).
+        ts.skipTypeArgs(k)?.let { k = it }
         while (ts.peek(k).isSym(".") && ts.peek(k + 1).type == TokType.IDENT) k += 2
         while (ts.peek(k).isSym("[") && ts.peek(k + 1).isSym("]")) k += 2
         return ts.peek(k).type == TokType.IDENT
@@ -406,6 +409,8 @@ internal class Parser(tokens: List<JavaToken>) {
             k++
         } else if (first.type == TokType.IDENT) {
             k++
+            while (ts.peek(k).isSym(".") && ts.peek(k + 1).type == TokType.IDENT) k += 2
+            ts.skipTypeArgs(k)?.let { k = it }
             while (ts.peek(k).isSym(".") && ts.peek(k + 1).type == TokType.IDENT) k += 2
         } else {
             return false

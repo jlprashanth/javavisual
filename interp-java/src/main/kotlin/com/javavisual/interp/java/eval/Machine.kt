@@ -4,17 +4,21 @@ import com.javavisual.interp.java.check.ClassInfo
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.check.VarSymbol
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.interp.java.lib.HashTable
 import com.javavisual.trace.ArrayObj
 import com.javavisual.trace.BoxObj
 import com.javavisual.trace.BuilderObj
 import com.javavisual.trace.Frame
 import com.javavisual.trace.FrameState
 import com.javavisual.trace.HeapId
+import com.javavisual.trace.HashObj
 import com.javavisual.trace.HeapObject
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Loc
 import com.javavisual.trace.LoopPos
 import com.javavisual.trace.RecordObj
+import com.javavisual.trace.SeqKind
+import com.javavisual.trace.SeqObj
 import com.javavisual.trace.Scope
 import com.javavisual.trace.ScopeKind
 import com.javavisual.trace.StaticScope
@@ -293,6 +297,11 @@ internal class Machine {
         is RValue.ArrayV -> Value.Ref(v.heapId ?: error("An array without a place on the heap"))
         is RValue.BuilderV -> Value.Ref(v.heapId ?: error("A builder without a place on the heap"))
         is RValue.ObjV -> Value.Ref(v.heapId ?: error("An object without a place on the heap"))
+        is SeqV -> Value.Ref(v.heapId ?: error("A list without a place on the heap"))
+        is HashV -> Value.Ref(v.heapId ?: error("A table without a place on the heap"))
+        is ViewV -> Value.Ref(v.heapId ?: newView(v))
+        is EntryV -> Value.Ref(v.heapId ?: newEntry(v))
+        is IterV -> Value.Ref(v.heapId ?: newIterator(v))
         RValue.NullV -> Value.Null
     }
 
@@ -381,6 +390,103 @@ internal class Machine {
     fun fieldLoc(obj: RValue.ObjV, symbol: VarSymbol): Loc {
         val id = obj.heapId ?: error("An object without a place on the heap")
         return Loc.Field(id, (heap[id] as RecordObj).fields[symbol.slot].name)
+    }
+
+    // ---- Collections (J9a) ----
+
+    /** Makes a list, queue, deque or stack on the heap holding [items]. */
+    fun newSeq(cls: String, kind: SeqKind, items: List<RValue>, mutability: Mutability = Mutability.FULL): SeqV {
+        reserve(items.size)
+        val seq = SeqV(cls, kind, ArrayList(items), mutability)
+        val shown = seq.items.map { toValue(it) }.toPersistentList()
+        seq.heapId = allocate { id -> SeqObj(id, cls, kind, shown) }
+        return seq
+    }
+
+    /** The list changed: the heap shows its new values from the next step on. */
+    fun syncSeq(seq: SeqV) {
+        val id = seq.heapId ?: error("A list without a place on the heap")
+        val shown = seq.items.map { toValue(it) }.toPersistentList()
+        heap = heap.put(id, SeqObj(id, seq.cls, seq.kind, shown))
+    }
+
+    /** Makes a `HashMap` or `HashSet` on the heap. */
+    fun newHash(cls: String, setLike: Boolean, table: HashTable): HashV {
+        val hash = HashV(cls, setLike, table)
+        val shown = hashObject(hash, 0)
+        hash.heapId = allocate { id -> shown.copy(id = id) }
+        return hash
+    }
+
+    private fun hashObject(hash: HashV, id: Int): HashObj {
+        val buckets = hash.table.snapshot({ toValue(it) }, { it?.let { v -> toValue(v) } })
+        return HashObj(HeapId(id), hash.cls, buckets, hash.table.size, hash.setLike)
+    }
+
+    /** The table changed: the heap shows it, and every window onto it that was shown, from the next step on. */
+    fun syncHash(hash: HashV) {
+        val id = hash.heapId ?: error("A table without a place on the heap")
+        val shown = hashObject(hash, id.n).copy(id = id)
+        heap = heap.put(id, shown)
+        for (view in hash.views) syncView(view)
+    }
+
+    private fun viewValues(view: ViewV): List<Value> = view.map.table.nodes().map {
+        when (view.kind) {
+            ViewKind.KEYS -> toValue(it.key)
+            ViewKind.VALUES -> it.value?.let { v -> toValue(v) } ?: Value.Null
+            ViewKind.ENTRIES -> toValue(EntryV.of(view.map, it))
+        }
+    }
+
+    private fun newView(view: ViewV): HeapId {
+        val shown = viewValues(view).toPersistentList()
+        val name = when (view.kind) {
+            ViewKind.KEYS -> "KeySet"
+            ViewKind.VALUES -> "Values"
+            ViewKind.ENTRIES -> "EntrySet"
+        }
+        val id = allocate { id -> SeqObj(id, name, SeqKind.LIST, shown) }
+        view.heapId = id
+        view.map.views.add(view)
+        return id
+    }
+
+    fun syncView(view: ViewV) {
+        val id = view.heapId ?: return
+        val old = heap[id] as SeqObj
+        heap = heap.put(id, old.copy(elements = viewValues(view)))
+    }
+
+    private fun entryFields(entry: EntryV): List<Variable> = listOf(
+        Variable("key", "Object", toValue(entry.node.key), 0),
+        Variable("value", "Object", entry.node.value?.let { toValue(it) } ?: Value.Null, 0),
+    )
+
+    private fun newEntry(entry: EntryV): HeapId {
+        val fields = entryFields(entry)
+        val id = allocate { id -> RecordObj(id, "Entry", fields) }
+        entry.heapId = id
+        return id
+    }
+
+    /** The entry's value changed (`setValue`): the card shows it. */
+    fun syncEntry(entry: EntryV) {
+        val id = entry.heapId ?: return
+        heap = heap.put(id, RecordObj(id, "Entry", entryFields(entry)))
+    }
+
+    private fun newIterator(it: IterV): HeapId {
+        val fields = it.card(toValue(it.source))
+        val id = allocate { id -> RecordObj(id, "Iterator", fields) }
+        it.heapId = id
+        return id
+    }
+
+    /** The iterator moved on: its card shows how many values it has given. */
+    fun syncIterator(it: IterV) {
+        val id = it.heapId ?: return
+        heap = heap.put(id, RecordObj(id, "Iterator", it.card(toValue(it.source))))
     }
 
     // ---- StringBuilder (J7) ----

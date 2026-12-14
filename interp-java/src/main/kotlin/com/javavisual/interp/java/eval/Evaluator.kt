@@ -8,7 +8,9 @@ import com.javavisual.interp.java.ast.Stmt
 import com.javavisual.interp.java.ast.SwitchLabel
 import com.javavisual.interp.java.check.ClassInfo
 import com.javavisual.interp.java.check.JType
+import com.javavisual.interp.java.lib.CollLib
 import com.javavisual.interp.java.lib.Format
+import com.javavisual.interp.java.lib.LibError
 import com.javavisual.interp.java.narrate.Explain
 import com.javavisual.interp.java.narrate.Narrator
 import com.javavisual.trace.Construct
@@ -516,6 +518,10 @@ internal class Evaluator(
 
     /** `for (int x : nums)`: a check, then a new loop variable holding a copy of the next element, in every round. */
     private fun forEachLoop(s: Stmt.ForEach, label: String?) {
+        if (s.iterable.jtype is JType.Coll) {
+            collectionForEach(s, label)
+            return
+        }
         val line = s.span.startLine
         val run = enterLoop(line)
         val scopes = machine.scopeDepth
@@ -546,6 +552,59 @@ internal class Evaluator(
                 val (loc, shown) = machine.declare(symbol, value)
                 exprs.noteElementRead(array, index)
                 emit(Event.Declare(loc, shown), s.nameSpan, Narrator.forEachDeclare(s.name, Format.show(value), iterable, index))
+                machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
+                val ok = loopBody(s.body, label, scopes + 1, loops + 1)
+                machine.popScopesTo(scopes)
+                if (!ok) break
+                round++
+            }
+        } finally {
+            targets.removeAt(targets.lastIndex)
+        }
+        machine.popLoopsTo(loops)
+        machine.popScopesTo(scopes)
+    }
+
+    /**
+     * `for (String s : list)` over a collection (J9a): like an array's loop, a check, then a new loop variable holding the next
+     * value, in every round. The check is the iterator's `hasNext` and the value its `next`, so a list changed during the loop
+     * fails as the JDK's does (`ConcurrentModificationException`, rule 7 item 22).
+     */
+    private fun collectionForEach(s: Stmt.ForEach, label: String?) {
+        val line = s.span.startLine
+        val run = enterLoop(line)
+        val scopes = machine.scopeDepth
+        val loops = machine.loopDepth
+        val collection = exprs.forEachCollection(s.iterable)
+        val iterator = CollLib.iteratorOf(collection)
+        val symbol = s.symbol!!
+        val iterable = text.text(s.iterable.span)
+        val header = text.text(s.type.span) + " " + s.name + " : " + iterable
+        machine.pushLoop(LoopPos(line, run, 1, LoopPart.CONDITION))
+        targets.add(Target(isLoop = true, label = label))
+        try {
+            var round = 1
+            while (true) {
+                machine.setLoop(LoopPos(line, run, round, LoopPart.CONDITION))
+                val more = iterator.hasNext()
+                emit(
+                    Event.Condition(Construct.FOR_EACH, header, iterator.test(), more),
+                    s.iterable.span,
+                    Narrator.loopCondition(
+                        Explain(if (more) Narrator.forEachMore(iterable) else Narrator.forEachNoMore(iterable)), more, round,
+                    ),
+                )
+                if (!more) break
+                val element = try {
+                    iterator.next()
+                } catch (error: LibError) {
+                    exprs.throwFromLibrary(s.iterable.span, error, "The next value of $iterable")
+                }
+                machine.pushScope(ScopeKind.LOOP)
+                val value = exprs.convert(element, symbol.type, s.iterable)
+                val (loc, shown) = machine.declare(symbol, value)
+                (collection as? SeqV)?.let { exprs.noteListRead(it, iterator.given - 1) }
+                emit(Event.Declare(loc, shown), s.nameSpan, Narrator.forEachDeclareNext(s.name, Format.show(value), iterable))
                 machine.setLoop(LoopPos(line, run, round, LoopPart.BODY))
                 val ok = loopBody(s.body, label, scopes + 1, loops + 1)
                 machine.popScopesTo(scopes)

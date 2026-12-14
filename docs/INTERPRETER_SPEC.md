@@ -623,6 +623,16 @@ Built in M38:
 - `ConcurrentModificationException` (fail-fast modification count), `NoSuchElementException`, `IndexOutOfBoundsException`.
 - Printing a collection uses Java's format: `[1, 2, 3]`, `{a=1, b=2}`.
 
+Decisions and limits of M43 (the document names the methods above; the build has more of the same family):
+
+- **Imports.** In `types` and `file` mode the learner types the import (`import java.util.*;` or one per class). A collection class, `List`, `Collections` or `Arrays` used without one is `E029` (javac: cannot find symbol).
+- **Methods.** Also `addAll(int, Collection)`, `lastIndexOf`, `equals`, `hashCode`, `toString`, `Stack` (`push`, `pop`, `peek`, `empty`, `search`, and the list methods), `Deque` (`element`, `getFirst`, `getLast`, `offerFirst`, `offerLast`, `removeFirst`, `removeLast`, `peekFirst`, `peekLast`; `descendingIterator` is not built), `Map` (`putAll`, `keySet().remove`, `entrySet().iterator()`, `Entry.setValue`), `Set.addAll`, `Collections.sort/reverse/swap/max/min` on a list of `Integer`, `String`, `Character`, `Double`, `Long` or `Boolean`. `keySet`, `values` and `entrySet` are live views. `Collections.sort(list, comparator)`, `list.sort(...)`, `TreeMap` and the like are J9b.
+- **Not supported yet:** a collection without `<...>` (a raw type), a wildcard `?`, a cast to a collection type or `instanceof` a collection, and a user class with its own `equals` or `hashCode` as a key or element (`contains`, `indexOf`, `remove`, a hash key: M44).
+- **Exceptions.** The JDK's message per class: `ArrayList` `Index 7 out of bounds for length 3`; `LinkedList` `Index: 7, Size: 3`; `Stack` `ArrayIndexOutOfBoundsException` (`Array index out of range: 7`), `EmptyStackException`; `NoSuchElementException`; `UnsupportedOperationException` for `List.of` and `Arrays.asList(...).add`; `ConcurrentModificationException` without a message; `NullPointerException` has the interpreter's own message.
+- **Steps.** Rule 4.6: a call that changes a collection gives one `Op` (a hash table also fills `Op.hash`: key, hash, bucket, chain position, collided, replaced, resized-to); reads give none. A collection is created silently (rule 4.5, no `New`). A for-each over a collection is the loop of an array: `Condition(FOR_EACH)`, `Declare`, per element.
+- **Hash tables** follow `java.util.HashMap`: spread `h ^ h >>> 16`, 16 buckets, resize when the size passes 0.75 of the capacity (the buckets split in order), append to the chain, a ninth entry in a chain of a table under 64 buckets doubles the table. **Known difference:** a chain of nine or more in a table of 64 or more buckets is a tree in the JDK, whose iteration order differs; the interpreter keeps the chain.
+- **Known differences.** `Arrays.asList(array)` copies the array (the JDK writes through to it). An `ArrayDeque` iterator is an approximation of the JDK's under a change inside the loop.
+
 ### J9b: hashing internals and ordering (M44)
 
 `RunOptions.hashSteps`. User-defined `equals` and `hashCode` used by `HashMap` and `HashSet`. Table resize. `Comparable`, `Comparator` (as classes), `Collections.sort(list, comparator)`, `list.sort(comparator)`, `TreeMap` (`firstKey`, `lastKey`, plus the `Map` methods), `TreeSet`, `LinkedHashMap`, `LinkedHashSet`, `PriorityQueue`.
@@ -734,7 +744,7 @@ Documented differences from real Java (lessons must not depend on these, and the
 | E029 | COMPILE | `{class} needs an import.` hint: `Add import java.util.{class}; above the class.` In `FUNCTIONS` mode, which has no place for an import: `{class} needs an import, and this exercise has no place for one.` hint: `Write java.util.{class} in full where you use it, or use a loop instead.` | J6 (M30) |
 | E030 | COMPILE | `{type} is not an array, so [ ] does not work on it.` | J6 (M30) |
 | E031 | COMPILE | `A { } list can only fill an array, but this is {type}.` | J6 (M30) |
-| E032 | COMPILE | `A for-each loop needs an array to go through, but this is {type}.` | J6 (M30) |
+| E032 | COMPILE | `A for-each loop needs an array or a collection to go through, but this is {type}.` (until M43: `... needs an array to go through ...`) | J6 (M30), J9a (M43) |
 | E033 | COMPILE | `this(...) can only be the first statement of a constructor.` (`super(...)` the same, M38) | J8a (M37) |
 | E034 | COMPILE | `A constructor cannot call itself.` hint: `Follow the this(...) calls: they must end at a constructor that does not call another.` | J8a (M37) |
 | E035 | COMPILE | `{name}() replaces a method of Object, so it must be public.` hint: `Write public in front of it.` (javac: attempting to assign weaker access privileges; for `toString()`, `hashCode()` and `equals(Object)`). From M38 also for a method that replaces one of a parent class or an interface: `{name}() replaces a public method of {class}, so it must be public.` (`protected`: `... so it must be protected or public.`; package access: `... so it cannot be private.`) | J8a (M37), J8b (M38) |
@@ -746,6 +756,9 @@ Documented differences from real Java (lessons must not depend on these, and the
 | E041 | COMPILE | `{method} has @Override, but no parent class or interface has a method like it.` hint: `Check the name and the parameter types against the parent's method.` Reported on the annotation. | J8b (M38) |
 | E042 | COMPILE | `{method} has no body.` hint: `Give it { }, or write abstract in front of it.` / `{method} is abstract, so it cannot have a body.` / `{method} is in an interface, so it needs default to have a body.` / `{method} is a default method, so it needs a body.` | J8b (M38) |
 | E043 | COMPILE | `{method} is abstract in {class}, so super cannot run it.` hint: `Only a method with a body can be called with super.` | J8b (M38) |
+| E044 | COMPILE | `A collection holds objects, so {type} cannot be its type argument.` hint: `Write {Wrapper} instead of {type}.` (javac: unexpected type, required reference) | J9a (M43) |
+| E045 | COMPILE | `{name} takes {n} type argument(s), but {m} {was/were} given.` hint: `Write Map<String, Integer>, with a type for the key and one for the value.` (javac: wrong number of type arguments) | J9a (M43) |
+| E046 | COMPILE | `<> can only be written after new, as in new ArrayList<>().` hint: `Write the type between the brackets here: List<Integer>.` (javac: illegal start of type) | J9a (M43) |
 | H001 | HARNESS | `The tests need a variable named {name} declared in main.` | section 10.1 |
 
 E025 is unassigned. E022 to E024 belong to J10 and J11a (not built yet). "Did you mean" uses edit distance of 2 or less against names in scope.

@@ -2,6 +2,7 @@ package com.javavisual.interp.java.parse
 
 import com.javavisual.interp.java.check.Messages
 import com.javavisual.interp.java.lex.JavaToken
+import com.javavisual.interp.java.lex.JavaWords
 import com.javavisual.interp.java.lex.LexError
 import com.javavisual.interp.java.lex.TokType
 import com.javavisual.trace.Diagnostic
@@ -20,7 +21,7 @@ internal class SyntaxError(
 
 /** A cursor over the tokens (comments removed) shared by the statement and expression parsers. */
 internal class TokenStream(all: List<JavaToken>) {
-    private val tokens: List<JavaToken> = all.filter { it.type != TokType.COMMENT }
+    private val tokens: MutableList<JavaToken> = all.filter { it.type != TokType.COMMENT }.toMutableList()
     private var pos = 0
 
     fun peek(offset: Int = 0): JavaToken = tokens[minOf(pos + offset, tokens.lastIndex)]
@@ -37,6 +38,53 @@ internal class TokenStream(all: List<JavaToken>) {
     }
 
     fun at(symbol: String): Boolean = peek().isSym(symbol)
+
+    /**
+     * The `>` that closes type arguments. `List<List<Integer>>` is lexed with a `>>` at the end: one `>` is taken out of it
+     * and the rest stays for the next closing bracket.
+     */
+    fun expectCloseAngle(): JavaToken {
+        val token = peek()
+        if (token.isSym(">")) return next()
+        if (token.type == TokType.OP && (token.text == ">>" || token.text == ">>>")) {
+            val first = JavaToken(TokType.OP, ">", token.start, token.start + 1, token.line, token.col, token.line, token.col + 1)
+            val rest = JavaToken(
+                TokType.OP, token.text.substring(1), token.start + 1, token.end, token.line, token.col + 1, token.endLine, token.endCol,
+            )
+            tokens[pos] = rest
+            tokens.add(pos, first)
+            return next()
+        }
+        fail("'>'")
+    }
+
+    /**
+     * Where the type arguments that start at [from] (a `<`) end: the index just after the closing `>`, or null when what
+     * follows is not a list of types (`a < b`). Only looks; nothing is consumed.
+     */
+    fun skipTypeArgs(from: Int): Int? {
+        if (!peek(from).isSym("<")) return null
+        var depth = 0
+        var k = from
+        while (true) {
+            val t = peek(k)
+            when {
+                t.type == TokType.EOF -> return null
+                t.isSym("<") -> depth++
+                t.isSym(">") -> depth--
+                t.type == TokType.OP && t.text == ">>" -> depth -= 2
+                t.type == TokType.OP && t.text == ">>>" -> depth -= 3
+                t.type == TokType.IDENT -> {}
+                t.type == TokType.KEYWORD && t.text in JavaWords.PRIMITIVE_TYPES -> {}
+                t.type == TokType.KEYWORD && (t.text == "extends" || t.text == "super") -> {}
+                t.isSym(",") || t.isSym(".") || t.isSym("?") || t.isSym("[") || t.isSym("]") || t.isSym("&") -> {}
+                else -> return null
+            }
+            k++
+            // A `>>` may close this list and the one around it (`Map<String, List<Integer>>`): a depth below 0 is fine.
+            if (depth <= 0) return k
+        }
+    }
 
     fun accept(symbol: String): Boolean {
         if (!at(symbol)) return false

@@ -285,6 +285,81 @@ internal object Narrator {
         return fit(first, effect)
     }
 
+    // ---- Collections (J9a) ----
+
+    /** `list has another value.` */
+    fun forEachMore(collection: String): String = "${clip(collection)} has another value."
+
+    /** `list has no more values.` */
+    fun forEachNoMore(collection: String): String = "${clip(collection)} has no more values."
+
+    /** `New variable x holds 4, the next value of list.` */
+    fun forEachDeclareNext(name: String, value: String, collection: String): String =
+        fit(null, "New variable $name holds ${clip(value, MAX_SINGLE_VALUE)}, the next value of ${clip(collection)}.")
+
+    /**
+     * A call that changes a collection or an iterator (rule 4.6): `list.add(10) adds 10 at the end. list is now [10].`
+     * [call] has the argument values filled in, [args] and [result] are shown as values are (`null` result: the method gives nothing),
+     * [name] is what the collection is called, [now] its content after the change, [owner] its class. [hash] says what a table did.
+     */
+    fun collChanged(
+        method: String,
+        call: String,
+        args: List<String>,
+        result: String?,
+        name: String,
+        now: String,
+        owner: String,
+        hash: com.javavisual.trace.HashInfo?,
+        isStatic: Boolean = false,
+    ): String {
+        val first = args.getOrNull(0).orEmpty()
+        val second = args.getOrNull(1).orEmpty()
+        val got = result.orEmpty()
+        val isSet = owner == "HashSet" || owner == "Set"
+        val isMap = owner == "HashMap" || owner == "Map"
+        val isStack = owner == "Stack"
+        val isQueueLike = owner == "ArrayDeque" || owner == "Deque" || owner == "Queue" || owner == "LinkedList"
+        val isIterator = owner == "Iterator"
+        val empty = got == "null"
+        val what = when {
+            isIterator && method == "next" -> "gives $got. The iterator moves on."
+            isIterator && method == "remove" -> "removes the value that next() gave last."
+            owner == "Map.Entry" -> "puts $first in the entry. It held $got."
+            isStatic && method == "sort" -> "puts the values in order."
+            isStatic && method == "reverse" -> "turns the order around."
+            isStatic && method == "swap" -> "swaps box $second and box ${args.getOrNull(2).orEmpty()}."
+            method == "clear" -> "removes everything."
+            method == "addAll" -> "adds every value of $first."
+            method == "putAll" -> "adds every pair of $first."
+            isMap && method == "put" -> if (hash?.replaced == true) "gives key $first the value $second. It held $got." else "adds key $first with value $second."
+            isMap && method == "putIfAbsent" -> if (hash?.replaced == true && got != "null") "finds key $first (value $got), so nothing changes." else "adds key $first with value $second."
+            isMap && method == "remove" -> if (empty) "$first is not a key, so nothing changes." else "removes key $first. Its value was $got."
+            isSet && method == "add" -> if (got == "true") "adds $first. The set did not have it." else "finds $first already in the set, so nothing changes."
+            isSet && method == "remove" -> if (got == "true") "removes $first from the set." else "$first is not in the set, so nothing changes."
+            method == "add" && args.size == 2 -> "puts $second in box $first. The values after it move one box right."
+            method == "add" || method == "offer" || method == "addLast" || method == "offerLast" ->
+                if (isQueueLike && !isStack) "puts $first at the back." else "adds $first at the end."
+            method == "push" -> if (isStack) "puts $first on top." else "puts $first at the front."
+            method == "addFirst" || method == "offerFirst" -> "puts $first at the front."
+            method == "pop" && isStack -> "takes $got off the top."
+            method == "pop" || method == "poll" || method == "pollFirst" || method == "removeFirst" || (method == "remove" && args.isEmpty()) ->
+                if (empty) "finds nothing at the front, so it gives null." else "takes $got from the front."
+            method == "pollLast" || method == "removeLast" -> if (empty) "finds nothing at the back, so it gives null." else "takes $got from the back."
+            method == "set" -> "puts $second in box $first, in place of $got."
+            method == "remove" && (got == "true" || got == "false") ->
+                if (got == "true") "removes $first, the first one it finds." else "does not find $first, so nothing changes."
+            method == "remove" -> "removes box $first, which held $got. The values after it move one box left."
+            else -> "changes it."
+        }
+        val effect = when {
+            isIterator -> "The iterator has moved on."
+            owner == "Map.Entry" -> "The map changes too."
+            else -> "$name is now ${clip(now, MAX_SINGLE_VALUE)}."
+        }
+        return fit("${clip(call, MAX_SINGLE_VALUE)} $what", effect)
+    }
+
     /** The check of a for-each loop that finds another element: `nums has an element at index 2.` */
     fun forEachNext(array: String, index: Int): String = "${clip(array)} has an element at index $index."
 

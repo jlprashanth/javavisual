@@ -7,7 +7,7 @@ import com.javavisual.interp.java.eval.RValue
 import com.javavisual.interp.java.eval.Signal
 
 /** A library method that fails with a Java exception. The evaluator turns it into a `Throw` step. */
-internal class LibError(val type: String, val detail: String) : Signal()
+internal class LibError(val type: String, val detail: String?) : Signal()
 
 /**
  * What a library method may use besides its arguments. [maxText] is the longest text one String or
@@ -40,7 +40,10 @@ internal class LibEnv(val machine: Machine, private val maxText: Int = Int.MAX_V
 
     fun box(type: JType, prim: RValue): RValue = machine.box(type, prim)
 
-    fun fail(type: String, detail: String): Nothing = throw LibError(type, detail)
+    fun fail(type: String, detail: String?): Nothing = throw LibError(type, detail)
+
+    /** The hash steps' facts of the last hash-table call (`put`, `add`, `remove`): read by the evaluator for the `Op` step (rule 4.6). */
+    var hashInfo: com.javavisual.trace.HashInfo? = null
 }
 
 /**
@@ -69,6 +72,12 @@ internal class LibMethod(
 
     /** The type of the extra arguments after [params] (`String.format(String, Object...)`), or null for a method with a fixed number. */
     var variadic: JType? = null
+
+    /** True for a method of a collection (J9a) that changes it, or the iterator it is called on: a step of its own (rule 4.6). */
+    var changesColl: Boolean = false
+
+    /** True when a primitive argument is boxed into the kind it is (`list.contains(5)` asks for an `Integer`, a `char` is a `Character`). */
+    var boxArgs: Boolean = false
 
     /** True for `new String(...)` and `new StringBuilder(...)`: named `<init>` in the table, found by the checker for `new`. */
     val isConstructor: Boolean get() = name == INIT
