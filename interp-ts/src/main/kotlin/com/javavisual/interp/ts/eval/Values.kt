@@ -5,6 +5,7 @@ import com.javavisual.interp.ts.ast.Func
 import com.javavisual.interp.ts.check.Sym
 import com.javavisual.trace.HeapId
 import com.javavisual.trace.LimitKind
+import com.javavisual.trace.PromiseState
 import com.javavisual.trace.Span
 import com.javavisual.trace.Value
 import kotlinx.collections.immutable.PersistentList
@@ -63,6 +64,25 @@ internal sealed class RV {
 
     /** A class used as a value: `new` makes its instances; its static members live on it. */
     class Cls(id: HeapId, val rt: ClassRt) : Ref(id)
+
+    /** A function the library makes: the `resolve` and `reject` a Promise's executor gets. */
+    class Native(id: HeapId, val name: String, val call: (List<RV>) -> RV) : Ref(id)
+
+    /** What `setTimeout` gives back. */
+    class Timer(id: HeapId, val timerId: Int) : Ref(id) {
+        var done = false
+    }
+
+    /** A Promise: pending until it is settled once. [handled] is set when anything has been attached to wait for it. */
+    class Prom(id: HeapId) : Ref(id) {
+        var state = PromiseState.PENDING
+        var result: RV = Undef
+        val reactions = ArrayList<Reaction>()
+        var handled = false
+
+        /** Its resolving functions have been used: it is settled, or locked in to follow another promise. */
+        var locked = false
+    }
 
     companion object {
         val TRUE = Bool(true)
@@ -167,9 +187,42 @@ internal class ContinueSignal(val label: String?) : Signal()
 internal class ReturnSignal(val value: RV) : Signal()
 
 /** A JavaScript error thrown by the program (or by the library on its behalf). [at] is where the frame being left was executing. */
-internal class JsThrow(val typeName: String, val detail: String, val error: HeapId, val span: Span) : Signal() {
+internal open class JsThrow(val typeName: String, val detail: String, val error: HeapId, val span: Span) : Signal() {
     var at: Span = span
+
+    /** The error as a value: what a `catch` binds, or a rejected promise holds. */
+    val value: RV.Err get() = RV.Err(error, typeName, detail)
 }
+
+/** A rejected promise nobody waited for: Node ends the program with its error. */
+internal class UnhandledRejection(val promise: RV.Prom, typeName: String, detail: String, error: HeapId, span: Span) : JsThrow(typeName, detail, error, span)
+
+/** The program uses something the interpreter does not model, found while it ran. */
+internal class UnsupportedAtRun(val feature: String, val span: Span) : Signal()
 
 /** The run reached a limit; the step that reached it is the last one. */
 internal class LimitSignal(val kind: LimitKind) : Signal()
+
+
+/**
+ * Something waiting for a promise: its [onFulfilled] and [onRejected] handlers (null means "pass it on"), and the promise
+ * [derived] that `then` gave back. An `await` is a reaction whose handlers resume the paused function.
+ */
+internal class Reaction(
+    val kind: ReactionKind,
+    val onFulfilled: Handler?,
+    val onRejected: Handler?,
+    val derived: RV.Prom?,
+    /** The name shown for the job in the queue: the callback's, or the function that awaits. */
+    val label: String,
+    val line: Int,
+    val resumesFrame: Int?,
+)
+
+internal enum class ReactionKind { THEN, CATCH, FINALLY, AWAIT, NATIVE }
+
+/** What runs when a reaction fires: a function of the program, or code of the library. A library handler may throw [JsThrow]. */
+internal sealed class Handler {
+    class User(val fn: RV) : Handler()
+    class Lib(val run: (RV) -> RV) : Handler()
+}

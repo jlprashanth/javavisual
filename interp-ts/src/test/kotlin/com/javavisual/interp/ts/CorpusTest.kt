@@ -36,12 +36,17 @@ class CorpusTest {
     }
 
     @Test
-    fun theTs2CorpusRunsLikeNode() {
+    fun theTs2CorpusRunsLikeNode() = runCorpus("corpus-ts2.txt")
+
+    @Test
+    fun theTs4CorpusRunsLikeNode() = runCorpus("corpus-ts4.txt")
+
+    private fun runCorpus(file: String) {
         if (!NodeOracle.available) {
             println("SKIPPED: node or scripts/ts-tools/node_modules is missing; run `npm ci` in scripts/ts-tools")
             return
         }
-        val programs = corpus("corpus-ts2.txt")
+        val programs = corpus(file)
         val answers = NodeOracle.ask(programs)
         val failures = ArrayList<String>()
         for ((id, source) in programs) {

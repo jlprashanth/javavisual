@@ -237,6 +237,83 @@ internal object Narrator {
 
     fun uncaught(typeName: String): String = "Nobody caught $typeName. The program stops."
 
+    // ---- try, catch, finally ----
+
+    fun caught(typeName: String, message: String, param: String?): String =
+        fit("Caught ${clip(typeName, MAX_SINGLE_VALUE)}${if (message.isEmpty()) "" else ": " + clip(message, MAX_SINGLE_VALUE)}.", if (param == null) "The catch block runs." else "$param now holds the error.")
+
+    fun finallyRuns(): String = "The finally block runs, whatever happened before it."
+
+    /** `throw e` where `e` already holds an error. */
+    fun throwAgain(text: String, typeName: String, message: String): String =
+        fit("${clip(text, MAX_SINGLE_VALUE)} throws ${clip(typeName, MAX_SINGLE_VALUE)}${if (message.isEmpty()) "" else ": " + clip(message, MAX_SINGLE_VALUE)} again.", "JavaScript looks for a catch.")
+
+    // ---- Async code ----
+
+    fun callAsync(name: String, bindings: List<String>): String {
+        val withValues = if (bindings.isEmpty()) "" else " with " + bindings.joinToString(", ")
+        return fit(null, "Call ${clip(name, MAX_SINGLE_VALUE)}$withValues. It is async, so it runs until its first await.")
+    }
+
+    fun returnsAsync(name: String, value: String?, promise: String): String =
+        if (value == null) fit(null, "${clip(name, MAX_SINGLE_VALUE)} is finished. $promise will be fulfilled with undefined.")
+        else fit(null, "${clip(name, MAX_SINGLE_VALUE)} returns ${clip(value)}. $promise will be fulfilled with it.")
+
+    fun awaitSuspends(fn: String, promise: String, text: String): String =
+        fit("${clip(text, MAX_SINGLE_VALUE)}: $fn pauses until $promise settles.", "The call stack is free for other code.")
+
+    fun unwindAsync(name: String, promise: String): String =
+        fit(null, "${clip(name, MAX_SINGLE_VALUE)} stops with the error. $promise will be rejected.")
+
+    fun nativeNoop(name: String): String =
+        "Calling $name again does nothing: the promise is already settled."
+
+    fun enqueueMicroCallback(label: String): String =
+        fit(null, "queueMicrotask puts ${clip(label, MAX_SINGLE_VALUE)} in the microtask queue. It runs when the call stack is empty.")
+
+    fun enqueueFollow(label: String): String =
+        fit(null, "Resolved with a promise: a microtask joins the queue to follow it (${clip(label, MAX_SINGLE_VALUE)}).")
+
+    fun thenRegistered(promise: String, method: String, derived: String): String =
+        fit("$promise.$method(...) registers a callback.", "It runs when $promise settles. The call gives $derived.")
+
+    fun settled(promise: String, fulfilled: Boolean, value: String): String =
+        if (fulfilled) fit(null, "$promise is fulfilled with ${clip(value, MAX_SINGLE_VALUE)}.") else fit(null, "$promise is rejected with ${clip(value, MAX_SINGLE_VALUE)}.")
+
+    fun enqueueMicro(label: String, promise: String): String =
+        fit(null, "$promise is settled and something waits for it: a microtask joins the queue (${clip(label, MAX_SINGLE_VALUE)}).")
+
+    fun dequeueMicro(label: String): String =
+        fit(null, "The call stack is empty, so the first microtask runs: ${clip(label, MAX_SINGLE_VALUE)}.")
+
+    fun awaitResumes(fn: String, shown: String?, rejected: Boolean): String = when {
+        rejected -> fit(null, "$fn is back on the stack. The await throws ${clip(shown ?: "", MAX_SINGLE_VALUE)}.")
+        shown == null -> fit(null, "$fn is back on the stack, where it stopped.")
+        else -> fit(null, "$fn is back on the stack. The await gives ${clip(shown, MAX_SINGLE_VALUE)}.")
+    }
+
+    fun enqueueMacro(label: String, delay: Long): String =
+        fit(null, "A timer for $delay ms joins the macrotask queue (${clip(label, MAX_SINGLE_VALUE)}). It waits until the microtasks are done.")
+
+    fun dequeueMacro(label: String): String =
+        fit(null, "The microtasks are done, so the next timer runs: ${clip(label, MAX_SINGLE_VALUE)}.")
+
+    fun clearTimer(label: String, found: Boolean): String =
+        if (found) fit(null, "clearTimeout removes the timer (${clip(label, MAX_SINGLE_VALUE)}) from the macrotask queue.")
+        else "clearTimeout does nothing: that timer has already run or been cleared."
+
+    fun scriptDone(waiting: Boolean): String =
+        if (waiting) "The script has finished and the call stack is empty. Queued tasks run next." else "The script has finished. Nothing is queued."
+
+    fun loopIdle(stuck: Int): String =
+        if (stuck == 0) "No tasks are left. The program ends."
+        else "No tasks are left. $stuck paused ${if (stuck == 1) "function" else "functions"} will never resume. The program ends."
+
+    fun unhandledRejection(promise: String, error: String): String =
+        fit(null, "Nobody handled $promise, rejected with ${clip(error, MAX_SINGLE_VALUE)}. The program stops.")
+
+    fun promiseCreated(promise: String): String = "$promise is created. It is pending."
+
     // ---- Keeping the line short ----
 
     /** Joins the explanation and the effect; when both are too long the explanation goes and the effect stays. */

@@ -83,7 +83,7 @@ class AutoSelectOnRealRunsTest {
         assertTrue(hasView(VizSpec.IndexedBoxes(listOf("a"))))
         assertTrue(hasView(VizSpec.HeapGraph(showStrings = true)))
         assertFalse(hasView(VizSpec.ExceptionUnwind))
-        assertFalse(hasView(VizSpec.EventLoop))
+        assertTrue(hasView(VizSpec.EventLoop))
     }
 
     // ---- Text (J7, M34): rule 8 also fires for a StringBuilder, and for text that the program indexes ----

@@ -129,7 +129,7 @@ console.log(pair);
 diag : UNSUPPORTED "as const"
 ```
 
-### TC-U08 · try and catch
+### TC-U08 · setInterval
 
 ```case
 id: TC-U08
@@ -138,18 +138,17 @@ kind: unsupported
 ```
 
 ```ts
-try {
-  console.log(1);
-} catch (e) {
-  console.log(2);
-}
+let n = 0;
+const id = setInterval(() => {
+  n++;
+}, 100);
 ```
 
 ```checks
-diag : UNSUPPORTED "try, catch and finally"
+diag : UNSUPPORTED "timers other than setTimeout and clearTimeout (setInterval, setImmediate)"
 ```
 
-### TC-U09 · async and await
+### TC-U09 · Printing an Error
 
 ```case
 id: TC-U09
@@ -158,16 +157,15 @@ kind: unsupported
 ```
 
 ```ts
-async function f() {
-  await 1;
-}
+const err = new Error("boom");
+console.log(err);
 ```
 
 ```checks
-diag : UNSUPPORTED "async and await"
+diag : UNSUPPORTED "printing an Error object (Node shows its stack trace)"
 ```
 
-### TC-U10 · Promises
+### TC-U10 · Promise.any
 
 ```case
 id: TC-U10
@@ -176,11 +174,11 @@ kind: unsupported
 ```
 
 ```ts
-const p = new Promise((resolve) => resolve(1));
+Promise.any([Promise.resolve(1)]).then(v => console.log(v));
 ```
 
 ```checks
-diag : UNSUPPORTED "Promises"
+diag : UNSUPPORTED "Promise.any"
 ```
 
 ### TC-U11 · Generic arrow functions
@@ -307,7 +305,7 @@ import { x } from "./y";
 diag : UNSUPPORTED "import and export"
 ```
 
-### TC-U18 · setTimeout
+### TC-U18 · Generators
 
 ```case
 id: TC-U18
@@ -316,11 +314,13 @@ kind: unsupported
 ```
 
 ```ts
-setTimeout(1, 10);
+function* count() {
+  yield 1;
+}
 ```
 
 ```checks
-diag : UNSUPPORTED "timers (setTimeout)"
+diag : UNSUPPORTED "generators"
 ```
 
 ### TC-U19 · BigInt

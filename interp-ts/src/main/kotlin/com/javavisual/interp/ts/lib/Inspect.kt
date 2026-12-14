@@ -3,6 +3,10 @@ package com.javavisual.interp.ts.lib
 import com.javavisual.interp.ts.eval.JsNumber
 import com.javavisual.interp.ts.eval.Ops
 import com.javavisual.interp.ts.eval.RV
+import com.javavisual.interp.ts.eval.UnsupportedAtRun
+import com.javavisual.interp.ts.feature.Features
+import com.javavisual.trace.PromiseState
+import com.javavisual.trace.Span
 import java.util.IdentityHashMap
 
 /**
@@ -26,7 +30,12 @@ internal object Inspect {
     fun inspect(v: RV, depth: Int = 2): String = formatValue(Ctx(depth, 80, 3, true), v, 0)
 
     /** One line, for the narration: the same text without the line breaks and grouping. */
-    fun short(v: RV): String = formatValue(Ctx(2, Int.MAX_VALUE / 2, Int.MAX_VALUE / 8, false), v, 0)
+    /** A value as the panel and the narration show it. An error inside it cannot be printed (Node adds its stack), so it is named. */
+    fun short(v: RV): String = try {
+        formatValue(Ctx(2, Int.MAX_VALUE / 2, Int.MAX_VALUE / 8, false), v, 0)
+    } catch (u: UnsupportedAtRun) {
+        if (v is RV.Prom) "Promise#${v.id.n}" else "object"
+    }
 
     private fun formatValue(ctx: Ctx, v: RV, recurseTimes: Int): String = when (v) {
         is RV.Ref -> {
@@ -101,10 +110,16 @@ internal object Inspect {
                 if (keys.isEmpty()) return base
                 braces = arrayOf("{", "}")
             }
-            is RV.Err -> {
+            is RV.Err -> throw UnsupportedAtRun(Features.PRINT_ERROR, Span(1, 1, 1, 1))
+            is RV.Prom -> {
                 keys = emptyList()
-                return "${Ops.toStr(v)}\n    at <anonymous>"
+                braces = arrayOf("Promise {", "}")
             }
+            is RV.Native -> {
+                keys = emptyList()
+                return if (v.name.isEmpty()) "[Function (anonymous)]" else "[Function: ${v.name}]"
+            }
+            is RV.Timer -> throw UnsupportedAtRun("printing a timer", Span(1, 1, 1, 1))
         }
         if (recurseTimes > ctx.depth) {
             return when (v) {
@@ -126,6 +141,16 @@ internal object Inspect {
             }
             val remaining = v.items.size - length
             if (remaining > 0) output.add("... $remaining more item${if (remaining > 1) "s" else ""}")
+        } else if (v is RV.Prom) {
+            ctx.indentationLvl += 2
+            output.add(
+                when (v.state) {
+                    PromiseState.PENDING -> "<pending>"
+                    PromiseState.FULFILLED -> formatValue(ctx, v.result, recurseTimes)
+                    PromiseState.REJECTED -> "<rejected> " + formatValue(ctx, v.result, recurseTimes)
+                },
+            )
+            ctx.indentationLvl -= 2
         } else {
             for (k in keys) {
                 val value = when (v) {

@@ -4,6 +4,7 @@ import com.javavisual.interp.ts.ast.Program
 import com.javavisual.interp.ts.check.Checker
 import com.javavisual.interp.ts.check.Messages
 import com.javavisual.interp.ts.eval.Evaluator
+import com.javavisual.interp.ts.eval.UnsupportedAtRun
 import com.javavisual.interp.ts.feature.FeatureScanner
 import com.javavisual.interp.ts.harness.Assembler
 import com.javavisual.interp.ts.harness.InputOverrides
@@ -67,6 +68,8 @@ class TsRuntime : LanguageRuntime {
         } else {
             RunResult.Ran(onBigStack { Evaluator(unit, program.text, request.limits).run() })
         }
+    } catch (e: UnsupportedAtRun) {
+        RunResult.Rejected(listOf(Messages.unsupported(e.feature, e.span)))
     } catch (e: Exception) {
         RunResult.Rejected(listOf(Messages.couldNotRead()))
     } catch (e: StackOverflowError) {

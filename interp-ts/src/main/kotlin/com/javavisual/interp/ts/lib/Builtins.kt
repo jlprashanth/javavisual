@@ -39,8 +39,11 @@ internal object Builtins {
         "Math", "Number", "String", "Boolean", "console", "NaN", "Infinity", "undefined",
         "parseInt", "parseFloat", "isNaN", "isFinite",
         "Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "EvalError", "URIError",
-        "Array", "Object", "JSON",
+        "Array", "Object", "JSON", "Promise", "setTimeout", "clearTimeout", "queueMicrotask",
     )
+
+    /** What `setTimeout` gives back: an object, only good for `clearTimeout`. */
+    val TIMEOUT: Ty = Ty.Obj(ObjInfo("Timeout"))
 
     val ERROR_NAMES: Set<String> = setOf("Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "EvalError", "URIError")
 
@@ -53,6 +56,9 @@ internal object Builtins {
         "parseFloat" to Sig(listOf(S), N),
         "isNaN" to Sig(listOf(N), B),
         "isFinite" to Sig(listOf(N), B),
+        "setTimeout" to Sig(listOf(Ty.Fn(listOf(FnParam("args", Ty.Arr(A), rest = true)), A), N), TIMEOUT, required = 1, rest = A),
+        "clearTimeout" to Sig(listOf(A), V, required = 0),
+        "queueMicrotask" to Sig(listOf(Ty.Fn(emptyList(), A)), V),
     )
 
     fun globalFunction(name: String): Sig? = GLOBAL_FUNCTIONS[name]
@@ -124,7 +130,63 @@ internal object Builtins {
         "Array" -> arrayNs[name]
         "Object" -> objectNs[name]
         "JSON" -> jsonNs[name]
+        "Promise" -> promiseNs[name]
         else -> null
+    }
+
+    /** The functions of `Promise`. The checker types a call by its own rules (it needs the types of the elements), these say what exists. */
+    private val promiseNs: Map<String, Member> = listOf("resolve", "reject", "all", "allSettled", "race").associateWith {
+        Member.Fn(Sig(listOf(A), Ty.Prom(A), required = 0))
+    }
+
+    /** `Awaited<T>`: what `await` gives for a value of type [t]. */
+    fun awaited(t: Ty): Ty = when (t) {
+        is Ty.Prom -> awaited(t.elem)
+        is Ty.Union -> Ty.union(t.members.map { awaited(it) })
+        else -> t
+    }
+
+    /** A method of an Error: `message`, `name` and `toString`. */
+    fun errorMember(name: String): Member? = when (name) {
+        "message", "name" -> Member.Const(S)
+        "toString" -> fn(S)
+        else -> null
+    }
+
+    /** `then`, `catch` and `finally` of a `Promise<elem>`. */
+    fun promiseMember(elem: Ty, name: String): Member? {
+        fun cb(param: Ty, optional: Boolean = false) = Ty.Fn(listOf(FnParam("value", param, optional)), A)
+        fun result(t: Ty?): Ty = when (t) {
+            is Ty.Fn -> awaited(t.ret.widen()).let { if (it == Ty.Void) Ty.Undef else it }
+            else -> elem
+        }
+        return when (name) {
+            "then" -> Member.Fn(
+                Sig(
+                    listOf(Ty.union(listOf(cb(elem), Ty.Undef, Ty.Null)), Ty.union(listOf(cb(A), Ty.Undef, Ty.Null))),
+                    Ty.Prom(A),
+                    required = 0,
+                    retFn = { args ->
+                        val onFulfilled = args.getOrNull(0)
+                        val onRejected = args.getOrNull(1)
+                        val parts = ArrayList<Ty>()
+                        parts.add(if (onFulfilled is Ty.Fn) result(onFulfilled) else elem)
+                        if (onRejected is Ty.Fn) parts.add(result(onRejected))
+                        Ty.Prom(Ty.union(parts))
+                    },
+                ),
+            )
+            "catch" -> Member.Fn(
+                Sig(
+                    listOf(Ty.union(listOf(cb(A), Ty.Undef, Ty.Null))),
+                    Ty.Prom(A),
+                    required = 0,
+                    retFn = { args -> Ty.Prom(Ty.union(listOf(elem, if (args.getOrNull(0) is Ty.Fn) result(args[0]) else elem))) },
+                ),
+            )
+            "finally" -> Member.Fn(Sig(listOf(Ty.union(listOf(Ty.Fn(emptyList(), A), Ty.Undef, Ty.Null))), Ty.Prom(elem), required = 0))
+            else -> null
+        }
     }
 
     private val arrayNs: Map<String, Member> = mapOf(
@@ -214,8 +276,11 @@ internal object Builtins {
             "Array" -> arrayNs.keys
             "Object" -> objectNs.keys
             "JSON" -> jsonNs.keys
+            "Promise" -> promiseNs.keys
             else -> emptySet()
         }
+        ty is Ty.Prom -> setOf("then", "catch", "finally")
+        ty is Ty.Err -> setOf("message", "name", "toString")
         ty is Ty.Arr || ty is Ty.Tuple -> arrayMemberNames
         else -> emptySet()
     }
@@ -232,6 +297,8 @@ internal object Builtins {
         ty.isNumberLike -> "number"
         ty.isBooleanLike -> "boolean"
         ty is Ty.Ns -> ty.name
+        ty is Ty.Prom -> "promise"
+        ty is Ty.Err -> "error"
         else -> null
     }
 

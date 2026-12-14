@@ -43,6 +43,11 @@ internal object AstWalk {
             }
             is Stmt.Labeled -> stmt(s.body, intoFunctions, f)
             is Stmt.Throw -> expr(s.value, intoFunctions, f)
+            is Stmt.Try -> {
+                stmt(s.block, intoFunctions, f)
+                stmt(s.handler, intoFunctions, f)
+                stmt(s.finalizer, intoFunctions, f)
+            }
             is Stmt.Return -> s.value?.let { expr(it, intoFunctions, f) }
             is Stmt.FuncDeclaration -> if (intoFunctions) func(s.func, f)
             is Stmt.ClassDeclaration -> if (intoFunctions) {
@@ -123,6 +128,7 @@ internal object AstWalk {
             is Expr.OptChain -> expr(e.inner, intoFunctions, f)
             is Expr.As -> expr(e.inner, intoFunctions, f)
             is Expr.NonNull -> expr(e.inner, intoFunctions, f)
+            is Expr.Await -> expr(e.operand, intoFunctions, f)
             is Expr.New -> {
                 expr(e.callee, intoFunctions, f)
                 e.args.forEach { expr(it, intoFunctions, f) }

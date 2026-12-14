@@ -36,6 +36,9 @@ internal sealed class Ty {
     /** `[A, B]`. */
     data class Tuple(val elems: List<Ty>) : Ty()
 
+    /** `Promise<T>`: a value that will be a `T` later. */
+    data class Prom(val elem: Ty) : Ty()
+
     /** An object type: an interface, a type literal, an object literal, or the instances of a class. Compared by its members. */
     class Obj(val info: ObjInfo, val fresh: Boolean = false) : Ty() {
         override fun equals(other: kotlin.Any?): Boolean = other is Obj && other.info === info
@@ -76,6 +79,7 @@ internal sealed class Ty {
         NoCtx -> "any"
         is Arr -> (if (elem is Union || elem is Fn) "(" + elem.describe() + ")" else elem.describe()) + "[]"
         is Tuple -> elems.joinToString(", ", "[", "]") { it.describe() }
+        is Prom -> "Promise<" + elem.describe() + ">"
         is Obj -> info.describe()
         is Fn -> "(" + params.joinToString(", ") { (if (it.rest) "..." else "") + it.name + (if (it.optional) "?" else "") + ": " + it.ty.describe() } + ") => " + ret.describe()
         is ClassRef -> "typeof " + cls.name
@@ -87,6 +91,7 @@ internal sealed class Ty {
         is Fn -> "function"
         is ClassRef -> "class"
         is Arr -> w.describe()
+        is Prom -> w.describe()
         else -> w.describe()
     }
 
@@ -105,6 +110,7 @@ internal sealed class Ty {
         is Union -> union(members.map { it.widen() })
         is Obj -> if (fresh) Obj(info.widenedCopy()) else this
         is Arr -> if (elem is Obj && elem.fresh) Arr(elem.widen()) else this
+        is Prom -> Prom(elem.widen())
         else -> this
     }
 
@@ -179,6 +185,12 @@ internal sealed class Ty {
                 is StrLit -> to == Str
                 is BoolLit -> to == Bool
                 Undef -> to == Void
+                is Err -> to is Err || (to is Obj && to.info.props.isEmpty() && to.info.index == null)
+                is Prom -> when (to) {
+                    is Prom -> assignable(from.elem, to.elem)
+                    is Obj -> to.info.props.isEmpty() && to.info.index == null
+                    else -> false
+                }
                 is Arr -> when (to) {
                     is Arr -> assignable(from.elem, to.elem)
                     is Obj -> to.info.props.isEmpty() && to.info.index == null
@@ -205,7 +217,7 @@ internal sealed class Ty {
                     is Obj -> to.info.props.isEmpty() && to.info.index == null
                     else -> false
                 }
-                Num, Str, Bool, is Err -> to is Obj && to.info.props.isEmpty() && to.info.index == null
+                Num, Str, Bool -> to is Obj && to.info.props.isEmpty() && to.info.index == null
                 else -> false
             }
         }
@@ -266,7 +278,7 @@ internal sealed class Ty {
                 Str -> b.isStringLike
                 is BoolLit -> b == Bool || (b is BoolLit && b.b == a.b)
                 Bool -> b.isBooleanLike
-                is Arr, is Tuple, is Obj, is Fn, is ClassRef -> !(b.isNumberLike || b.isStringLike || b.isBooleanLike)
+                is Arr, is Tuple, is Obj, is Fn, is ClassRef, is Prom, is Err -> !(b.isNumberLike || b.isStringLike || b.isBooleanLike)
                 else -> a == b
             }
         }
@@ -380,6 +392,9 @@ internal class Sym(
 
     /** A parameter of a function. */
     var isParam = false
+
+    /** The unannotated variable of a `catch`: `unknown`, and nothing in the handler narrows it. */
+    var catchUnknown = false
 
     /** Declared in the top scope of the script: functions see it without capturing it. */
     var moduleLevel = false

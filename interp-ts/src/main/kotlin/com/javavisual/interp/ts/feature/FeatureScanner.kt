@@ -26,7 +26,6 @@ internal object FeatureScanner {
                 TokType.KEYWORD -> when (t.text) {
                     "enum" -> note(Features.ENUMS, t)
                     "import", "export" -> note(Features.MODULES, t)
-                    "try", "catch", "finally" -> note(Features.TRY, t)
                     "delete" -> note(Features.DELETE, t)
                     "debugger" -> note(Features.DEBUGGER, t)
                     "with" -> note(Features.WITH, t)
@@ -38,9 +37,6 @@ internal object FeatureScanner {
                     "new" -> after?.takeIf { it.type == TokType.IDENT }?.let { name -> Features.UNMODELLED_GLOBALS[name.text]?.let { note(it, t) } }
                 }
                 TokType.IDENT -> when {
-                    t.text == "async" && after != null && !after.nlBefore &&
-                        (after.isKeyword("function") || after.type == TokType.IDENT || after.isOp("(")) -> note(Features.ASYNC, t)
-                    t.text == "await" && after != null && !after.isOp("=") && !after.isOp(";") && !after.isOp(")") -> note(Features.ASYNC, t)
                     t.text == "yield" && after != null && !after.nlBefore && after.type != TokType.OP -> note(Features.GENERATORS, t)
                 }
                 TokType.OP -> when (t.text) {
@@ -51,7 +47,6 @@ internal object FeatureScanner {
                 TokType.REGEX -> note(Features.REGEX, t)
                 else -> {}
             }
-            if (prev != null && prev.isOp(".") && t.type == TokType.IDENT && t.text == "then") note(Features.PROMISES, t)
         }
         return found.values.toList()
     }

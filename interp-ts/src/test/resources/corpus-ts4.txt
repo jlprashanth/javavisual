@@ -1,0 +1,357 @@
+=== order-basic
+console.log("A");
+setTimeout(() => console.log("timeout"), 0);
+Promise.resolve().then(() => console.log("micro"));
+console.log("B");
+=== await-two
+function sleep(ms: number): Promise<void> {
+  return new Promise<void>(resolve => setTimeout(resolve, ms));
+}
+async function main(): Promise<void> {
+  console.log("start");
+  await sleep(10);
+  console.log("middle");
+  await sleep(10);
+  console.log("end");
+}
+main();
+console.log("after call");
+=== await-value
+async function double(n: number): Promise<number> {
+  return n * 2;
+}
+async function run(): Promise<void> {
+  const a = await double(2);
+  const b = await double(a);
+  console.log(a, b);
+}
+run();
+=== tick-order
+async function one(): Promise<void> {
+  console.log("one start");
+  await null;
+  console.log("one after await");
+}
+one();
+Promise.resolve().then(() => console.log("then 1")).then(() => console.log("then 2")).then(() => console.log("then 3"));
+console.log("sync end");
+=== return-promise-delay
+async function inner(): Promise<number> { return 1; }
+async function outer(): Promise<number> { return inner(); }
+outer().then(v => console.log("outer", v));
+Promise.resolve().then(() => console.log("a")).then(() => console.log("b")).then(() => console.log("c")).then(() => console.log("d"));
+=== resolve-with-promise
+const p = new Promise<number>(resolve => resolve(Promise.resolve(7)));
+p.then(v => console.log("p", v));
+Promise.resolve().then(() => console.log("t1")).then(() => console.log("t2")).then(() => console.log("t3")).then(() => console.log("t4"));
+=== catch-reject
+function fail(): Promise<number> {
+  return new Promise<number>((_, reject) => reject(new Error("nope")));
+}
+fail().then(v => console.log("ok", v)).catch(e => console.log("caught", e.message)).finally(() => console.log("done"));
+=== try-await-catch
+async function risky(): Promise<number> {
+  throw new Error("boom");
+}
+async function main(): Promise<void> {
+  try {
+    const v = await risky();
+    console.log("never", v);
+  } catch (e: any) {
+    console.log("caught", e.message);
+  } finally {
+    console.log("cleanup");
+  }
+}
+main();
+=== timers-order
+setTimeout(() => console.log("t100"), 100);
+setTimeout(() => console.log("t10"), 10);
+setTimeout(() => console.log("t10b"), 10);
+setTimeout(() => console.log("t0"), 0);
+console.log("sync");
+=== micro-in-timer
+setTimeout(() => {
+  console.log("timer 1");
+  Promise.resolve().then(() => console.log("micro in timer 1"));
+}, 0);
+setTimeout(() => console.log("timer 2"), 0);
+=== clear-timeout
+const t = setTimeout(() => console.log("never"), 10);
+clearTimeout(t);
+setTimeout(() => console.log("yes"), 20);
+=== promise-all
+const delay = (ms: number, v: string): Promise<string> => new Promise<string>(r => setTimeout(() => r(v), ms));
+Promise.all([delay(30, "a"), delay(10, "b"), "c"]).then(vs => console.log(vs.join(",")));
+=== promise-race
+const delay = (ms: number, v: string): Promise<string> => new Promise<string>(r => setTimeout(() => r(v), ms));
+Promise.race([delay(30, "slow"), delay(10, "fast")]).then(v => console.log(v));
+=== all-settled
+Promise.allSettled([Promise.resolve(1), Promise.reject(new Error("x"))]).then(rs => {
+  for (const r of rs) {
+    if (r.status === "fulfilled") console.log("ok", r.value);
+    else console.log("fail", r.reason.message);
+  }
+});
+=== unhandled
+async function main(): Promise<void> {
+  throw new Error("unhandled boom");
+}
+main();
+console.log("sync done");
+=== uncaught-in-timer
+setTimeout(() => { throw new RangeError("late"); }, 5);
+console.log("before");
+=== finally-order
+Promise.resolve(1).finally(() => console.log("fin")).then(v => console.log("v", v));
+Promise.resolve().then(() => console.log("a")).then(() => console.log("b")).then(() => console.log("c"));
+=== await-in-loop
+async function main(): Promise<void> {
+  let total = 0;
+  for (let i = 1; i <= 3; i++) {
+    total += await Promise.resolve(i * 10);
+    console.log(i, total);
+  }
+}
+main();
+=== queue-microtask
+queueMicrotask(() => console.log("m1"));
+Promise.resolve().then(() => console.log("p1"));
+queueMicrotask(() => console.log("m2"));
+console.log("sync");
+=== sync-try
+function parse(s: string): number {
+  if (s === "") throw new Error("empty");
+  return s.length;
+}
+for (const s of ["abc", ""]) {
+  try {
+    console.log(parse(s));
+  } catch (e: unknown) {
+    console.log("error");
+  } finally {
+    console.log("finally", s.length);
+  }
+}
+=== rethrow
+function a(): void {
+  try {
+    throw new TypeError("inner");
+  } catch (e: unknown) {
+    console.log("a caught");
+    throw e;
+  }
+}
+try { a(); } catch (e: any) { console.log("outer", e.name, e.message); }
+=== reject-string
+const p = Promise.reject("plain");
+p.catch(r => console.log("got", r));
+=== async-method
+class Greeter {
+  name = "g";
+  async hello(): Promise<string> {
+    await null;
+    return "hi " + this.name;
+  }
+}
+new Greeter().hello().then(v => console.log(v));
+=== then-chain-values
+Promise.resolve(1).then(v => v + 1).then(v => v * 10).then(v => console.log(v));
+=== settled-await
+async function f(): Promise<number> { return 5; }
+async function main(): Promise<void> {
+  const p = f();
+  console.log("created");
+  const v = await p;
+  console.log("v", v);
+}
+main().then(() => console.log("main done"));
+=== nested-await
+async function a(): Promise<string> { return "a"; }
+async function b(): Promise<string> { const x = await a(); return x + "b"; }
+async function c(): Promise<string> { const x = await b(); return x + "c"; }
+c().then(v => console.log(v));
+console.log("sync");
+=== error-message-concat
+try {
+  throw new Error("x");
+} catch (e: any) {
+  console.log("Error: " + e.message, String(e), `${e}`, e.name, e.toString());
+}
+=== no-catch-throw-from-then
+Promise.resolve().then(() => { throw new Error("in then"); });
+=== promise-print
+const p = Promise.resolve(42);
+console.log(p);
+const q = new Promise<number>(() => {});
+console.log(q);
+=== executor-throws
+const p = new Promise<number>(() => { throw new Error("in executor"); });
+p.catch(e => console.log("caught", e.message));
+=== resolve-twice
+const p = new Promise<number>(resolve => { resolve(1); resolve(2); });
+p.then(v => console.log(v));
+=== all-rejects
+const a = Promise.resolve(1);
+const b = Promise.reject(new Error("bad"));
+Promise.all([a, b]).then(v => console.log("ok", v)).catch(e => console.log("all failed:", e.message));
+=== await-rejected-twice
+async function f(): Promise<number> { throw new RangeError("deep"); }
+async function g(): Promise<number> { return (await f()) + 1; }
+async function h(): Promise<void> {
+  try {
+    await g();
+  } catch (e: any) {
+    console.log(e.name, e.message);
+  }
+  console.log("after");
+}
+h();
+=== await-in-catch
+async function main(): Promise<void> {
+  try {
+    throw new Error("first");
+  } catch (e: any) {
+    console.log("caught", e.message);
+    await null;
+    console.log("still in catch");
+  } finally {
+    await null;
+    console.log("finally after await");
+  }
+  console.log("done");
+}
+main();
+=== then-throws-catch
+Promise.resolve(1)
+  .then(v => { if (v === 1) throw new Error("bad value"); return v; })
+  .then(v => console.log("not here", v))
+  .catch(e => { console.log("handled", e.message); return 9; })
+  .then(v => console.log("recovered", v));
+=== derived-unhandled
+const p = Promise.reject(new Error("first"));
+p.then(v => console.log("no", v));
+=== timer-chain
+function step(n: number): void {
+  console.log("step", n);
+  if (n < 3) setTimeout(() => step(n + 1), 10);
+}
+step(1);
+console.log("sync");
+=== async-arrow-in-timer
+setTimeout(async () => {
+  console.log("timer");
+  await null;
+  console.log("after await in timer");
+}, 1);
+Promise.resolve().then(() => console.log("micro"));
+=== foreach-async
+const items = [1, 2, 3];
+items.forEach(async (n) => {
+  await null;
+  console.log("item", n);
+});
+console.log("sync");
+=== await-all
+const wait = (ms: number, v: number): Promise<number> => new Promise<number>(r => setTimeout(() => r(v), ms));
+async function main(): Promise<void> {
+  const start = [wait(30, 1), wait(10, 2), wait(20, 3)];
+  const results = await Promise.all(start);
+  console.log(results);
+  const first = await Promise.race([wait(5, 4), wait(1, 5)]);
+  console.log(first);
+}
+main();
+=== return-in-try-finally
+function f(): number {
+  try {
+    return 1;
+  } finally {
+    console.log("finally runs");
+  }
+}
+console.log(f());
+=== break-in-try
+for (let i = 0; i < 5; i++) {
+  try {
+    if (i === 2) break;
+    console.log("i", i);
+  } finally {
+    console.log("fin", i);
+  }
+}
+=== finally-overrides
+function f(): string {
+  try {
+    throw new Error("x");
+  } catch (e: any) {
+    return "catch";
+  } finally {
+    console.log("cleanup");
+  }
+}
+console.log(f());
+=== timer-args
+setTimeout((a: number, b: string) => console.log(a, b), 5, 1, "x");
+=== set-timeout-string-delay
+setTimeout(() => console.log("late"), 50);
+setTimeout(() => console.log("early"), 49.9);
+=== await-thenable-order
+async function a(): Promise<void> {
+  console.log("a1");
+  await b();
+  console.log("a2");
+}
+async function b(): Promise<void> {
+  console.log("b1");
+}
+a();
+Promise.resolve().then(() => console.log("p1")).then(() => console.log("p2"));
+console.log("end");
+=== promise-resolve-same
+const p = Promise.resolve(3);
+console.log(Promise.resolve(p) === p);
+const q = new Promise<number>(r => r(1));
+console.log(q === p);
+=== error-types
+try {
+  null as unknown as number[];
+  const x: number[] = [];
+  console.log(x[5].toFixed(1));
+} catch (e: any) {
+  console.log(e.name + ": " + e.message);
+}
+=== nested-try
+try {
+  try {
+    throw new Error("inner");
+  } finally {
+    console.log("inner finally");
+  }
+} catch (e: any) {
+  console.log("outer caught", e.message);
+}
+=== catch-no-binding
+try {
+  throw new Error("x");
+} catch {
+  console.log("caught without a name");
+}
+=== catch-in-function-chain
+function a(): void { throw new TypeError("deep"); }
+function b(): void { a(); }
+function c(): void {
+  try { b(); } catch (e: any) { console.log("c caught", e.name); }
+}
+c();
+console.log("fine");
+=== sleep-sequence
+const sleep = (ms: number): Promise<void> => new Promise<void>(r => setTimeout(r, ms));
+async function worker(name: string, ms: number): Promise<void> {
+  console.log(name, "start");
+  await sleep(ms);
+  console.log(name, "done");
+}
+worker("a", 30);
+worker("b", 10);
+worker("c", 20);

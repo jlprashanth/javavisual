@@ -37,6 +37,8 @@ class CatalogTest {
         assertEquals("TS1 compile-error cases", 20, cases.count { it.level == "TS1" && it.kind == "compile-error" })
         assertEquals("TS2 run cases", 32, runCases.count { it.level == "TS2" })
         assertEquals("TS2 compile-error cases", 43, cases.count { it.level == "TS2" && it.kind == "compile-error" })
+        assertEquals("TS4 run cases", 25, runCases.count { it.level == "TS4" })
+        assertEquals("TS4 compile-error cases", 12, cases.count { it.level == "TS4" && it.kind == "compile-error" })
         assertEquals("unsupported cases", 25, cases.count { it.kind == "unsupported" })
     }
 
@@ -142,8 +144,9 @@ class CatalogTest {
             assertTrue("step $i: narration is ${step.narration.length} characters: ${step.narration}", step.narration.length <= 110)
             assertTrue("step $i: outLen went down", step.outLen >= outLen)
             assertTrue("step $i: a frame is shown", step.frames.isNotEmpty())
-            assertEquals("step $i: the executing frame is on the step's line", step.line, step.frames.last().line)
-            assertEquals("step $i: TS1 never fills async", null, step.async)
+            // A step about the event loop (an await that pauses, a promise that settles) is on its own line; the frame on top keeps its.
+            if (step.async == null) assertEquals("step $i: the executing frame is on the step's line", step.line, step.frames.last().line)
+            assertEquals("step $i: the event loop is shown on every step or on none", trace.steps[0].async == null, step.async == null)
             outLen = step.outLen
         }
         assertEquals("the last step has all the output", trace.stdout.length, trace.steps.last().outLen)

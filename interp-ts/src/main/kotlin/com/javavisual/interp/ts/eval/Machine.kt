@@ -11,6 +11,8 @@ import com.javavisual.trace.HeapObject
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Limits
 import com.javavisual.trace.Loc
+import com.javavisual.trace.PromiseObj
+import com.javavisual.trace.PromiseState
 import com.javavisual.trace.LoopPos
 import com.javavisual.trace.RecordObj
 import com.javavisual.trace.Scope
@@ -39,6 +41,11 @@ internal class Machine(private val limits: Limits = Limits()) {
     var statics: PersistentList<StaticScope> = persistentListOf()
         private set
     val out = StringBuilder()
+
+    /** Async frames paused at an `await`: off the call stack, with their variables intact. Oldest first. */
+    var suspended: PersistentList<Frame> = persistentListOf()
+        private set
+    private val rsuspended = HashMap<Int, RFrame>()
 
     private class RFrame(
         val id: Int,
@@ -97,9 +104,35 @@ internal class Machine(private val limits: Limits = Limits()) {
         rframes.removeAt(rframes.lastIndex)
     }
 
+    /** An async function reaches an `await`: its frame leaves the call stack and waits on the shelf. */
+    fun suspendTop() {
+        val frame = top.copy(state = FrameState.SUSPENDED)
+        suspended = suspended.add(frame)
+        rsuspended[frame.id] = rframes.removeAt(rframes.lastIndex)
+        frames = frames.removeAt(frames.lastIndex)
+    }
+
+    /** The paused frame [id] goes back on top of the call stack. */
+    fun resumeFrame(id: Int) {
+        val at = suspended.indexOfFirst { it.id == id }
+        val frame = suspended[at]
+        suspended = suspended.removeAt(at)
+        frames = frames.add(frame.copy(state = FrameState.RUNNING))
+        rframes.add(rsuspended.remove(id)!!)
+    }
+
+    /** The frame that is running now was suspended or finished without being on the stack: nothing of it is left. */
+    fun dropSuspended(id: Int) {
+        val at = suspended.indexOfFirst { it.id == id }
+        if (at >= 0) suspended = suspended.removeAt(at)
+        rsuspended.remove(id)
+    }
+
     private fun replaceTop(frame: Frame) {
         frames = frames.set(frames.lastIndex, frame)
     }
+
+    fun frameState(): FrameState = top.state
 
     fun setLine(line: Int) {
         if (top.line != line) replaceTop(top.copy(line = line))
@@ -234,7 +267,7 @@ internal class Machine(private val limits: Limits = Limits()) {
         val shown = toValue(cell.value)
         if (cell.scopeId >= 0) updateVariable(cell.frameId, cell.scopeId, cell.pos, cell.sym, shown)
         val captors = cell.captors ?: return
-        for (rf in rframes) {
+        for (rf in rframes + rsuspended.values) {
             if (rf.closureScopeId < 0) continue
             val at = rf.closureOrder.indexOfFirst { it === cell }
             if (at >= 0) updateVariable(rf.id, rf.closureScopeId, at, cell.sym, shown)
@@ -245,15 +278,23 @@ internal class Machine(private val limits: Limits = Limits()) {
     private fun updateVariable(frameId: Int, scopeId: Int, position: Int, sym: Sym, shown: Value) {
         var fi = frames.lastIndex
         while (fi >= 0 && frames[fi].id != frameId) fi--
-        if (fi < 0) return
-        val frame = frames[fi]
+        if (fi >= 0) {
+            frames = frames.set(fi, withVariable(frames[fi], scopeId, position, shown) ?: return)
+            return
+        }
+        // The variable may belong to a frame that is paused at an await.
+        val pi = suspended.indexOfFirst { it.id == frameId }
+        if (pi >= 0) suspended = suspended.set(pi, withVariable(suspended[pi], scopeId, position, shown) ?: return)
+    }
+
+    private fun withVariable(frame: Frame, scopeId: Int, position: Int, shown: Value): Frame? {
         val si = frame.scopes.indexOfFirst { it.id == scopeId }
-        if (si < 0) return
+        if (si < 0) return null
         val scope = frame.scopes[si]
         val old = scope.variables[position]
         val variables = scope.variables.toPersistentList().set(position, old.copy(value = shown))
         val scopes = frame.scopes.toPersistentList().set(si, scope.copy(variables = variables))
-        frames = frames.set(fi, frame.copy(scopes = scopes))
+        return frame.copy(scopes = scopes)
     }
 
     /** Gives a loop variable a new cell for the next round when a closure holds the old one: each round has a variable of its own. */
@@ -292,9 +333,49 @@ internal class Machine(private val limits: Limits = Limits()) {
         replaceTop(top.copy(loops = loops))
     }
 
+    // ---- Try blocks ----
+
+    val handlerDepth: Int get() = top.handlers.size
+
+    fun pushHandler(h: com.javavisual.trace.Handler) {
+        replaceTop(top.copy(handlers = top.handlers.toPersistentList().add(h)))
+    }
+
+    fun popHandlersTo(depth: Int) {
+        var handlers = top.handlers.toPersistentList()
+        if (handlers.size <= depth) return
+        while (handlers.size > depth) handlers = handlers.removeAt(handlers.lastIndex)
+        replaceTop(top.copy(handlers = handlers))
+    }
+
     // ---- Heap ----
 
     private fun newId(): HeapId = HeapId(nextHeapId++)
+
+    /** An error value: the object on the heap and the value that refers to it. */
+    fun allocErr(name: String, message: String): RV.Err = RV.Err(allocError(name, message), name, message)
+
+    fun allocPromise(): RV.Prom {
+        val p = RV.Prom(newId())
+        putPromise(p)
+        return p
+    }
+
+    fun putPromise(p: RV.Prom) {
+        heap = heap.put(p.id, PromiseObj(p.id, "Promise", p.state, if (p.state == PromiseState.PENDING) null else toValue(p.result)))
+    }
+
+    fun allocNative(name: String, call: (List<RV>) -> RV): RV.Native {
+        val f = RV.Native(newId(), name, call)
+        heap = heap.put(f.id, FuncObj(f.id, "Function", name.ifEmpty { "function" }, emptyList()))
+        return f
+    }
+
+    fun allocTimer(timerId: Int): RV.Timer {
+        val t = RV.Timer(newId(), timerId)
+        heap = heap.put(t.id, RecordObj(t.id, "Timeout", emptyList()))
+        return t
+    }
 
     /** An error object. Its one field is its message. */
     fun allocError(name: String, message: String): HeapId {

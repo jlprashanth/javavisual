@@ -11,17 +11,21 @@ import com.javavisual.interp.ts.ast.Program
 import com.javavisual.interp.ts.ast.Stmt
 import com.javavisual.interp.ts.ast.VarKind
 import com.javavisual.interp.ts.check.Sym
+import com.javavisual.interp.ts.feature.Features
 import com.javavisual.interp.ts.lib.Lib
 import com.javavisual.interp.ts.lib.LibError
 import com.javavisual.interp.ts.narrate.Calc
 import com.javavisual.interp.ts.narrate.Narrator
+import com.javavisual.trace.AsyncKind
 import com.javavisual.trace.Construct
 import com.javavisual.trace.Event
 import com.javavisual.trace.FrameState
 import com.javavisual.trace.JumpKind
 import com.javavisual.trace.LanguageId
+import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Limits
 import com.javavisual.trace.Loc
+import com.javavisual.trace.LoopPhase
 import com.javavisual.trace.LoopPart
 import com.javavisual.trace.LoopPos
 import com.javavisual.trace.Outcome
@@ -66,8 +70,50 @@ internal class Evaluator(
     /** Set while a library call on a string, number or boolean runs, so that a statement that throws its value away is told. */
     private var primitiveReceiver = false
 
+    // ---- The event loop ----
+
+    private val usesAsync = program.usesAsync
+
+    /** What the event loop asks of the evaluator. */
+    private val host = object : AsyncHost {
+        override fun emit(event: Event, span: Span, narration: String) {
+            trace.emit(event, span, narration, moveLine = false)
+        }
+
+        override fun call(fn: RV, args: List<RV>, span: Span): RV = when (fn) {
+            is RV.Fn -> invoke(fn.callable, frameName(fn.callable, fn.name), args, null, span, fromLoop = true)
+            is RV.Native -> {
+                nativeSpan = span
+                fn.call(args)
+            }
+            else -> typeError("${Ops.show(fn)} is not a function", span)
+        }
+
+        override fun show(v: RV): String = Ops.show(v)
+    }
+
+    private val async = AsyncRt(machine, host)
+
+    /** The paused or running body of each async frame, by frame id. */
+    private val coroutines = HashMap<Int, Coroutine>()
+
+    /** The promise each running async frame will settle. */
+    private val asyncFrames = HashMap<Int, RV.Prom>()
+    private var liveCoroutines = 0
+
+    /** Where the call of the `resolve` or `reject` function that is running was written. */
+    private var nativeSpan: Span = Span(1, 1, 1, 1)
+
+    init {
+        if (usesAsync) trace.asyncState = { async.state() }
+    }
+
     fun run(): Trace {
-        val outcome = runScript()
+        val outcome = try {
+            runScript()
+        } finally {
+            for (co in coroutines.values.toList()) co.abort()
+        }
         return Trace(
             language = LanguageId.TYPESCRIPT,
             source = source,
@@ -86,12 +132,30 @@ internal class Evaluator(
             trace.emit(Event.Start, Span(first.startLine, first.startCol, first.startLine, first.startCol), Narrator.start())
             statements(program.stmts)
             val end = program.span
-            trace.emit(Event.End, Span(end.endLine, maxOf(end.endCol - 1, 1), end.endLine, end.endCol), Narrator.end(), last = true)
+            val endSpan = Span(end.endLine, maxOf(end.endCol - 1, 1), end.endLine, end.endCol)
+            if (!usesAsync) {
+                trace.emit(Event.End, endSpan, Narrator.end(), last = true)
+            } else {
+                val work = async.hasWork
+                if (!work) async.phase = LoopPhase.IDLE
+                trace.emit(Event.End, endSpan, if (!work && machine.suspended.isNotEmpty()) Narrator.loopIdle(machine.suspended.size) else Narrator.scriptDone(work), last = !work, moveLine = false)
+                if (work) {
+                    async.runLoop()
+                    trace.emit(Event.End, endSpan, Narrator.loopIdle(machine.suspended.size), last = true, moveLine = false)
+                }
+            }
             Outcome.Normal
         } catch (thrown: JsThrow) {
             // Nothing catches: every frame has been left already, and the script's own is abandoned here.
             machine.setState(FrameState.UNWINDING)
-            trace.emit(Event.Unwind(machine.frameId, FRAME_NAME), thrown.at, Narrator.uncaught(thrown.typeName), last = true)
+            val rejection = thrown as? UnhandledRejection
+            val at = if (rejection != null) trace.steps.lastOrNull()?.span ?: thrown.at else thrown.at
+            val told = if (rejection != null) {
+                Narrator.unhandledRejection(async.name(rejection.promise), "${thrown.typeName}: ${thrown.detail}".trimEnd(':', ' '))
+            } else {
+                Narrator.uncaught(thrown.typeName)
+            }
+            trace.emit(Event.Unwind(machine.frameId, FRAME_NAME), at, told, last = true, moveLine = false)
             Outcome.Uncaught(thrown.typeName, thrown.detail, thrown.error)
         } catch (limit: LimitSignal) {
             // The step that reached the limit is the last one. Everything stays as it was there.
@@ -124,6 +188,8 @@ internal class Evaluator(
             return result
         } catch (e: LibError) {
             throwJs(e.type, e.msg, span, Narrator.throwBecause(e.msg, e.type))
+        } catch (u: UnsupportedAtRun) {
+            throw UnsupportedAtRun(u.feature, span)
         } finally {
             libSpan = saved
         }
@@ -174,6 +240,7 @@ internal class Evaluator(
                 throw ContinueSignal(s.label)
             }
             is Stmt.Throw -> throwStatement(s)
+            is Stmt.Try -> tryStatement(s)
             is Stmt.Return -> returnStatement(s)
             is Stmt.ClassDeclaration -> classDeclaration(s)
             is Stmt.Empty, is Stmt.FuncDeclaration, is Stmt.Interface, is Stmt.TypeAlias -> {}
@@ -275,12 +342,80 @@ internal class Evaluator(
         primitiveReceiver = false
     }
 
+    private fun isErrorConstructor(e: Expr): Boolean = e is Expr.New && e.callee.let { it is Expr.Ident && it.sym == null && it.name in ERROR_NAMES }
+
     private fun throwStatement(s: Stmt.Throw) {
-        val e = unwrap(s.value) as Expr.New
-        identValues.clear()
-        val args = e.args.map { eval(it) }
-        val message = if (args.isNotEmpty() && args[0] !== RV.Undef) Ops.toStr(args[0]) else ""
-        throwJs(e.name, message, s.span, Narrator.throwError(text.text(e.span), e.name, message))
+        val inner = unwrap(s.value)
+        if (inner is Expr.New && isErrorConstructor(inner)) {
+            identValues.clear()
+            val args = inner.args.map { eval(it) }
+            val message = if (args.isNotEmpty() && args[0] !== RV.Undef) Ops.toStr(args[0]) else ""
+            throwJs(inner.name, message, s.span, Narrator.throwError(text.text(inner.span), inner.name, message))
+        }
+        // `throw e` of an error that exists already (a caught one, a variable): the same object goes on.
+        val v = evalTop(s.value)
+        val err = v as? RV.Err ?: throw UnsupportedAtRun(Features.THROW_OTHER, s.span)
+        emit(Event.Throw(err.id, err.name, err.message), s.span, Narrator.throwAgain(text.text(s.value.span), err.name, err.message))
+        throw JsThrow(err.name, err.message, err.id, s.span)
+    }
+
+    // ---- try, catch, finally ----
+
+    private fun tryStatement(s: Stmt.Try) {
+        val scopeDepth = machine.scopeDepth
+        val loopDepth = machine.loopDepth
+        val handlerDepth = machine.handlerDepth
+        val targetDepth = targets.size
+        machine.pushHandler(com.javavisual.trace.Handler(s.span.startLine, if (s.handler != null) listOf("any error") else emptyList(), s.finalizer != null))
+        var pending: Signal? = null
+
+        fun restore() {
+            machine.popScopesTo(scopeDepth)
+            machine.popLoopsTo(loopDepth)
+            while (targets.size > targetDepth) targets.removeAt(targets.lastIndex)
+            machine.setState(FrameState.RUNNING)
+        }
+
+        try {
+            statement(s.block)
+        } catch (thrown: JsThrow) {
+            restore()
+            if (s.handler == null) {
+                pending = thrown
+            } else {
+                machine.popHandlersTo(handlerDepth)
+                if (s.finalizer != null) machine.pushHandler(com.javavisual.trace.Handler(s.span.startLine, emptyList(), true))
+                val sym = s.paramSym
+                machine.pushScope(ScopeKind.CATCH, listOfNotNull(sym))
+                if (sym != null) machine.init(machine.cell(sym), thrown.value)
+                val h = s.handler
+                val at = s.param?.span ?: Span(h.span.startLine, h.span.startCol, h.span.startLine, h.span.startCol + 1)
+                emit(Event.Catch(thrown.error, thrown.typeName), at, Narrator.caught(thrown.typeName, thrown.detail, s.param?.name))
+                try {
+                    statement(h)
+                } catch (sig: Signal) {
+                    if (sig is LimitSignal || sig is UnsupportedAtRun) throw sig
+                    pending = sig
+                }
+                machine.popScopesTo(scopeDepth)
+            }
+        } catch (sig: Signal) {
+            if (sig is LimitSignal || sig is UnsupportedAtRun) throw sig
+            pending = sig
+        }
+        machine.popHandlersTo(handlerDepth)
+        val fin = s.finalizer
+        if (fin != null) {
+            if (machine.frameState() != FrameState.RUNNING) machine.setState(FrameState.RUNNING)
+            emit(Event.Finally, Span(fin.span.startLine, fin.span.startCol, fin.span.startLine, fin.span.startCol + 1), Narrator.finallyRuns())
+            try {
+                statement(fin)
+            } catch (sig: Signal) {
+                if (sig is LimitSignal || sig is UnsupportedAtRun) throw sig
+                pending = sig
+            }
+        }
+        pending?.let { throw it }
     }
 
     // ---- if, switch, loops ----
@@ -627,6 +762,7 @@ internal class Evaluator(
         is Expr.As -> eval(e.inner)
         is Expr.NonNull -> eval(e.inner)
         is Expr.New -> newExpression(e)
+        is Expr.Await -> awaitValue(e)
         is Expr.ArrayLit -> arrayLiteral(e)
         is Expr.ObjectLit -> objectLiteral(e)
         is Expr.FuncExpr -> makeClosure(e.func, null)
@@ -1147,6 +1283,13 @@ internal class Evaluator(
     private fun callValue(f: RV, args: List<RV>, span: Span, thisVal: RV?, calleeText: String): RV = when (f) {
         is RV.Fn -> invoke(f.callable, frameName(f.callable, f.name), args, if (f.callable.func.isArrow) f.callable.thisVal else thisVal, span)
         is RV.Cls -> typeError("Class constructor ${f.rt.name} cannot be invoked without 'new'", span)
+        is RV.Native -> {
+            nativeSpan = span
+            val before = trace.steps.size
+            val r = f.call(args)
+            if (trace.steps.size == before) emit(Event.Op(null, f.name, emptyList(), null), span, Narrator.nativeNoop(f.name))
+            r
+        }
         else -> typeError("$calleeText is not a function", span)
     }
 
@@ -1154,17 +1297,18 @@ internal class Evaluator(
      * A call of code of the program (INTERPRETER_SPEC 4.4): arguments are already worked out; the frame goes on the stack with
      * its parameters, a `Call` step, the body's steps, a `Return` step, and the frame goes.
      */
-    private fun invoke(c: Callable, name: String, args: List<RV>, thisVal: RV?, callSpan: Span): RV {
+    private fun invoke(c: Callable, name: String, args: List<RV>, thisVal: RV?, callSpan: Span, fromLoop: Boolean = false): RV {
         val func = c.func
         if (machine.frameCount >= limits.maxCallDepth) {
             val message = "Maximum call stack size exceeded"
             throwJs("RangeError", message, callSpan, Narrator.throwBecause(message, "RangeError"))
         }
+        if (func.isAsync) return invokeAsync(c, name, args, thisVal, callSpan, fromLoop)
         val savedIdents = IdentityHashMap(identValues)
         val savedSkipped = IdentityHashMap(skipped)
         val savedTargets = ArrayList(targets)
-        val callerName = machine.frameName
-        machine.setCallerWaiting(callSpan.startLine)
+        val callerName = if (fromLoop) "the event loop" else machine.frameName
+        if (!fromLoop) machine.setCallerWaiting(callSpan.startLine)
         val header = headerSpan(func)
         machine.pushFrame(name, func.span.startLine, (thisVal as? RV.Rec)?.id, c, thisVal)
         val frameId = machine.frameId
@@ -1196,7 +1340,7 @@ internal class Evaluator(
                 result = r.value
             }
             machine.popFrame()
-            machine.setRunning()
+            if (!fromLoop) machine.setRunning()
             return result
         } catch (thrown: JsThrow) {
             machine.setState(FrameState.UNWINDING)
@@ -1212,6 +1356,239 @@ internal class Evaluator(
         }
     }
 
+    // ---- Async functions ----
+
+    private class Env(
+        val idents: IdentityHashMap<Expr.Ident, String>,
+        val skipped: IdentityHashMap<Expr.Binary, RV>,
+        val targets: List<Target>,
+        val libSpan: Span,
+        val primitive: Boolean,
+    )
+
+    private fun saveEnv() = Env(IdentityHashMap(identValues), IdentityHashMap(skipped), ArrayList(targets), libSpan, primitiveReceiver)
+
+    private fun restoreEnv(e: Env) {
+        identValues = e.idents
+        skipped = e.skipped
+        targets.clear()
+        targets.addAll(e.targets)
+        libSpan = e.libSpan
+        primitiveReceiver = e.primitive
+    }
+
+    /** Runs [co] until it pauses or ends; what the evaluator was in the middle of is still as it was when this returns. */
+    private fun switchInto(co: Coroutine) {
+        val saved = saveEnv()
+        try {
+            co.resume()
+        } finally {
+            restoreEnv(saved)
+        }
+    }
+
+    /**
+     * A call of an async function: the frame goes on the stack and the body runs on a thread of its own until its first
+     * `await`; the caller gets the promise back. Whoever is waiting for the call goes on as soon as the body pauses or ends.
+     */
+    private fun invokeAsync(c: Callable, name: String, args: List<RV>, thisVal: RV?, callSpan: Span, fromLoop: Boolean): RV {
+        val func = c.func
+        if (liveCoroutines >= MAX_COROUTINES) throw LimitSignal(LimitKind.HEAP)
+        val promise = async.newPromise()
+        if (!fromLoop) machine.setCallerWaiting(callSpan.startLine)
+        val header = headerSpan(func)
+        machine.pushFrame(name, func.span.startLine, (thisVal as? RV.Rec)?.id, c, thisVal)
+        val frameId = machine.frameId
+        machine.pushScope(ScopeKind.PARAMETERS, func.paramSyms)
+        machine.pushClosureScope()
+        machine.pushScope(ScopeKind.BLOCK, func.bodyDeclared)
+        func.body?.let { hoistFunctions(it.stmts) }
+        asyncFrames[frameId] = promise
+        val co = Coroutine { asyncBody(c, name, args, promise, frameId, header) }
+        co.firstSegment = !fromLoop
+        coroutines[frameId] = co
+        liveCoroutines++
+        switchInto(co)
+        return promise
+    }
+
+    /** The code of an async call, on its own thread. */
+    private fun asyncBody(c: Callable, name: String, args: List<RV>, promise: RV.Prom, frameId: Int, header: Span) {
+        val func = c.func
+        val co = coroutines[frameId]!!
+        identValues = IdentityHashMap()
+        skipped = IdentityHashMap()
+        targets.clear()
+        primitiveReceiver = false
+        try {
+            try {
+                val bindings = bindParameters(func, args)
+                emit(Event.Call(frameId, name, args.map { machine.toValue(it) }), header, Narrator.callAsync(name, bindings))
+                var result: RV = RV.Undef
+                try {
+                    val body = func.body
+                    if (body != null) {
+                        statements(body.stmts)
+                        asyncReturnStep(name, null, body.closeBrace, promise)
+                    } else {
+                        val e = func.exprBody!!
+                        identValues.clear()
+                        skipped.clear()
+                        val v = evalNamed(e, null)
+                        asyncReturnStep(name, v, e.span, promise)
+                        result = v
+                    }
+                } catch (r: ReturnSignal) {
+                    result = r.value
+                }
+                machine.popFrame()
+                backToCaller(co)
+                async.resolveWith(promise, result, lastAsyncReturn)
+            } catch (thrown: JsThrow) {
+                machine.setState(FrameState.UNWINDING)
+                trace.emit(Event.Unwind(frameId, name), thrown.at, Narrator.unwindAsync(name, async.name(promise)))
+                machine.popFrame()
+                backToCaller(co)
+                async.rejectWith(promise, thrown.value, thrown.span)
+            }
+        } finally {
+            liveCoroutines--
+            coroutines.remove(frameId)
+            asyncFrames.remove(frameId)
+        }
+    }
+
+    /** The first stretch of an async call is over (it paused or ended): the caller that waited for it runs again. */
+    private fun backToCaller(co: Coroutine) {
+        if (co.firstSegment) {
+            co.firstSegment = false
+            machine.setRunning()
+        }
+    }
+
+    /** Where the return of the async call that ended last was written: the promise settles there. */
+    private var lastAsyncReturn: Span = Span(1, 1, 1, 1)
+
+    private fun asyncReturnStep(name: String, value: RV?, span: Span, promise: RV.Prom) {
+        lastAsyncReturn = span
+        machine.setReturning(value)
+        emit(Event.Return(machine.frameId, name, value?.let { machine.toValue(it) }), span, Narrator.returnsAsync(name, value?.let { Ops.show(it) }, async.name(promise)))
+    }
+
+    /** `await x`: the function's frame leaves the stack and waits on the shelf; the rest of the function is a microtask. */
+    private fun awaitValue(e: Expr.Await): RV {
+        val operand = eval(e.operand)
+        val fid = machine.frameId
+        val co = coroutines[fid] ?: throw UnsupportedAtRun("await outside an async function", e.span)
+        val fn = machine.frameName
+        val p = async.promiseResolve(operand, e.span, silent = true)
+        machine.setLine(e.span.startLine)
+        machine.suspendTop()
+        backToCaller(co)
+        var rejected = false
+        var result: RV = RV.Undef
+        fun wake(isRejected: Boolean, v: RV) {
+            rejected = isRejected
+            result = v
+            machine.resumeFrame(fid)
+            val shown = if (isRejected) ((v as? RV.Err)?.let { "${it.name}: ${it.message}" } ?: Ops.show(v)) else Ops.show(v)
+            host.emit(Event.Async(AsyncKind.AWAIT_RESUME, async.currentTask, fid, p.id), e.span, Narrator.awaitResumes(fn, shown, isRejected))
+            switchInto(co)
+        }
+        val reaction = Reaction(
+            ReactionKind.AWAIT,
+            Handler.Lib { v -> wake(false, v).let { RV.Undef } },
+            Handler.Lib { err -> wake(true, err).let { RV.Undef } },
+            null,
+            "resume $fn",
+            e.span.startLine,
+            fid,
+        )
+        host.emit(Event.Async(AsyncKind.AWAIT_SUSPEND, null, fid, p.id), e.span, Narrator.awaitSuspends(fn, async.name(p), text.text(e.span)))
+        async.performThen(p, reaction, e.span)
+        val saved = saveEnv()
+        co.pause()
+        restoreEnv(saved)
+        if (rejected) throw async.throwOf(result, e.span)
+        return result
+    }
+
+    private fun labelOf(fn: RV, fallback: String): String = when {
+        fn is RV.Fn && fn.name.isNotEmpty() -> fn.name
+        fn is RV.Native -> fn.name
+        else -> "$fallback callback"
+    }
+
+    private fun timerCall(e: Expr.Call, name: String): RV {
+        val args = evalArgs(e.args)
+        when (name) {
+            "setTimeout" -> {
+                val fn = args.getOrElse(0) { RV.Undef }
+                return async.addTimer(fn, args.getOrNull(1), if (args.size > 2) args.subList(2, args.size) else emptyList(), labelOf(fn, "timer"), e.span)
+            }
+            "clearTimeout" -> async.clearTimer(args.getOrNull(0), e.span)
+            else -> {
+                val fn = args.getOrElse(0) { RV.Undef }
+                async.queueMicrotask(fn, labelOf(fn, "microtask"), e.span)
+            }
+        }
+        return RV.Undef
+    }
+
+    private fun promiseStatic(e: Expr.Call, name: String, args: List<RV>): RV {
+        val first = args.getOrElse(0) { RV.Undef }
+        return when (name) {
+            "resolve" -> async.promiseResolve(first, e.span)
+            "reject" -> async.newPromise().also { async.rejectWith(it, first, e.span) }
+            "all", "race", "allSettled" -> {
+                val items = (first as? RV.Arr)?.items ?: typeError("${Ops.show(first)} is not iterable", e.span)
+                when (name) {
+                    "all" -> async.all(items, e.span)
+                    "race" -> async.race(items, e.span)
+                    else -> async.allSettled(items, e.span)
+                }
+            }
+            else -> throw UnsupportedAtRun("Promise.$name", e.span)
+        }
+    }
+
+    private fun promiseMethod(e: Expr.Call, callee: Expr.Member, p: RV.Prom): RV {
+        val args = evalArgs(e.args)
+        val first = args.getOrElse(0) { RV.Undef }
+        val second = args.getOrElse(1) { RV.Undef }
+        val before = trace.steps.size
+        val derived = when (callee.name) {
+            "then" -> async.then(p, first, second, ReactionKind.THEN, labelOf(if (first is RV.Fn) first else second, "then"), e.span)
+            "catch" -> async.then(p, RV.Undef, first, ReactionKind.CATCH, labelOf(first, "catch"), e.span)
+            "finally" -> async.finallyOf(p, first, labelOf(first, "finally"), e.span)
+            else -> typeError("${text.text(callee.span)} is not a function", e.span)
+        }
+        if (trace.steps.size == before) {
+            emit(Event.Op(p.id, callee.name, emptyList(), machine.toValue(derived)), e.span, Narrator.thenRegistered(async.name(p), callee.name, async.name(derived)))
+        }
+        return derived
+    }
+
+    private fun newError(e: Expr.New, name: String): RV {
+        val args = e.args.map { eval(it) }
+        val message = if (args.isNotEmpty() && args[0] !== RV.Undef) Ops.toStr(args[0]) else ""
+        return machine.allocErr(name, message)
+    }
+
+    /** `new Promise((resolve, reject) => ...)`: the executor runs now, and may settle the promise now or later. */
+    private fun newPromise(e: Expr.New): RV {
+        val executor = eval(e.args[0])
+        val p = async.newPromise()
+        val resolve = machine.allocNative("resolve") { a -> async.resolveWith(p, a.getOrElse(0) { RV.Undef }, nativeSpan).let { RV.Undef } }
+        val reject = machine.allocNative("reject") { a -> async.rejectWith(p, a.getOrElse(0) { RV.Undef }, nativeSpan).let { RV.Undef } }
+        try {
+            callValue(executor, listOf(resolve, reject), e.span, null, "the executor")
+        } catch (thrown: JsThrow) {
+            async.rejectWith(p, thrown.value, e.span)
+        }
+        return p
+    }
+
     /** The `Return` step: the frame is still there, in the state RETURNING, with the value. */
     private fun returnStep(name: String, value: RV?, span: Span, callerName: String) {
         machine.setReturning(value)
@@ -1221,7 +1598,9 @@ internal class Evaluator(
 
     private fun returnStatement(s: Stmt.Return) {
         val v = s.value?.let { evalTop(it) }
-        returnStep(machine.frameName, v, s.span, machine.parentFrameName ?: FRAME_NAME)
+        val promise = asyncFrames[machine.frameId]
+        if (promise != null) asyncReturnStep(machine.frameName, v, s.span, promise)
+        else returnStep(machine.frameName, v, s.span, machine.parentFrameName ?: FRAME_NAME)
         throw ReturnSignal(v ?: RV.Undef)
     }
 
@@ -1256,6 +1635,8 @@ internal class Evaluator(
         val callee = unwrap(e.callee)
         when {
             callee is Expr.Super -> return superCall(e)
+            callee is Expr.Ident && callee.sym == null && (callee.name == "setTimeout" || callee.name == "clearTimeout" || callee.name == "queueMicrotask") ->
+                return timerCall(e, callee.name)
             callee is Expr.Ident && callee.sym == null -> {
                 val args = evalArgs(e.args).toMutableList()
                 if (callee.name == "String" && args.isNotEmpty() && args[0] is RV.Rec) args[0] = RV.Str(strOf(args[0], e.span))
@@ -1266,6 +1647,7 @@ internal class Evaluator(
                 val ns = (unwrap(callee.obj) as Expr.Ident).name
                 val args = evalArgs(e.args)
                 if (ns == "console") return log(e, args)
+                if (ns == "Promise") return promiseStatic(e, callee.name, args)
                 return library(e.span) { lib.callStatic(ns, callee.name, args) }
             }
             callee is Expr.Member -> return methodCall(e, callee)
@@ -1313,6 +1695,7 @@ internal class Evaluator(
                 return invoke(m.second, frameName(m.second, callee.name), args, receiver, e.span)
             }
         }
+        if (receiver is RV.Prom) return promiseMethod(e, callee, receiver)
         if (!lib.hasMethod(receiver, callee.name)) {
             if (e.optional) return RV.Short
             val args = evalArgs(e.args)
@@ -1401,6 +1784,11 @@ internal class Evaluator(
     }
 
     private fun newExpression(e: Expr.New): RV {
+        val named = unwrap(e.callee)
+        if (named is Expr.Ident && named.sym == null) {
+            if (named.name in ERROR_NAMES) return newError(e, named.name)
+            if (named.name == "Promise") return newPromise(e)
+        }
         val cls = eval(e.callee)
         val rt = (cls as? RV.Cls)?.rt ?: typeError("${text.text(e.callee.span)} is not a constructor", e.span)
         val obj = instantiate(rt)
@@ -1536,6 +1924,7 @@ internal class Evaluator(
             is Expr.NonNull -> collect(e.inner, out)
             is Expr.OptChain -> collect(e.inner, out)
             is Expr.Spread -> collect(e.inner, out)
+            is Expr.Await -> collect(e.operand, out)
             is Expr.Template -> e.exprs.forEach { collect(it, out) }
             is Expr.New -> e.args.forEach { collect(it, out) }
             is Expr.ArrayLit -> e.elements.forEach { collect(it, out) }
@@ -1545,7 +1934,11 @@ internal class Evaluator(
 
     private companion object {
         const val FRAME_NAME = "script"
-        val NAMESPACES = setOf("Math", "Number", "String", "Boolean", "console", "Array", "Object", "JSON")
+        val NAMESPACES = setOf("Math", "Number", "String", "Boolean", "console", "Array", "Object", "JSON", "Promise")
+        val ERROR_NAMES = setOf("Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "EvalError", "URIError")
+
+        /** Live async calls at once. Each one has a thread; a program that needs more than this is stopped like one that fills the heap. */
+        const val MAX_COROUTINES = 128
         val BLANKS = Regex("\\s+")
     }
 }

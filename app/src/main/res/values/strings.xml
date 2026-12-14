@@ -119,6 +119,17 @@
     <string name="viz_tab_unwind">Unwind</string>
     <string name="viz_tab_pipeline">Pipeline</string>
     <string name="viz_tab_loop">Loop</string>
+    <string name="viz_loop_phase_script">Running the script</string>
+    <string name="viz_loop_phase_micro">Running microtasks</string>
+    <string name="viz_loop_phase_task">Running a timer callback</string>
+    <string name="viz_loop_phase_idle">Nothing is left to run</string>
+    <string name="viz_loop_stack">Call stack</string>
+    <string name="viz_loop_shelf">Paused at an await</string>
+    <string name="viz_loop_micro">Microtask queue</string>
+    <string name="viz_loop_macro">Macrotask queue (timers)</string>
+    <string name="viz_loop_empty">empty</string>
+    <string name="viz_loop_next">next</string>
+    <string name="viz_loop_waiting_for">waits for %1$s: %2$s</string>
     <string name="viz_stack_done">No method is running.</string>
     <string name="viz_stack_line">line %1$d</string>
     <string name="viz_stack_waiting">waiting on line %1$d</string>

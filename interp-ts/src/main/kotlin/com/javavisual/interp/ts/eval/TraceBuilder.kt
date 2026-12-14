@@ -1,6 +1,7 @@
 package com.javavisual.interp.ts.eval
 
 import com.javavisual.interp.ts.narrate.Narrator
+import com.javavisual.trace.AsyncState
 import com.javavisual.trace.Event
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Limits
@@ -23,8 +24,15 @@ internal class TraceBuilder(private val machine: Machine, private val limits: Li
     /** The elements and fields read since the last step; the next step shows them (`Step.reads`). */
     val reads = ArrayList<Loc>()
 
-    fun emit(event: Event, span: Span, narration: String, line: Int = span.startLine, last: Boolean = false) {
-        machine.setLine(line)
+    /** Works out the state of the event loop for every step of a program that uses async code; null for the others. */
+    var asyncState: (() -> AsyncState?)? = null
+
+    /**
+     * [moveLine] is false for a step about something that is not the running frame (an await that pauses it, a promise that
+     * settles): the step is on [line], but the frame on top of the stack keeps the line it had.
+     */
+    fun emit(event: Event, span: Span, narration: String, line: Int = span.startLine, last: Boolean = false, moveLine: Boolean = true) {
+        if (moveLine) machine.setLine(line)
         val told = Narrator.withPrefix(fellInto?.let { Narrator.fallthrough(it) }, narration)
         fellInto = null
         collected.add(
@@ -39,6 +47,7 @@ internal class TraceBuilder(private val machine: Machine, private val limits: Li
                 outLen = machine.out.length,
                 narration = told,
                 reads = if (reads.isEmpty()) emptyList() else reads.distinct(),
+                async = asyncState?.invoke(),
             ),
         )
         reads.clear()

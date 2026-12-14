@@ -25,6 +25,9 @@ internal object Ops {
         is RV.Rec -> "[object Object]"
         is RV.Fn -> v.text
         is RV.Cls -> v.rt.text
+        is RV.Prom -> "[object Promise]"
+        is RV.Native -> "function ${v.name}() { [native code] }"
+        is RV.Timer -> "[object Object]"
     }
 
     /** `Array.prototype.join`: null and undefined are empty, nested arrays are joined with commas. */
@@ -56,8 +59,8 @@ internal object Ops {
         is RV.Str -> "string"
         is RV.Bool -> "boolean"
         RV.Undef, RV.Unset, RV.Short -> "undefined"
-        RV.Null, is RV.Err, is RV.Arr, is RV.Rec -> "object"
-        is RV.Fn, is RV.Cls -> "function"
+        RV.Null, is RV.Err, is RV.Arr, is RV.Rec, is RV.Prom, is RV.Timer -> "object"
+        is RV.Fn, is RV.Cls, is RV.Native -> "function"
     }
 
     /** The type name a variable of an object shows for a value: `number`, `string`, the name of a class, ... */
@@ -70,8 +73,10 @@ internal object Ops {
         is RV.Err -> v.name
         is RV.Arr -> "Array"
         is RV.Rec -> v.typeName
-        is RV.Fn -> "Function"
+        is RV.Fn, is RV.Native -> "Function"
         is RV.Cls -> "class"
+        is RV.Prom -> "Promise"
+        is RV.Timer -> "Timeout"
     }
 
     // ---- Equality ----
@@ -168,6 +173,7 @@ internal object Ops {
         is RV.Num -> if (v.v == 0.0 && 1.0 / v.v < 0) "-0" else JsNumber.toString(v.v)
         is RV.Str -> quote(v.s)
         is RV.Err -> "${v.name}#${v.id.n}"
+        is RV.Timer -> "Timeout#${v.id.n}"
         RV.Unset -> "?"
         is RV.Ref -> com.javavisual.interp.ts.lib.Inspect.short(v)
         else -> toStr(v)

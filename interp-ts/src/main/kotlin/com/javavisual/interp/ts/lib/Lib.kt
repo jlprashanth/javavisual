@@ -199,6 +199,9 @@ internal class Lib(private val maxText: Int, machine: Machine, call: (RV, List<R
         recv is RV.Fn && name == "name" -> RV.Str(recv.name)
         recv is RV.Fn && name == "length" -> RV.of(recv.callable.func.params.count { !it.optional && it.default == null && !it.rest })
         recv is RV.Cls && name == "name" -> RV.Str(recv.rt.name)
+        recv is RV.Err && name == "message" -> RV.Str(recv.message)
+        recv is RV.Err && name == "name" -> RV.Str(recv.name)
+        recv is RV.Native && name == "name" -> RV.Str(recv.name)
         else -> RV.Undef
     }
 
@@ -208,6 +211,7 @@ internal class Lib(private val maxText: Int, machine: Machine, call: (RV, List<R
         is RV.Num -> name in NUMBER_METHODS
         is RV.Bool -> name == "toString" || name == "valueOf"
         is RV.Arr -> name in ARRAY_METHODS
+        is RV.Err -> name == "toString"
         else -> false
     }
 
@@ -228,6 +232,7 @@ internal class Lib(private val maxText: Int, machine: Machine, call: (RV, List<R
         }
         is RV.Bool -> if (name == "toString") RV.Str(Ops.toStr(recv)) else recv
         is RV.Arr -> collections.arrayMethod(recv, name, args)
+        is RV.Err -> fit(Ops.toStr(recv))
         else -> error("no methods on $recv")
     }
 

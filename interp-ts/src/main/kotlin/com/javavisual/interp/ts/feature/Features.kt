@@ -42,15 +42,16 @@ internal object Features {
     const val ARRAY_ITERATORS = "array iterators (keys, values, entries)"
     const val SPREAD_NON_ARRAY = "spreading something that is not an array, a string or an object"
 
-    // Built by TS2 or later (exceptions)
-    const val TRY = "try, catch and finally"
-    const val THROW_OTHER = "throwing something that is not an Error"
-    const val NEW_ERROR_OUTSIDE_THROW = "an Error object that is not thrown at once"
+    // Errors as values (TS4)
+    const val THROW_OTHER = "throwing or rejecting with something that is not an Error"
+    const val PRINT_ERROR = "printing an Error object (Node shows its stack trace)"
+    const val ERROR_STACK = "the stack of an Error"
 
-    // Built by TS4 (async)
-    const val ASYNC = "async and await"
-    const val PROMISES = "Promises"
-    const val TIMERS = "timers (setTimeout)"
+    // Async (TS4): what stays out
+    const val TIMERS = "timers other than setTimeout and clearTimeout (setInterval, setImmediate)"
+    const val PROMISE_MEMBERS = "this Promise function"
+    const val THENABLES = "an object with its own then method"
+    const val TOP_LEVEL_AWAIT = "await outside an async function"
 
     // Not planned in the course
     const val BIGINT = "bigint"
@@ -74,9 +75,9 @@ internal object Features {
     /** Real global names that exist in Node but are not modelled: using one is "not supported", not "no such name". */
     val UNMODELLED_GLOBALS: Map<String, String> = mapOf(
         "Map" to "Map", "Set" to "Set", "WeakMap" to "WeakMap", "WeakSet" to "WeakSet",
-        "Date" to "Date", "Promise" to PROMISES, "Symbol" to SYMBOL, "RegExp" to REGEX,
-        "setTimeout" to TIMERS, "setInterval" to TIMERS, "clearTimeout" to TIMERS, "clearInterval" to TIMERS, "setImmediate" to TIMERS,
-        "queueMicrotask" to PROMISES, "process" to "process", "require" to MODULES, "module" to MODULES, "exports" to MODULES,
+        "Date" to "Date", "Symbol" to SYMBOL, "RegExp" to REGEX,
+        "setInterval" to TIMERS, "clearInterval" to TIMERS, "setImmediate" to TIMERS, "clearImmediate" to TIMERS,
+        "process" to "process", "require" to MODULES, "module" to MODULES, "exports" to MODULES,
         "Buffer" to "Buffer", "globalThis" to "globalThis", "Intl" to "Intl", "Reflect" to "Reflect", "Proxy" to "Proxy",
         "BigInt" to BIGINT, "Function" to "Function", "structuredClone" to "structuredClone", "fetch" to "fetch",
         "encodeURIComponent" to "encodeURIComponent", "decodeURIComponent" to "decodeURIComponent", "encodeURI" to "encodeURI",

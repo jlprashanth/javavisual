@@ -166,6 +166,7 @@ internal class Checker(private val program: Program) {
                 is Stmt.For -> collectTypes(listOf(s.body))
                 is Stmt.ForOf -> collectTypes(listOf(s.body))
                 is Stmt.Labeled -> collectTypes(listOf(s.body))
+                is Stmt.Try -> collectTypes(listOfNotNull(s.block, s.handler, s.finalizer))
                 is Stmt.Switch -> s.cases.forEach { collectTypes(it.body) }
                 is Stmt.FuncDeclaration -> s.func.body?.let { collectTypes(it.stmts) }
                 else -> {}
@@ -310,17 +311,15 @@ internal class Checker(private val program: Program) {
                 }
                 Ty.Obj(info)
             }
-            "Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "EvalError", "URIError", "Function", "Object", "String", "Number", "Boolean" -> Ty.Any
+            "Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "EvalError", "URIError" -> Ty.Err(name)
+            "Function", "Object", "String", "Number", "Boolean" -> Ty.Any
             "Partial", "Required", "Readonly", "Pick", "Omit", "Exclude", "Extract", "NonNullable", "ReturnType", "Parameters", "InstanceType",
             "ConstructorParameters", "Awaited", "Uppercase", "Lowercase", "Capitalize", "Uncapitalize", "ThisType",
             -> {
                 unsupported(Features.UTILITY_TYPES, node.span)
                 Ty.Any
             }
-            "Promise", "PromiseLike" -> {
-                unsupported(Features.PROMISES, node.span)
-                Ty.Any
-            }
+            "Promise", "PromiseLike" -> Ty.Prom(if (node.args.size == 1) resolve(node.args[0]) else Ty.Unknown)
             in Features.UNMODELLED_GLOBALS, "Map", "Set", "Date", "RegExp", "WeakMap", "WeakSet" -> {
                 unsupported(Features.UNMODELLED_GLOBALS[name] ?: name, node.span)
                 Ty.Any
@@ -471,6 +470,11 @@ internal class Checker(private val program: Program) {
                 }
                 is Stmt.Switch -> s.cases.forEach { collectVars(it.body, out) }
                 is Stmt.Labeled -> one(s.body)
+                is Stmt.Try -> {
+                    one(s.block)
+                    one(s.handler)
+                    one(s.finalizer)
+                }
                 else -> {}
             }
         }
@@ -625,6 +629,7 @@ internal class Checker(private val program: Program) {
                 throwOperand(s.value)
                 flow = Flow.DEAD
             }
+            is Stmt.Try -> tryStmt(s)
             is Stmt.Return -> returnStmt(s)
             is Stmt.Empty -> {}
             is Stmt.FuncDeclaration -> functionDeclaration(s.func)
@@ -636,7 +641,8 @@ internal class Checker(private val program: Program) {
     private fun isTrue(e: Expr?): Boolean = e == null || (e is Expr.Bool && e.value) || (e is Expr.Paren && isTrue(e.inner))
 
     private fun condition(e: Expr) {
-        expr(e)
+        val t = expr(e)
+        if (t is Ty.Prom && unwrap(e) is Expr.Call) report(Messages.promiseCondition(t.describe(), e.span))
         if (e is Expr.Str) report(if (e.value.isEmpty()) Messages.alwaysFalsy("This text", e.span) else Messages.alwaysTruthy("This text", e.span))
     }
 
@@ -776,24 +782,76 @@ internal class Checker(private val program: Program) {
     }
 
     private fun throwOperand(e: Expr) {
-        val inner = unwrap(e)
-        if (inner is Expr.New && inner.name in Builtins.ERROR_NAMES && lookup(inner.name) == null) {
-            for (a in inner.args) expr(a)
-            val args = inner.args
-            if (args.size > 1) unsupported(Features.NEW_UNSUPPORTED, inner.span)
-            if (args.size == 1) {
-                val t = args[0].ty ?: Ty.Any
-                if (!t.isLoose && !Ty.assignable(t, Ty.Union(listOf(Ty.Str, Ty.Undef)))) report(Messages.badArgument(t, Ty.Str, args[0].span))
+        val t = expr(e)
+        if (!(t is Ty.Err || t.isLoose)) unsupported(Features.THROW_OTHER, e.span)
+    }
+
+    /** `try`, `catch` and `finally`: the handler can start from anywhere in the block, the code after it from the end of either. */
+    private fun tryStmt(s: Stmt.Try) {
+        val before = flow
+        stmt(s.block)
+        var after = flow
+        var entry = Flow.merge(before, after)
+        if (s.handler != null) {
+            flow = entry
+            inScope { sc ->
+                val param = s.param
+                if (param != null) {
+                    val sym = newSym(param.name, VarKind.LET, param.span, null)
+                    sym.isParam = true
+                    sym.declared = true
+                    sc.syms[param.name] = sym
+                    param.sym = sym
+                    s.paramSym = sym
+                    val written = s.paramType?.let { resolve(it) }
+                    val ty = written ?: Ty.Unknown
+                    sym.type = ty
+                    sym.annotation = written
+                    sym.display = ty.display()
+                    sym.opaque = ty == Ty.Any || (ty == Ty.Unknown && narrowsInside(s.handler, param.name))
+                    sym.catchUnknown = ty == Ty.Unknown && !sym.opaque
+                }
+                stmt(s.handler)
             }
-            inner.ty = Ty.Err(inner.name)
-            e.ty = inner.ty
-            return
+            after = Flow.merge(after, flow)
+            entry = Flow.merge(entry, flow)
         }
-        expr(e)
-        unsupported(Features.THROW_OTHER, e.span)
+        if (s.finalizer != null) {
+            val post = after
+            flow = if (entry.dead) Flow() else entry
+            stmt(s.finalizer)
+            flow = if (post.dead || flow.dead) Flow.DEAD else Flow(post.un.intersect(flow.un))
+        } else {
+            flow = after
+        }
+    }
+
+    /**
+     * Does the handler do anything that could narrow the unknown catch variable ([name]): a `typeof`, a comparison, a test? Then
+     * the checker leaves the variable alone (`tsc` follows the narrowing, the checker does not). Only plain uses
+     * (`e.message`, `String(e)`, a template, a cast) are known not to narrow.
+     */
+    private fun narrowsInside(handler: Stmt.Block, name: String): Boolean {
+        val safe = java.util.IdentityHashMap<Expr.Ident, Boolean>()
+        val all = ArrayList<Expr.Ident>()
+        var assigned = false
+        AstWalk.stmt(handler, true) { e ->
+            when (e) {
+                is Expr.Ident -> if (e.name == name) all.add(e)
+                is Expr.Member -> (unwrap(e.obj) as? Expr.Ident)?.let { safe[it] = true }
+                is Expr.Call -> e.args.forEach { a -> (unwrap(a) as? Expr.Ident)?.let { safe[it] = true } }
+                is Expr.Template -> e.exprs.forEach { a -> (unwrap(a) as? Expr.Ident)?.let { safe[it] = true } }
+                is Expr.As -> (unwrap(e.inner) as? Expr.Ident)?.let { safe[it] = true }
+                is Expr.Assign -> if ((unwrap(e.target) as? Expr.Ident)?.name == name) assigned = true
+                else -> {}
+            }
+        }
+        return assigned || all.any { it !in safe }
     }
 
     private fun unwrap(e: Expr): Expr = if (e is Expr.Paren) unwrap(e.inner) else e
+
+    private val PROMISE_STATICS = setOf("resolve", "reject", "all", "allSettled", "race")
 
     private fun returnStmt(s: Stmt.Return) {
         val ctx = fctx
@@ -807,8 +865,8 @@ internal class Checker(private val program: Program) {
         if (value != null) {
             ctx.sawReturnValue = true
             val t = expr(value, expected)
-            if (expected != null && expected != Ty.Void) {
-                checkAssignable(value, t, expected, value.span, Ctx.RETURN)
+            if (expected != null && (expected != Ty.Void || ctx.func.retType != null)) {
+                checkAssignable(value, if (ctx.func.isAsync) Builtins.awaited(t) else t, expected, value.span, Ctx.RETURN)
             }
             ctx.returns.add(t)
         } else {
@@ -1018,7 +1076,19 @@ internal class Checker(private val program: Program) {
             flow = Flow()
             val paramTypes = ArrayList<FnParam>()
             val allSyms = ArrayList<Sym>()
-            val declaredRet = func.retType?.let { resolve(it) }
+            var declaredRet = func.retType?.let { resolve(it) }
+            if (func.isAsync) program.usesAsync = true
+            if (func.isAsync && declaredRet != null) {
+                // The written type is the promise; the `return`s are checked against what it holds.
+                declaredRet = when {
+                    declaredRet is Ty.Prom -> declaredRet.elem
+                    declaredRet == Ty.Any -> Ty.Any
+                    else -> {
+                        report(Messages.asyncReturnType(func.retType!!.span))
+                        null
+                    }
+                }
+            }
             ctx.declaredRet = declaredRet
             for ((i, p) in func.params.withIndex()) {
                 val given = expected?.params?.getOrNull(i)
@@ -1074,7 +1144,7 @@ internal class Checker(private val program: Program) {
             } else {
                 val e = func.exprBody!!
                 val t = expr(e, declaredRet ?: expected?.ret?.takeIf { it != Ty.Any })
-                if (declaredRet != null && declaredRet != Ty.Void) checkAssignable(e, t, declaredRet, e.span, Ctx.RETURN)
+                if (declaredRet != null && declaredRet != Ty.Void) checkAssignable(e, if (func.isAsync) Builtins.awaited(t) else t, declaredRet, e.span, Ctx.RETURN)
                 ctx.returns.add(t)
                 ctx.sawReturnValue = true
             }
@@ -1101,10 +1171,11 @@ internal class Checker(private val program: Program) {
                     else if (endReachable && !hasSwitch(body)) report(Messages.lacksReturn(func.retType!!.span))
                 }
             }
+            val callRet = if (func.isAsync) Ty.Prom(Builtins.awaited(retTy)) else retTy
             func.returnTy = retTy
             func.captures = ctx.captures.toList()
-            val fn = declared?.also { it.ret = retTy.takeIf { _ -> declaredRet == null } ?: it.ret } ?: Ty.Fn(paramTypes, retTy)
-            if (declared != null && declaredRet == null) declared.ret = retTy
+            val fn = declared?.also { it.ret = callRet.takeIf { _ -> func.retType == null } ?: it.ret } ?: Ty.Fn(paramTypes, callRet)
+            if (declared != null && func.retType == null) declared.ret = callRet
             if (func.kind == FuncKind.CONSTRUCTOR && cls != null && cls.parent != null && !ctx.superCalled) {
                 report(Messages.superMissing(func.nameSpan))
             }
@@ -1287,7 +1358,8 @@ internal class Checker(private val program: Program) {
             val t = expr(e.inner)
             removeNullish(t)
         }
-        is Expr.New -> newExpr(e)
+        is Expr.New -> newExpr(e, expected)
+        is Expr.Await -> awaitExpr(e)
         is Expr.ArrayLit -> arrayLit(e, expected)
         is Expr.ObjectLit -> objectLit(e, expected)
         is Expr.Spread -> {
@@ -1297,6 +1369,12 @@ internal class Checker(private val program: Program) {
         is Expr.FuncExpr -> funcExpr(e, expected)
         is Expr.This -> thisExpr(e)
         is Expr.Super -> Ty.Any
+    }
+
+    private fun awaitExpr(e: Expr.Await): Ty {
+        program.usesAsync = true
+        if (e.misplaced) report(Messages.awaitMisplaced(fctx == null, e.span))
+        return Builtins.awaited(expr(e.operand))
     }
 
     private fun removeNullish(t: Ty): Ty = when (t) {
@@ -1341,7 +1419,7 @@ internal class Checker(private val program: Program) {
         return when (e.name) {
             "undefined" -> Ty.Undef
             "NaN", "Infinity" -> Ty.Num
-            "Math", "Number", "String", "Boolean", "console", "Array", "Object", "JSON" -> Ty.Ns(e.name)
+            "Math", "Number", "String", "Boolean", "console", "Array", "Object", "JSON", "Promise" -> Ty.Ns(e.name)
             in Builtins.GLOBAL_NAMES -> {
                 unsupported(Features.FUNCTIONS_AS_VALUES, e.span)
                 Ty.Any
@@ -1730,13 +1808,25 @@ internal class Checker(private val program: Program) {
         return checkFunction(func, null, exp, reportImplicitAny = noContext, cls = null, isStatic = false)
     }
 
-    private fun newExpr(e: Expr.New): Ty {
+    private fun newExpr(e: Expr.New, expected: Ty? = null): Ty {
         val callee = e.callee as Expr.Ident
         val sym = lookup(callee.name)
         if (sym == null) {
+            when {
+                callee.name in Builtins.ERROR_NAMES -> {
+                    val args = e.args
+                    args.forEach { expr(if (it is Expr.Spread) it.inner else it) }
+                    if (args.size > 1 || args.any { it is Expr.Spread }) unsupported(Features.NEW_UNSUPPORTED, e.span)
+                    if (args.size == 1 && args[0] !is Expr.Spread) {
+                        val t = args[0].ty ?: Ty.Any
+                        if (!t.isLoose && !Ty.assignable(t, Ty.Union(listOf(Ty.Str, Ty.Undef)))) report(Messages.badArgument(t, Ty.Str, args[0].span))
+                    }
+                    return Ty.Err(callee.name)
+                }
+                callee.name == "Promise" -> return newPromise(e, expected)
+            }
             e.args.forEach { expr(if (it is Expr.Spread) it.inner else it) }
             when {
-                callee.name in Builtins.ERROR_NAMES -> unsupported(Features.NEW_ERROR_OUTSIDE_THROW, e.span)
                 callee.name == "Array" -> unsupported(Features.NEW_ARRAY, e.span)
                 callee.name == "Object" -> unsupported(Features.NEW_UNSUPPORTED, e.span)
                 callee.name in Builtins.GLOBAL_NAMES -> unsupported(Features.NEW_UNSUPPORTED, e.span)
@@ -1753,10 +1843,39 @@ internal class Checker(private val program: Program) {
         return Ty.Any
     }
 
+    /** `new Promise<T>((resolve, reject) => { ... })`. T is written, or comes from the place the promise goes to, or is unknown. */
+    private fun newPromise(e: Expr.New, expected: Ty?): Ty {
+        program.usesAsync = true
+        val elem = e.typeArgs.firstOrNull()?.let { resolve(it) } ?: (expected as? Ty.Prom)?.elem ?: Ty.Unknown
+        val optional = elem.allowsUndefined
+        val resolveFn = Ty.Fn(listOf(FnParam("value", Ty.union(listOf(elem, Ty.Prom(elem))), optional)), Ty.Void)
+        val rejectFn = Ty.Fn(listOf(FnParam("reason", Ty.Any, optional = true)), Ty.Void)
+        val executor = Ty.Fn(listOf(FnParam("resolve", resolveFn), FnParam("reject", rejectFn)), Ty.Void)
+        val args = e.args
+        if (args.isEmpty()) report(Messages.argumentCount("1 argument", 0, e.span))
+        for ((i, a) in args.withIndex()) {
+            if (a is Expr.Spread) {
+                expr(a.inner)
+                continue
+            }
+            val t = expr(a, if (i == 0) executor else null)
+            if (i == 0) checkAssignable(a, t, executor, a.span, Ctx.ARG)
+        }
+        if (args.size > 1) report(Messages.argumentCount("1 argument", args.size, args[1].span))
+        return Ty.Prom(elem)
+    }
+
     // ---- Members and calls ----
+
+    /** `e.message` where `e` is the unknown variable of a `catch`: the compiler refuses it. */
+    private fun unknownCatchUse(obj: Expr) {
+        val id = unwrap(obj) as? Expr.Ident ?: return
+        if (id.sym?.catchUnknown == true) report(Messages.unknownValue(id.name, id.span))
+    }
 
     private fun member(e: Expr.Member): Ty {
         val receiver = expr(e.obj, allowNs = true)
+        unknownCatchUse(e.obj)
         return when (val m = memberOf(receiver, e.obj, e.name, e.nameSpan, write = false, viaThis = e.obj is Expr.This)) {
             is Member.Const -> m.ty
             is Member.Fn -> {
@@ -1776,8 +1895,14 @@ internal class Checker(private val program: Program) {
             nonNull(receiver, obj)
             return null
         }
-        if (receiver is Ty.Err) {
-            unsupported(Features.OBJECTS_ERROR, nameSpan)
+        if (receiver is Ty.Err || receiver is Ty.Prom) {
+            val found = if (receiver is Ty.Err) Builtins.errorMember(name) else Builtins.promiseMember((receiver as Ty.Prom).elem, name)
+            if (found != null) return if (write) null else found
+            if (Builtins.isRealMember(receiver, name)) {
+                unsupported(if (receiver is Ty.Err && name == "stack") Features.ERROR_STACK else "${if (receiver is Ty.Err) "Error" else "Promise"}.$name", nameSpan)
+                return null
+            }
+            report(Messages.noProperty(name, receiver, nameSpan, Spelling.suggest(name, Builtins.memberNames(receiver).toList())))
             return null
         }
         when (receiver) {
@@ -1876,8 +2001,16 @@ internal class Checker(private val program: Program) {
             is Expr.Ident -> {
                 val sym = lookup(callee.name)
                 if (sym == null) {
+                    if (callee.name == "setTimeout" || callee.name == "queueMicrotask") program.usesAsync = true
                     val sig = Builtins.globalFunction(callee.name)
-                    if (sig != null) return applySig(e, sig)
+                    if (sig != null) {
+                        overloaded = callee.name == "setTimeout"
+                        try {
+                            return applySig(e, sig)
+                        } finally {
+                            overloaded = false
+                        }
+                    }
                     if (callee.name in Builtins.ERROR_NAMES) {
                         unsupported(Features.NEW_UNSUPPORTED, callee.span)
                         e.args.forEach { expr(if (it is Expr.Spread) it.inner else it) }
@@ -1894,9 +2027,16 @@ internal class Checker(private val program: Program) {
                 if (unwrap(callee.obj) is Expr.Super) return superMethodCall(e, callee)
                 val receiver = expr(callee.obj, allowNs = true)
                 callee.ty = Ty.Any
+                unknownCatchUse(callee.obj)
+                if (receiver is Ty.Ns && receiver.name == "Promise" && callee.name in PROMISE_STATICS) return promiseStatic(e, callee.name)
                 val m = memberOf(receiver, callee.obj, callee.name, callee.nameSpan, write = false, viaThis = false)
                 return when (m) {
-                    is Member.Fn -> applySig(e, m.sig)
+                    is Member.Fn -> applySig(e, m.sig).also {
+                        // Node prints an Error with its stack trace, which has paths and line numbers of Node's own.
+                        if (receiver is Ty.Ns && receiver.name == "console") {
+                            for (a in e.args) if (a !is Expr.Spread && a.ty is Ty.Err) unsupported(Features.PRINT_ERROR, a.span)
+                        }
+                    }
                     is Member.Const -> {
                         callee.ty = m.ty
                         callValue(e, m.ty)
@@ -1911,6 +2051,47 @@ internal class Checker(private val program: Program) {
                 val t = expr(callee)
                 return callValue(e, t)
             }
+        }
+    }
+
+    /** `Promise.resolve`, `reject`, `all`, `allSettled` and `race`: the type of the result follows the types of the arguments. */
+    private fun promiseStatic(e: Expr.Call, name: String): Ty {
+        program.usesAsync = true
+        val args = e.args
+        when (name) {
+            "resolve" -> {
+                val t = if (args.isEmpty()) Ty.Void else expr(args[0])
+                for (a in args.drop(1)) expr(a)
+                if (args.size > 1) report(Messages.argumentCount("0 to 1 arguments", args.size, args[1].span))
+                return Ty.Prom(Builtins.awaited(t.widen()))
+            }
+            "reject" -> {
+                for (a in args) expr(a)
+                if (args.size > 1) report(Messages.argumentCount("0 to 1 arguments", args.size, args[1].span))
+                return Ty.Prom(Ty.Never)
+            }
+        }
+        val first = args.firstOrNull()
+        if (first == null) {
+            report(Messages.argumentCount("1 argument", 0, e.span))
+            return Ty.Prom(Ty.Any)
+        }
+        for (a in args.drop(1)) expr(a)
+        if (args.size > 1) report(Messages.argumentCount("1 argument", args.size, args[1].span))
+        val lit = unwrap(first) as? Expr.ArrayLit
+        val t = if (lit != null && lit.elements.none { it is Expr.Spread }) expr(first, Ty.Tuple(lit.elements.map { Ty.Any })) else expr(first)
+        val parts: List<Ty> = when (t) {
+            is Ty.Tuple -> t.elems
+            is Ty.Arr -> listOf(t.elem)
+            else -> {
+                if (!t.isLoose) report(Messages.notIterable(t, first.span))
+                return Ty.Prom(if (name == "race") Ty.Any else Ty.Arr(Ty.Any))
+            }
+        }
+        return when (name) {
+            "all" -> Ty.Prom(if (t is Ty.Tuple) Ty.Tuple(parts.map { Builtins.awaited(it) }) else Ty.Arr(Builtins.awaited(parts[0])))
+            "race" -> Ty.Prom(Ty.union(parts.map { Builtins.awaited(it) }))
+            else -> Ty.Prom(Ty.Arr(Ty.Any))
         }
     }
 
@@ -1964,6 +2145,9 @@ internal class Checker(private val program: Program) {
         if (!t.isLoose && t != Ty.Null && t != Ty.Undef) report(Messages.notCallable(t.widen(), e.span))
         return Ty.Any
     }
+
+    /** Set while the arguments of `setTimeout` are checked: the compiler knows several signatures for it and says so (TS2769). */
+    private var overloaded = false
 
     private fun applySig(e: Expr.Call, sig: Sig): Ty {
         val params = ArrayList<FnParam>()
@@ -2090,7 +2274,7 @@ internal class Checker(private val program: Program) {
             if (reported) return
         }
         if (Ty.assignable(vt, target)) return
-        report(if (ctx == Ctx.ARG) Messages.badArgument(vt.widen(), target, at) else Messages.notAssignable(vt.widen(), target, at))
+        report(if (ctx == Ctx.ARG) Messages.badArgument(vt.widen(), target, at, overloaded) else Messages.notAssignable(vt.widen(), target, at))
     }
 
     /** Returns true when it reported something. */

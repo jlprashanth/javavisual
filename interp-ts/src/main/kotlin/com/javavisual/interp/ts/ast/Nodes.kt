@@ -98,6 +98,9 @@ internal class Func(
 ) {
     var isStatic = false
 
+    /** `async function`, an async arrow or an async method: a call gives a Promise and the body may `await`. */
+    var isAsync = false
+
     /** Set by the checker. The variable a declaration or named expression binds. */
     var sym: Sym? = null
 
@@ -235,6 +238,14 @@ internal sealed class Expr {
     /** `new Name(args)`: an Error, or a class of the program. */
     class New(val callee: Expr, val args: List<Expr>, override val span: Span) : Expr() {
         val name: String get() = (callee as? Ident)?.name ?: ""
+
+        /** `new Promise<number>(...)`: the type arguments, read for the checker and erased. */
+        var typeArgs: List<TypeNode> = emptyList()
+    }
+
+    /** `await operand`. [misplaced] is set when it is not inside an async function: the checker reports it. */
+    class Await(val operand: Expr, override val span: Span) : Expr() {
+        var misplaced = false
     }
 
     class ArrayLit(val elements: List<Expr>, override val span: Span) : Expr()
@@ -299,6 +310,21 @@ internal sealed class Stmt {
     class Continue(val label: String?, override val span: Span) : Stmt()
     class Labeled(val label: String, val body: Stmt, override val span: Span) : Stmt()
     class Throw(val value: Expr, override val span: Span) : Stmt()
+
+    /**
+     * `try { } catch (param) { } finally { }`. [param] is null for `catch { }` and for a try with no catch. [paramType] is `any` or
+     * `unknown` when written. The checker sets [paramSym], and the names the handler's scope owns.
+     */
+    class Try(
+        val block: Block,
+        val param: Pat.Name?,
+        val paramType: TypeNode?,
+        val handler: Block?,
+        val finalizer: Block?,
+        override val span: Span,
+    ) : Stmt() {
+        var paramSym: Sym? = null
+    }
     class Return(val value: Expr?, override val span: Span) : Stmt()
     class Empty(override val span: Span) : Stmt()
 
@@ -322,4 +348,7 @@ internal sealed class Stmt {
 internal class Program(val stmts: List<Stmt>, val span: Span) {
     /** The names of the script's top level: its `var`s (hoisted from wherever they are written), `let`, `const`, functions and classes. */
     var declared: List<Sym> = emptyList()
+
+    /** True when the program uses async functions, `await`, promises or timers: its steps then carry the state of the event loop. */
+    var usesAsync = false
 }

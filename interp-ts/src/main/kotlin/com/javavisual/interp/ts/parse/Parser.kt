@@ -182,7 +182,7 @@ internal class Parser(allTokens: List<TsToken>) {
                 "class" -> return classDeclaration()
                 "enum" -> unsupported(Features.ENUMS)
                 "import", "export" -> unsupported(Features.MODULES)
-                "try" -> unsupported(Features.TRY)
+                "try" -> return tryStatement()
                 "debugger" -> unsupported(Features.DEBUGGER)
                 "with" -> unsupported(Features.WITH)
             }
@@ -193,9 +193,10 @@ internal class Parser(allTokens: List<TsToken>) {
             when {
                 word == "let" && (following.type == TokType.IDENT || following.isOp("[") || following.isOp("{") ||
                     (following.type == TokType.KEYWORD && following.text !in setOf("in", "instanceof"))) -> return varStatement(VarKind.LET)
-                word == "async" && !following.nlBefore && (following.isKeyword("function") || following.type == TokType.IDENT || following.isOp("(")) ->
-                    unsupported(Features.ASYNC)
-                word == "await" -> unsupported(Features.ASYNC)
+                word == "async" && !following.nlBefore && following.isKeyword("function") -> {
+                    next()
+                    return functionDeclaration(t)
+                }
                 word == "interface" && following.type == TokType.IDENT && !following.nlBefore -> return interfaceDeclaration()
                 word == "type" && following.type == TokType.IDENT && !following.nlBefore -> return typeAlias()
                 word == "declare" && following.type != TokType.OP -> unsupported(Features.DECLARE)
@@ -480,6 +481,32 @@ internal class Parser(allTokens: List<TsToken>) {
         return Stmt.Throw(value, spanFrom(start))
     }
 
+    /** `try { } catch (e) { } finally { }`: at least one of catch and finally. */
+    private fun tryStatement(): Stmt {
+        val start = next()
+        val block = block()
+        var param: Pat.Name? = null
+        var paramType: TypeNode? = null
+        var handler: Stmt.Block? = null
+        var finalizer: Stmt.Block? = null
+        if (atKeyword("catch")) {
+            next()
+            if (eatOp("(")) {
+                val name = identName()
+                param = Pat.Name(name.text, name.span)
+                if (eatOp(":")) paramType = typeNode()
+                expectOp(")")
+            }
+            handler = block()
+        }
+        if (atKeyword("finally")) {
+            next()
+            finalizer = block()
+        }
+        if (handler == null && finalizer == null) error(Messages.catchOrFinally(t.span))
+        return Stmt.Try(block, param, paramType, handler, finalizer, spanFrom(start))
+    }
+
     private fun returnStatement(): Stmt {
         val start = t
         if (functionDepth == 0) error(Messages.returnOutsideFunction(t.span))
@@ -572,17 +599,24 @@ internal class Parser(allTokens: List<TsToken>) {
     }
 
     /** `{ statements }` of a function: `return` is allowed inside. */
-    private fun functionBody(): Stmt.Block {
+    private fun functionBody(isAsync: Boolean = false): Stmt.Block {
         functionDepth++
+        val savedAsync = inAsync
+        inAsync = isAsync
         try {
             return block()
         } finally {
             functionDepth--
+            inAsync = savedAsync
         }
     }
 
-    private fun functionDeclaration(): Stmt {
-        val start = next()
+    /** True while the body of an async function is being read: `await` is an operator there. */
+    private var inAsync = false
+
+    private fun functionDeclaration(asyncToken: TsToken? = null): Stmt {
+        val start = if (asyncToken != null) asyncToken else next()
+        if (asyncToken != null) next()
         if (atOp("*")) unsupported(Features.GENERATORS)
         val name = identName()
         val typeParams = typeParamsOpt()
@@ -592,25 +626,28 @@ internal class Parser(allTokens: List<TsToken>) {
             if (atOp(";") || t.nlBefore) unsupported(Features.OVERLOADS, spanFrom(start))
             expectOp("{")
         }
-        val body = functionBody()
+        val body = functionBody(asyncToken != null)
         val func = Func(FuncKind.DECLARATION, name.text, name.span, typeParams, params, ret, body, null, spanFrom(start))
+        func.isAsync = asyncToken != null
         return Stmt.FuncDeclaration(func, func.span)
     }
 
-    private fun functionExpression(): Expr {
-        val start = next()
+    private fun functionExpression(asyncToken: TsToken? = null): Expr {
+        val start = if (asyncToken != null) asyncToken else next()
+        if (asyncToken != null) next()
         if (atOp("*")) unsupported(Features.GENERATORS)
         val name = if (t.type == TokType.IDENT) next() else null
         val typeParams = typeParamsOpt()
         val params = paramList()
         val ret = returnTypeOpt()
-        val body = functionBody()
+        val body = functionBody(asyncToken != null)
         val func = Func(FuncKind.EXPRESSION, name?.text, name?.span ?: start.span, typeParams, params, ret, body, null, spanFrom(start))
+        func.isAsync = asyncToken != null
         return Expr.FuncExpr(func, func.span)
     }
 
-    private fun arrowFunction(): Expr {
-        val start = t
+    private fun arrowFunction(isAsync: Boolean = false): Expr {
+        val start = if (isAsync) toks[i - 1] else t
         val params: List<Param>
         if (t.type == TokType.IDENT && peekTok().isOp("=>")) {
             val name = next()
@@ -623,17 +660,21 @@ internal class Parser(allTokens: List<TsToken>) {
         val nameSpan = Span(start.line, start.col, arrow.endLine, arrow.endCol)
         val func: Func
         if (atOp("{")) {
-            val body = functionBody()
+            val body = functionBody(isAsync)
             func = Func(FuncKind.ARROW, null, nameSpan, emptyList(), params, ret, body, null, spanFrom(start))
         } else {
             functionDepth++
+            val savedAsync = inAsync
+            inAsync = isAsync
             val body = try {
                 assignment()
             } finally {
                 functionDepth--
+                inAsync = savedAsync
             }
             func = Func(FuncKind.ARROW, null, nameSpan, emptyList(), params, ret, null, body, spanFrom(start))
         }
+        func.isAsync = isAsync
         return Expr.FuncExpr(func, func.span)
     }
 
@@ -726,7 +767,12 @@ internal class Parser(allTokens: List<TsToken>) {
             if (t.type == TokType.IDENT && (t.text == "get" || t.text == "set") && peekTok().let { it.type == TokType.IDENT || it.type == TokType.STRING || it.type == TokType.KEYWORD } && !peekTok().nlBefore) {
                 unsupported(Features.ACCESSORS)
             }
-            if (t.type == TokType.IDENT && t.text == "async" && peekTok().let { !it.isOp("(") && !it.isOp("=") && !it.isOp(":") && !it.isOp(";") && !it.nlBefore }) unsupported(Features.ASYNC)
+            var asyncMethod = false
+            if (t.type == TokType.IDENT && t.text == "async" && peekTok().let { !it.isOp("(") && !it.isOp("=") && !it.isOp(":") && !it.isOp(";") && !it.isOp("}") && !it.nlBefore }) {
+                asyncMethod = true
+                next()
+                if (atOp("*")) unsupported(Features.GENERATORS)
+            }
             val key: TsToken = when (t.type) {
                 TokType.IDENT, TokType.KEYWORD, TokType.STRING, TokType.NUMBER -> next()
                 else -> error(Messages.unexpected(describe(t), "a member name", t.span))
@@ -744,10 +790,11 @@ internal class Parser(allTokens: List<TsToken>) {
                     if (atOp(";") || t.nlBefore) unsupported(Features.OVERLOADS, spanFrom(memberStart))
                     expectOp("{")
                 }
-                val body = functionBody()
+                val body = functionBody(asyncMethod)
                 val isCtor = !isStatic && key.type == TokType.IDENT && keyName == "constructor"
                 val func = Func(if (isCtor) FuncKind.CONSTRUCTOR else FuncKind.METHOD, keyName, key.span, typeParamsM, params, ret, body, null, spanFrom(memberStart))
                 func.isStatic = isStatic
+                func.isAsync = asyncMethod
                 if (isCtor) {
                     if (ctor != null) error(Messages.unexpected("a second constructor", null, key.span))
                     ctor = func
@@ -980,6 +1027,12 @@ internal class Parser(allTokens: List<TsToken>) {
     private val assignOps = setOf("=", "+=", "-=", "*=", "/=", "%=", "**=", "<<=", ">>=", ">>>=", "&=", "|=", "^=", "&&=", "||=", "??=")
 
     private fun assignment(): Expr {
+        if (atWord("async") && !peekTok().nlBefore &&
+            ((peekTok().type == TokType.IDENT && peekTok(2).isOp("=>")) || (peekTok().isOp("(") && isArrowAheadFrom(1)))
+        ) {
+            next()
+            return arrowFunction(true)
+        }
         if (isArrowAhead()) return arrowFunction()
         val left = conditional()
         if (t.type == TokType.OP && t.text in assignOps) {
@@ -1163,12 +1216,28 @@ internal class Parser(allTokens: List<TsToken>) {
                 }
                 "delete" -> unsupported(Features.DELETE)
             }
-        } else if (atWord("await")) {
-            unsupported(Features.ASYNC)
+        } else if (atWord("await") && (inAsync || awaitOperatorFollows())) {
+            next()
+            val operand = unary()
+            val node = Expr.Await(operand, spanFrom(start))
+            node.misplaced = !inAsync
+            return node
         } else if (atOp("<")) {
             unsupported(Features.GENERICS)
         }
         return postfix()
+    }
+
+    /** Outside an async function `await` is a name, unless an expression follows on the same line (then it is a misplaced `await`). */
+    private fun awaitOperatorFollows(): Boolean {
+        val n = peekTok()
+        if (n.nlBefore) return false
+        return when (n.type) {
+            TokType.IDENT, TokType.NUMBER, TokType.STRING, TokType.TEMPLATE -> true
+            TokType.KEYWORD -> n.text in setOf("new", "this", "true", "false", "null", "function", "typeof", "void", "super")
+            TokType.OP -> n.text == "(" || n.text == "[" || n.text == "!" || n.text == "-" && false
+            else -> false
+        }
     }
 
     private fun postfix(): Expr {
@@ -1201,8 +1270,10 @@ internal class Parser(allTokens: List<TsToken>) {
     }
 
     /** Tries `<Type, Type>` followed by `(`: type arguments of a call. Puts the tokens back when it does not fit. */
-    private fun tryTypeArguments(): Boolean {
-        if (!atOp("<")) return false
+    private fun tryTypeArguments(): Boolean = tryTypeArgumentList() != null
+
+    private fun tryTypeArgumentList(): List<TypeNode>? {
+        if (!atOp("<")) return null
         val save = i
         val mark = splits.size
         val pl = prevEndLine
@@ -1210,11 +1281,12 @@ internal class Parser(allTokens: List<TsToken>) {
         val pe = prevEnd
         try {
             next()
+            val found = ArrayList<TypeNode>()
             do {
-                typeNode()
+                found.add(typeNode())
             } while (eatOp(","))
             closeAngle()
-            if (atOp("(")) return true
+            if (atOp("(")) return found
         } catch (e: SyntaxError) {
         } catch (e: UnsupportedSyntax) {
         }
@@ -1226,7 +1298,7 @@ internal class Parser(allTokens: List<TsToken>) {
         prevEndLine = pl
         prevEndCol = pc
         prevEnd = pe
-        return false
+        return null
     }
 
     private fun callChain(): Expr {
@@ -1304,7 +1376,7 @@ internal class Parser(allTokens: List<TsToken>) {
             TokType.BIGINT -> unsupported(Features.BIGINT)
             TokType.REGEX -> unsupported(Features.REGEX)
             TokType.IDENT -> {
-                if (token.text == "async" && (peekTok().isKeyword("function") || peekTok().isOp("(") && isArrowAheadFrom(1))) unsupported(Features.ASYNC)
+                if (token.text == "async" && peekTok().isKeyword("function") && !peekTok().nlBefore) return functionExpression(token)
                 next()
                 return Expr.Ident(token.text, token.span)
             }
@@ -1377,7 +1449,12 @@ internal class Parser(allTokens: List<TsToken>) {
                 if (t.type == TokType.IDENT && (t.text == "get" || t.text == "set") && peekTok().let { it.type == TokType.IDENT || it.type == TokType.STRING || it.type == TokType.KEYWORD || it.type == TokType.NUMBER } && !peekTok().nlBefore) {
                     unsupported(Features.ACCESSORS)
                 }
-                if (t.type == TokType.IDENT && t.text == "async" && peekTok().let { !it.isOp("(") && !it.isOp(":") && !it.isOp(",") && !it.isOp("}") }) unsupported(Features.ASYNC)
+                var asyncMethod = false
+                if (t.type == TokType.IDENT && t.text == "async" && peekTok().let { !it.isOp("(") && !it.isOp(":") && !it.isOp(",") && !it.isOp("}") && !it.nlBefore }) {
+                    asyncMethod = true
+                    next()
+                    if (atOp("*")) unsupported(Features.GENERATORS)
+                }
                 var computed: Expr? = null
                 val key: TsToken
                 if (atOp("[")) {
@@ -1400,8 +1477,9 @@ internal class Parser(allTokens: List<TsToken>) {
                         val typeParams = typeParamsOpt()
                         val params = paramList()
                         val ret = returnTypeOpt()
-                        val body = functionBody()
+                        val body = functionBody(asyncMethod)
                         val func = Func(FuncKind.METHOD, keyName, key.span, typeParams, params, ret, body, null, spanFrom(start))
+                        func.isAsync = asyncMethod
                         props.add(ObjProp(ObjProp.Kind.METHOD, keyName, key.span, computed, Expr.FuncExpr(func, func.span), spanFrom(start)))
                     }
                     atOp(":") -> {
@@ -1435,18 +1513,21 @@ internal class Parser(allTokens: List<TsToken>) {
         val name = next()
         if (atOp(".")) unsupported(Features.NAMESPACED_NEW)
         val callee = Expr.Ident(name.text, name.span)
+        var typeArgs: List<TypeNode> = emptyList()
         if (atOp("<")) {
-            // `new Box<number>(1)`: the type arguments are read and dropped.
-            if (!tryTypeArguments()) unsupported(Features.GENERICS)
+            // `new Box<number>(1)`: the type arguments are kept for the checker and erased.
+            val found = tryTypeArgumentList()
+            if (found == null) unsupported(Features.GENERICS)
+            typeArgs = found
         }
         if (!atOp("(")) {
             // `new Error` with no brackets is allowed in JavaScript; keep it plain.
-            return Expr.New(callee, emptyList(), spanFrom(start))
+            return Expr.New(callee, emptyList(), spanFrom(start)).also { it.typeArgs = typeArgs }
         }
         next()
         val args = arguments()
         expectOp(")")
-        return Expr.New(callee, args, spanFrom(start))
+        return Expr.New(callee, args, spanFrom(start)).also { it.typeArgs = typeArgs }
     }
 
     private fun template(): Expr {

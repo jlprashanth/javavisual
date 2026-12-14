@@ -58,6 +58,8 @@ internal object Messages {
 
     fun braceNeverClosed(span: Span): Diagnostic = syntax("TS1005", span, "A '{' is never closed.", "Add a matching '}'.")
 
+    fun catchOrFinally(span: Span): Diagnostic = syntax("TS1472", span, "A try block needs a catch or a finally after it.")
+
     fun braceWithoutOpen(span: Span): Diagnostic = syntax("TS1128", span, "This '}' has no matching '{'.")
 
     fun returnOutsideFunction(span: Span): Diagnostic =
@@ -120,8 +122,8 @@ internal object Messages {
     fun noProperty(name: String, on: Ty, span: Span, similar: String?): Diagnostic =
         compile(if (similar != null) "TS2551" else "TS2339", span, "${on.describe()} has no property named $name.", similar?.let { "Did you mean $it?" })
 
-    fun badArgument(from: Ty, to: Ty, span: Span): Diagnostic =
-        compile("TS2345", span, "${from.describe()} does not fit where ${to.describe()} is needed.")
+    fun badArgument(from: Ty, to: Ty, span: Span, overloaded: Boolean = false): Diagnostic =
+        compile(if (overloaded) "TS2769" else "TS2345", span, "${from.describe()} does not fit where ${to.describe()} is needed.")
 
     fun argumentCount(expected: String, got: Int, span: Span, atLeast: Boolean = false): Diagnostic =
         compile(if (atLeast) "TS2555" else "TS2554", span, "This call needs $expected, but it was given $got.")
@@ -227,6 +229,24 @@ internal object Messages {
     fun badSpread(span: Span): Diagnostic = compile("TS2488", span, "Only an array or text can be spread here.")
 
     fun notVariableMember(span: Span): Diagnostic = compile("TS2339", span, "That member does not exist.")
+
+    // ---- Async code ----
+
+    fun awaitMisplaced(topLevel: Boolean, span: Span): Diagnostic =
+        if (topLevel) {
+            compile("TS1378", span, "await can only be used inside an async function here, not at the top of the file.", "Put the code in an async function and call it.")
+        } else {
+            compile("TS1308", span, "await can only be used inside an async function.", "Add async before the function that contains it.")
+        }
+
+    fun asyncReturnType(span: Span): Diagnostic =
+        compile("TS1064", span, "The return type of an async function must be Promise<...>.", "A call of an async function always gives back a Promise.")
+
+    fun promiseCondition(what: String, span: Span): Diagnostic =
+        compile("TS2801", span, "This condition is always true, because a Promise is always defined ($what).", "Did you forget await?")
+
+    fun unknownValue(name: String, span: Span): Diagnostic =
+        compile("TS18046", span, "$name is of type unknown, so TypeScript does not know what it has.", "Check it first, or write (e as Error).")
 
     private fun compile(code: String, span: Span, message: String, hint: String? = null) =
         Diagnostic(DiagnosticKind.COMPILE, code, span, message, hint = hint)
