@@ -423,6 +423,15 @@
       }
     ],
     "bugWhy": "toUpperCase gives back a new String and does not change s. Store what it gives back: s = s.toUpperCase().",
+    "feedback": [
+      {
+        "rule": "case-only",
+        "why": "s.toUpperCase() makes a new String, but nothing keeps it, so the result is thrown away and s stays small. Store it in s.",
+        "replay": {
+          "line": 3
+        }
+      }
+    ],
     "viz": [
       {
         "type": "stackFrames"

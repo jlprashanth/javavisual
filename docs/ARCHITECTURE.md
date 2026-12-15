@@ -247,6 +247,10 @@ Rows and expected cells come from `Derive.traceTable`. `Grader.gradeTrace` finds
 
 Learner-code replays use `VizAutoSelect`, because the lesson's `viz` line numbers do not apply to the learner's code.
 
+A Fix may carry `feedback` (Fix-up B, `LESSON_FORMAT.md` section 8): for a failed run of the kind a generic rule names (steps 1 to 3 and the shape rules of step 4), the entry for that rule gives the `why` in place of the shared sentence and, when it has a `replay`, the step the replay opens on. It is passed to `Grader.explain` as `own`; the Write has no such list (it has mutants).
+
+A program the runtime rejected on a line of the test's `driver` is shown with the diagnostics from `Misconceptions.forLearner`: an `E002` there ("X does not fit into Y without a cast", with the hint "Write (Y) in front") is the learner's return type being wrong, not a cast to write on a line they cannot change, so it says that.
+
 A run counts as a **failed run** when it executed and at least one test failed. Rejected programs do not count.
 
 ### 6.6 Hints (Write phase only)

@@ -1,6 +1,7 @@
 package com.javavisual.lesson.engine
 
 import com.javavisual.lesson.model.AskKind
+import com.javavisual.lesson.model.FixFeedback
 import com.javavisual.lesson.model.Lesson
 import com.javavisual.lesson.model.Mutant
 import com.javavisual.lesson.model.PredictItem
@@ -111,7 +112,8 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
      * or the first place where the output is wrong, and the misconception behind it when one
      * is recognised. [mutants] are the write phase's (none for Fix); [reference] and [tests]
      * are the ones [report] was made with. [named] are the views the phase names for the replay of the learner's code
-     * (the Write's `viz`; none for Fix): see [learnerReplay].
+     * (the Write's `viz`; none for Fix): see [learnerReplay]. [own] is the Fix's own wording (`fix.feedback`; none for Write): for a
+     * failed run of the kind a rule names, its text replaces the shared one and its replay step, when it has one, is where the replay opens.
      *
      * For a rejected report: what the runtime said, and the rule behind it when the learner's
      * code does not fit the test around it (an input variable that is missing, an error on a
@@ -125,6 +127,7 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         tests: List<TestCase>,
         strictWhitespace: Boolean = false,
         named: List<VizSpec> = emptyList(),
+        own: List<FixFeedback> = emptyList(),
     ): Feedback {
         report.rejected.firstOrNull()?.let { first ->
             val assembled = report.rejectedIn
@@ -140,11 +143,15 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
             val thrown = trace.steps.indexOfLast { it.event is Event.Throw }
             val at = if (thrown >= 0) thrown else trace.steps.lastIndex
             val found = Misconceptions.crash(trace)
-            return Feedback(Headlines.crashed(trace.steps[at].line), found?.let(generic::text), learnerReplay(trace, at, named), null, found?.id)
+            val told = own.firstOrNull { it.rule == found?.id }
+            val step = told?.replay?.let(trace::find) ?: at
+            return Feedback(Headlines.crashed(trace.steps[at].line), told?.why ?: found?.let(generic::text), learnerReplay(trace, step, named), null, found?.id)
         }
         Misconceptions.endlessLoop(trace)?.let { endless ->
             val found = Misconceptions.infiniteLoop(trace, endless)
-            return Feedback(Headlines.neverEnds(), generic.text(found), learnerReplay(trace, Misconceptions.thirdRound(trace, endless), named), null, found.id)
+            val told = own.firstOrNull { it.rule == found.id }
+            val step = told?.replay?.let(trace::find) ?: Misconceptions.thirdRound(trace, endless)
+            return Feedback(Headlines.neverEnds(), told?.why ?: generic.text(found), learnerReplay(trace, step, named), null, found.id)
         }
 
         val difference = Divergence.firstDifference(failed.expected, failed.actual, strictWhitespace)
@@ -155,7 +162,9 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         val mutant = matchingMutant(lesson, report, mutants, reference, tests, strictWhitespace)
         if (mutant != null) return Feedback(headline, mutant.why, learnerReplay(trace, at, named), diff, mutant.id)
         val shape = Misconceptions.outputShape(failed.expected, failed.actual)
-        return Feedback(headline, shape?.let(generic::text), learnerReplay(trace, at, named), diff, shape?.id)
+        val told = own.firstOrNull { it.rule == shape?.id }
+        val shown = told?.replay?.let(trace::find) ?: at
+        return Feedback(headline, told?.why ?: shape?.let(generic::text), learnerReplay(trace, shown, named), diff, shape?.id)
     }
 
     /** The first mutant that prints, on every test, what the learner's code printed. */

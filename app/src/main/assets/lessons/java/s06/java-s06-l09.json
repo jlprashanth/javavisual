@@ -307,6 +307,22 @@
       "line": 7,
       "hit": 3
      }
+    },
+    {
+     "answer": "4",
+     "why": "The inner loop gets shorter. Pass one compares 2 pairs, pass two only 1. That is 3 comparisons, not 2 and 2.",
+     "replay": {
+      "line": 6,
+      "hit": 3
+     }
+    },
+    {
+     "answer": "6",
+     "why": "A swap fixes one pair for good. 3 and 2, 3 and 1, 2 and 1 are 3 pairs, so 3 swaps. No pair swaps twice.",
+     "replay": {
+      "line": 7,
+      "hit": 3
+     }
     }
    ],
    "viz": [

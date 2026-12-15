@@ -13,6 +13,7 @@ import com.javavisual.lesson.load.LessonJson
 import com.javavisual.lesson.model.AskKind
 import com.javavisual.lesson.model.Column
 import com.javavisual.lesson.model.Course
+import com.javavisual.lesson.model.FixFeedback
 import com.javavisual.lesson.model.Hit
 import com.javavisual.lesson.model.InputKind
 import com.javavisual.lesson.model.Lesson
@@ -518,6 +519,9 @@ class LessonValidator(private val programs: Programs) {
 
             var fails = false
             var complete = true
+            // The generic rule each failing test of the buggy code gives, and the buggy runs: for fix.feedback (V37).
+            val given = HashSet<String>()
+            val buggyRuns = ArrayList<Trace>()
             fix.tests.forEachIndexed { index, test ->
                 val fixed = runWithTest("fix.fixed test ${test.id}", fix.mode, fix.fixed, test, Programs.REFERENCE_LIMITS)
                 val buggy = runWithTest("fix.code test ${test.id}", fix.mode, fix.code, test, Programs.LEARNER_LIMITS)
@@ -526,11 +530,40 @@ class LessonValidator(private val programs: Programs) {
                     complete = false
                     return@forEachIndexed
                 }
-                if (buggy.outcome != Outcome.Normal || !Normalize.same(fixed.stdout, buggy.stdout, fix.strictWhitespace)) fails = true
+                if (buggy.outcome != Outcome.Normal || !Normalize.same(fixed.stdout, buggy.stdout, fix.strictWhitespace)) {
+                    fails = true
+                    buggyRuns.add(buggy)
+                    ruleOf(fixed, buggy)?.let { given.add(it) }
+                }
                 // The views are for the first run of the buggy code.
                 if (index == 0) vizFits(item, fix.viz, buggy)
             }
             if (complete && !fails) problem("V32", item, "the buggy code passes every test")
+            fixFeedback(item, fix.feedback, given, buggyRuns)
+        }
+
+        /** The generic rule the planted bug's failed run is told by: the one `fix.feedback` may replace. */
+        private fun ruleOf(expected: Trace, buggy: Trace): String? = when {
+            buggy.outcome is Outcome.Uncaught -> Misconceptions.crash(buggy)?.id
+            Misconceptions.endlessLoop(buggy) != null -> "infinite-loop"
+            else -> Misconceptions.outputShape(expected.stdout, buggy.stdout)?.id
+        }
+
+        /** V37: each entry names a rule the planted bug gives, once, in at most 160 characters, and its replay line runs in the buggy code. */
+        private fun fixFeedback(item: String, entries: List<FixFeedback>, given: Set<String>, buggyRuns: List<Trace>) {
+            val ids = Misconceptions.RULES.map { it.id }
+            val seen = HashSet<String>()
+            entries.forEachIndexed { i, entry ->
+                val what = "feedback ${i + 1}"
+                if (entry.rule !in ids) problem("V37", item, "$what: ${entry.rule} is not a rule of the generic feedback file")
+                else if (entry.rule !in given) problem("V37", item, "$what: the planted bug never gives ${entry.rule}, so this text is never shown (it gives ${given.sorted()})")
+                if (!seen.add(entry.rule)) problem("V37", item, "$what: ${entry.rule} is written twice")
+                length(item, "$what why", entry.why, 160)
+                entry.replay?.let { ref ->
+                    stepRef(item, "$what replay", ref)
+                    if (buggyRuns.isNotEmpty() && buggyRuns.none { it.find(ref) != null }) problem("V37", item, "$what replay matches no step of the buggy code's failed runs")
+                }
+            }
         }
 
         /** A reference run must end normally, within its step limit (V12, and V32 for `fixed`). */

@@ -1,7 +1,9 @@
 package com.javavisual.app.ui.viz
 
+import com.javavisual.app.assetLessons
 import com.javavisual.trace.brief
 import com.javavisual.trace.viz.VizSpec
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -67,6 +69,28 @@ class IterationTableVizTest {
         assertEquals(listOf(false, true, false, true, false, false), index.rows.indices.map { index.startsRun(it) })
         assertEquals(6, index.rowCount(trace.steps.lastIndex))
         assertEquals(listOf("2"), index.cells(trace, 2, trace.steps.lastIndex))
+    }
+
+    /** Day 84, Watch 2: `for (int x : pts)`. The check starts the round, and the next step declares `x`, on the same line. */
+    @Test
+    fun aForEachVariableIsShownOnTheStepThatDeclaresIt() = runBlocking {
+        val watch = assetLessons().lesson("java-s06-l02").watch.single { it.id == "w2" }
+        val trace = VizTestPrograms.runFile(watch.program.code.joinToString("\n") + "\n")
+        val index = buildIterationTable(trace, VizSpec.IterationTable(5, listOf("x", "sum")))
+        assertEquals("Condition", trace.steps[3].event::class.simpleName)
+        assertEquals("Declare", trace.steps[4].event::class.simpleName)
+
+        // Step 3 is the check: x does not exist yet. Step 4 declares it, and the row shows it at once.
+        assertEquals(listOf("", "0"), index.cells(trace, 0, 3))
+        assertEquals(listOf("4", "0"), index.cells(trace, 0, 4))
+        assertEquals(0, index.currentRow(4))
+        // The declaration adds no row of its own, and the body's step changes `sum` as before.
+        assertEquals(1, index.rowCount(4))
+        assertEquals(listOf("4", "4"), index.cells(trace, 0, 5))
+        // Four values, four rows; the check that ends the loop makes none.
+        assertEquals(listOf("4", "7", "2", "5"), index.rows.indices.map { index.cells(trace, it, trace.steps.lastIndex)[0] })
+        assertEquals(4, index.rowCount(trace.steps.lastIndex))
+        assertEquals(-1, index.currentRow(15))
     }
 
     @Test

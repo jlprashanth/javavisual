@@ -293,9 +293,9 @@ function f(): string {
 console.log(f());
 === timer-args
 setTimeout((a: number, b: string) => console.log(a, b), 5, 1, "x");
-=== set-timeout-string-delay
-setTimeout(() => console.log("late"), 50);
-setTimeout(() => console.log("early"), 49.9);
+=== set-timeout-fractional-delay
+setTimeout(() => console.log("first"), 50.9);
+setTimeout(() => console.log("second"), 50);
 === await-thenable-order
 async function a(): Promise<void> {
   console.log("a1");

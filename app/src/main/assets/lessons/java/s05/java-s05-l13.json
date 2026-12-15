@@ -336,6 +336,12 @@
       }
     ],
     "bugWhy": "The print came before the check, so the call with n = 0 printed 0 before it stopped. Check the base case first.",
+    "feedback": [
+      {
+        "rule": "output-too-long",
+        "why": "The call with n = 0 still printed before it stopped. In a method that calls itself, check where it stops before anything else."
+      }
+    ],
     "viz": [
       {
         "type": "stackFrames"

@@ -75,8 +75,9 @@ internal class IterationTableIndex(
 
 /**
  * A row is one `(run, round)` of the loop on `spec.loopLine`. It covers the steps of that round
- * whose loop part is BODY, and the check that started the round. Update steps and a check that
- * is false belong to no row, so `i++` in a `for` header does not disturb the finished row.
+ * whose loop part is BODY, the check that started the round, and the declaration of a for-each's
+ * variable that follows it. Update steps and a check that is false belong to no row, so `i++` in a
+ * `for` header does not disturb the finished row.
  */
 internal fun buildIterationTable(trace: Trace, spec: VizSpec.IterationTable): IterationTableIndex {
     class Building(val run: Int, val round: Int) {
@@ -91,7 +92,9 @@ internal fun buildIterationTable(trace: Trace, spec: VizSpec.IterationTable): It
         val pos = step.frames.lastOrNull()?.loops?.lastOrNull { it.loopLine == spec.loopLine }
         val covered = pos != null && when (pos.part) {
             LoopPart.BODY -> true
-            LoopPart.CONDITION -> (step.event as? Event.Condition)?.result == true
+            // The check that starts a round, and the step that gives a for-each its variable (`int x = ...` on the loop line):
+            // it comes after the check, so without it the variable's cell stays blank until the body runs.
+            LoopPart.CONDITION -> (step.event as? Event.Condition)?.result == true || step.event is Event.Declare
             else -> false
         }
         if (pos != null && covered) {

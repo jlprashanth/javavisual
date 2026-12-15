@@ -55,7 +55,8 @@ class Stage6Days88To92Test {
         listOf(Land(17, "Assign", 6), Land(17, "Assign", 6), Land(5, "Assign", 6), Land(11, "Assign", 6)),
         listOf(Land(19, "Assign", 8), Land(22, "Condition", 6), Land(17, "Declare", 7)),
         listOf(Land(6, "Assign", 10), Land(7, "Condition", 6), Land(6, "Condition", 8), Land(6, "Condition", 8), Land(25, "Condition", 7), Land(9, "Condition", 7)),
-        listOf(Land(19, "Assign", 8), Land(7, "Assign", 8), Land(23, "Declare", 7)),
+        // Day 91 p2: 2 (the third swap), 4 (the third comparison, the last one there is), 6 (the third swap).
+        listOf(Land(19, "Assign", 8), Land(7, "Assign", 8), Land(23, "Declare", 7), Land(22, "Condition", 6), Land(23, "Declare", 7)),
         listOf(Land(17, "Assign", 12), Land(17, "Assign", 12), Land(7, "Assign", 5)),
     )
 

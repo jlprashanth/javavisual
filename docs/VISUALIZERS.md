@@ -128,7 +128,7 @@ For single loops and for the hand "dry run" table.
 
 **Spec:** `{ "type": "iterationTable", "loopLine": 5, "columns": ["i", "j", "count"] }`
 
-**Driven by:** `Frame.loops` entries with `loopLine == spec.loopLine`. A row is identified by `(run, iteration)`. A row covers the steps whose `LoopPos.part` is `CONDITION` (with result true) or `BODY` for that iteration; steps with part `UPDATE` belong to no row, so `i++` in a `for` header does not disturb the finished row. A cell is the named variable's value in the executing frame at the last covered step that is at or before `stepIndex`.
+**Driven by:** `Frame.loops` entries with `loopLine == spec.loopLine`. A row is identified by `(run, iteration)`. A row covers the steps whose `LoopPos.part` is `CONDITION` (with result true, or the `Declare` that gives a for-each its variable, which comes right after the check) or `BODY` for that iteration; steps with part `UPDATE` belong to no row, so `i++` in a `for` header does not disturb the finished row. A cell is the named variable's value in the executing frame at the last covered step that is at or before `stepIndex`.
 
 ---
 

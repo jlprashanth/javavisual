@@ -263,6 +263,14 @@
             "line": 8,
             "hit": 3
           }
+        },
+        {
+          "answer": "2",
+          "why": "After two looks only box 0 is left, and it has not been looked at yet. Looking at it is a third look: it holds 3.",
+          "replay": {
+            "line": 8,
+            "hit": 3
+          }
         }
       ],
       "viz": [

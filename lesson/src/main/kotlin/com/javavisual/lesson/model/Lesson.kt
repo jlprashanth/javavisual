@@ -287,6 +287,21 @@ data class FixPhase(
     val bugWhy: String,
     val viz: List<VizSpec>,
     val strictWhitespace: Boolean = false,
+    /** This lesson's own words for the ways a run of the buggy code can go wrong, in place of the shared text. Optional. */
+    val feedback: List<FixFeedback> = emptyList(),
+)
+
+/**
+ * What a Fix tells the learner, in the lesson's words, when a failed run is of the kind generic rule [rule] names
+ * (LESSON_FORMAT section 10): [why] replaces the shared text, and [replay], when given, is the step of the
+ * learner's own run the replay opens on, in place of the step where the output first differs.
+ */
+@Serializable
+data class FixFeedback(
+    /** An id of the generic feedback file: `output-too-long`, `case-only`, `crash-index`, ... */
+    val rule: String,
+    val why: String,
+    val replay: StepRef? = null,
 )
 
 /**

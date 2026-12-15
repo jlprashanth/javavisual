@@ -264,6 +264,7 @@ A program with one planted bug.
 | `bugWhy` | yes | shown after the learner's fix passes, at most 160 characters |
 | `viz` | yes | visualizers for the first run of the buggy code |
 | `strictWhitespace` | no | default `false` |
+| `feedback` | no | the lesson's own words for the way the planted bug fails, in place of the shared text (Fix-up B). A list of `{ "rule", "why", "replay" }`: `rule` is an id of section 10 (`output-too-long`, `case-only`, `crash-index`, `infinite-loop`, ...) that the planted bug itself gives; `why` is at most 160 characters and replaces that rule's shared sentence in the failure screen; `replay`, optional, is a `StepRef` (one `line`, an optional `event` and `hit`, in the lines the learner sees) naming the step of the learner's own run that the replay opens on, in place of the step where the output first differs. A `replay` the learner's run never reaches falls back to that step. The entry is used when a failed run is of that kind and for no other (V37) |
 
 The bug must be a *thinking* error that belongs to this lesson's concept (a wrong bound, a wrong start, a misplaced statement). Never a typo, a missing semicolon, or anything the checker would reject.
 
@@ -441,6 +442,8 @@ Answers
 - **V34** Each mutant's `find` occurs exactly once on its line; the same holds for `also`, and `also.line` is not `line`; the mutant fails at least one test; no two mutants have identical outputs on all tests.
 - **V35** `functions` and `types` modes: no `prompt` line contains the header text of a method in `solution` (the text before its `{`).
 - **V36** `file` mode: every key of every test's `inputs` is declared with an initializer directly in `main` of `solution`.
+
+- **V37** `fix.feedback`: each `rule` is an id of section 10, written once, and is a rule the planted bug itself gives on at least one test (a crash, a loop that never ends, or the shape of the wrong output); `why` is at most 160 characters; a `replay` is one `line` and matches a step in a failed run of the buggy code.
 
 Generic feedback
 

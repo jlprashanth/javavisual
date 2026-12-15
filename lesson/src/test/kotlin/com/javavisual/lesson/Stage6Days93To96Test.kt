@@ -51,7 +51,8 @@ class Stage6Days93To96Test {
     )
 
     private val replayLandings = listOf(
-        listOf(Land(6, "Declare", 8), Land(16, "Declare", 8), Land(19, "Assign", 11), Land(9, "Assign", 11)),
+        // Day 93 p1: 1 (the first look), 7 and 2 (the third look); p2: 2 and 3.
+        listOf(Land(6, "Declare", 8), Land(16, "Declare", 8), Land(16, "Declare", 8), Land(19, "Assign", 11), Land(9, "Assign", 11)),
         listOf(Land(2, "Print", 4), Land(2, "Print", 4), Land(5, "Assign", 6), Land(11, "Assign", 6)),
         listOf(Land(17, "Assign", 7), Land(30, "Assign", 7), Land(5, "Assign", 6), Land(11, "Assign", 6)),
         listOf(Land(14, "Assign", 6), Land(14, "Assign", 6), Land(12, "Declare", 5), Land(12, "Declare", 5)),

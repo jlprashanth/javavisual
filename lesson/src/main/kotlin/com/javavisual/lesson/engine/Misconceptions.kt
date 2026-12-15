@@ -243,6 +243,29 @@ object Misconceptions {
         }
     }
 
+    private val DOES_NOT_FIT = Regex("""^(\w+) does not fit into (\w+) without a cast\.$""")
+
+    /**
+     * The diagnostics of a rejected run as the learner reads them in the editor. E002 on a line of the test's `driver` says
+     * "Write (int) in front", advice for a line the learner cannot change, when what is wrong is the return type of their own
+     * method: that one says so plainly. Every other diagnostic is as the runtime made it.
+     */
+    fun forLearner(diagnostics: List<Diagnostic>, assembled: Assembled?): List<Diagnostic> {
+        if (assembled == null) return diagnostics
+        val own = assembled.editableFromLine until assembled.editableFromLine + assembled.editableLineCount
+        return diagnostics.map { diagnostic ->
+            val fit = DOES_NOT_FIT.find(diagnostic.message)
+            if (diagnostic.code != "E002" || diagnostic.span.startLine in own || fit == null) return@map diagnostic
+            val (from, to) = fit.destructured
+            diagnostic.copy(
+                message = "Your method gives back ${article(from)} $from, but the test keeps the result in ${article(to)} $to.",
+                hint = "Change the return type of your method. The test line cannot change.",
+            )
+        }
+    }
+
+    private fun article(type: String) = if (type.first() in "aeiou") "an" else "a"
+
     /** The names of the classes and interfaces the program declares. */
     private fun classesOf(source: String): Set<String> =
         Regex("""\b(?:class|interface)\s+(\w+)""").findAll(source).map { it.groupValues[1] }.toSet()
