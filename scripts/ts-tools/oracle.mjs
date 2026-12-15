@@ -46,7 +46,9 @@ function makeHost(fileName, text) {
 }
 
 function diagnose(source) {
-  const fileName = join(here, "program.ts");
+  // TypeScript names files with forward slashes on every system; on Windows `join` gives backslashes,
+  // the host below would not recognise the file and tsc would answer TS6053 for every program.
+  const fileName = join(here, "program.ts").replace(/\\/g, "/");
   const program = ts.createProgram([fileName], options, makeHost(fileName, source));
   const out = [];
   for (const d of ts.getPreEmitDiagnostics(program)) {

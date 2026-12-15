@@ -9,6 +9,7 @@ import com.javavisual.trace.LanguageId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -41,7 +42,14 @@ class LessonRepository internal constructor(
     private fun readCourse(language: LanguageId): Course {
         val course = LessonJson.parseCourse(read(coursePath(language)))
         if (!withDevelopment) return course
-        return course.copy(stages = course.stages + LessonJson.parseCourse(read(developmentCoursePath(language))).stages)
+        // Only some languages have a development stage (Java does, TypeScript does not): a missing
+        // `course-dev.json` means there is none. A missing `course.json` is still a broken build.
+        val development = try {
+            LessonJson.parseCourse(read(developmentCoursePath(language)))
+        } catch (_: FileNotFoundException) {
+            return course
+        }
+        return course.copy(stages = course.stages + development.stages)
     }
 
     suspend fun lesson(lessonId: String): Lesson =

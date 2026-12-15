@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -24,9 +25,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -246,6 +250,12 @@ internal fun buildCallTree(trace: Trace, spec: VizSpec.CallTree): CallTreeIndex 
 
 private val INDENT = 14.dp
 
+/** The room a call's label (`fib(3) → 2`) needs to the right of its indent. */
+private val LABEL_ROOM = 240.dp
+
+/** Where the executing call is put from the left edge when the tree is scrolled sideways to it. */
+private val SIDE_MARGIN = 40.dp
+
 /**
  * The calls as a tree (VISUALIZERS section 9): one line per call, `fib(3)`, below the call that
  * made it. The path to the executing call is marked. A finished call shows what it gave back
@@ -258,12 +268,24 @@ fun CallTreeViz(trace: Trace, stepIndex: Int, spec: VizSpec.CallTree, modifier: 
     var toggled by remember(trace, spec) { mutableStateOf(emptySet<Int>()) }
     val state = index.at(stepIndex, toggled)
     val listState = rememberLazyListState()
-    // Keep the executing call in view as the run goes on.
+    val sideways = rememberScrollState()
+    val density = LocalDensity.current
+    var viewport by remember { mutableStateOf(0.dp) }
+    // Keep the executing call in view as the run goes on: down the list, and sideways in a deep tree,
+    // where a call 180 levels down is thousands of pixels to the right of the first one.
     LaunchedEffect(stepIndex, state.activeRow) {
         val at = state.activeRow
         if (at < 0) return@LaunchedEffect
         val shown = listState.layoutInfo.visibleItemsInfo
         if (shown.isEmpty() || at < shown.first().index || at > shown.last().index) listState.scrollToItem((at - 2).coerceAtLeast(0))
+        val depth = state.rows.getOrNull(at)?.depth ?: return@LaunchedEffect
+        val (from, width, room, margin) = with(density) {
+            listOf((INDENT * depth).roundToPx(), viewport.roundToPx(), LABEL_ROOM.roundToPx(), SIDE_MARGIN.roundToPx())
+        }
+        // The width of the list is fixed by the deepest call, but it is only known after a layout.
+        withFrameNanos { }
+        val left = sideways.value
+        if (from < left || from + room > left + width) sideways.scrollTo((from - margin).coerceAtLeast(0))
     }
     Column(modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(
@@ -280,15 +302,24 @@ fun CallTreeViz(trace: Trace, stepIndex: Int, spec: VizSpec.CallTree, modifier: 
             )
             return@Column
         }
-        // A deep tree is wider than the screen: it scrolls sideways.
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().horizontalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+        // A deep tree is wider than the screen: it scrolls sideways. The list is as wide as the deepest call
+        // needs, so that the sideways scroll has its whole range from the first layout on.
+        val widest = INDENT * (state.rows.maxOfOrNull { it.depth } ?: 0) + LABEL_ROOM + SIDE_MARGIN
+        Box(
+            Modifier
+                .fillMaxSize()
+                .onSizeChanged { viewport = with(density) { it.width.toDp() } }
+                .horizontalScroll(sideways),
         ) {
-            itemsIndexed(state.rows, key = { _, row -> row.node }) { _, row ->
-                CallLine(row) {
-                    if (row.hasChildren) toggled = if (row.node in toggled) toggled - row.node else toggled + row.node
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.width(widest).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                itemsIndexed(state.rows, key = { _, row -> row.node }) { _, row ->
+                    CallLine(row) {
+                        if (row.hasChildren) toggled = if (row.node in toggled) toggled - row.node else toggled + row.node
+                    }
                 }
             }
         }

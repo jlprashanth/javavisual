@@ -52,7 +52,9 @@ object DifferentialRunner {
             val java = File(System.getProperty("java.home"), "bin/java").path
             val out = File(dir, "stdout.txt")
             val err = File(dir, "stderr.txt")
-            val process = ProcessBuilder(java, "-cp", dir.path, "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", className)
+            // The line separator is \n as on the phone, so that `%n` and `System.lineSeparator()` give the same
+            // text on a Windows PC as in the interpreter (a program can read their length).
+            val process = ProcessBuilder(java, "-cp", dir.path, "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dline.separator=\n", className)
                 .redirectOutput(out)
                 .redirectError(err)
                 .start()
