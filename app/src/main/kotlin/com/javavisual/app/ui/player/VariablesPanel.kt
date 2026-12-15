@@ -51,8 +51,15 @@ fun VariablesPanel(trace: Trace, stepIndex: Int, modifier: Modifier = Modifier) 
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val executing = step.frames.last()
-        Card(executing.name) { FrameScopes(executing, step.heap, written) }
+        // After a script's last line the call stack is empty until the event loop starts a task (TypeScript).
+        val executing = step.frames.lastOrNull()
+        if (executing == null) {
+            Card(stringResource(R.string.player_stack_empty)) {
+                Text(stringResource(R.string.player_stack_empty_note), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else {
+            Card(executing.name) { FrameScopes(executing, step.heap, written) }
+        }
 
         if (step.statics.any { it.variables.isNotEmpty() }) {
             Card(stringResource(R.string.player_static)) {

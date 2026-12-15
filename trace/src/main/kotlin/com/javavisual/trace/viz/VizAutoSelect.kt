@@ -92,7 +92,7 @@ object VizAutoSelect {
         private val digitTakes = LinkedHashSet<Pair<String, String>>()
         private val digitJoins = LinkedHashSet<Pair<String, String>>()
         private val lines: SourceLines? =
-            if ('%' in trace.source || INDEXED_TEXT.containsMatchIn(trace.source) || SAME_OBJECT.containsMatchIn(trace.source)) SourceLines(trace.source) else null
+            if ('%' in trace.source || '[' in trace.source || INDEXED_TEXT.containsMatchIn(trace.source) || SAME_OBJECT.containsMatchIn(trace.source)) SourceLines(trace.source) else null
 
         init {
             var lastHeap: Map<HeapId, HeapObject>? = null
@@ -219,7 +219,11 @@ object VizAutoSelect {
             return null
         }
 
-        /** Rule 8: elements read or written, the variables that hold their object, and the indexes used. */
+        /**
+         * Rule 8: elements read or written, the variables that hold their object, and the indexes used. An `int` variable is a
+         * pointer only when its name stands in the subscript of the step's own source line (`a[i]`, `g[r][c]`, `a[j + 1]`): a
+         * variable that merely holds the same number (`sum` beside `g[0][0]`) is not one.
+         */
         private fun elements(step: Step, frame: Frame) {
             val written = (step.event as? Event.Assign)?.loc as? Loc.Element
             if (written == null && step.reads.none { it is Loc.Element }) return
@@ -227,13 +231,12 @@ object VizAutoSelect {
             val used = ArrayList<Loc.Element>()
             written?.let { used.add(it) }
             for (read in step.reads) if (read is Loc.Element) used.add(read)
+            val indexNames = lines?.text(step.span)?.let { IndexUse.scan(it).used }.orEmpty()
             for (scope in frame.scopes) {
                 for (variable in scope.variables) {
                     val value = variable.value
                     if (value is Value.Ref && used.any { it.obj == value.id }) boxVars.add(variable.name)
-                    if (value is Value.Prim && value.typeName == "int" && used.any { it.index.toString() == value.text }) {
-                        pointers.add(variable.name)
-                    }
+                    if (value is Value.Prim && value.typeName == "int" && variable.name in indexNames) pointers.add(variable.name)
                 }
             }
         }

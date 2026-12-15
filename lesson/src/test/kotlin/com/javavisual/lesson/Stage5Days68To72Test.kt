@@ -8,6 +8,7 @@ import com.javavisual.lesson.engine.traceTable
 import com.javavisual.lesson.load.LessonJson
 import com.javavisual.lesson.model.InputKind
 import com.javavisual.lesson.model.ProgramFrame
+import com.javavisual.trace.viz.VizAutoSelect
 import com.javavisual.trace.viz.VizSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -397,6 +398,25 @@ class Stage5Days68To72Test {
         val feedback = grader.explain(day68, report, day68.write.mutants, day68.write.solution, day68.write.tests)
         assertEquals("prints-instead-of-returns", feedback.misconceptionId)
         assertEquals("digitProduct(234) needs a value back. Your method prints instead of returning.", feedback.why)
+    }
+
+    // ---- Fix-up A: a Write replay shows the views the lesson names ----
+
+    @Test
+    fun aWriteReplayShowsTheViewsTheLessonNamesAndOtherwiseThePickedOnes() {
+        val day69 = days[1]
+        val write = day69.write
+        val code = Misconceptions.mutate(write.solution, write.mutants.first())!!
+        val report = grader.runTests(day69, write.mode, code, write.tests, write.solution)
+        val named = grader.explain(day69, report, write.mutants, write.solution, write.tests, named = write.viz)
+        assertEquals("the Write names Stack and Digits", write.viz, named.replay!!.viz)
+        assertTrue(named.replay!!.viz.any { it is VizSpec.DigitPeel })
+        // A line number of the lesson does not fit the learner's code: a loop table it names is the one picked for the run.
+        val withLoop = grader.explain(day69, report, write.mutants, write.solution, write.tests, named = listOf(VizSpec.IterationTable(99, listOf("n"))))
+        assertTrue(withLoop.replay!!.viz.none { it is VizSpec.IterationTable && it.loopLine == 99 })
+        // Naming none leaves the choice to the run.
+        val picked = grader.explain(day69, report, write.mutants, write.solution, write.tests)
+        assertEquals(VizAutoSelect.select(picked.replay!!.trace), picked.replay!!.viz)
     }
 
     // ---- The Write of Day 70 has two methods ----

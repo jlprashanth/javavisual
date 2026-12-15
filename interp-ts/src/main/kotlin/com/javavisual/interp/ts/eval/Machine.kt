@@ -99,6 +99,26 @@ internal class Machine(private val limits: Limits = Limits()) {
         rframes.add(RFrame(id, captured, order, thisVal, callable?.home))
     }
 
+    /** The script's own frame, while it is off the call stack ([leaveScript]). */
+    private var parked: Frame? = null
+
+    /**
+     * The script has run its last line: its frame leaves the call stack, as in a real event loop, where a timer callback or a
+     * microtask runs on an empty stack. Its variables stay for the closures that hold them (the run keeps the cells).
+     */
+    fun leaveScript() {
+        if (frames.size != 1) return
+        parked = frames[0]
+        frames = frames.removeAt(0)
+    }
+
+    /** Puts the script's frame back, for the one step that says the program stopped because nothing caught an error. */
+    fun returnScript() {
+        val frame = parked ?: return
+        parked = null
+        frames = frames.add(0, frame)
+    }
+
     fun popFrame() {
         frames = frames.removeAt(frames.lastIndex)
         rframes.removeAt(rframes.lastIndex)
@@ -135,6 +155,7 @@ internal class Machine(private val limits: Limits = Limits()) {
     fun frameState(): FrameState = top.state
 
     fun setLine(line: Int) {
+        if (frames.isEmpty()) return
         if (top.line != line) replaceTop(top.copy(line = line))
     }
 

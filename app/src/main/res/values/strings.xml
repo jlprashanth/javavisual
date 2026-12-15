@@ -53,6 +53,7 @@
     <string name="write_example_prints">It must print:</string>
     <string name="write_task_more">More below: scroll this text</string>
     <string name="write_example_prints_nothing">It must print nothing.</string>
+    <string name="tests_more">More below: scroll this page</string>
     <string name="tests_summary">Tests passed: %1$d of %2$d</string>
     <string name="tests_all_passed">All tests passed.</string>
     <string name="tests_mark_passed">✓</string>
@@ -101,6 +102,8 @@
     <string name="player_pause">Pause</string>
     <string name="player_static">static</string>
     <string name="player_no_variables">No variables yet.</string>
+    <string name="player_stack_empty">Empty call stack</string>
+    <string name="player_stack_empty_note">The script has run its last line. The event loop starts the next task.</string>
     <string name="player_no_output">Nothing printed yet.</string>
     <string name="player_crashed">The program crashed.</string>
     <string name="player_limit_steps">Stopped after %1$s steps. This loop does not end.</string>
@@ -161,6 +164,7 @@
     <string name="viz_boxes_past_end">%1$s is %2$s: past the end</string>
     <string name="viz_buckets_null">%1$s is null: no table yet</string>
     <string name="viz_buckets_not_table">%1$s does not keep its entries in buckets</string>
+    <string name="viz_buckets_more">More below: scroll this card</string>
     <string name="viz_buckets_idle">The table is not changing at this step.</string>
     <string name="viz_buckets_hashed_text">%1$s.hashCode() = %2$d</string>
     <string name="viz_buckets_hashed">Hash of %1$s = %2$d</string>

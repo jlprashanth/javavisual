@@ -87,7 +87,8 @@ class EventLoopVizTest {
         assertEquals("resume load", taken.running?.label)
         assertTrue(taken.microtasks.none { it.id == resume.id })
         val back = buildEventLoop(trace, dequeue.index + 1)
-        assertEquals(listOf("load", "script"), back.stack.map { it.name })
+        // The script's frame left the stack at its last line: the resumed function is the only frame.
+        assertEquals(listOf("load"), back.stack.map { it.name })
         assertTrue(back.shelf.isEmpty())
     }
 
@@ -109,6 +110,16 @@ class EventLoopVizTest {
         val state = buildEventLoop(trace, trace.steps.lastIndex)
         assertEquals(LoopPhase.IDLE, state.phase)
         assertTrue(state.microtasks.isEmpty() && state.macrotasks.isEmpty() && state.shelf.isEmpty())
+        // "Nothing is left to run": the stack is empty too.
+        assertTrue(state.stack.isEmpty())
+    }
+
+    @Test
+    fun theScriptFrameIsOnTheStackUpToItsLastLineAndNotAfterIt() {
+        val end = trace.steps.first { it.event is Event.End }
+        assertTrue(buildEventLoop(trace, end.index - 1).stack.map { it.name } == listOf("script"))
+        assertTrue(buildEventLoop(trace, end.index).stack.isEmpty())
+        assertTrue(trace.steps.filter { it.index >= end.index }.all { s -> buildEventLoop(trace, s.index).stack.none { it.name == "script" } })
     }
 
     @Test

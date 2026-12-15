@@ -961,14 +961,16 @@ class LessonViewModel(
     }
 
     private fun testCode(judge: Grader, made: CodeSession, code: List<String>): TestedRun {
+        // The Write names its own views for the replay of the learner's code; the Fix is picked from the run (its views fit the given code only).
+        val named = if (made.phase == Phase.WRITE) lesson.write.viz else emptyList()
         val report = judge.runTests(lesson, made.mode, code, made.tests, made.reference, made.strictWhitespace)
         if (report.passed) return TestedRun(report, null, null, emptyList())
         if (report.rejected.isNotEmpty()) {
             // Nothing ran. The feedback says why, when the code does not fit the tests around it.
-            val told = judge.explain(lesson, report, made.mutants, made.reference, made.tests, made.strictWhitespace)
+            val told = judge.explain(lesson, report, made.mutants, made.reference, made.tests, made.strictWhitespace, named)
             return TestedRun(report, told, null, emptyList())
         }
-        val feedback = judge.explain(lesson, report, made.mutants, made.reference, made.tests, made.strictWhitespace)
+        val feedback = judge.explain(lesson, report, made.mutants, made.reference, made.tests, made.strictWhitespace, named)
         val failed = report.results.first { !it.passed }
         val test = made.tests.first { it.id == failed.testId }
         // The lesson's views fit the code that was given, on its first test. Any other run gets the views picked for it.

@@ -102,13 +102,16 @@ class Ts4ShapeTest {
     }
 
     @Test
-    fun theScriptFrameStaysAndTwoEndStepsMarkTheScriptAndTheLoop() {
+    fun theScriptFrameLeavesTheStackAfterItsLastLineAndTwoEndStepsMarkTheScriptAndTheLoop() {
         val trace = run(twoAwaits)
         val ends = trace.steps.filter { it.event is Event.End }
         assertEquals(2, ends.size)
         assertEquals(LoopPhase.RUN_SCRIPT, ends[0].async!!.phase)
         assertTrue(ends[0].async!!.microtasks.isNotEmpty() || ends[0].async!!.macrotasks.isNotEmpty())
-        assertTrue(trace.steps.all { it.frames.first().name == "script" })
+        // The script is on the stack up to its last line; the first End step is where it leaves, and the loop runs on an empty stack.
+        assertTrue(trace.steps.filter { it.index < ends[0].index }.all { it.frames.first().name == "script" })
+        assertTrue(trace.steps.filter { it.index >= ends[0].index }.none { s -> s.frames.any { it.name == "script" } })
+        assertTrue(ends.all { it.frames.isEmpty() })
         assertEquals(Outcome.Normal, trace.outcome)
     }
 

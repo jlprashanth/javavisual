@@ -15,6 +15,7 @@ import com.javavisual.trace.RunResult
 import com.javavisual.trace.Trace
 import com.javavisual.trace.WriteMode
 import com.javavisual.trace.viz.VizAutoSelect
+import com.javavisual.trace.viz.VizSpec
 
 /**
  * Decides whether an answer or a program is right and, when it is not, what to tell the
@@ -109,7 +110,8 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
      * The feedback for the first failing test of [report]: a crash, a loop that never ends,
      * or the first place where the output is wrong, and the misconception behind it when one
      * is recognised. [mutants] are the write phase's (none for Fix); [reference] and [tests]
-     * are the ones [report] was made with.
+     * are the ones [report] was made with. [named] are the views the phase names for the replay of the learner's code
+     * (the Write's `viz`; none for Fix): see [learnerReplay].
      *
      * For a rejected report: what the runtime said, and the rule behind it when the learner's
      * code does not fit the test around it (an input variable that is missing, an error on a
@@ -122,6 +124,7 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         reference: List<String>,
         tests: List<TestCase>,
         strictWhitespace: Boolean = false,
+        named: List<VizSpec> = emptyList(),
     ): Feedback {
         report.rejected.firstOrNull()?.let { first ->
             val assembled = report.rejectedIn
@@ -137,11 +140,11 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
             val thrown = trace.steps.indexOfLast { it.event is Event.Throw }
             val at = if (thrown >= 0) thrown else trace.steps.lastIndex
             val found = Misconceptions.crash(trace)
-            return Feedback(Headlines.crashed(trace.steps[at].line), found?.let(generic::text), learnerReplay(trace, at), null, found?.id)
+            return Feedback(Headlines.crashed(trace.steps[at].line), found?.let(generic::text), learnerReplay(trace, at, named), null, found?.id)
         }
         Misconceptions.endlessLoop(trace)?.let { endless ->
             val found = Misconceptions.infiniteLoop(trace, endless)
-            return Feedback(Headlines.neverEnds(), generic.text(found), learnerReplay(trace, Misconceptions.thirdRound(trace, endless)), null, found.id)
+            return Feedback(Headlines.neverEnds(), generic.text(found), learnerReplay(trace, Misconceptions.thirdRound(trace, endless), named), null, found.id)
         }
 
         val difference = Divergence.firstDifference(failed.expected, failed.actual, strictWhitespace)
@@ -150,9 +153,9 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         val diff = difference?.let { OutputDiff(failed.expected, failed.actual, it.line, it.column) }
 
         val mutant = matchingMutant(lesson, report, mutants, reference, tests, strictWhitespace)
-        if (mutant != null) return Feedback(headline, mutant.why, learnerReplay(trace, at), diff, mutant.id)
+        if (mutant != null) return Feedback(headline, mutant.why, learnerReplay(trace, at, named), diff, mutant.id)
         val shape = Misconceptions.outputShape(failed.expected, failed.actual)
-        return Feedback(headline, shape?.let(generic::text), learnerReplay(trace, at), diff, shape?.id)
+        return Feedback(headline, shape?.let(generic::text), learnerReplay(trace, at, named), diff, shape?.id)
     }
 
     /** The first mutant that prints, on every test, what the learner's code printed. */
@@ -178,8 +181,24 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         }
     }
 
-    /** The lesson's `viz` line numbers do not fit the learner's code, so the views are picked from the run. */
-    private fun learnerReplay(trace: Trace, step: Int) = Replay(trace, step, VizAutoSelect.select(trace))
+    /**
+     * The views of a replay of the learner's own code. When the phase names views of its own ([named]: the Write's `viz`), those
+     * are shown, so a lesson about digits replays with the Digits tab. Without any, the views are picked from the run.
+     * The lesson's line numbers do not fit the learner's code, so a loop table or counter grid the lesson names is the one picked
+     * from the run, and is left out when the run has none.
+     */
+    private fun learnerReplay(trace: Trace, step: Int, named: List<VizSpec>): Replay {
+        val picked = VizAutoSelect.select(trace)
+        if (named.isEmpty()) return Replay(trace, step, picked)
+        val shown = named.mapNotNull { spec ->
+            when (spec) {
+                is VizSpec.IterationTable -> picked.firstOrNull { it is VizSpec.IterationTable }
+                is VizSpec.CounterGrid -> picked.firstOrNull { it is VizSpec.CounterGrid }
+                else -> spec
+            }
+        }.distinct()
+        return Replay(trace, step, shown.ifEmpty { picked })
+    }
 
     private fun traceOf(lesson: Lesson, program: Program, itemId: String): Trace =
         when (val ran = programs.run(LanguageId(lesson.language), program)) {

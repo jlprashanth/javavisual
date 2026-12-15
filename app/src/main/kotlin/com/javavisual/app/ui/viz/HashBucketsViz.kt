@@ -6,10 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
@@ -400,10 +406,40 @@ fun HashBucketsViz(
         return
     }
     var binary by remember { mutableStateOf(false) }
+    // The card is as tall as its buckets need and scrolls when the area is shorter, so that a chain is never cut off by the
+    // bottom edge. The banner and the footer scroll with the strip; a line says so while there is more below.
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current.density
+    var bannerHeight by remember { mutableIntStateOf(0) }
+    var viewHeight by remember { mutableIntStateOf(0) }
+    val stripHeight = EDGE * 2 + (ROW_HEIGHT + ROW_GAP) * state.rows.size
+    val lit = state.rows.indexOfFirst { it.lit }
+    LaunchedEffect(stepIndex, lit, bannerHeight, viewHeight) {
+        if (lit < 0 || viewHeight <= 0) return@LaunchedEffect
+        val top = bannerHeight + (EDGE + (ROW_HEIGHT + ROW_GAP) * lit).value * density
+        val bottom = top + ROW_HEIGHT.value * density
+        val edge = EDGE.value * density
+        when {
+            top - edge < scroll.value -> scroll.animateScrollTo((top - edge).toInt().coerceAtLeast(0))
+            bottom + edge > scroll.value + viewHeight -> scroll.animateScrollTo((bottom + edge - viewHeight).toInt())
+        }
+    }
     Column(modifier.fillMaxSize()) {
-        Banner(state, binary, onToggleBinary = { binary = !binary })
-        Strip(state, stepIndex, Modifier.weight(1f).fillMaxWidth())
-        Footer(state)
+        Column(Modifier.weight(1f).fillMaxWidth().onSizeChanged { viewHeight = it.height }.verticalScroll(scroll)) {
+            Box(Modifier.onSizeChanged { bannerHeight = it.height }) {
+                Banner(state, binary, onToggleBinary = { binary = !binary })
+            }
+            Strip(state, stepIndex, Modifier.fillMaxWidth().height(stripHeight))
+            Footer(state)
+        }
+        if (scroll.canScrollForward) {
+            Text(
+                stringResource(R.string.viz_buckets_more),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+            )
+        }
     }
 }
 

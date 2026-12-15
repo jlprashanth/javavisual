@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,7 @@ import com.javavisual.app.ui.lesson.TestsUi
 import com.javavisual.app.ui.lesson.feedback.TestResultsList
 import com.javavisual.app.ui.settings.LocalAppSettings
 import com.javavisual.app.ui.viz.CharGridCompare
+import com.javavisual.app.ui.viz.charGridCompareHeight
 import com.javavisual.trace.Token
 
 /** What the editor page of Fix and Write asks of the lesson. */
@@ -254,17 +256,27 @@ private fun TestsPage(result: TestsUi, actions: CodeActions, passed: @Composable
             return@Column
         }
         HorizontalDivider()
-        result.headline?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium) }
-        result.why?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        val expected = result.expected
-        val actual = result.actual
-        if (expected != null && actual != null) {
-            CharGridCompare(
-                expected, actual, Modifier.fillMaxWidth().weight(1f),
-                dotsDefault = LocalAppSettings.current.dotsDefault, line = result.line, column = result.column,
+        // What is wrong, and the two outputs at the height their lines need: the part between the test list and the buttons scrolls
+        // when five or six lines do not fit, and says so. The buttons stay in view.
+        val scroll = rememberScrollState()
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            result.headline?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium) }
+            result.why?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            val expected = result.expected
+            val actual = result.actual
+            if (expected != null && actual != null) {
+                CharGridCompare(
+                    expected, actual, Modifier.fillMaxWidth().height(charGridCompareHeight(expected, actual)),
+                    dotsDefault = LocalAppSettings.current.dotsDefault, line = result.line, column = result.column,
+                )
+            }
+        }
+        if (scroll.canScrollForward) {
+            Text(
+                stringResource(R.string.tests_more),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
             )
-        } else {
-            Spacer(Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (result.canReplay) {

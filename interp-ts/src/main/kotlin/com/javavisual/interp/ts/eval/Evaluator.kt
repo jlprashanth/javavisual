@@ -133,6 +133,8 @@ internal class Evaluator(
             statements(program.stmts)
             val end = program.span
             val endSpan = Span(end.endLine, maxOf(end.endCol - 1, 1), end.endLine, end.endCol)
+            // With async code the script's frame is done once its last line has run: the loop runs on an empty stack.
+            if (usesAsync) machine.leaveScript()
             if (!usesAsync) {
                 trace.emit(Event.End, endSpan, Narrator.end(), last = true)
             } else {
@@ -147,6 +149,7 @@ internal class Evaluator(
             Outcome.Normal
         } catch (thrown: JsThrow) {
             // Nothing catches: every frame has been left already, and the script's own is abandoned here.
+            machine.returnScript()
             machine.setState(FrameState.UNWINDING)
             val rejection = thrown as? UnhandledRejection
             val at = if (rejection != null) trace.steps.lastOrNull()?.span ?: thrown.at else thrown.at

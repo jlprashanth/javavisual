@@ -115,6 +115,51 @@ class IndexedBoxesVizTest {
         assertEquals(BoxMarker("i", -1, 2, true), group.columnMarkers.single())
     }
 
+    // ---- Fix-up A: a pointer belongs to the arrays it indexes ----
+
+    @Test
+    fun aPointerIsDrawnOnlyUnderTheArrayItIndexes() {
+        val trace = VizTestPrograms.run("int[] a = {1, 2, 3, 4};\nint[] b = {7, 8};\nint i = 3;\nint j = 1;\nint x = a[i] + b[j];")
+        val groups = buildBoxes(trace, trace.steps.last().index, spec(listOf("a", "b"), listOf("i", "j"))).groups
+        assertEquals(listOf("i"), groups[0].columnMarkers.map { it.name })
+        assertEquals(listOf("j"), groups[1].columnMarkers.map { it.name })
+        // Never past the end: `i = 3` is not drawn under the two boxes of `b`.
+        assertTrue(groups.all { g -> g.columnMarkers.none { it.outOfRange } })
+    }
+
+    @Test
+    fun aNameThatIndexesAnotherArrayIsNotAPointerOfThisOneEvenInsideACall() {
+        val trace = VizTestPrograms.run("String s = \"abc\";\nint[] count = new int[3];\nint i = 1;\ncount[s.charAt(i) - 'a']++;")
+        val groups = buildBoxes(trace, trace.steps.last().index, spec(listOf("s", "count"), listOf("i"))).groups
+        assertEquals(listOf("i"), groups[0].columnMarkers.map { it.name })
+        assertEquals(emptyList<String>(), groups[1].columnMarkers.map { it.name })
+    }
+
+    @Test
+    fun inAMatrixTheRowIsTheNameInTheFirstSubscriptOfEachGrid() {
+        // Day 95: in `t[c][r] = g[r][c]` the name `c` is a row of `t` and a column of `g`.
+        val trace = VizTestPrograms.run(
+            "int[][] g = {{1, 2, 3}, {4, 5, 6}};\nint[][] t = new int[2][3];\nint r = 1;\nint c = 2;\nif (r > 5) {\n    t[c][r] = g[r][c];\n}",
+        )
+        val groups = buildBoxes(trace, trace.steps.last().index, spec(listOf("g", "t"), listOf("r", "c"))).groups
+        val (g, t) = groups
+        assertEquals(listOf("r"), g.rowMarkers.map { it.name })
+        assertEquals(listOf("c"), g.columnMarkers.map { it.name })
+        assertEquals(listOf("c"), t.rowMarkers.map { it.name })
+        assertEquals(listOf("r"), t.columnMarkers.map { it.name })
+        // `c = 2` is a row index of `t`, which has rows 0 and 1: it sits past the end, in the error colour.
+        assertTrue(t.rowMarkers.single().outOfRange)
+    }
+
+    @Test
+    fun aNameTheProgramNeverUsesAsAnIndexStaysWhereTheLessonPutIt() {
+        // Binary search: `lo` and `hi` are never subscripts, `mid` is.
+        val last = search.steps.last().index
+        val markers = buildBoxes(search, search.lastStepOfLine(9, hit = 1), searchSpec).groups.single().columnMarkers
+        assertEquals(listOf("lo", "hi", "mid"), markers.map { it.name })
+        assertTrue(last > 0)
+    }
+
     // ---- Aliases ----
 
     @Test

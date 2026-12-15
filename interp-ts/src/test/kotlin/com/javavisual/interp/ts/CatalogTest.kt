@@ -8,6 +8,8 @@ import com.javavisual.trace.Outcome
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.Step
+import com.javavisual.trace.LoopPhase
+import com.javavisual.trace.Event
 import com.javavisual.trace.Trace
 import com.javavisual.trace.Value
 import com.javavisual.trace.Variable
@@ -143,7 +145,9 @@ class CatalogTest {
             assertTrue("step $i: narration has a line break: ${step.narration}", step.narration.none { it == '\n' || it == '\r' })
             assertTrue("step $i: narration is ${step.narration.length} characters: ${step.narration}", step.narration.length <= 110)
             assertTrue("step $i: outLen went down", step.outLen >= outLen)
-            assertTrue("step $i: a frame is shown", step.frames.isNotEmpty())
+            // Only the event loop between two tasks has an empty stack: after the script's last line, in a program with async code.
+            val loopBetweenTasks = step.async != null && (step.async!!.phase != LoopPhase.RUN_SCRIPT || step.event is Event.End)
+            assertTrue("step $i: a frame is shown", step.frames.isNotEmpty() || loopBetweenTasks)
             // A step about the event loop (an await that pauses, a promise that settles) is on its own line; the frame on top keeps its.
             if (step.async == null) assertEquals("step $i: the executing frame is on the step's line", step.line, step.frames.last().line)
             assertEquals("step $i: the event loop is shown on every step or on none", trace.steps[0].async == null, step.async == null)

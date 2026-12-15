@@ -39,6 +39,7 @@ import com.javavisual.trace.TextObj
 import com.javavisual.trace.Trace
 import com.javavisual.trace.Value
 import com.javavisual.trace.show
+import com.javavisual.trace.viz.IndexUse
 import com.javavisual.trace.viz.VizSpec
 
 // ---- Index ----
@@ -110,6 +111,7 @@ internal fun buildBoxes(trace: Trace, stepIndex: Int, spec: VizSpec.IndexedBoxes
     }
 
     val pointers = spec.pointers.mapNotNull { name -> pointerValue(step, name)?.let { name to it } }
+    val uses = IndexUse.of(trace.source)
     val groups = order.map { key ->
         val names = namesOf.getValue(key)
         val id = key as? HeapId
@@ -117,7 +119,7 @@ internal fun buildBoxes(trace: Trace, stepIndex: Int, spec: VizSpec.IndexedBoxes
         if (id == null || obj == null) {
             BoxGroup(names, false, listOf(BoxRow(null, emptyList(), NULL_NOTE)), emptyList(), emptyList(), null, null)
         } else {
-            groupOf(names, obj, heap, pointers, written, wholeWritten, reads, step, previous)
+            groupOf(names, obj, heap, pointers, uses, written, wholeWritten, reads, step, previous)
         }
     }
     return BoxesState(groups)
@@ -142,6 +144,7 @@ private fun groupOf(
     obj: HeapObject,
     heap: Map<HeapId, HeapObject>,
     pointers: List<Pair<String, Int>>,
+    uses: IndexUse.Uses,
     written: Set<Pair<HeapId, Int>>,
     wholeWritten: HeapId?,
     reads: Set<Pair<HeapId, Int>>,
@@ -171,15 +174,26 @@ private fun groupOf(
     val top = BoxRow(obj.id, cellsOf(obj), null)
     val inner = (obj as? ArrayObj)?.elements?.map { (it as? Value.Ref)?.id?.let { id -> heap[id] } }
     val twoD = inner != null && inner.isNotEmpty() && obj.typeName.endsWith("[][]") && inner.all { it == null || it is ArrayObj }
+    val aliases = namesHolding(step, obj.id) + names
     if (!twoD) {
         val length = top.cells.size
         val (from, to) = flight(step, previous, obj.id)
-        return BoxGroup(names, false, listOf(top), markers(length, pointers), emptyList(), from?.let { 0 to it }, to?.let { 0 to it })
+        val own = pointers.filter { (name, _) -> indexesOrNothing(uses, aliases, name) }
+        return BoxGroup(names, false, listOf(top), markers(length, own), emptyList(), from?.let { 0 to it }, to?.let { 0 to it })
     }
     val rows = inner!!.map { o -> if (o is ArrayObj) BoxRow(o.id, cellsOf(o), null) else BoxRow(null, emptyList(), NULL_NOTE) }
     val width = rows.maxOf { it.cells.size }
-    val rowMarkers = markers(rows.size, pointers.take(1))
-    val columnMarkers = markers(width, pointers.drop(1))
+    // A variable of the program that holds one inner row (`int[] row = g[r]`) is indexed by the columns of that row.
+    val innerAliases = inner.filterIsInstance<ArrayObj>().flatMapTo(HashSet()) { namesHolding(step, it.id) }
+    val rowNames = pointers.filter { (name, _) -> aliases.any { name in uses.rows[it].orEmpty() } }
+    val columnNames = pointers.filter { (name, _) ->
+        aliases.any { name in uses.columns[it].orEmpty() } || innerAliases.any { name in uses.rows[it].orEmpty() }
+    }
+    // None of the pointers indexes this grid in the program: the lesson's order is all there is, first the row, then the columns.
+    val fallback = rowNames.isEmpty() && columnNames.isEmpty()
+    val loose = pointers.filter { (name, _) -> name !in uses.used }
+    val rowMarkers = markers(rows.size, if (fallback) loose.take(1) else rowNames)
+    val columnMarkers = markers(width, if (fallback) loose.drop(1) else columnNames)
     val flights = inner.mapIndexedNotNull { r, o -> (o as? ArrayObj)?.let { r to flight(step, previous, it.id) } }
         .firstOrNull { it.second.second != null }
     return BoxGroup(
@@ -188,6 +202,27 @@ private fun groupOf(
         flights?.let { f -> f.second.second?.let { f.first to it } },
     )
 }
+
+/** The names of the variables, in any frame of [step] and in the statics, that hold the object [id]. */
+private fun namesHolding(step: Step, id: HeapId): Set<String> {
+    val out = LinkedHashSet<String>()
+    for (frame in step.frames) {
+        for (scope in frame.scopes) {
+            for (variable in scope.variables) if ((variable.value as? Value.Ref)?.id == id) out.add(variable.name)
+        }
+    }
+    for (scope in step.statics) {
+        for (variable in scope.variables) if ((variable.value as? Value.Ref)?.id == id) out.add(variable.name)
+    }
+    return out
+}
+
+/**
+ * Whether the pointer [name] is drawn under an array that is held by the variables [aliases]: when the program indexes that
+ * array with it. A name the program never uses as an index (`lo` beside `a[mid]`) is the lesson's own choice and stays.
+ */
+private fun indexesOrNothing(uses: IndexUse.Uses, aliases: Set<String>, name: String): Boolean =
+    name !in uses.used || aliases.any { uses.indexes(it, name) }
 
 /**
  * The characters of [now] that differ from [before]: what is left when the text both share at the start and at the end

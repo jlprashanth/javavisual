@@ -199,6 +199,23 @@ fun CharGridCompare(
     }
 }
 
+/** The most rows of each grid [charGridCompareHeight] makes room for; more rows pan inside the grid. */
+private const val COMPARE_MAX_ROWS = 10
+
+/**
+ * The height [CharGridCompare] needs to show both outputs with all their lines (up to [COMPARE_MAX_ROWS] each): the line with
+ * the dots switch, the two titles and two grids as tall as the longer output. The page that holds it scrolls when it is taller
+ * than the room it has.
+ */
+fun charGridCompareHeight(expected: String, actual: String): Dp {
+    val rows = maxOf(buildCharGrid(expected).rowsAt(expected.length), buildCharGrid(actual).rowsAt(actual.length), 1)
+    val grid = CELL_HEIGHT * minOf(rows, COMPARE_MAX_ROWS) + GRID_PADDING * 2
+    return COMPARE_HEADER_HEIGHT + COMPARE_TITLE_HEIGHT + grid * 2
+}
+
+private val COMPARE_HEADER_HEIGHT = 48.dp
+private val COMPARE_TITLE_HEIGHT = 28.dp
+
 /**
  * The cell to outline in the expected grid and in the actual one. A place named by [line] and
  * [column] (from 1) is the same cell in both. Without one it is the cell of the first

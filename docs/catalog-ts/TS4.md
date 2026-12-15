@@ -22,7 +22,7 @@ console.log("B");
 ```checks
 steps : 17
 count event=Async : 6
-max-depth : 2
+max-depth : 1
 outcome : Normal
 ```
 
@@ -241,7 +241,7 @@ console.log("sync");
 ```checks
 steps : 24
 count event=Async : 8
-max-depth : 2
+max-depth : 1
 outcome : Normal
 ```
 
@@ -266,7 +266,7 @@ setTimeout(() => console.log("timer 2"), 0);
 ```checks
 steps : 20
 count event=Async : 8
-max-depth : 2
+max-depth : 1
 outcome : Normal
 ```
 
@@ -289,7 +289,7 @@ setTimeout(() => console.log("yes"), 20);
 ```checks
 steps : 11
 count event=Async : 3
-max-depth : 2
+max-depth : 1
 outcome : Normal
 ```
 
@@ -359,7 +359,7 @@ Promise.allSettled([Promise.resolve(1), Promise.reject(new Error("x"))]).then(rs
 ```checks
 steps : 25
 count event=Async : 10
-max-depth : 2
+max-depth : 1
 outcome : Normal
 ```
 
@@ -406,7 +406,7 @@ console.log("before");
 ```checks
 steps : 9
 count event=Async : 2
-max-depth : 2
+max-depth : 1
 outcome : Uncaught RangeError "late"
 ```
 
@@ -428,7 +428,7 @@ Promise.resolve().then(() => console.log("a")).then(() => console.log("b")).then
 ```checks
 steps : 46
 count event=Async : 25
-max-depth : 2
+max-depth : 1
 outcome : Normal
 ```
 
@@ -480,7 +480,7 @@ console.log("sync");
 ```checks
 steps : 21
 count event=Async : 8
-max-depth : 2
+max-depth : 1
 outcome : Normal
 ```
 

@@ -153,9 +153,13 @@ class VizAutoSelectTest {
         val held = step(frames = listOf(frame(variables = variables)), heap = heap)
         assertEquals(listOf(VizSpec.IndexedBoxes(listOf("a", "b"))), VizAutoSelect.select(trace(step(), held)))
 
-        // `i` held the index that was read; `n` never did.
-        val read = held.copy(reads = listOf(Loc.Element(HeapId(1), 2)))
-        assertEquals(listOf(VizSpec.IndexedBoxes(listOf("a", "b"), listOf("i"))), VizAutoSelect.select(trace(step(), held, read)))
+        // `i` stands in the subscript of the line that read; `n` does not, and `sum` merely holds the same number as the index.
+        val source = "int x = a[i] + n + sum;\ns[n] = 1;\n"
+        val readSpan = Span(1, 1, 1, 24)
+        val withSum = listOf(ref("a", 1), ref("b", 2), ref("c", 3), int("i", 2), int("n", 9), int("sum", 2))
+        val held2 = step(frames = listOf(frame(variables = withSum)), heap = heap)
+        val read = held2.copy(reads = listOf(Loc.Element(HeapId(1), 2)), span = readSpan)
+        assertEquals(listOf(VizSpec.IndexedBoxes(listOf("a", "b"), listOf("i"))), VizAutoSelect.select(trace(step(), held2, read, source = source)))
 
         // A written element counts the same way, and so does an element of text.
         val text = heapOf(TextObj(HeapId(1), "String", "word", true))
@@ -163,8 +167,9 @@ class VizAutoSelectTest {
             Event.Assign(Loc.Element(HeapId(1), 9), Value.Null, Value.Null, "="),
             listOf(frame(variables = listOf(ref("s", 1, "String"), int("n", 9)))),
             text,
+            span = Span(2, 1, 2, 11),
         )
-        assertEquals(listOf(VizSpec.IndexedBoxes(listOf("s"), listOf("n"))), VizAutoSelect.select(trace(step(), write)))
+        assertEquals(listOf(VizSpec.IndexedBoxes(listOf("s"), listOf("n"))), VizAutoSelect.select(trace(step(), write, source = source)))
     }
 
     @Test
