@@ -1,5 +1,6 @@
 package com.javavisual.lesson
 
+import com.javavisual.interp.ts.NodeOracle
 import com.javavisual.lesson.engine.Misconception
 import com.javavisual.lesson.engine.Misconceptions
 import com.javavisual.lesson.engine.Programs
@@ -20,6 +21,7 @@ import com.javavisual.trace.RunResult
 import com.javavisual.trace.Span
 import com.javavisual.trace.Step
 import com.javavisual.trace.Trace
+import com.javavisual.trace.WriteMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -333,5 +335,202 @@ class MisconceptionsTest {
     @Test
     fun everyRuleOfTheFileIsKnownAndInTheOrderOfTheDocument() {
         assertEquals(Misconceptions.RULES.map { it.id }, TestLessons.generic.rules.map { it.id })
+    }
+
+    // ---- TypeScript (TS8): the tsc codes of a driver line ----
+
+    private class TsCase(val code: String, val line: Int, val misconception: Misconception?)
+
+    /**
+     * Runs [code] with [driver] through the TypeScript runtime in [mode]; it must be rejected. The diagnostic the rule was found
+     * for must be one the real tsc gives too, with the same code and line (when Node.js and tsc are installed). [tscSays] is
+     * tsc's own code where the checker's differs for the same mistake (the checker says TS2322 where tsc names the missing member, TS2741).
+     */
+    private fun tsRejected(mode: WriteMode, code: String, driver: String, show: String? = null, tscSays: String? = null): TsCase {
+        val test = TestCase(id = "t1", driver = driver.trimIndent().split('\n'), show = show)
+        val assembled = TsLessons.programs.assemble(LanguageId.TYPESCRIPT, mode, code.trimIndent().split('\n'), test)
+        val ran = TsLessons.programs.run(LanguageId.TYPESCRIPT, assembled.source, Programs.LEARNER_LIMITS, overrides = test.inputs)
+        val diagnostics = (ran as? RunResult.Rejected)?.diagnostics ?: throw AssertionError("not rejected:\n${assembled.source}")
+        if (NodeOracle.available) {
+            val tsc = NodeOracle.ask(mapOf("x" to assembled.source)).getValue("x").diagnostics
+            for (d in diagnostics) {
+                assertTrue("tsc gives ${d.code} on line ${d.span.startLine}: ${tsc.map { "TS${it.code}@${it.line}" }}\n${assembled.source}", tsc.any { "TS${it.code}" == (tscSays ?: d.code) && it.line == d.span.startLine })
+            }
+        }
+        val found = Misconceptions.rejectedBy(diagnostics, assembled, test, LanguageId.TYPESCRIPT)
+        return TsCase(found?.first?.code ?: diagnostics.first().code, found?.first?.span?.startLine ?: diagnostics.first().span.startLine, found?.second)
+    }
+
+    private fun assertTsRule(rule: String?, case: TsCase, call: String? = null) {
+        assertEquals(case.code, rule, case.misconception?.id)
+        if (call != null) assertEquals(call, case.misconception?.values?.get("call"))
+    }
+
+    private val total = "function total(items: number[]): number {\n  return items.length;\n}"
+    private val playlist = "class Playlist {\n  private songs: string[] = [];\n  constructor(public name: String) {}\n  add(song: string): void {\n    this.songs.push(song);\n  }\n}"
+
+    @Test
+    fun aTypeScriptNameThatIsNotThereIsAMissingFunctionOrClass() {
+        val fn = tsRejected(WriteMode.FUNCTIONS, "function totl(items: number[]): number {\n  return 0;\n}", "console.log(total([1, 2]));", "total([1, 2])")
+        assertTsRule("no-such-function", fn.also { assertEquals("TS2552", it.code) }, "total([1, 2])")
+        val far = tsRejected(WriteMode.FUNCTIONS, "function count(items: number[]): number {\n  return 0;\n}", "console.log(sum([1, 2]));")
+        assertEquals("TS2304", far.code)
+        assertTsRule("no-such-function", far, "console.log(sum([1, 2]));")
+        val cls = tsRejected(WriteMode.TYPES, "class Playlst {\n}", "const p = new Playlist(\"run\");\nconsole.log(p);")
+        assertEquals("no-such-class", cls.misconception?.id)
+        val far2 = tsRejected(WriteMode.TYPES, "class Songs {\n}", "const p = new Playlist(\"run\");\nconsole.log(p);")
+        assertEquals("TS2304", far2.code)
+        assertEquals("no-such-class", far2.misconception?.id)
+    }
+
+    @Test
+    fun aTypeScriptPropertyThatIsNotThereIsAMissingMethodOrField() {
+        val method = tsRejected(WriteMode.TYPES, "class Playlist {\n  add(song: string): void {}\n}", "const p = new Playlist();\np.add(\"a\");\nconsole.log(p.next());", "add, next")
+        assertEquals("TS2339", method.code)
+        assertTsRule("no-such-method", method, "add, next")
+        val near = tsRejected(WriteMode.TYPES, "class Playlist {\n  nxt(): string { return \"\"; }\n}", "const p = new Playlist();\nconsole.log(p.next());")
+        assertEquals("TS2551", near.code)
+        assertEquals("no-such-method", near.misconception?.id)
+        val field = tsRejected(WriteMode.TYPES, "class Playlist {\n  constructor(title: string) {}\n}", "const p = new Playlist(\"run\");\nconsole.log(p.name);")
+        assertEquals("TS2339", field.code)
+        assertEquals("no-such-field", field.misconception?.id)
+    }
+
+    @Test
+    fun aTypeScriptPrivateMemberIsToldItIsPrivate() {
+        val field = tsRejected(WriteMode.TYPES, "class Playlist {\n  constructor(private name: string) {}\n}", "const p = new Playlist(\"run\");\nconsole.log(p.name);")
+        assertEquals("TS2341", field.code)
+        assertEquals("private-member", field.misconception?.id)
+        val method = tsRejected(WriteMode.TYPES, "class Playlist {\n  private next(): string { return \"\"; }\n}", "const p = new Playlist();\nconsole.log(p.next());")
+        assertEquals("private-member", method.misconception?.id)
+        val prot = tsRejected(WriteMode.TYPES, "class Playlist {\n  protected next(): string { return \"\"; }\n}", "const p = new Playlist();\nconsole.log(p.next());")
+        assertEquals("TS2445", prot.code)
+        assertEquals("private-member", prot.misconception?.id)
+    }
+
+    @Test
+    fun aTypeScriptCallThatDoesNotFitTheParametersIsWrongParametersOrWrongConstructor() {
+        val tooMany = tsRejected(WriteMode.FUNCTIONS, "function total(items: number[], extra: number): number {\n  return 0;\n}", "console.log(total([1, 2]));", "total([1, 2])")
+        assertEquals("TS2554", tooMany.code)
+        assertTsRule("wrong-parameters", tooMany, "total([1, 2])")
+        val none = tsRejected(WriteMode.FUNCTIONS, "function total(): number {\n  return 0;\n}", "console.log(total([1, 2]));")
+        assertEquals("wrong-parameters", none.misconception?.id)
+        val wrongType = tsRejected(WriteMode.FUNCTIONS, "function total(items: string): number {\n  return 0;\n}", "console.log(total([1, 2]));")
+        assertEquals("TS2345", wrongType.code)
+        assertEquals("wrong-parameters", wrongType.misconception?.id)
+        val method = tsRejected(WriteMode.TYPES, "class Playlist {\n  add(song: number): void {}\n}", "const p = new Playlist();\np.add(\"a\");")
+        assertEquals("TS2345", method.code)
+        assertEquals("wrong-parameters", method.misconception?.id)
+        val ctorFew = tsRejected(WriteMode.TYPES, "class Playlist {\n  constructor(a: string, b: number) {}\n}", "const p = new Playlist(\"run\");\nconsole.log(p);")
+        assertEquals("TS2554", ctorFew.code)
+        assertEquals("wrong-constructor", ctorFew.misconception?.id)
+        val ctorMany = tsRejected(WriteMode.TYPES, "class Playlist {\n}", "const p = new Playlist(\"run\");\nconsole.log(p);")
+        assertEquals("wrong-constructor", ctorMany.misconception?.id)
+        val ctorType = tsRejected(WriteMode.TYPES, "class Playlist {\n  constructor(n: number) {}\n}", "const p = new Playlist(\"run\");\nconsole.log(p);")
+        assertEquals("TS2345", ctorType.code)
+        assertEquals("wrong-constructor", ctorType.misconception?.id)
+    }
+
+    @Test
+    fun aTypeScriptDriverDataThatDoesNotFitTheLearnersTypeIsWrongParameters() {
+        val excess = tsRejected(WriteMode.FUNCTIONS, "interface Item {\n  name: string;\n}\nfunction names(items: Item[]): string {\n  return \"\";\n}", "console.log(names([\n  { name: \"pen\", price: 2 },\n]));")
+        assertEquals("TS2353", excess.code)
+        assertEquals("wrong-parameters", excess.misconception?.id)
+        val missing = tsRejected(WriteMode.FUNCTIONS, "interface Item {\n  name: string;\n  price: number;\n  stock: number;\n}\nfunction names(items: Item[]): string {\n  return \"\";\n}", "console.log(names([\n  { name: \"pen\", price: 2 },\n]));")
+        assertEquals("TS2741", missing.code)
+        assertEquals("wrong-parameters", missing.misconception?.id)
+        val inCtor = tsRejected(WriteMode.TYPES, "interface Spec {\n  name: string;\n  size: number;\n}\nclass Box {\n  constructor(spec: Spec) {}\n}", "const b = new Box({ name: \"a\" });\nconsole.log(b);")
+        assertEquals("wrong-constructor", inCtor.misconception?.id)
+    }
+
+    @Test
+    fun aTypeScriptValueOfTheWrongKindIsWrongReturnType() {
+        val label = "function label(n: number): string {\n  return \"x\";\n}"
+        val assigned = tsRejected(WriteMode.FUNCTIONS, label, "const n: number = label(3);\nconsole.log(n);", "label(3)")
+        assertEquals("TS2322", assigned.code)
+        assertTsRule("wrong-return-type", assigned, "label(3)")
+        val inLibrary = tsRejected(WriteMode.FUNCTIONS, label, "console.log(Math.round(label(3)));")
+        assertEquals("TS2345", inLibrary.code)
+        assertEquals("wrong-return-type", inLibrary.misconception?.id)
+        val member = tsRejected(WriteMode.FUNCTIONS, label, "console.log(label(3).push(1));")
+        assertEquals("TS2339", member.code)
+        assertEquals("wrong-return-type", member.misconception?.id)
+        val kept = tsRejected(WriteMode.FUNCTIONS, "function nums(): number {\n  return 1;\n}", "const q = nums();\nconsole.log(q.length);")
+        assertEquals("TS2339", kept.code)
+        assertEquals("wrong-return-type", kept.misconception?.id)
+        val indexed = tsRejected(WriteMode.FUNCTIONS, "function nums(): number {\n  return 1;\n}", "const q = nums();\nconsole.log(q[0]);")
+        assertEquals("TS7053", indexed.code)
+        assertEquals("wrong-return-type", indexed.misconception?.id)
+    }
+
+    @Test
+    fun aTypeScriptValueOfOneOfTheProgramsClassesWhereAnotherIsNeededIsNotAKindOf() {
+        val classes = "class Animal {\n  legs = 4;\n}\nclass Bird {\n  wings = 2;\n}\nfunction pet(): Bird {\n  return new Bird();\n}"
+        val assigned = tsRejected(WriteMode.TYPES, classes, "const a: Animal = pet();\nconsole.log(a);", tscSays = "TS2741")
+        assertEquals("TS2322", assigned.code)
+        assertEquals("not-a-kind-of", assigned.misconception?.id)
+        // tsc names the missing member (TS2741) where the checker says TS2322: the same rule.
+        val source = Assembled(source = "class Animal {\n  legs = 4;\n}\nclass Bird {\n  wings = 2;\n}\n\nconst a: Animal = new Bird();\n", editableFromLine = 1, editableLineCount = 5, indent = 0)
+        val missing = Diagnostic(DiagnosticKind.COMPILE, "TS2741", Span(8, 7, 8, 8), "legs is missing, but Animal needs it.")
+        assertEquals("not-a-kind-of", Misconceptions.rejected(listOf(missing), source, TestCase(id = "t1", driver = listOf("const a: Animal = new Bird();")), LanguageId.TYPESCRIPT)!!.id)
+        val argument = tsRejected(WriteMode.TYPES, classes + "\nfunction walk(a: Animal): number {\n  return a.legs;\n}", "console.log(walk(pet()));")
+        assertEquals("TS2345", argument.code)
+        assertEquals("not-a-kind-of", argument.misconception?.id)
+    }
+
+    @Test
+    fun aTypeScriptFunctionThatLogsWhereItShouldReturnIsToldSo() {
+        val logs = tsRejected(WriteMode.FUNCTIONS, "function total(items: number[]): number {\n  console.log(items.length);\n}", "console.log(total([1, 2]));", "total([1, 2])")
+        assertEquals("TS2355", logs.code)
+        assertEquals(1, logs.line)
+        assertTsRule("prints-instead-of-returns", logs, "total([1, 2])")
+        // Without show, the first driver line is the call.
+        val bare = tsRejected(WriteMode.FUNCTIONS, "function total(items: number[]): number {\n  console.log(items.length);\n}", "console.log(total([1, 2]));")
+        assertEquals("console.log(total([1, 2]));", bare.misconception?.values?.get("call"))
+        // A void value kept in a variable or tested: the driver line is about it.
+        val kept = tsRejected(WriteMode.FUNCTIONS, "function total(items: number[]): void {\n  console.log(items.length);\n}", "const n: number = total([1, 2]);\nconsole.log(n);", "total([1, 2])")
+        assertEquals("TS2322", kept.code)
+        assertTsRule("prints-instead-of-returns", kept, "total([1, 2])")
+        // The checker does not report TS1345 (a void value tested) as tsc does; the rule is for the compiler's code.
+        val driver = Assembled(source = "function total(items: number[]): void {\n}\n\nif (total([1, 2])) {\n}\n", editableFromLine = 1, editableLineCount = 2, indent = 0)
+        val test = TestCase(id = "t1", driver = listOf("if (total([1, 2])) {", "}"), show = "total([1, 2])")
+        val tested = Diagnostic(DiagnosticKind.COMPILE, "TS1345", Span(4, 5, 4, 19), "A value of type void cannot be tested.")
+        assertEquals("prints-instead-of-returns", Misconceptions.rejected(listOf(tested), driver, test, LanguageId.TYPESCRIPT)!!.id)
+    }
+
+    @Test
+    fun aTypeScriptErrorOnTheLearnersOwnLinesIsShownAsItIs() {
+        // TS2355 on a function that does not log, and every other code on an own line.
+        val silent = tsRejected(WriteMode.FUNCTIONS, "function total(items: number[]): number {\n  const n = items.length;\n}", "console.log(total([1, 2]));")
+        assertEquals("TS2355", silent.code)
+        assertNull(silent.misconception)
+        val own = tsRejected(WriteMode.FUNCTIONS, "function total(items: number[]): number {\n  return \"x\";\n}", "console.log(total([1, 2]));")
+        assertEquals("TS2322", own.code)
+        assertNull(own.misconception)
+        assertNull(tsRejected(WriteMode.FUNCTIONS, "function total(items: number[]): number {\n  return items.size;\n}", "console.log(total([1, 2]));").misconception)
+    }
+
+    @Test
+    fun aTypeScriptDiagnosticWithoutARuleLeavesTheCompilersMessage() {
+        // A callback parameter without a type on a driver line: not about the learner's function.
+        val other = tsRejected(WriteMode.FUNCTIONS, total, "console.log(total([1, 2].map((n) => n)));\nconst q = [1].map((n) => n + 1);\nconsole.log(missing);", null)
+        assertNull(other.misconception?.takeIf { it.id == "prints-instead-of-returns" })
+        // A name that is not called and is not a new class is not a missing function.
+        val variable = tsRejected(WriteMode.FUNCTIONS, total, "console.log(totals);")
+        assertEquals("TS2552", variable.code)
+        assertNull(variable.misconception)
+    }
+
+    @Test
+    fun theJavaRulesAreNotChangedByTheTypeScriptOnes() {
+        val test = TestCase(id = "t1", driver = listOf("System.out.println(show(7));"), show = "show(7)")
+        assertEquals("prints-instead-of-returns", Misconceptions.rejected(listOf(diagnostic("E008", 6)), assembled, test)!!.id)
+        assertEquals("prints-instead-of-returns", Misconceptions.rejected(listOf(diagnostic("E008", 6)), assembled, test, LanguageId.JAVA)!!.id)
+        // A Java code means nothing to a TypeScript lesson, and a tsc code nothing to a Java one.
+        assertNull(Misconceptions.rejected(listOf(diagnostic("E008", 6)), assembled, test, LanguageId.TYPESCRIPT))
+        assertNull(Misconceptions.rejected(listOf(diagnostic("TS2304", 6)), assembled, test))
+        // H001 is the same in both.
+        val inputs = TestCase(id = "t1", inputs = mapOf("n" to "5"))
+        assertEquals("input-variable-missing", Misconceptions.rejected(listOf(diagnostic("H001", 2, "There is no variable named n with a starting value.")), assembled, inputs, LanguageId.TYPESCRIPT)!!.id)
     }
 }

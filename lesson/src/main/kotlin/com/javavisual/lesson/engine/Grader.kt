@@ -130,9 +130,10 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         own: List<FixFeedback> = emptyList(),
     ): Feedback {
         report.rejected.firstOrNull()?.let { first ->
+            val language = LanguageId(lesson.language)
             val assembled = report.rejectedIn
             val test = report.rejectedTest
-            val found = if (assembled != null && test != null) Misconceptions.rejectedBy(report.rejected, assembled, test) else null
+            val found = if (assembled != null && test != null) Misconceptions.rejectedBy(report.rejected, assembled, test, language) else null
             val why = found?.second?.let(generic::text) ?: return Feedback(first.message, null, null, null, null)
             return Feedback(found.first.message, why, null, null, found.second.id)
         }

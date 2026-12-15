@@ -5,6 +5,7 @@ import com.javavisual.lesson.model.TestCase
 import com.javavisual.trace.Assembled
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.Event
+import com.javavisual.trace.LanguageId
 import com.javavisual.trace.LoopPart
 import com.javavisual.trace.LoopPos
 import com.javavisual.trace.Outcome
@@ -275,20 +276,34 @@ object Misconceptions {
      * the test around it: an error on a line of the test's `driver` (a line outside the
      * learner's own lines), or `H001` for an input variable that `main` does not declare.
      * Null when the diagnostics are about the learner's own lines.
+     *
+     * [language] is the lesson's: it chooses the table of diagnostic codes (Java's E-codes, or the TypeScript compiler's,
+     * see [TypeScriptDriverRules]). Java is the default, so every Java caller is as before.
      */
-    fun rejected(diagnostics: List<Diagnostic>, assembled: Assembled, test: TestCase): Misconception? =
-        rejectedBy(diagnostics, assembled, test)?.second
+    fun rejected(diagnostics: List<Diagnostic>, assembled: Assembled, test: TestCase, language: LanguageId = LanguageId.JAVA): Misconception? =
+        rejectedBy(diagnostics, assembled, test, language)?.second
 
     /** The same, with the diagnostic the rule was found for. */
-    fun rejectedBy(diagnostics: List<Diagnostic>, assembled: Assembled, test: TestCase): Pair<Diagnostic, Misconception>? {
+    fun rejectedBy(
+        diagnostics: List<Diagnostic>,
+        assembled: Assembled,
+        test: TestCase,
+        language: LanguageId = LanguageId.JAVA,
+    ): Pair<Diagnostic, Misconception>? {
         val own = assembled.editableFromLine until assembled.editableFromLine + assembled.editableLineCount
         for (diagnostic in diagnostics) {
             if (diagnostic.code == "H001") {
                 val name = test.inputs.keys.firstOrNull { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(diagnostic.message) } ?: continue
                 return diagnostic to Misconception("input-variable-missing", mapOf("name" to name))
             }
-            val rule = ruleFor(diagnostic, assembled) ?: continue
             val line = diagnostic.span.startLine
+            if (language == LanguageId.TYPESCRIPT) {
+                val rule = TypeScriptDriverRules.ruleFor(diagnostic, assembled, own = line in own) ?: continue
+                // A line of the learner's own (a function that logs) has no call on it: the test's name for its call stands in.
+                val call = test.show ?: (if (line in own) test.driver.firstOrNull() else assembled.source.split('\n').getOrNull(line - 1)).orEmpty().trim()
+                return diagnostic to Misconception(rule, mapOf("call" to call))
+            }
+            val rule = ruleFor(diagnostic, assembled) ?: continue
             if (line in own) continue
             val call = test.show ?: assembled.source.split('\n').getOrNull(line - 1).orEmpty().trim()
             return diagnostic to Misconception(rule, mapOf("call" to call))
