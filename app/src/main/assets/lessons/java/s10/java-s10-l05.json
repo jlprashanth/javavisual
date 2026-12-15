@@ -1,0 +1,698 @@
+{
+  "schema": 1,
+  "id": "java-s10-l05",
+  "language": "java",
+  "stage": 10,
+  "day": 137,
+  "title": "throw and your own exceptions",
+  "goal": "Make an exception class of your own and throw it instead of quietly ignoring a bad value.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l06",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "enter quietly ignores a load that is too heavy",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Lift lift = new Lift();",
+          "        lift.enter(120);",
+          "        lift.enter(100);",
+          "        System.out.println(\"load \" + lift.load);",
+          "    }",
+          "}",
+          "",
+          "class Lift {",
+          "    int load = 0;",
+          "",
+          "    void enter(int kg) {",
+          "        if (load + kg <= 200) {",
+          "            load = load + kg;",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "heapGraph"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 14,
+            "hit": 2,
+            "event": "Condition"
+          },
+          "text": "120 + 100 is 220, over 200: enter does nothing, and says nothing."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1
+          },
+          "text": "main cannot tell that the 100 kg never got in."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: enter throws an exception of your own",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Lift lift = new Lift();",
+          "        try {",
+          "            lift.enter(120);",
+          "            lift.enter(100);",
+          "        } catch (TooHeavy e) {",
+          "            System.out.println(e.getMessage());",
+          "        }",
+          "        System.out.println(\"load \" + lift.load);",
+          "    }",
+          "}",
+          "",
+          "class TooHeavy extends Exception {",
+          "    TooHeavy(String message) {",
+          "        super(message);",
+          "    }",
+          "}",
+          "",
+          "class Lift {",
+          "    int load = 0;",
+          "",
+          "    void enter(int kg) throws TooHeavy {",
+          "        if (load + kg > 200) {",
+          "            throw new TooHeavy(\"over by \" + (load + kg - 200));",
+          "        }",
+          "        load = load + kg;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "TooHeavy extends Exception: a checked exception of your own. super(message) keeps the message."
+        },
+        {
+          "at": {
+            "line": 25,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "enter checks first and throws: load + kg is never stored, so load stays 120."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "main catches it by its own name. getMessage() gives the text from super: over by 20."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One change: extends RuntimeException, no throws",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Lift lift = new Lift();",
+          "        try {",
+          "            lift.enter(120);",
+          "            lift.enter(100);",
+          "        } catch (TooHeavy e) {",
+          "            System.out.println(e.getMessage());",
+          "        }",
+          "        System.out.println(\"load \" + lift.load);",
+          "    }",
+          "}",
+          "",
+          "class TooHeavy extends RuntimeException {",
+          "    TooHeavy(String message) {",
+          "        super(message);",
+          "    }",
+          "}",
+          "",
+          "class Lift {",
+          "    int load = 0;",
+          "",
+          "    void enter(int kg) {",
+          "        if (load + kg > 200) {",
+          "            throw new TooHeavy(\"over by \" + (load + kg - 200));",
+          "        }",
+          "        load = load + kg;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 23,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "TooHeavy extends RuntimeException now: unchecked, so enter needs no throws."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "It is caught the same way. Checked or not decides only whether throws must be written."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "class Spill extends Exception { Spill(String message) { super(message); } } makes an exception of your own.",
+    "A method that throws it says throws, and what it changes before the throw stays changed.",
+    "Throw before changing anything, so a refused value leaves the object as it was."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int check(int pin) throws BadPin {",
+          "        if (pin < 1000) {",
+          "            throw new BadPin(\"too short: \" + pin);",
+          "        }",
+          "        return pin % 100;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        try {",
+          "            System.out.print(check(4321) + \" \");",
+          "            System.out.print(check(77) + \" \");",
+          "        } catch (BadPin e) {",
+          "            System.out.print(e.getMessage());",
+          "        }",
+          "    }",
+          "}",
+          "",
+          "class BadPin extends Exception {",
+          "    BadPin(String message) {",
+          "        super(message);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "21 BadPin",
+          "why": "getMessage gives the text handed to super(message), not the class name.",
+          "replay": {
+            "line": 14,
+            "hit": 1
+          }
+        },
+        {
+          "answer": "21 77 too short: 77",
+          "why": "check(77) throws before it gives anything back, so nothing is printed for it.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "Throw"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int add(int count, int n) {",
+          "        if (count + n > 10) {",
+          "            throw new Full(\"no room for \" + n);",
+          "        }",
+          "        return count + n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int count = 0;",
+          "        for (int i = 0; i < 4; i++) {",
+          "            try {",
+          "                count = add(count, 3);",
+          "            } catch (Full e) {",
+          "                System.out.print(e.getMessage() + \" \");",
+          "            }",
+          "        }",
+          "        System.out.print(count);",
+          "    }",
+          "}",
+          "",
+          "class Full extends RuntimeException {",
+          "    Full(String message) {",
+          "        super(message);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "no room for 3 12",
+          "why": "add throws before it gives back 12, so count = add(...) never stores: count stays 9.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "Throw"
+          }
+        },
+        {
+          "answer": "9",
+          "why": "The fourth round throws, and the catch prints the message first: no room for 3.",
+          "replay": {
+            "line": 15,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 19 runs. Write i, stock and missing right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int take(int stock, int n) {",
+          "        if (n > stock) {",
+          "            throw new Shortage(n - stock);",
+          "        }",
+          "        return stock - n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int stock = 9;",
+          "        int missing = 0;",
+          "        int[] want = {4, 7, 3, 2};",
+          "        for (int i = 0; i < 4; i++) {",
+          "            try {",
+          "                stock = take(stock, want[i]);",
+          "            } catch (Shortage e) {",
+          "                missing = missing + e.need;",
+          "            }",
+          "            System.out.println(i + \" \" + stock + \" \" + missing);",
+          "        }",
+          "    }",
+          "}",
+          "",
+          "class Shortage extends RuntimeException {",
+          "    int need;",
+          "",
+          "    Shortage(int need) {",
+          "        this.need = need;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 19
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "stock"
+        },
+        {
+          "var": "missing"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the round: 0 to 3.",
+        "stock": "When take throws, stock = take(...) stores nothing, so stock stays as it was.",
+        "missing": "The catch reads the exception's own field, need: how many were missing."
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 13,
+          "columns": [
+            "i",
+            "stock",
+            "missing"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Card.pay(amount) takes amount off the balance and gives back what is left. If that would go below 0, it throws NoFunds and changes nothing.",
+    "mode": "types",
+    "code": [
+      "class NoFunds extends Exception {",
+      "    NoFunds(String message) {",
+      "        super(message);",
+      "    }",
+      "}",
+      "",
+      "class Card {",
+      "    int balance;",
+      "",
+      "    Card(int balance) {",
+      "        this.balance = balance;",
+      "    }",
+      "",
+      "    int pay(int amount) throws NoFunds {",
+      "        int left = balance - amount;",
+      "        balance = left;",
+      "        if (left < 0) {",
+      "            throw new NoFunds(\"short by \" + (-left));",
+      "        }",
+      "        return left;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class NoFunds extends Exception {",
+      "    NoFunds(String message) {",
+      "        super(message);",
+      "    }",
+      "}",
+      "",
+      "class Card {",
+      "    int balance;",
+      "",
+      "    Card(int balance) {",
+      "        this.balance = balance;",
+      "    }",
+      "",
+      "    int pay(int amount) throws NoFunds {",
+      "        int left = balance - amount;",
+      "        if (left < 0) {",
+      "            throw new NoFunds(\"short by \" + (-left));",
+      "        }",
+      "        balance = left;",
+      "        return left;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Card c = new Card(50);",
+          "try {",
+          "    c.pay(80);",
+          "} catch (NoFunds e) {",
+          "    System.out.println(e.getMessage());",
+          "}",
+          "System.out.println(c.balance);"
+        ],
+        "show": "new Card(50), pay(80), then the balance"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Card c = new Card(50);",
+          "try {",
+          "    System.out.println(c.pay(20));",
+          "} catch (NoFunds e) {",
+          "    System.out.println(e.getMessage());",
+          "}",
+          "System.out.println(c.balance);"
+        ],
+        "show": "new Card(50), pay(20), then the balance"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Card c = new Card(30);",
+          "try {",
+          "    System.out.println(c.pay(30));",
+          "    System.out.println(c.pay(1));",
+          "} catch (NoFunds e) {",
+          "    System.out.println(e.getMessage());",
+          "}",
+          "System.out.println(c.balance);"
+        ],
+        "show": "new Card(30), pay(30), pay(1), then the balance",
+        "edge": "the balance goes to exactly 0"
+      }
+    ],
+    "bugWhy": "balance was changed before the check, so a refused payment still took the money. Check first, throw, and change balance only after.",
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Tank, made with a capacity. Its",
+      "method fill adds litres and gives back the level.",
+      "If they do not fit, it adds none and throws your",
+      "own checked Spill: \"spill k\", k litres too many."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Tank t = new Tank(100);",
+          "try {",
+          "    System.out.println(t.fill(60));",
+          "    System.out.println(t.fill(50));",
+          "} catch (Spill e) {",
+          "    System.out.println(e.getMessage());",
+          "}"
+        ],
+        "show": "new Tank(100), fill(60), fill(50)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Tank t = new Tank(50);",
+          "try {",
+          "    t.fill(80);",
+          "} catch (Spill e) {",
+          "    System.out.println(e.getMessage());",
+          "}",
+          "try {",
+          "    System.out.println(t.fill(50));",
+          "} catch (Spill e) {",
+          "    System.out.println(\"again\");",
+          "}"
+        ],
+        "show": "new Tank(50), fill(80), then fill(50)",
+        "edge": "a spill changes nothing"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Tank t = new Tank(100);",
+          "try {",
+          "    System.out.println(t.fill(100));",
+          "} catch (Spill e) {",
+          "    System.out.println(e.getMessage());",
+          "}"
+        ],
+        "show": "new Tank(100), fill(100)",
+        "edge": "exactly the capacity"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Tank t = new Tank(0);",
+          "try {",
+          "    System.out.println(t.fill(1));",
+          "} catch (Spill e) {",
+          "    System.out.println(e.getMessage());",
+          "}"
+        ],
+        "show": "new Tank(0), fill(1)",
+        "edge": "a tank of capacity 0"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Tank t = new Tank(100);",
+          "try {",
+          "    System.out.println(t.fill(30));",
+          "    System.out.println(t.fill(30));",
+          "    System.out.println(t.fill(30));",
+          "    System.out.println(t.fill(30));",
+          "} catch (Spill e) {",
+          "    System.out.println(e.getMessage());",
+          "}"
+        ],
+        "show": "new Tank(100), fill(30) four times"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Tank t = new Tank(10);",
+          "try {",
+          "    System.out.println(t.fill(0));",
+          "} catch (Spill e) {",
+          "    System.out.println(e.getMessage());",
+          "}"
+        ],
+        "show": "new Tank(10), fill(0)",
+        "edge": "0 litres"
+      }
+    ],
+    "solution": [
+      "class Spill extends Exception {",
+      "    Spill(String message) {",
+      "        super(message);",
+      "    }",
+      "}",
+      "",
+      "class Tank {",
+      "    int capacity;",
+      "    int level = 0;",
+      "",
+      "    Tank(int capacity) {",
+      "        this.capacity = capacity;",
+      "    }",
+      "",
+      "    int fill(int litres) throws Spill {",
+      "        if (level + litres > capacity) {",
+      "            throw new Spill(\"spill \" + (level + litres - capacity));",
+      "        }",
+      "        level = level + litres;",
+      "        return level;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "adds-first",
+        "line": 16,
+        "find": "if (level + litres > capacity) {",
+        "replace": "level = level + litres; if (level > capacity) {",
+        "also": {
+          "line": 19,
+          "find": "level = level + litres;",
+          "replace": ""
+        },
+        "why": "The litres were added before the check, so a spill still changed the level. Check first, and add only if they fit."
+      },
+      {
+        "id": "full-spills",
+        "line": 16,
+        "find": "> capacity",
+        "replace": ">= capacity",
+        "why": "Filling to exactly the capacity was a spill. The litres fit when the level is at most the capacity."
+      },
+      {
+        "id": "spills-all",
+        "line": 17,
+        "find": "(level + litres - capacity)",
+        "replace": "litres",
+        "why": "The message gave all the litres. It says how many are too many: level plus litres minus the capacity."
+      },
+      {
+        "id": "message-lost",
+        "line": 3,
+        "find": "super(message);",
+        "replace": "",
+        "why": "getMessage() gave null: the message never reached Exception. Hand it on with super(message)."
+      }
+    ],
+    "hints": [
+      "Write Spill like any exception of your own: it extends Exception and hands its message to super. In fill, check whether the level plus the litres passes the capacity: if so throw, else add.",
+      "A tank of 100. fill 60: 0 + 60 = 60 fits, so the level is 60. fill 50: 60 + 50 = 110, over 100 by 10, so throw spill 10 and add nothing. The level stays 60."
+    ],
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

@@ -1,0 +1,540 @@
+{
+  "schema": 1,
+  "id": "java-s10-l06",
+  "language": "java",
+  "stage": 10,
+  "day": 138,
+  "title": "Stage 10 finale: validated input",
+  "goal": "One try for each text, a catch for each fault, and a count that grows only inside try.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s10-l05",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "One bad text does not stop the rest",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int seat(String text) {",
+          "        int n = Integer.parseInt(text);",
+          "        return n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        String[] tries = {\"12\", \"40\", \"1x\"};",
+          "        for (String t : tries) {",
+          "            try {",
+          "                System.out.println(\"seat \" + seat(t));",
+          "            } catch (NumberFormatException e) {",
+          "                System.out.println(t + \" is not a number\");",
+          "            }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 11,
+            "hit": 2
+          },
+          "text": "40 is a whole number, so parseInt takes it. But the seats are numbered 1 to 30."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "1x throws, and the catch says what was wrong. The try is inside the loop."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: a rule of our own, as our own exception",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int seat(String text) throws NoSeat {",
+          "        int n = Integer.parseInt(text);",
+          "        if (n < 1 || n > 30) {",
+          "            throw new NoSeat(\"no seat \" + n);",
+          "        }",
+          "        return n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        String[] tries = {\"12\", \"40\", \"1x\"};",
+          "        for (String t : tries) {",
+          "            try {",
+          "                System.out.println(\"seat \" + seat(t));",
+          "            } catch (NumberFormatException e) {",
+          "                System.out.println(t + \" is not a number\");",
+          "            } catch (NoSeat e) {",
+          "                System.out.println(e.getMessage());",
+          "            }",
+          "        }",
+          "    }",
+          "}",
+          "",
+          "class NoSeat extends Exception {",
+          "    NoSeat(String message) {",
+          "        super(message);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "40 is a number but breaks the rule, 1 to 30: seat throws a NoSeat of its own."
+        },
+        {
+          "at": {
+            "line": 17,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "Each kind of problem has its own catch, and its own words."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "1x fails earlier, in parseInt, so the rule is never checked."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A text can be wrong in two ways: not a number, or outside the rule.",
+    "A count that grows inside try after the risky call is skipped when the call throws.",
+    "Put the most exact catch first: NumberFormatException before its parents."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int floor(String t) {",
+          "        int f = Integer.parseInt(t);",
+          "        if (f < 0 || f > 9) {",
+          "            throw new IllegalArgumentException(\"no floor \" + f);",
+          "        }",
+          "        return f;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        String[] go = {\"3\", \"12\", \"up\", \"0\"};",
+          "        for (String t : go) {",
+          "            try {",
+          "                System.out.print(floor(t) + \" \");",
+          "            } catch (NumberFormatException e) {",
+          "                System.out.print(\"? \");",
+          "            } catch (IllegalArgumentException e) {",
+          "                System.out.print(e.getMessage() + \" \");",
+          "            }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "3 no floor 12 ?",
+          "why": "0 is inside the rule: 0 < 0 is false and 0 > 9 is false, so floor gives back 0.",
+          "replay": {
+            "line": 7,
+            "hit": 2,
+            "event": "Return"
+          }
+        },
+        {
+          "answer": "3 no floor 12 For input string: \"up\" 0",
+          "why": "A NumberFormatException is also an IllegalArgumentException, but the first catch that matches wins: ?.",
+          "replay": {
+            "line": 15,
+            "hit": 1,
+            "event": "Catch"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int get(String s) {",
+          "        int n = Integer.parseInt(s);",
+          "        if (n == 0) {",
+          "            throw new IllegalArgumentException(\"zero\");",
+          "        }",
+          "        return n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        String[] in = {\"3\", \"0\", \"x\", \"4\"};",
+          "        int ok = 0;",
+          "        int sum = 0;",
+          "        for (String s : in) {",
+          "            try {",
+          "                sum = sum + get(s);",
+          "                ok++;",
+          "            } catch (RuntimeException e) {",
+          "                sum = sum - 1;",
+          "            }",
+          "        }",
+          "        System.out.println(ok + \" \" + sum);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4 5",
+          "why": "ok++ is in try, after get. When get throws, ok++ is skipped: only 3 and 4 count.",
+          "replay": {
+            "line": 18,
+            "hit": 1,
+            "event": "Catch"
+          }
+        },
+        {
+          "answer": "2 7",
+          "why": "Each catch takes 1 off: 3 - 1 - 1 + 4 = 5.",
+          "replay": {
+            "line": 19,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 20 runs. Write t, ok and bad right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int check(int t) {",
+          "        if (t < -50 || t > 60) {",
+          "            throw new IllegalArgumentException(\"odd \" + t);",
+          "        }",
+          "        return t;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int[] temps = {21, -60, 35, 70, 18};",
+          "        int ok = 0;",
+          "        int bad = 0;",
+          "        for (int t : temps) {",
+          "            try {",
+          "                check(t);",
+          "                ok++;",
+          "            } catch (IllegalArgumentException e) {",
+          "                bad++;",
+          "            }",
+          "            System.out.println(t + \" \" + ok + \" \" + bad);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 20
+      },
+      "columns": [
+        {
+          "var": "t"
+        },
+        {
+          "var": "ok"
+        },
+        {
+          "var": "bad"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "t": "t is the temperature of this round.",
+        "ok": "ok grows only when check gives back: -60 and 70 throw first, and ok++ is skipped.",
+        "bad": "bad grows in the catch: below -50 or above 60 breaks the rule."
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 13,
+          "columns": [
+            "t",
+            "ok",
+            "bad"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Votes.count(votes) prints spoilt and the vote for each vote that is not a whole number, and gives back how many votes are numbers.",
+    "mode": "types",
+    "code": [
+      "class Votes {",
+      "    static int count(String[] votes) {",
+      "        int valid = 0;",
+      "        for (String v : votes) {",
+      "            try {",
+      "                int n = Integer.parseInt(v);",
+      "            } catch (NumberFormatException e) {",
+      "                System.out.println(\"spoilt \" + v);",
+      "            }",
+      "            valid++;",
+      "        }",
+      "        return valid;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Votes {",
+      "    static int count(String[] votes) {",
+      "        int valid = 0;",
+      "        for (String v : votes) {",
+      "            try {",
+      "                int n = Integer.parseInt(v);",
+      "                valid++;",
+      "            } catch (NumberFormatException e) {",
+      "                System.out.println(\"spoilt \" + v);",
+      "            }",
+      "        }",
+      "        return valid;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(Votes.count(new String[] {\"1\", \"x\", \"2\"}));"
+        ],
+        "show": "Votes.count({\"1\", \"x\", \"2\"})"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(Votes.count(new String[] {\"3\", \"3\"}));"
+        ],
+        "show": "Votes.count({\"3\", \"3\"})"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(Votes.count(new String[] {\"no\", \"\"}));"
+        ],
+        "show": "Votes.count({\"no\", \"\"})",
+        "edge": "no vote is a number"
+      }
+    ],
+    "bugWhy": "valid++ came after the whole try, so it ran for spoilt votes too. Put it in try after parseInt: it is skipped when parseInt throws.",
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "main starts with texts, an array of texts. Each",
+      "should be a mark from 0 to 100. Print each bad",
+      "text with \": not a number\" or \": out of range\",",
+      "then \"N marks, total T\". Use your own exception."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "texts": "new String[] {\"70\", \"x\", \"105\", \"88\"}"
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "texts": "new String[] {}"
+        },
+        "edge": "no texts"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "texts": "new String[] {\"0\", \"100\"}"
+        },
+        "edge": "0 and 100 are marks"
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "texts": "new String[] {\"-1\", \"101\"}"
+        },
+        "edge": "just outside: -1 and 101"
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "texts": "new String[] {\"12\", \"3.5\", \"40\"}"
+        }
+      },
+      {
+        "id": "t6",
+        "inputs": {
+          "texts": "new String[] {\"99\", \"99\", \"abc\", \"1\"}"
+        }
+      }
+    ],
+    "solution": [
+      "public class Main {",
+      "    static int read(String text) throws BadMark {",
+      "        int n = Integer.parseInt(text);",
+      "        if (n < 0 || n > 100) {",
+      "            throw new BadMark(\"out of range\");",
+      "        }",
+      "        return n;",
+      "    }",
+      "",
+      "    public static void main(String[] args) {",
+      "        String[] texts = {\"70\", \"x\", \"105\", \"88\"};",
+      "        int count = 0;",
+      "        int total = 0;",
+      "        for (String t : texts) {",
+      "            try {",
+      "                total = total + read(t);",
+      "                count++;",
+      "            } catch (NumberFormatException e) {",
+      "                System.out.println(t + \": not a number\");",
+      "            } catch (BadMark e) {",
+      "                System.out.println(t + \": \" + e.getMessage());",
+      "            }",
+      "        }",
+      "        System.out.println(count + \" marks, total \" + total);",
+      "    }",
+      "}",
+      "",
+      "class BadMark extends Exception {",
+      "    BadMark(String message) {",
+      "        super(message);",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "counts-bad-ones",
+        "line": 17,
+        "find": "count++;",
+        "replace": "",
+        "also": {
+          "line": 22,
+          "find": "}",
+          "replace": "} count++;"
+        },
+        "why": "Bad texts were counted too: count grew after the whole try. Count inside try, after the mark was read."
+      },
+      {
+        "id": "100-out",
+        "line": 4,
+        "find": "n > 100",
+        "replace": "n >= 100",
+        "why": "100 was called out of range. A mark goes from 0 to 100, both included."
+      },
+      {
+        "id": "no-low-end",
+        "line": 4,
+        "find": "n < 0 ||",
+        "replace": "",
+        "why": "-1 was taken as a mark. The rule has two ends: below 0 is out of range too."
+      },
+      {
+        "id": "message-lost",
+        "line": 30,
+        "find": "super(message);",
+        "replace": "",
+        "why": "The line said null: the message never reached Exception. Hand it on with super(message)."
+      }
+    ],
+    "hints": [
+      "Write an exception class of your own and a method that reads one text, throwing yours outside 0 to 100. In main, for each text, add the mark and count it in a try, with one catch for not a number and one for yours.",
+      "70, x, 105, 88: 70 is a mark, total 70, count 1. x is not a number: print x: not a number. 105 is a number but over 100: print 105: out of range. 88: total 158, count 2. Print 2 marks, total 158."
+    ],
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      }
+    ]
+  }
+}

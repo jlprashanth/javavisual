@@ -61,6 +61,13 @@
       "lessons": ["java-s09-l01", "java-s09-l02", "java-s09-l03", "java-s09-l04", "java-s09-l05",
         "java-s09-l06", "java-s09-l07", "java-s09-l08", "java-s09-l09", "java-s09-l10", "java-s09-l11",
         "java-s09-l12"]
+    },
+    {
+      "id": "s10",
+      "number": 10,
+      "title": "Exceptions",
+      "lessons": ["java-s10-l01", "java-s10-l02", "java-s10-l03", "java-s10-l04", "java-s10-l05",
+        "java-s10-l06"]
     }
   ]
 }

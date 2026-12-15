@@ -1,0 +1,597 @@
+{
+  "schema": 1,
+  "id": "java-s10-l02",
+  "language": "java",
+  "stage": 10,
+  "day": 134,
+  "title": "try and catch",
+  "goal": "A throw inside try skips the rest of try and jumps to the first catch that matches.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l10",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "try and catch: the jump",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int total = 10;",
+          "        int people = 0;",
+          "        try {",
+          "            System.out.println(\"start\");",
+          "            int each = total / people;",
+          "            System.out.println(\"each \" + each);",
+          "        } catch (ArithmeticException e) {",
+          "            System.out.println(\"caught \" + e.getMessage());",
+          "        }",
+          "        System.out.println(\"end\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "10 / 0 throws, as on Day 133. But this line is inside try."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "The rest of try is skipped: line 8 never runs. Control jumps to the catch for ArithmeticException."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1
+          },
+          "text": "e is the exception object. e.getMessage() is its message: / by zero."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1
+          },
+          "text": "After the catch the program goes on, and end is printed. No crash."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: people is 2, nothing throws",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int total = 10;",
+          "        int people = 2;",
+          "        try {",
+          "            System.out.println(\"start\");",
+          "            int each = total / people;",
+          "            System.out.println(\"each \" + each);",
+          "        } catch (ArithmeticException e) {",
+          "            System.out.println(\"caught \" + e.getMessage());",
+          "        }",
+          "        System.out.println(\"end\");",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1
+          },
+          "text": "Nothing threw, so try runs to its end."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1
+          },
+          "text": "The catch was skipped: it runs only when something in try throws."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Several catches: the first that matches wins",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int per(String total, int people) {",
+          "        int t = Integer.parseInt(total);",
+          "        return t / people;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        String[] totals = {\"12\", \"x\", \"8\"};",
+          "        int[] people = {3, 2, 0};",
+          "        for (int i = 0; i < 3; i++) {",
+          "            try {",
+          "                System.out.println(per(totals[i], people[i]));",
+          "            } catch (NumberFormatException e) {",
+          "                System.out.println(\"not a number\");",
+          "            } catch (RuntimeException e) {",
+          "                System.out.println(\"other: \" + e.getMessage());",
+          "            }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "parseInt(\"x\") throws a NumberFormatException inside per. per's frame is thrown away."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "main's try catches it. The catches are tried from the top: the first one matches."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 3,
+            "event": "Condition"
+          },
+          "text": "After the catch the loop goes on with the next round. The try is inside the loop."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "8 / 0 is no NumberFormatException but is a RuntimeException: the second catch takes it. Parents go last."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "When something in try throws, the rest of try is skipped and the first matching catch runs.",
+    "After the catch the program goes on after the whole try; with no throw every catch is skipped.",
+    "A catch matches its type and every type below it, so a parent type comes after its children."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {6, 4, 2};",
+          "        int sum = 0;",
+          "        try {",
+          "            for (int i = 0; i < 5; i++) {",
+          "                sum = sum + a[i];",
+          "            }",
+          "            sum = sum * 10;",
+          "        } catch (ArrayIndexOutOfBoundsException e) {",
+          "            sum = sum + 1;",
+          "        }",
+          "        System.out.println(sum);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "121",
+          "why": "a[3] throws, so the rest of try is skipped: sum * 10 never runs. The catch adds 1 to 12.",
+          "replay": {
+            "line": 10,
+            "hit": 1,
+            "event": "Catch"
+          }
+        },
+        {
+          "answer": "12",
+          "why": "The catch runs when a[3] throws: sum + 1 makes 13.",
+          "replay": {
+            "line": 11,
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int per(String s) {",
+          "        try {",
+          "            int n = Integer.parseInt(s);",
+          "            return 60 / n;",
+          "        } catch (ArithmeticException e) {",
+          "            return 0;",
+          "        } catch (RuntimeException e) {",
+          "            return -1;",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(per(\"4\") + \" \" + per(\"0\") + \" \" + per(\"z\"));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "15 0 0",
+          "why": "A NumberFormatException is not an ArithmeticException, so the first catch does not match. The second does: -1.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Catch"
+          }
+        },
+        {
+          "answer": "15 -1 -1",
+          "why": "60 / 0 throws an ArithmeticException, and the first catch matches it. The first match wins: 0.",
+          "replay": {
+            "line": 6,
+            "hit": 1,
+            "event": "Catch"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 13 runs. Write i, good and bad right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String[] t = {\"5\", \"a\", \"12\", \"b\", \"3\"};",
+          "        int good = 0;",
+          "        int bad = 0;",
+          "        for (int i = 0; i < t.length; i++) {",
+          "            try {",
+          "                int n = Integer.parseInt(t[i]);",
+          "                good = good + n;",
+          "            } catch (NumberFormatException e) {",
+          "                bad = bad + 1;",
+          "            }",
+          "            System.out.println(i + \" \" + good + \" \" + bad);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 13
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "good"
+        },
+        {
+          "var": "bad"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of this round: 0 to 4.",
+        "good": "good grows by the number only when parseInt worked; on a throw, line 9 is skipped.",
+        "bad": "bad grows in the catch, once for each text that is not a whole number."
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "good",
+            "bad"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Shop.units(text, perBox) gives back the number in text times perBox, or 0 when text is not a whole number: \"3\" with 4 gives 12.",
+    "mode": "types",
+    "code": [
+      "class Shop {",
+      "    static int units(String text, int perBox) {",
+      "        try {",
+      "            int boxes = Integer.parseInt(text);",
+      "            return boxes * perBox;",
+      "        } catch (ArithmeticException e) {",
+      "            return 0;",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Shop {",
+      "    static int units(String text, int perBox) {",
+      "        try {",
+      "            int boxes = Integer.parseInt(text);",
+      "            return boxes * perBox;",
+      "        } catch (NumberFormatException e) {",
+      "            return 0;",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(Shop.units(\"3\", 4));"
+        ],
+        "show": "Shop.units(\"3\", 4)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(Shop.units(\"x\", 4));"
+        ],
+        "show": "Shop.units(\"x\", 4)",
+        "edge": "not a number"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(Shop.units(\"0\", 9));"
+        ],
+        "show": "Shop.units(\"0\", 9)",
+        "edge": "0 boxes"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "System.out.println(Shop.units(\"\", 2));"
+        ],
+        "show": "Shop.units(\"\", 2)",
+        "edge": "an empty text"
+      }
+    ],
+    "bugWhy": "parseInt throws a NumberFormatException. A catch takes only its own type and the types below it, and ArithmeticException is another branch.",
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Menu with a method named",
+      "pick. It is given dish names and a text. It gives",
+      "back the dish with that number (the first is 1),",
+      "bad if it is not a number, none if no such dish."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "String[] d = {\"soup\", \"rice\", \"tea\"};",
+          "System.out.println(Menu.pick(d, \"2\"));"
+        ],
+        "show": "Menu.pick({soup, rice, tea}, \"2\")",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "String[] d = {\"soup\", \"rice\", \"tea\"};",
+          "System.out.println(Menu.pick(d, \"two\"));"
+        ],
+        "show": "Menu.pick({soup, rice, tea}, \"two\")",
+        "edge": "not a number"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "String[] d = {\"soup\", \"rice\", \"tea\"};",
+          "System.out.println(Menu.pick(d, \"4\"));"
+        ],
+        "show": "Menu.pick({soup, rice, tea}, \"4\")",
+        "edge": "one past the last dish"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "String[] d = {\"soup\", \"rice\", \"tea\"};",
+          "System.out.println(Menu.pick(d, \"0\"));"
+        ],
+        "show": "Menu.pick({soup, rice, tea}, \"0\")",
+        "edge": "0 is no dish"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "String[] d = {\"soup\", \"rice\", \"tea\"};",
+          "System.out.println(Menu.pick(d, \"3\"));"
+        ],
+        "show": "Menu.pick({soup, rice, tea}, \"3\")"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "String[] d = {\"soup\", \"rice\", \"tea\"};",
+          "System.out.println(Menu.pick(d, \"1\"));"
+        ],
+        "show": "Menu.pick({soup, rice, tea}, \"1\")"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "String[] d = {\"soup\", \"rice\", \"tea\"};",
+          "System.out.println(Menu.pick(d, \"\"));"
+        ],
+        "show": "Menu.pick({soup, rice, tea}, \"\")",
+        "edge": "an empty text"
+      },
+      {
+        "id": "t8",
+        "driver": [
+          "String[] d = {\"soup\", \"rice\", \"tea\"};",
+          "System.out.println(Menu.pick(d, \"-1\"));"
+        ],
+        "show": "Menu.pick({soup, rice, tea}, \"-1\")"
+      }
+    ],
+    "solution": [
+      "class Menu {",
+      "    static String pick(String[] dishes, String text) {",
+      "        try {",
+      "            int n = Integer.parseInt(text);",
+      "            return dishes[n - 1];",
+      "        } catch (NumberFormatException e) {",
+      "            return \"bad\";",
+      "        } catch (ArrayIndexOutOfBoundsException e) {",
+      "            return \"none\";",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "box-n",
+        "line": 5,
+        "find": "dishes[n - 1]",
+        "replace": "dishes[n]",
+        "why": "Dish 2 gave the third dish. The first dish is number 1 but sits in box 0: use the box n - 1."
+      },
+      {
+        "id": "answers-swapped",
+        "line": 7,
+        "find": "\"bad\"",
+        "replace": "\"none\"",
+        "also": {
+          "line": 9,
+          "find": "\"none\"",
+          "replace": "\"bad\""
+        },
+        "why": "The two answers are swapped. parseInt throws for a text that is not a number: bad. A missing box: none."
+      },
+      {
+        "id": "one-catch",
+        "line": 6,
+        "find": "NumberFormatException",
+        "replace": "RuntimeException",
+        "also": {
+          "line": 8,
+          "find": "ArrayIndexOutOfBoundsException",
+          "replace": "Exception"
+        },
+        "why": "Every problem gave bad: the first catch took both kinds. Catch each type on its own, with its own answer."
+      }
+    ],
+    "hints": [
+      "In a try, turn the text into a number and give back the dish in box number minus 1. Add one catch for a text that is not a number and one for a box that is not there.",
+      "The dishes are soup, rice, tea and the text is 2. 2 is a number, and dish 2 sits in box 1: rice. With 4, box 3 is past tea, the last box: none. With two, it is not a number: bad."
+    ],
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "dishes"
+        ]
+      }
+    ]
+  }
+}

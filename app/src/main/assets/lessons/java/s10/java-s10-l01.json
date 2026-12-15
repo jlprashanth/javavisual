@@ -1,0 +1,592 @@
+{
+  "schema": 1,
+  "id": "java-s10-l01",
+  "language": "java",
+  "stage": 10,
+  "day": 133,
+  "title": "What an exception does",
+  "goal": "A failed step throws an exception that leaves every frame down to main; check first.",
+  "minutes": 20,
+  "warmup": {
+    "lesson": "java-s05-l20",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "10 / 0 stops the program",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int total = 10;",
+          "        int people = 0;",
+          "        System.out.println(\"start\");",
+          "        int each = total / people;",
+          "        System.out.println(\"each \" + each);",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:ArithmeticException"
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1
+          },
+          "text": "start is printed. Whatever happens later, it stays printed."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "total / people is 10 / 0, which has no answer. Java throws an ArithmeticException."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Unwind"
+          },
+          "text": "Nothing handles it, so main stops on line 6. each is never made; line 7 never runs."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The same 10 / 0, inside a method",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int share(int total, int people) {",
+          "        int each = total / people;",
+          "        return each;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(\"start\");",
+          "        int each = share(10, 0);",
+          "        System.out.println(\"each \" + each);",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:ArithmeticException"
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "10 / 0 throws inside share. Line 4 never runs, so share has nothing to give back."
+        },
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "Unwind"
+          },
+          "text": "share's frame is thrown away. The exception lands in main, on line 9, the call."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Unwind"
+          },
+          "text": "main gets no value for each, so it stops too. The program ends here."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Three frames deep: the loop never finishes",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int part(int[] a, int i) {",
+          "        return 100 / a[i];",
+          "    }",
+          "",
+          "    static int sum(int[] a) {",
+          "        int s = 0;",
+          "        for (int i = 0; i < a.length; i++) {",
+          "            s = s + part(a, i);",
+          "            System.out.println(\"s \" + s);",
+          "        }",
+          "        return s;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int[] a = {50, 20, 0, 25};",
+          "        System.out.println(sum(a));",
+          "        System.out.println(\"end\");",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:ArithmeticException"
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "a[2] is 0, so 100 / 0 throws in part, three frames deep."
+        },
+        {
+          "at": {
+            "line": 3,
+            "hit": 1,
+            "event": "Unwind"
+          },
+          "text": "part's frame is thrown away. The exception lands in sum, on line 9."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Unwind"
+          },
+          "text": "s does not change, and the loop never reaches box 3: sum's frame goes too."
+        },
+        {
+          "at": {
+            "line": 17,
+            "hit": 1,
+            "event": "Unwind"
+          },
+          "text": "main stops as well: end is never printed. s 2 and s 7 stay printed."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "An exception stops the statement, leaves each method's frame, and ends main: output so far stays.",
+    "A throw has a type and a message, such as ArithmeticException and / by zero.",
+    "&& skips its right side when its left side is false: check the value before the operation."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print before the program stops?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] a = {4, 7, 9};",
+          "        for (int i = 0; i <= a.length; i++) {",
+          "            System.out.print(a[i] + \" \");",
+          "        }",
+          "        System.out.println(\"done\");",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:ArrayIndexOutOfBoundsException"
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4 7 9 done",
+          "why": "i <= 3 lets i reach 3, and a has no box 3: a[3] throws. The program stops before done.",
+          "replay": {
+            "line": 5,
+            "hit": 1,
+            "event": "Throw"
+          }
+        },
+        {
+          "answer": "4 7",
+          "why": "a[2] is 9, the last box, and it is printed. Box 3, after it, is the one that throws.",
+          "replay": {
+            "line": 5,
+            "hit": 3,
+            "event": "Print"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ],
+          "pointers": [
+            "i"
+          ]
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print before the program stops?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int twice(String s) {",
+          "        int n = Integer.parseInt(s);",
+          "        return n * 2;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        String[] in = {\"4\", \"10\", \"x\", \"3\"};",
+          "        int total = 0;",
+          "        for (int i = 0; i < in.length; i++) {",
+          "            total = total + twice(in[i]);",
+          "            System.out.print(total + \" \");",
+          "        }",
+          "        System.out.println(\"total \" + total);",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:NumberFormatException"
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "8 28 34 total 34",
+          "why": "x is not a whole number, so parseInt throws. Nothing skips it: box 3 and the last line never run.",
+          "replay": {
+            "line": 3,
+            "hit": 1,
+            "event": "Throw"
+          }
+        },
+        {
+          "answer": "8 28 total 28",
+          "why": "The exception does not only end the loop. It leaves main too, so the last line never runs.",
+          "replay": {
+            "line": 11,
+            "hit": 1,
+            "event": "Unwind"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 11 runs. Write i, ok and sum right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] d = {5, 0, 2, 0};",
+          "        int ok = 0;",
+          "        int sum = 0;",
+          "        for (int i = 0; i < d.length; i++) {",
+          "            if (d[i] != 0) {",
+          "                sum = sum + 20 / d[i];",
+          "                ok = ok + 1;",
+          "            }",
+          "            System.out.println(i + \" \" + ok + \" \" + sum);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 11
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "ok"
+        },
+        {
+          "var": "sum"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of this round: 0 to 3.",
+        "ok": "ok grows only when d[i] is not 0, the rounds where 20 / d[i] is safe.",
+        "sum": "A box holding 0 is skipped before the division, so nothing throws and sum stays."
+      },
+      "viz": [
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "d"
+          ],
+          "pointers": [
+            "i"
+          ]
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "ok",
+            "sum"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Stock.enough(items, boxes) answers whether each box gets at least 3 items: 12 items in 4 boxes is true. With 0 boxes the answer is false.",
+    "mode": "types",
+    "code": [
+      "class Stock {",
+      "    static boolean enough(int items, int boxes) {",
+      "        return items / boxes >= 3 && boxes > 0;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Stock {",
+      "    static boolean enough(int items, int boxes) {",
+      "        return boxes > 0 && items / boxes >= 3;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(Stock.enough(12, 4));"
+        ],
+        "show": "Stock.enough(12, 4)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(Stock.enough(5, 0));"
+        ],
+        "show": "Stock.enough(5, 0)",
+        "edge": "no boxes"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(Stock.enough(7, 3));"
+        ],
+        "show": "Stock.enough(7, 3)"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "System.out.println(Stock.enough(0, 0));"
+        ],
+        "show": "Stock.enough(0, 0)",
+        "edge": "no items and no boxes"
+      }
+    ],
+    "bugWhy": "items / boxes ran first, so 5 / 0 threw. && skips its right side only when the left side is false: put boxes > 0 first.",
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Trips with a method named",
+      "fast. It is given two arrays, km and hours, one",
+      "box per trip. It gives back how many trips have",
+      "km / hours of 50 or more, leaving out 0 hours."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int[] km = {120, 90, 50, 200};",
+          "int[] hours = {2, 2, 0, 3};",
+          "System.out.println(Trips.fast(km, hours));"
+        ],
+        "show": "Trips.fast({120, 90, 50, 200}, {2, 2, 0, 3})",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int[] km = {};",
+          "int[] hours = {};",
+          "System.out.println(Trips.fast(km, hours));"
+        ],
+        "show": "Trips.fast({}, {})",
+        "edge": "no trips"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int[] km = {100};",
+          "int[] hours = {2};",
+          "System.out.println(Trips.fast(km, hours));"
+        ],
+        "show": "Trips.fast({100}, {2})",
+        "edge": "exactly 50"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int[] km = {80, 30};",
+          "int[] hours = {0, 0};",
+          "System.out.println(Trips.fast(km, hours));"
+        ],
+        "show": "Trips.fast({80, 30}, {0, 0})",
+        "edge": "every trip has 0 hours"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "int[] km = {99, 150, 60};",
+          "int[] hours = {2, 3, 1};",
+          "System.out.println(Trips.fast(km, hours));"
+        ],
+        "show": "Trips.fast({99, 150, 60}, {2, 3, 1})"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int[] km = {500, 40};",
+          "int[] hours = {10, 0};",
+          "System.out.println(Trips.fast(km, hours));"
+        ],
+        "show": "Trips.fast({500, 40}, {10, 0})"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "int[] km = {10, 300};",
+          "int[] hours = {1, 5};",
+          "System.out.println(Trips.fast(km, hours));"
+        ],
+        "show": "Trips.fast({10, 300}, {1, 5})"
+      }
+    ],
+    "solution": [
+      "class Trips {",
+      "    static int fast(int[] km, int[] hours) {",
+      "        int count = 0;",
+      "        for (int i = 0; i < km.length; i++) {",
+      "            if (hours[i] != 0 && km[i] / hours[i] >= 50) {",
+      "                count++;",
+      "            }",
+      "        }",
+      "        return count;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "more-than",
+        "line": 5,
+        "find": ">= 50",
+        "replace": "> 50",
+        "why": "A trip of exactly 50 was left out. 100 km in 2 hours is 50, and 50 or more counts."
+      },
+      {
+        "id": "starts-at-1",
+        "line": 4,
+        "find": "int i = 0",
+        "replace": "int i = 1",
+        "why": "The first trip was never looked at. Box 0 is a trip too: start at 0."
+      },
+      {
+        "id": "last-left-out",
+        "line": 4,
+        "find": "i < km.length",
+        "replace": "i < km.length - 1",
+        "why": "The last trip was never looked at. i < km.length already stops before the end."
+      },
+      {
+        "id": "counts-zero-hours",
+        "line": 5,
+        "find": "hours[i] != 0 && ",
+        "replace": "hours[i] == 0 || ",
+        "why": "Trips of 0 hours were counted. Leave them out: count only when hours are not 0 and the speed is 50 or more."
+      }
+    ],
+    "hints": [
+      "Walk the trips with one counter. Count a trip only when its hours are not 0 and km divided by hours is 50 or more, checked in that order.",
+      "120 km in 2 hours: 120 / 2 = 60, count 1. 90 in 2: 45, too slow. 50 in 0 hours: the hours are 0, so skip it before dividing. 200 in 3: 66, count 2. Give back 2."
+    ],
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "km"
+        ],
+        "pointers": [
+          "i"
+        ]
+      }
+    ]
+  }
+}

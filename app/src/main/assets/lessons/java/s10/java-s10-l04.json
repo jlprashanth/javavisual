@@ -1,0 +1,654 @@
+{
+  "schema": 1,
+  "id": "java-s10-l04",
+  "language": "java",
+  "stage": 10,
+  "day": 136,
+  "title": "Checked and unchecked",
+  "goal": "A checked exception must be caught or passed on with throws; an unchecked one need not.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s10-l01",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A checked exception: caught by the caller",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.io.IOException;",
+          "",
+          "public class Main {",
+          "    static String read(String name) throws IOException {",
+          "        if (name.isEmpty()) {",
+          "            throw new IOException(\"no name\");",
+          "        }",
+          "        return \"text of \" + name;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        try {",
+          "            System.out.println(read(\"a.txt\"));",
+          "            System.out.println(read(\"\"));",
+          "        } catch (IOException e) {",
+          "            System.out.println(\"could not read: \" + e.getMessage());",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "throws IOException in the header warns every caller: read may throw one."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "throw new IOException(...) makes the exception and throws it, here, on purpose."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "IOException is checked: main must catch it, as here, or say throws IOException itself."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "main passes it on instead",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.io.IOException;",
+          "",
+          "public class Main {",
+          "    static String read(String name) throws IOException {",
+          "        if (name.isEmpty()) {",
+          "            throw new IOException(\"no name\");",
+          "        }",
+          "        return \"text of \" + name;",
+          "    }",
+          "",
+          "    public static void main(String[] args) throws IOException {",
+          "        System.out.println(read(\"a.txt\"));",
+          "        System.out.println(read(\"\"));",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:IOException"
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 12,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "main has no try. Its header says throws IOException: it passes the exception on."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "read throws, as before, and its frame is thrown away."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1,
+            "event": "Unwind"
+          },
+          "text": "There is nobody below main, so the program stops. Passing on only moves the problem."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Unchecked: no throws needed",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int age(String text) {",
+          "        int n = Integer.parseInt(text);",
+          "        if (n < 0) {",
+          "            throw new IllegalArgumentException(\"below 0\");",
+          "        }",
+          "        return n;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        String[] in = {\"30\", \"-2\", \"abc\"};",
+          "        for (int i = 0; i < 3; i++) {",
+          "            try {",
+          "                System.out.println(age(in[i]));",
+          "            } catch (RuntimeException e) {",
+          "                System.out.println(\"bad: \" + e.getMessage());",
+          "            }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "IllegalArgumentException is unchecked: age throws it with no throws in its header."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "Unchecked exceptions may still be caught. RuntimeException is their parent."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 2,
+            "event": "Catch"
+          },
+          "text": "parseInt's NumberFormatException is unchecked too, and this catch takes it."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A checked exception such as IOException must be caught or named in throws.",
+    "throw new IOException(message) makes the exception and throws it; throws passes it up a frame.",
+    "An unchecked exception such as IllegalArgumentException needs no throws."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.io.IOException;",
+          "",
+          "public class Main {",
+          "    static int open(int n) throws IOException {",
+          "        if (n > 2) {",
+          "            throw new IOException(\"too many\");",
+          "        }",
+          "        return n * 10;",
+          "    }",
+          "",
+          "    static int both(int a, int b) throws IOException {",
+          "        return open(a) + open(b);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        try {",
+          "            System.out.print(both(1, 2) + \" \");",
+          "            System.out.print(both(2, 5) + \" \");",
+          "        } catch (IOException e) {",
+          "            System.out.print(e.getMessage());",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "30 20 too many",
+          "why": "open(5) throws, so both never adds: open(2)'s 20 is lost with both's frame.",
+          "replay": {
+            "line": 12,
+            "hit": 1,
+            "event": "Unwind"
+          }
+        },
+        {
+          "answer": "30 20",
+          "why": "both passes the exception on, and main's catch prints its message: too many.",
+          "replay": {
+            "line": 19,
+            "hit": 1,
+            "event": "Catch"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int seat(int row) {",
+          "        if (row > 9) {",
+          "            throw new IllegalArgumentException(\"no row \" + row);",
+          "        }",
+          "        System.out.print(\"row \" + row + \" \");",
+          "        return row * 4;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        try {",
+          "            System.out.print(seat(2) + \" \");",
+          "            System.out.print(seat(12) + \" \");",
+          "        } catch (IllegalArgumentException e) {",
+          "            System.out.print(e.getMessage());",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "row 2 8 row 12 no row 12",
+          "why": "throw ends seat at once: the print after it never runs for 12.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "Throw"
+          }
+        },
+        {
+          "answer": "row 2 8 no row",
+          "why": "The message is built when the exception is made: \"no row \" + 12.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "Throw"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 20 runs. Write n, sum and lost right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.io.IOException;",
+          "",
+          "public class Main {",
+          "    static int load(int n) throws IOException {",
+          "        if (n % 3 == 0) {",
+          "            throw new IOException(\"bad \" + n);",
+          "        }",
+          "        return 20 / (5 - n);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int sum = 0;",
+          "        int lost = 0;",
+          "        for (int n = 1; n <= 6; n++) {",
+          "            try {",
+          "                sum = sum + load(n);",
+          "            } catch (IOException | ArithmeticException e) {",
+          "                lost = lost + 1;",
+          "            }",
+          "            System.out.println(n + \" \" + sum + \" \" + lost);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 20
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "sum"
+        },
+        {
+          "var": "lost"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "n": "n counts the rounds: 1 to 6.",
+        "sum": "load gives back 20 / (5 - n). When load throws, line 16 never adds: sum stays.",
+        "lost": "The catch takes either type: an IOException for 3 and 6, an ArithmeticException for 5, as 5 - 5 is 0."
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 14,
+          "columns": [
+            "n",
+            "sum",
+            "lost"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Loader.loadOr(text, other) gives back the number in text, or other when text is empty or is not a whole number.",
+    "mode": "types",
+    "code": [
+      "import java.io.IOException;",
+      "",
+      "class Loader {",
+      "    static int load(String text) throws IOException {",
+      "        if (text.isEmpty()) {",
+      "            throw new IOException(\"empty\");",
+      "        }",
+      "        return Integer.parseInt(text);",
+      "    }",
+      "",
+      "    static int loadOr(String text, int other) {",
+      "        try {",
+      "            return load(text);",
+      "        } catch (IOException e) {",
+      "            return other;",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.io.IOException;",
+      "",
+      "class Loader {",
+      "    static int load(String text) throws IOException {",
+      "        if (text.isEmpty()) {",
+      "            throw new IOException(\"empty\");",
+      "        }",
+      "        return Integer.parseInt(text);",
+      "    }",
+      "",
+      "    static int loadOr(String text, int other) {",
+      "        try {",
+      "            return load(text);",
+      "        } catch (IOException | NumberFormatException e) {",
+      "            return other;",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "System.out.println(Loader.loadOr(\"12\", 0));"
+        ],
+        "show": "Loader.loadOr(\"12\", 0)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "System.out.println(Loader.loadOr(\"\", 5));"
+        ],
+        "show": "Loader.loadOr(\"\", 5)",
+        "edge": "an empty text"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "System.out.println(Loader.loadOr(\"x\", 7));"
+        ],
+        "show": "Loader.loadOr(\"x\", 7)",
+        "edge": "not a number"
+      },
+      {
+        "id": "f4",
+        "driver": [
+          "System.out.println(Loader.loadOr(\"-4\", 1));"
+        ],
+        "show": "Loader.loadOr(\"-4\", 1)"
+      }
+    ],
+    "bugWhy": "throws names only the checked IOException, but parseInt's unchecked NumberFormatException comes out too. Catch both, as the Trace did: A | B.",
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Disk. size gets sizes and box k:",
+      "it gives back sizes[k] or throws an IOException",
+      "\"no file k\" when there is no box k. total gets",
+      "sizes and wanted boxes, adds up, prints misses."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int[] s = {40, 10, 25};",
+          "System.out.println(Disk.total(s, new int[] {1, 5, 0}));"
+        ],
+        "show": "Disk.total({40, 10, 25}, {1, 5, 0})",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int[] s = {40, 10, 25};",
+          "System.out.println(Disk.total(s, new int[] {0, 2}));"
+        ],
+        "show": "Disk.total({40, 10, 25}, {0, 2})"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int[] s = {40, 10, 25};",
+          "try {",
+          "    System.out.println(Disk.size(s, 3));",
+          "} catch (IOException e) {",
+          "    System.out.println(\"caught \" + e.getMessage());",
+          "}"
+        ],
+        "show": "Disk.size({40, 10, 25}, 3), caught",
+        "edge": "one past the last box"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int[] s = {40, 10, 25};",
+          "try {",
+          "    System.out.println(Disk.size(s, -1));",
+          "} catch (IOException e) {",
+          "    System.out.println(\"caught \" + e.getMessage());",
+          "}"
+        ],
+        "show": "Disk.size({40, 10, 25}, -1), caught",
+        "edge": "box -1"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "int[] s = {40, 10, 25};",
+          "try {",
+          "    System.out.println(Disk.size(s, 2));",
+          "} catch (IOException e) {",
+          "    System.out.println(\"caught \" + e.getMessage());",
+          "}"
+        ],
+        "show": "Disk.size({40, 10, 25}, 2), caught"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int[] s = {40, 10, 25};",
+          "System.out.println(Disk.total(s, new int[] {}));"
+        ],
+        "show": "Disk.total({40, 10, 25}, {})",
+        "edge": "no boxes wanted"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "int[] s = {40, 10, 25};",
+          "System.out.println(Disk.total(s, new int[] {2, 2, 9, -3}));"
+        ],
+        "show": "Disk.total({40, 10, 25}, {2, 2, 9, -3})"
+      },
+      {
+        "id": "t8",
+        "driver": [
+          "int[] s = {40, 10, 25};",
+          "try {",
+          "    System.out.println(Disk.size(s, 0));",
+          "} catch (IOException e) {",
+          "    System.out.println(\"caught \" + e.getMessage());",
+          "}"
+        ],
+        "show": "Disk.size({40, 10, 25}, 0), caught",
+        "edge": "box 0"
+      }
+    ],
+    "solution": [
+      "import java.io.IOException;",
+      "",
+      "class Disk {",
+      "    static int size(int[] sizes, int k) throws IOException {",
+      "        if (k < 0 || k >= sizes.length) {",
+      "            throw new IOException(\"no file \" + k);",
+      "        }",
+      "        return sizes[k];",
+      "    }",
+      "",
+      "    static int total(int[] sizes, int[] wanted) {",
+      "        int sum = 0;",
+      "        for (int k : wanted) {",
+      "            try {",
+      "                sum = sum + size(sizes, k);",
+      "            } catch (IOException e) {",
+      "                System.out.println(e.getMessage());",
+      "            }",
+      "        }",
+      "        return sum;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "last-box-missing",
+        "line": 5,
+        "find": "k >= sizes.length",
+        "replace": "k >= sizes.length - 1",
+        "why": "The last box was called missing. Box sizes.length - 1 exists: only k at sizes.length or more is no file."
+      },
+      {
+        "id": "box-0-missing",
+        "line": 5,
+        "find": "k < 0",
+        "replace": "k <= 0",
+        "why": "Box 0 was called missing. 0 is the first box: only a k below 0 is no file."
+      },
+      {
+        "id": "no-number",
+        "line": 6,
+        "find": "\"no file \" + k",
+        "replace": "\"no file\"",
+        "why": "The message must say which box: no file, a space, then k."
+      },
+      {
+        "id": "stops-at-miss",
+        "line": 17,
+        "find": "System.out.println(e.getMessage());",
+        "replace": "return sum;",
+        "why": "The first miss ended total, so later boxes were not added. Print the message and let the loop go on."
+      },
+      {
+        "id": "miss-not-printed",
+        "line": 17,
+        "find": "System.out.println(e.getMessage());",
+        "replace": "",
+        "why": "Each miss must print the exception's message, no file and k, then the loop goes on."
+      }
+    ],
+    "hints": [
+      "size checks k first and throws an IOException with the box number in its message, and its header says throws IOException. total calls size for each wanted box in a try, adds what comes back, and prints the message in the catch.",
+      "Sizes 40, 10, 25 and boxes 1, 5, 0. Box 1 holds 10: the sum is 10. Box 5 is past the last box, 2, so size throws no file 5: print it and go on. Box 0 holds 40: 10 + 40 = 50. Give back 50."
+    ],
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "sizes"
+        ]
+      }
+    ]
+  }
+}

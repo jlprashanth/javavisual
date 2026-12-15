@@ -106,8 +106,8 @@ class Stage8Days117To120Test {
         val course = LessonJson.parseCourse(TestLessons.courseText)
         val stage = course.stages.single { it.id == "s08" }
         assertEquals((1..14).map { "java-s08-l%02d".format(it) }, stage.lessons)
-        assertEquals(course.stages[course.stages.size - 2], stage)
-        assertEquals((1..132).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals(course.stages[course.stages.size - 3], stage)
+        assertEquals((1..138).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     @Test

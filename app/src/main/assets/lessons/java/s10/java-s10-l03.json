@@ -1,0 +1,587 @@
+{
+  "schema": 1,
+  "id": "java-s10-l03",
+  "language": "java",
+  "stage": 10,
+  "day": 135,
+  "title": "finally",
+  "goal": "finally runs whether try ends, a catch runs, a return happens, or an exception goes on.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s10-l02",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "finally runs in both cases",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void cut(int cake, int people) {",
+          "        try {",
+          "            System.out.println(\"each \" + cake / people);",
+          "        } catch (ArithmeticException e) {",
+          "            System.out.println(\"no one to share with\");",
+          "        } finally {",
+          "            System.out.println(\"knife away\");",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        cut(12, 4);",
+          "        cut(12, 0);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Finally"
+          },
+          "text": "try ended normally, and finally runs after it."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "12 / 0 threw this time, and the catch takes it."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2,
+            "event": "Finally"
+          },
+          "text": "finally runs after the catch too: knife away is printed in both cases."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: no catch in cut",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static void cut(int cake, int people) {",
+          "        try {",
+          "            System.out.println(\"each \" + cake / people);",
+          "        } finally {",
+          "            System.out.println(\"knife away\");",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        try {",
+          "            cut(12, 4);",
+          "            cut(12, 0);",
+          "        } catch (ArithmeticException e) {",
+          "            System.out.println(\"main caught it\");",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 4,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "12 / 0 throws, and cut has no catch. A try may have only a finally."
+        },
+        {
+          "at": {
+            "line": 5,
+            "hit": 2,
+            "event": "Finally"
+          },
+          "text": "finally still runs, before cut's frame is thrown away."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1,
+            "event": "Catch"
+          },
+          "text": "Then the exception goes on to main, which catches it."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "finally runs even past a return",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int parse(String s) {",
+          "        try {",
+          "            return Integer.parseInt(s);",
+          "        } catch (NumberFormatException e) {",
+          "            return -1;",
+          "        } finally {",
+          "            System.out.println(\"checked \" + s);",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int a = parse(\"42\");",
+          "        System.out.println(\"a is \" + a);",
+          "        int b = parse(\"hi\");",
+          "        System.out.println(\"b is \" + b);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Finally"
+          },
+          "text": "return has picked 42, but the method does not leave yet: finally runs first."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1
+          },
+          "text": "Only now does 42 reach main. checked 42 was printed before a is 42."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2,
+            "event": "Finally"
+          },
+          "text": "The catch's return -1 waits for finally too."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "finally runs after try ends normally, after a catch, and after a return picks its value.",
+    "An exception no catch handles still runs finally before it leaves the method.",
+    "A try with finally and no catch is the way to always switch something off."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int half(int n) {",
+          "        try {",
+          "            return n / 2;",
+          "        } finally {",
+          "            System.out.print(\"F \");",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.print(half(10) + \" \");",
+          "        System.out.print(half(7) + \" \");",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "5 F 3 F",
+          "why": "finally runs before half gives its value back, and main prints the value after that.",
+          "replay": {
+            "line": 5,
+            "hit": 1,
+            "event": "Finally"
+          }
+        },
+        {
+          "answer": "5 3",
+          "why": "finally always runs, even when try gives back a value with return.",
+          "replay": {
+            "line": 5,
+            "hit": 1,
+            "event": "Finally"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int get(int[] a, int i) {",
+          "        try {",
+          "            return a[i];",
+          "        } finally {",
+          "            System.out.print(\"[\" + i + \"] \");",
+          "        }",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int[] a = {7, 8};",
+          "        try {",
+          "            System.out.print(get(a, 1) + \" \");",
+          "            System.out.print(get(a, 2) + \" \");",
+          "        } catch (ArrayIndexOutOfBoundsException e) {",
+          "            System.out.print(\"none\");",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[1] 8 none",
+          "why": "a[2] throws, but finally still runs and prints [2] before get's frame is thrown away.",
+          "replay": {
+            "line": 5,
+            "hit": 2,
+            "event": "Finally"
+          }
+        },
+        {
+          "answer": "8 [1] none",
+          "why": "finally runs before get gives back 8, so [1] comes before 8.",
+          "replay": {
+            "line": 5,
+            "hit": 1,
+            "event": "Finally"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "indexedBoxes",
+          "vars": [
+            "a"
+          ]
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 14 runs. Write i, sum and done right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] d = {4, 0, 5, 0};",
+          "        int done = 0;",
+          "        int sum = 0;",
+          "        for (int i = 0; i < d.length; i++) {",
+          "            try {",
+          "                sum = sum + 20 / d[i];",
+          "            } catch (ArithmeticException e) {",
+          "                sum = sum - 1;",
+          "            } finally {",
+          "                done = done + 1;",
+          "            }",
+          "            System.out.println(i + \" \" + sum + \" \" + done);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 14
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "sum"
+        },
+        {
+          "var": "done"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "i": "i is the box of this round: 0 to 3.",
+        "sum": "sum grows by 20 / d[i], or the catch takes 1 off when d[i] is 0.",
+        "done": "finally runs every round, after try or after the catch: done grows by 1 each time."
+      },
+      "viz": [
+        {
+          "type": "exceptionUnwind"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 6,
+          "columns": [
+            "i",
+            "sum",
+            "done"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Oven.bake(mins, tray) prints bake and the minutes of that tray, or no tray and its number. It must print off at the end, in every case.",
+    "mode": "types",
+    "code": [
+      "class Oven {",
+      "    static void bake(int[] mins, int tray) {",
+      "        try {",
+      "            System.out.println(\"bake \" + mins[tray]);",
+      "        } catch (ArrayIndexOutOfBoundsException e) {",
+      "            System.out.println(\"no tray \" + tray);",
+      "            System.out.println(\"off\");",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "class Oven {",
+      "    static void bake(int[] mins, int tray) {",
+      "        try {",
+      "            System.out.println(\"bake \" + mins[tray]);",
+      "        } catch (ArrayIndexOutOfBoundsException e) {",
+      "            System.out.println(\"no tray \" + tray);",
+      "        } finally {",
+      "            System.out.println(\"off\");",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Oven.bake(new int[] {20, 35}, 1);"
+        ],
+        "show": "Oven.bake({20, 35}, 1)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Oven.bake(new int[] {20, 35}, 2);"
+        ],
+        "show": "Oven.bake({20, 35}, 2)",
+        "edge": "no such tray"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Oven.bake(new int[] {40}, 0);"
+        ],
+        "show": "Oven.bake({40}, 0)",
+        "edge": "the only tray"
+      }
+    ],
+    "bugWhy": "off was in the catch, so it was printed only when something went wrong. A finally block runs in every case.",
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      },
+      {
+        "type": "indexedBoxes",
+        "vars": [
+          "mins"
+        ]
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class named Pump with a method named run.",
+      "It is given a text. It prints on, then the number",
+      "in the text, then off, and gives the number back.",
+      "Not a number: still print off, and let it throw."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int n = Pump.run(\"5\");",
+          "System.out.println(\"got \" + n);"
+        ],
+        "show": "Pump.run(\"5\"), then print got and the number",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "try {",
+          "    Pump.run(\"x\");",
+          "    System.out.println(\"no\");",
+          "} catch (NumberFormatException e) {",
+          "    System.out.println(\"caught\");",
+          "}"
+        ],
+        "show": "Pump.run(\"x\") inside a try that catches",
+        "edge": "not a number"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int a = Pump.run(\"12\");",
+          "int b = Pump.run(\"7\");",
+          "System.out.println(a + b);"
+        ],
+        "show": "Pump.run(\"12\") and Pump.run(\"7\"), then the sum"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "try {",
+          "    Pump.run(\"\");",
+          "    System.out.println(\"no\");",
+          "} catch (NumberFormatException e) {",
+          "    System.out.println(\"caught\");",
+          "}"
+        ],
+        "show": "Pump.run(\"\") inside a try that catches",
+        "edge": "an empty text"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "System.out.println(Pump.run(\"-3\"));"
+        ],
+        "show": "System.out.println(Pump.run(\"-3\"))"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "System.out.println(Pump.run(\"0\"));"
+        ],
+        "show": "System.out.println(Pump.run(\"0\"))",
+        "edge": "0"
+      }
+    ],
+    "solution": [
+      "class Pump {",
+      "    static int run(String text) {",
+      "        System.out.println(\"on\");",
+      "        try {",
+      "            int n = Integer.parseInt(text);",
+      "            System.out.println(n);",
+      "            return n;",
+      "        } finally {",
+      "            System.out.println(\"off\");",
+      "        }",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "off-in-try",
+        "line": 6,
+        "find": "System.out.println(n);",
+        "replace": "System.out.println(n); System.out.println(\"off\");",
+        "also": {
+          "line": 9,
+          "find": "System.out.println(\"off\");",
+          "replace": ""
+        },
+        "why": "off was printed only when the text was a number. In finally it is printed when parseInt throws too."
+      },
+      {
+        "id": "catches-it",
+        "line": 8,
+        "find": "} finally {",
+        "replace": "} catch (NumberFormatException e) { return -1; } finally {",
+        "why": "The exception was caught inside run, so the caller never heard of it. Let it go on: finally needs no catch."
+      },
+      {
+        "id": "off-first",
+        "line": 3,
+        "find": "System.out.println(\"on\");",
+        "replace": "System.out.println(\"on\"); System.out.println(\"off\");",
+        "also": {
+          "line": 9,
+          "find": "System.out.println(\"off\");",
+          "replace": ""
+        },
+        "why": "off came before the number. finally runs at the end of try, so the number comes first, then off."
+      },
+      {
+        "id": "number-not-printed",
+        "line": 6,
+        "find": "System.out.println(n);",
+        "replace": "",
+        "why": "The number must be printed between on and off: print it in try, after reading it."
+      }
+    ],
+    "hints": [
+      "Print on first. In a try, read the number, print it and give it back. Print off in a finally block: it runs after the return, and when parseInt throws.",
+      "With 5: print on. 5 is a number, so print 5, and the method is about to give 5 back. finally runs first: print off. Then 5 reaches the caller, which prints got 5."
+    ],
+    "viz": [
+      {
+        "type": "exceptionUnwind"
+      }
+    ]
+  }
+}

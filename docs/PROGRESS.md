@@ -34,6 +34,7 @@ Device steps skipped in cloud sessions (no phone attached; see "Cloud sessions" 
 - M47: check app (`-PunlockAll=true`), still to see: the Learn stage lists 12 lessons, Days 121 to 132; Day 127 Watch 1 (5, 21 and 37 chained in bucket 5 is cut off by the bottom of the Buckets card at the last step and needs a scroll) and Watch 3's banner `grows to 32 buckets` at the 13th `put` (only the end state, 32 buckets and 13 entries, was seen); Day 128 Watch 1 and 2 (two `Pt` keys, Buckets and Heap).
 - M47: same build, Day 130 Watch 2: the note "sort asks two of them at a time" on the first `compareTo` Call, "age - other.age is negative" on its Return (line 27), then the last note on the final Print; Watch 3 showing a `ByName` object created, then `compare` called. (Day 130 Watch 2 end state, Boxes `Person#4`, `#2`, `#6`, was seen.)
 - M47: same build, Day 132: Watch 2 with the Buckets tab for `seen`; the trace table; the Day 127 to 132 warm-ups (Day 126 `p1`, Day 127 `p2`, Day 105 `p2`, Day 128 `p2`, Day 125 `p1`, Day 129 `p1`) asked first; Day 129 Watch.
+- M49: check app (`-PunlockAll=true`), still to see: the Learn stage lists 6 lessons, Days 133 to 138 (stage 10, "Exceptions"); Day 133 Watch 1 to 3 and Predict `p1`, `p2` (a crashing program: the Unwind tab, the output kept, the answer is what was printed before the crash and the replay lands on the Throw or Unwind step); Day 135 Watch 2 and 3 (`finally` before the frame's Unwind, `Return` before `Finally`); Day 136 Watch 2 (the note on the `println` of line 12, `main throws IOException`); Day 137 Heap tab; Day 138 Write in `file` mode with a `String[]` input (empty one included); the six warm-ups (Day 82, Day 116, Day 134 `p1`, Day 133 `p2`, Day 112, Day 137 `p1`) asked first.
 
 ## M0: Project skeleton (2026-11-11)
 Result: done with notes
@@ -2172,3 +2173,24 @@ Known issues:
 - Script-level variables not shown in a callback's frame (design note, unchanged; no lesson depends on it).
 - NOT checked on the phone: everything under "Device checks pending" for TS7 part 2.
 Next: TS8 (driver-line feedback for TypeScript), then the Java course goes on with P9 / M43.
+
+## M49: Stage 10, Days 133 to 138 (2026-12-15)
+Result: done with notes (cloud session: no phone, so nothing was seen on a screen and the on-device JDK check was NOT run; see "Device checks pending")
+Built:
+- **Six lessons** written from `docs/curriculum/stage-10.md` as `app/src/main/assets/lessons/java/s10/java-s10-l01.json` to `l06.json`: Day 133 What an exception does, Day 134 try and catch, Day 135 finally, Day 136 Checked and unchecked, Day 137 throw and your own exceptions, Day 138 Stage 10 finale: validated input. 3 Watch segments (Day 138: 2), 2 Predict items, 1 trace table, a `types` Fix and a Write (`types`; Day 138's is `file`, input `texts`); every text, program, answer, note, replay, mutant and hint is the specification's. `course.json`: new stage `s10` "Exceptions" (the course is 138 lessons).
+- The files were produced from the specification by a script (not kept); the validator and the tests below checked every value. `goal` and `takeaways` are mine (not in the specification).
+- **Warm-ups:** all six items were marked already; nothing to mark.
+- **Recount on the real traces:** all 17 Watch, 12 Predict and 6 Trace programs take exactly the specification's number of steps; the answers, trace cells, Fix outputs, Write outputs and mutant failures match. The interpreter's answers to the specification's points 2, 3 and 6 (no `New` for a library exception, `Return` before `Finally`, `Finally` before the frame's `Unwind`) are M48's, and the counter's rules held for all counts.
+- **One note moved:** Day 136 Watch 2 note 1 sat on the `Start` step (line 11), which V03 refuses as an event name. It is now on `line 12, hit 1, event Print` (main's first call, which prints `text of a.txt`); its text is unchanged.
+- Day 133's crashing Predict items (`p1`, `p2`) work as a normal Predict: the answer is the output printed before the crash.
+Tests: `./gradlew check :app:assembleDebug :lesson:generateDeviceCheckData --max-workers=2`: passed, 0 failed, build successful (device-check data: 6469 programs, 144 rejected cases). New: `Stage10Days133To138Test` (counts, imports, step counts, note and replay landings, Watch outputs and crashes, Predict answers, trace cells, Fix outputs with the bug and fixed code, Write outputs, each mutant's failing tests and `why`). `LessonValidator` (V01 to V40, V13 JDK differential) and `QualityBarTest` pass on all six lessons. Changed tests: the course-length assertions (138), the stage-position assertions of Stages 7 to 9, `LessonAssetsTest`'s stage list.
+On-device JDK check: **not run** (cloud session, no phone). Not reported as passed. The APK built here is signed with a throwaway key and must never be installed on the phone, in either app.
+Deviations from the documents, and decisions taken:
+1. The note above (Start step) moved to a Print step; `stage-10.md` is not edited.
+2. `goal` of Days 133 and 138 shortened to 90 characters (V03).
+Trace model changes: none
+Interpreter features needed beyond INTERPRETER_SPEC section 6: none.
+Known issues:
+- NOT checked on the phone: the on-device check of the six lessons on ART, the Unwind tab on these lessons, the light theme. No lesson was played through.
+- Open from earlier: TS7 part 2 (T17) waits for the V36 decision; FEEDBACK question 4.
+Next: M50 (J11a lambdas); TS7 part 2 (T17) after the V36 decision.
