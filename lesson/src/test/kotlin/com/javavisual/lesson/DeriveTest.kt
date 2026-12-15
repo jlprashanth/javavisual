@@ -35,6 +35,10 @@ class DeriveTest {
         assertEquals("ok = n == 3", testName(TestCase(id = "t", given = listOf("final boolean ok = n == 3;"))))
         // A line that declares nothing stays as it is.
         assertEquals("int n", testName(TestCase(id = "t", given = listOf("int n;"))))
+        // TypeScript: the name before `:`, a type with spaces, and the `=>` of a function type.
+        assertEquals("marks = [7, null, 0, 9]", testName(TestCase(id = "t", given = listOf("const marks: (number | null)[] = [7, null, 0, 9];"))))
+        assertEquals("rooms = []", testName(TestCase(id = "t", given = listOf("interface Room { name: string; }", "const rooms: Room[] = [];"))))
+        assertEquals("f = (x) => x + 1",testName(TestCase(id = "t", given = listOf("const f: (x: number) => number = (x) => x + 1;"))))
         // File mode: the inputs. Functions and types: what the lesson says to show.
         assertEquals("n = 5, name = \"Ada\"", testName(TestCase(id = "t", inputs = linkedMapOf("n" to "5", "name" to "\"Ada\""))))
         assertEquals("isPrime(7)", testName(TestCase(id = "t", driver = listOf("System.out.println(isPrime(7));"), show = "isPrime(7)")))

@@ -65,16 +65,22 @@ fun predictOptions(lessonId: String, item: PredictItem, trace: Trace): List<Stri
 fun testName(test: TestCase): String {
     test.show?.let { return it }
     if (test.inputs.isNotEmpty()) return test.inputs.entries.joinToString(", ") { "${it.key} = ${it.value}" }
-    if (test.given.isNotEmpty()) return test.given.joinToString(", ", transform = ::inputOf)
+    if (test.given.isNotEmpty()) {
+        // A TypeScript `interface` or `type` line names a shape, not an input: leave it out of the name.
+        val inputs = test.given.filterNot { it.trimStart().startsWith("interface ") || it.trimStart().startsWith("type ") }
+        return (inputs.ifEmpty { test.given }).joinToString(", ", transform = ::inputOf)
+    }
     return test.id
 }
 
 /** `int n = 3;` as `n = 3`: the declared name and its value, without the type. A line that declares nothing stays as it is. */
 private fun inputOf(declaration: String): String {
     val text = declaration.trim().removeSuffix(";").trim()
-    val equals = text.indexOf('=')
+    // The first `=` that is not the `=>` of a function type.
+    val equals = text.indices.firstOrNull { text[it] == '=' && text.getOrNull(it + 1) != '>' } ?: -1
     if (equals <= 0) return text
-    val name = text.substring(0, equals).trim().substringAfterLast(' ')
+    // TypeScript: `const marks: (number | null)[] = ...` names `marks`; the type after `:` may hold spaces.
+    val name = text.substring(0, equals).trim().substringBefore(':').trim().substringAfterLast(' ')
     return "$name = ${text.substring(equals + 1).trim()}"
 }
 
