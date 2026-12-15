@@ -176,7 +176,7 @@ fun ExceptionUnwindViz(trace: Trace, stepIndex: Int, spec: VizSpec.ExceptionUnwi
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         state.banner?.let { banner ->
-            val text = banner.message?.let { stringResource(R.string.viz_unwind_banner, banner.typeName, it) }
+            val text = banner.message?.let { stringResource(R.string.viz_unwind_banner, banner.typeName, it.trimEnd('.')) }
                 ?: stringResource(R.string.viz_unwind_banner_no_message, banner.typeName)
             Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = BADGE_SHAPE, modifier = Modifier.fillMaxWidth()) {
                 Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(12.dp))
