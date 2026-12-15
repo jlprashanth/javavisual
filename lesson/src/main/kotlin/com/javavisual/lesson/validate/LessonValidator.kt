@@ -643,10 +643,14 @@ class LessonValidator(private val programs: Programs) {
                 }
             }
             if (write.mode == WriteMode.FILE) {
-                val declared = declaredInMain(write.solution)
+                // Per language (TS7, T17): a Java file keeps its inputs in main; a TypeScript file has no main, and its inputs
+                // are the top-level const or let declarations that the runtime's input overrides replace.
+                val typescript = lesson.language == LanguageId.TYPESCRIPT.id
+                val declared = if (typescript) declaredAtTopLevel(write.solution) else declaredInMain(write.solution)
+                val where = if (typescript) "a top-level const or let with a value in solution" else "directly in main of solution"
                 for (test in write.tests) {
                     for (name in test.inputs.keys) {
-                        if (name !in declared) problem("V36", "write test ${test.id}", "input $name is not declared with a value directly in main of solution")
+                        if (name !in declared) problem("V36", "write test ${test.id}", "input $name is not declared with a value $where")
                     }
                 }
             }
@@ -685,6 +689,24 @@ class LessonValidator(private val programs: Programs) {
             val header = text.removeSuffix("{").trim()
             val firstWord = header.removePrefix("}").trim().takeWhile { it.isLetter() }
             if (firstWord in CONTROL_WORDS || header.isEmpty()) null else header
+        }
+
+        private val TOP_LEVEL_DECLARATION = Regex("""^(?:const|let)\s+([A-Za-z_${'$'}][\w${'$'}]*)\s*(?::[^=]+)?=[^=>]""")
+
+        private val TEXT_LITERAL = Regex(""""(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'""")
+
+        /** The names that a TypeScript [solution] declares with `const` or `let` and an initializer outside every block. */
+        internal fun declaredAtTopLevel(solution: List<String>): Set<String> {
+            val names = HashSet<String>()
+            var depth = 0
+            for (line in solution) {
+                if (depth == 0) TOP_LEVEL_DECLARATION.find(line)?.let { names.add(it.groupValues[1]) }
+                for (c in line.replace(TEXT_LITERAL, "")) {
+                    if (c == '{' || c == '[' || c == '(') depth++
+                    if (c == '}' || c == ']' || c == ')') depth--
+                }
+            }
+            return names
         }
 
         /** The variables that [solution] (a whole file) declares with a value directly in the body of `main`. */

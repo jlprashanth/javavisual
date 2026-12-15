@@ -337,6 +337,32 @@ class LessonValidatorTest {
         assertEquals(setOf("n", "name", "rate", "same"), LessonValidator.declaredInMain(solution))
     }
 
+    /** T17: a TypeScript file's inputs are the top-level const and let declarations with a value (the ones the runtime's overrides reach). */
+    @Test
+    fun declaredAtTopLevelFindsTheConstAndLetNamesOutsideEveryBlock() {
+        val solution = listOf(
+            "const steps = [\"open\", \"f{ill\"];",
+            "let broken: string = \"\";",
+            "const [a, b] = [1, 2];",
+            "let later;",
+            "const f = (n: number) => n + 1;",
+            "const total = 0,",
+            "const list: number[] = [",
+            "  1,",
+            "  2,",
+            "];",
+            "async function run(): Promise<void> {",
+            "  const inside = 1;",
+            "  let alsoInside = 2;",
+            "}",
+            "if (true) {",
+            "  const hidden = 3;",
+            "}",
+            "const same = steps.length === 2;",
+        )
+        assertEquals(setOf("steps", "broken", "f", "total", "list", "same"), LessonValidator.declaredAtTopLevel(solution))
+    }
+
     @Test
     fun changedLinesCountsAChangeOnce() {
         val code = listOf("a", "b", "c", "d")

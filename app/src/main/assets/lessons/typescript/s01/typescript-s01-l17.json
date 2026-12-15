@@ -1,0 +1,636 @@
+{
+  "schema": 1,
+  "id": "typescript-s01-l17",
+  "language": "typescript",
+  "stage": 1,
+  "day": 17,
+  "title": "Finale: a Playwright-shaped test",
+  "goal": "Write a whole test file: async steps awaited in turn, a failure caught and reported.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "typescript-s01-l16",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A test drives a page, one await at a time",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function wait(ms: number): Promise<void> {",
+          "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+          "}",
+          "class Page {",
+          "  private title = \"\";",
+          "  async fill(field: string, text: string): Promise<void> {",
+          "    await wait(10);",
+          "    console.log(\"fill \" + field + \" with \" + text);",
+          "  }",
+          "  async click(button: string): Promise<void> {",
+          "    await wait(20);",
+          "    this.title = button === \"login\" ? \"Welcome\" : \"Error\";",
+          "    console.log(\"click \" + button);",
+          "  }",
+          "  async titleText(): Promise<string> {",
+          "    return this.title;",
+          "  }",
+          "}",
+          "async function loginTest(page: Page): Promise<void> {",
+          "  await page.fill(\"user\", \"ann\");",
+          "  await page.click(\"login\");",
+          "  const t = await page.titleText();",
+          "  console.log(t === \"Welcome\" ? \"PASS\" : \"FAIL\");",
+          "}",
+          "loginTest(new Page());"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 21,
+            "hit": 1
+          },
+          "text": "Each action of the page is async. The test awaits it before the next, as a Playwright test does."
+        },
+        {
+          "at": {
+            "line": 12,
+            "event": "Assign",
+            "hit": 1
+          },
+          "text": "The click changes the page's title, 20 ms later."
+        },
+        {
+          "at": {
+            "line": 23,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "The title was read after the click had finished, so the test passes."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One missing await, and the test fails",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function wait(ms: number): Promise<void> {",
+          "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+          "}",
+          "class Page {",
+          "  private title = \"\";",
+          "  async fill(field: string, text: string): Promise<void> {",
+          "    await wait(10);",
+          "    console.log(\"fill \" + field + \" with \" + text);",
+          "  }",
+          "  async click(button: string): Promise<void> {",
+          "    await wait(20);",
+          "    this.title = button === \"login\" ? \"Welcome\" : \"Error\";",
+          "    console.log(\"click \" + button);",
+          "  }",
+          "  async titleText(): Promise<string> {",
+          "    return this.title;",
+          "  }",
+          "}",
+          "async function loginTest(page: Page): Promise<void> {",
+          "  await page.fill(\"user\", \"ann\");",
+          "  page.click(\"login\");",
+          "  const t = await page.titleText();",
+          "  console.log(t === \"Welcome\" ? \"PASS\" : \"FAIL\");",
+          "}",
+          "loginTest(new Page());"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "event": "Call",
+            "hit": 1
+          },
+          "text": "click is called but not awaited: it starts its 20 ms wait, and the test goes straight on."
+        },
+        {
+          "at": {
+            "line": 23,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "The title is read before the click has changed it, so the test fails."
+        },
+        {
+          "at": {
+            "line": 13,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "The click finishes only after the test has ended."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A test runner: PASS, or FAIL with the reason",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function expect(actual: string, wanted: string): void {",
+          "  if (actual !== wanted) {",
+          "    throw new Error(\"expected \" + wanted + \", got \" + actual);",
+          "  }",
+          "}",
+          "async function test(name: string, body: () => Promise<void>): Promise<void> {",
+          "  try {",
+          "    await body();",
+          "    console.log(\"PASS \" + name);",
+          "  } catch (e) {",
+          "    console.log(\"FAIL \" + name + \": \" + (e as Error).message);",
+          "  }",
+          "}",
+          "async function main(): Promise<void> {",
+          "  await test(\"title\", async () => expect(\"Home\", \"Home\"));",
+          "  await test(\"count\", async () => expect(\"2\", \"3\"));",
+          "}",
+          "main();"
+        ]
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 3,
+            "event": "Throw",
+            "hit": 1
+          },
+          "text": "expect throws when the values differ, so the rest of the test body is skipped."
+        },
+        {
+          "at": {
+            "line": 11,
+            "event": "Print",
+            "hit": 1
+          },
+          "text": "test catches the error and reports it, then the next test runs."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A test is an async function that awaits every action in turn: fill, click, then check.",
+    "A missing await lets the test run ahead of the page: it reads too early or misses a failure.",
+    "A check throws when it fails; the runner catches the error and reports FAIL with its message."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "In which order are the lines printed?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function wait(ms: number): Promise<void> {",
+          "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+          "}",
+          "async function step(name: string, ms: number): Promise<void> {",
+          "  await wait(ms);",
+          "  console.log(name);",
+          "}",
+          "async function run(): Promise<void> {",
+          "  await step(\"open\", 10);",
+          "  step(\"type\", 30);",
+          "  await step(\"send\", 10);",
+          "  console.log(\"end\");",
+          "}",
+          "run();"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "open\ntype\nsend\nend",
+          "why": "step(\"type\") is not awaited, so run went on to send while type was still waiting.",
+          "replay": {
+            "line": 4,
+            "event": "Call",
+            "hit": 2
+          }
+        },
+        {
+          "answer": "open\nsend\ntype\nend",
+          "why": "run awaits send, not type, so end comes as soon as send is done.",
+          "replay": {
+            "line": 12,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "body",
+        "code": [
+          "function expect(actual: number, wanted: number): void {",
+          "  if (actual !== wanted) {",
+          "    throw new Error(\"expected \" + wanted + \", got \" + actual);",
+          "  }",
+          "}",
+          "async function check(): Promise<void> {",
+          "  try {",
+          "    expect(1 + 1, 2);",
+          "    console.log(\"first ok\");",
+          "    expect(2 * 2, 5);",
+          "    console.log(\"second ok\");",
+          "  } catch (e) {",
+          "    console.log((e as Error).message);",
+          "  }",
+          "}",
+          "check();"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "choice",
+      "wrong": [
+        {
+          "answer": "first ok\nexpected 5, got 4\nsecond ok",
+          "why": "The throw skips the rest of the try: second ok is never reached.",
+          "replay": {
+            "line": 13,
+            "event": "Print",
+            "hit": 1
+          }
+        },
+        {
+          "answer": "expected 5, got 4",
+          "why": "The first check passed and printed first ok before the second failed.",
+          "replay": {
+            "line": 9,
+            "event": "Print",
+            "hit": 1
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 16 or 18 runs. Write the values right after it runs.",
+      "program": {
+        "frame": "body",
+        "code": [
+          "async function double(n: number): Promise<number> {",
+          "  if (n < 0) {",
+          "    throw new Error(\"negative\");",
+          "  }",
+          "  return n * 2;",
+          "}",
+          "async function runAll(cases: number[][]): Promise<void> {",
+          "  let passed = 0;",
+          "  let failed = 0;",
+          "  for (const [n, wanted] of cases) {",
+          "    try {",
+          "      const got = await double(n);",
+          "      if (got !== wanted) {",
+          "        throw new Error(\"expected \" + wanted);",
+          "      }",
+          "      passed++;",
+          "    } catch (e) {",
+          "      failed++;",
+          "    }",
+          "  }",
+          "  console.log(passed, failed);",
+          "}",
+          "runAll([[1, 2], [3, 5], [-1, 0], [4, 8]]);"
+        ]
+      },
+      "rows": {
+        "lines": [
+          16,
+          18
+        ]
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "passed"
+        },
+        {
+          "var": "failed"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "n": "The loop awaits each case before the next, so the cases come in order.",
+        "passed": "passed++ runs only when double gave the wanted value: for 1 and 4.",
+        "failed": "For 3 the check threw; for -1 double was rejected and await threw. Both go to catch."
+      },
+      "viz": [
+        {
+          "type": "eventLoop"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "check should print PASS when the texts match, and FAIL with the reason when they differ.",
+    "mode": "functions",
+    "code": [
+      "function wait(ms: number): Promise<void> {",
+      "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+      "}",
+      "",
+      "async function expectText(actual: string, wanted: string): Promise<void> {",
+      "  await wait(10);",
+      "  if (actual !== wanted) {",
+      "    throw new Error(\"expected \" + wanted + \", got \" + actual);",
+      "  }",
+      "}",
+      "",
+      "async function check(actual: string, wanted: string): Promise<void> {",
+      "  try {",
+      "    expectText(actual, wanted);",
+      "    console.log(\"PASS\");",
+      "  } catch (e) {",
+      "    console.log(\"FAIL: \" + (e as Error).message);",
+      "  }",
+      "}"
+    ],
+    "fixed": [
+      "function wait(ms: number): Promise<void> {",
+      "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+      "}",
+      "",
+      "async function expectText(actual: string, wanted: string): Promise<void> {",
+      "  await wait(10);",
+      "  if (actual !== wanted) {",
+      "    throw new Error(\"expected \" + wanted + \", got \" + actual);",
+      "  }",
+      "}",
+      "",
+      "async function check(actual: string, wanted: string): Promise<void> {",
+      "  try {",
+      "    await expectText(actual, wanted);",
+      "    console.log(\"PASS\");",
+      "  } catch (e) {",
+      "    console.log(\"FAIL: \" + (e as Error).message);",
+      "  }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "check(\"Home\", \"Home\");"
+        ],
+        "show": "check(\"Home\", \"Home\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "check(\"Home\", \"Shop\");"
+        ],
+        "show": "check(\"Home\", \"Shop\")",
+        "edge": "texts differ"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "check(\"a\", \"b\").then(() => console.log(\"checked\"));"
+        ],
+        "show": "check(\"a\", \"b\"), then checked"
+      }
+    ],
+    "bugWhy": "expectText was not awaited, so PASS printed before the check had run, and its error escaped the try.",
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "The file starts with steps, an array of texts,",
+      "and broken, a text. Wait 10 ms before each step,",
+      "then print it, or stop with failed at it if it is",
+      "broken. Print running, then passed in N ms."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "steps": "[\"open\", \"fill\", \"click\"]",
+          "broken": "\"\""
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "steps": "[\"open\", \"fill\", \"click\"]",
+          "broken": "\"open\""
+        },
+        "edge": "the first step is broken"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "steps": "[\"open\", \"fill\", \"click\"]",
+          "broken": "\"click\""
+        }
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "steps": "[\"go\"]",
+          "broken": "\"\""
+        },
+        "edge": "one step"
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "steps": "[\"a\", \"b\"]",
+          "broken": "\"z\""
+        },
+        "edge": "broken is not a step"
+      },
+      {
+        "id": "t6",
+        "inputs": {
+          "steps": "[\"x\", \"y\", \"z\", \"w\"]",
+          "broken": "\"w\""
+        }
+      }
+    ],
+    "solution": [
+      "const steps = [\"open\", \"fill\", \"click\"];",
+      "const broken = \"\";",
+      "",
+      "function wait(ms: number): Promise<void> {",
+      "  return new Promise<void>((resolve) => setTimeout(resolve, ms));",
+      "}",
+      "",
+      "async function step(name: string): Promise<void> {",
+      "  await wait(10);",
+      "  if (name === broken) {",
+      "    throw new Error(\"failed at \" + name);",
+      "  }",
+      "  console.log(name);",
+      "}",
+      "",
+      "async function run(): Promise<void> {",
+      "  let ms = 0;",
+      "  try {",
+      "    for (const s of steps) {",
+      "      await step(s);",
+      "      ms = ms + 10;",
+      "    }",
+      "    console.log(\"passed in \" + ms + \" ms\");",
+      "  } catch (e) {",
+      "    console.log((e as Error).message);",
+      "  }",
+      "}",
+      "",
+      "run();",
+      "console.log(\"running\");"
+    ],
+    "mutants": [
+      {
+        "id": "passed-after-fail",
+        "line": 23,
+        "find": "console.log(\"passed in \" + ms + \" ms\");",
+        "replace": "",
+        "also": {
+          "line": 25,
+          "find": "console.log((e as Error).message);",
+          "replace": "console.log((e as Error).message); } finally { console.log(\"passed in \" + ms + \" ms\");"
+        },
+        "why": "passed was printed after a failure too. Print it inside the try, after the loop."
+      },
+      {
+        "id": "prints-before-check",
+        "line": 10,
+        "find": "if (name === broken) {",
+        "replace": "console.log(name); if (name === broken) {",
+        "also": {
+          "line": 13,
+          "find": "console.log(name);",
+          "replace": ""
+        },
+        "why": "The broken step was printed as if it worked. Check first, then print."
+      },
+      {
+        "id": "waits-after-print",
+        "line": 9,
+        "find": "await wait(10);",
+        "replace": "",
+        "also": {
+          "line": 13,
+          "find": "console.log(name);",
+          "replace": "console.log(name); await wait(10);"
+        },
+        "why": "The first step printed before running: it did not wait first. Wait 10 ms, then print."
+      },
+      {
+        "id": "keeps-going",
+        "line": 20,
+        "find": "await step(s);",
+        "replace": "try { await step(s); } catch (e) { console.log((e as Error).message); }",
+        "why": "It went on after a failure. A broken step ends the run: stop at the first error."
+      }
+    ],
+    "hints": [
+      "Write wait as in the lesson. An async step waits 10 ms, then throws an Error if it is broken, else prints its name. An async run awaits each step in a try, counting 10 ms each; catch prints the message. Call run, then print running.",
+      "Steps open, fill and click, and broken is fill. running prints at once. After 10 ms open prints. After 10 ms more fill is broken, so its step throws, run's catch prints failed at fill, and click never runs."
+    ],
+    "viz": [
+      {
+        "type": "eventLoop"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

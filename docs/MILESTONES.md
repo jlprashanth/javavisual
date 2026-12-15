@@ -14,7 +14,7 @@ Effort marks: **HIGH** means run the session at high effort; these milestones ca
 | F. Stages 6 and 7 | P6 · M30 J6 · M31 to M33 · P7 · M34 J7 · **M34b heap graph, built early** · M35, M36 |
 | G. Stage 8 | P8 · M37 J8a · M38 J8b · M39 types mode · M40 to M42 |
 | H. Stages 9 to 11 | P9 · M43, M44 · M45 · M46, M47 · P10 · M48 · M49 · P11 · M50, M51 · M52 · M53, M54 · **Checkpoint B** |
-| I. TypeScript | TS1 to TS7 |
+| I. TypeScript | TS1 to TS8 |
 
 ---
 
@@ -607,4 +607,12 @@ Promises, `async`/`await`, `setTimeout` on virtual time, microtask and macrotask
 ## TS6: TypeScript lessons T1 to T9
 ## TS7: TypeScript lessons T10 to T17
 
-Content rules apply.
+Content rules apply. T17 (built as "TS7, part 2") has one lifted restriction, by the user's decision of 2026-12-15: V36 of `LessonValidator` and `QualityBarTest.withoutFrame` get a rule per language (TypeScript: a top-level `const` or `let` with an initializer, which is what `InputOverrides` reaches), and `TypeScriptLessonsTest` applies a `file` Write's inputs before sending the program to Node.
+
+## TS8: TypeScript driver-line feedback
+
+Added by the user's decision of 2026-12-15 (the phase rule is lifted for this one change). `Misconceptions.kt` gets an **additive per-language mapping** from `tsc`'s codes to the driver-line feedback rules of `LESSON_FORMAT.md` section 10, so that a learner's TypeScript function that is misnamed, takes other parameters, prints instead of returning, or returns another type gets the same specific message as in Java (`no-such-function`, `wrong-parameters`, `prints-instead-of-returns`, `wrong-return-type`, `no-such-method`, `no-such-field`, `wrong-constructor`, `private-member`, `not-a-kind-of`, `input-variable-missing`), in `functions` and `types` mode. Java's mapping (`DRIVER_RULES`, keyed on E-codes) is not changed. Read first: `Misconceptions.rejected`, `ruleFor`, `forLearner`, and the diagnostics `TsRuntime` gives (`TS2304` cannot find name, `TS2554` expected N arguments, `TS2339` property does not exist, `TS2345`, `TS2322`, `TS2351`, `TS2341`...).
+
+**Create/change.** `Misconceptions.kt` (a map per `LanguageId`, chosen from the assembled program's language; no change to the Java path); `GenericFeedback` text for the rules in `feedback/generic_typescript.json` where it is missing; tests: `MisconceptionsTest` cases per code (each program's diagnostic code checked against the real `tsc`), and a `TypeScriptDriverFeedbackTest` that runs a wrong Write of T6, T10 and T11 (a misnamed function, a missing parameter, `console.log` in place of `return`, a wrong return type, a missing method of a class) through `Grader.explain` and expects the rule id and the `{call}`. Where a TypeScript diagnostic has no matching rule, the feedback stays the first diagnostic's message, as now.
+
+**Acceptance (JVM tests).** Each rule above has a TypeScript test; Java's tests pass unchanged. **Acceptance (Pixel 6, check app).** A `functions`-mode Write of T6 to T9: name the function wrongly, then give it no parameter, then print instead of returning; each gets its own sentence with the driver call.

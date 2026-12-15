@@ -68,9 +68,11 @@ class TypeScriptLessonsTest {
     @Test
     fun everyProgramIsCleanInTscAndRunsUnderNodeAsItDoesHere() {
         assumeTrue("Node.js and TypeScript are not installed (npm ci in scripts/ts-tools)", NodeOracle.available)
-        val distinct = result.programs.distinctBy { it.source }
+        // A `file` Write's test gives its inputs to the runtime (RunRequest.inputOverrides); Node gets the same text with them in place.
+        val sources = result.programs.associateWith { withInputs(it.source, it.request.inputOverrides) }
+        val distinct = result.programs.distinctBy { sources.getValue(it) }
         assertTrue("the lessons have programs to check", distinct.size >= 20)
-        val answers = NodeOracle.ask(distinct.mapIndexed { i, p -> "p$i" to p.source }.toMap())
+        val answers = NodeOracle.ask(distinct.mapIndexed { i, p -> "p$i" to sources.getValue(p) }.toMap())
         val failures = distinct.mapIndexedNotNull { i, program ->
             val node = answers.getValue("p$i")
             val outcome = program.trace.outcome
@@ -87,13 +89,41 @@ class TypeScriptLessonsTest {
         if (failures.isNotEmpty()) fail(failures.joinToString("\n", prefix = "${failures.size} programs differ from Node or tsc:\n"))
     }
 
+    /**
+     * The program with the inputs of a test in place: the initializer of the first top-level `const` or `let` of each
+     * name is replaced by the test's text, as `InputOverrides` of the runtime does (T17, the first `file` Write of the course).
+     */
+    private fun withInputs(source: String, inputs: Map<String, String>): String {
+        var text = source
+        for ((name, value) in inputs) {
+            val declaration = Regex("(?m)^((?:const|let) ${Regex.escape(name)}\\b[^=\n]*= ).*;$")
+            assertTrue("a top-level declaration of $name", declaration.containsMatchIn(text))
+            val found = declaration.find(text)!!
+            text = text.substring(0, found.range.first) + found.groupValues[1] + value + ";" + text.substring(found.range.last + 1)
+        }
+        return text
+    }
+
+    /** T17's six tests each run the file with their own steps and broken: six different programs, which Node gets with the inputs in place. */
+    @Test
+    fun aFileWritesInputsAreAppliedBeforeNodeSeesTheProgram() {
+        val t17 = TsLessons.lesson("typescript-s01-l17")
+        val runs = result.programs.filter { it.where.startsWith("typescript-s01-l17.json write") && "mutant" !in it.where }
+        assertTrue("the solution's six tests are among the checked programs", runs.size >= 6)
+        val texts = t17.write.tests.map { test -> withInputs(t17.write.solution.joinToString("\n"), test.inputs) }
+        assertEquals(6, texts.toSet().size)
+        for (test in t17.write.tests) {
+            assertTrue(test.inputs.getValue("steps") in texts[t17.write.tests.indexOf(test)])
+        }
+    }
+
     private fun String.quoted() = "\"" + replace("\n", "\\n") + "\""
 
     @Test
     fun theCourseListsDayOneAndItsLessonHasNoWarmUp() {
         val course = LessonJson.parseCourse(TsLessons.courseText)
         assertEquals("typescript", course.language)
-        assertEquals((1..16).map { "typescript-s01-l%02d".format(it) }, course.lessonIds)
+        assertEquals((1..17).map { "typescript-s01-l%02d".format(it) }, course.lessonIds)
         assertEquals(1, t1.day)
         assertEquals(null, t1.warmup)
     }

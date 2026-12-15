@@ -48,7 +48,7 @@ class TypeScriptLessonsT2toT9Test {
         return starts.mapIndexed { i, s -> text.substring(s, starts.getOrElse(i + 1) { text.length }) }
     }
 
-    private val lessons: List<Lesson> = (2..16).map { TsLessons.lesson("typescript-s01-l%02d".format(it)) }
+    private val lessons: List<Lesson> = (2..17).map { TsLessons.lesson("typescript-s01-l%02d".format(it)) }
 
     private fun each(check: (n: Int, lesson: Lesson, spec: String) -> Unit) {
         lessons.forEachIndexed { i, lesson -> check(i + 2, lesson, section(i + 2)) }

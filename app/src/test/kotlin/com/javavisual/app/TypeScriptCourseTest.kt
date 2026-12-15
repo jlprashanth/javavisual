@@ -67,7 +67,7 @@ class TypeScriptCourseTest {
         val stage = state.stages.single()
         assertEquals("What differs from Java", stage.title)
         assertEquals(1, stage.number)
-        assertEquals((1..16).map { "typescript-s01-l%02d".format(it) }, stage.lessons.map { it.id })
+        assertEquals((1..17).map { "typescript-s01-l%02d".format(it) }, stage.lessons.map { it.id })
         val row = stage.lessons.first()
         assertEquals(t1, row.id)
         assertEquals(1, row.day)

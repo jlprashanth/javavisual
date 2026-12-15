@@ -4,6 +4,7 @@ import com.javavisual.lesson.engine.Misconceptions
 import com.javavisual.lesson.load.LessonJson
 import com.javavisual.lesson.model.Lesson
 import com.javavisual.trace.WriteMode
+import com.javavisual.trace.LanguageId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -153,6 +154,18 @@ class QualityBarTest {
         }
     }
 
+    /** T17's Write is a TypeScript file: its frame is only the input declarations, which are taken away; everything else is compared. */
+    @Test
+    fun aTypeScriptFileSolutionIsComparedWithoutItsInputDeclarations() {
+        val t17 = TsLessons.lesson("typescript-s01-l17")
+        assertEquals(WriteMode.FILE, t17.write.mode)
+        val compared = withoutFrame(t17)
+        assertEquals(t17.write.solution.size - 2, compared.size)
+        assertTrue(compared.none { it.startsWith("const steps") || it.startsWith("const broken") })
+        assertTrue("async function run(): Promise<void> {" in compared)
+        assertTrue("the Write is not an earlier program of its lesson", (t17.watch.map { it.program.code } + t17.predict.map { it.program.code }).none { blanked(it, setOf("steps", "broken")) == blanked(compared, setOf("steps", "broken")) })
+    }
+
     /**
      * A prompt line of 56 characters ran to a second line on the Pixel 6 (M17), so no line of any
      * stage may be longer than 50: the limit is kept clearly under it, so wide letters still fit.
@@ -175,6 +188,11 @@ class QualityBarTest {
     private fun withoutFrame(lesson: Lesson): List<String> {
         val solution = withoutImports(lesson.write.solution)
         if (lesson.write.mode != WriteMode.FILE) return solution
+        // TypeScript (T17): a file has no main and no class line. Its frame is only the top-level declarations of the inputs.
+        if (lesson.language == LanguageId.TYPESCRIPT.id) {
+            val inputs = lesson.write.tests.flatMap { it.inputs.keys }.toSet()
+            return solution.filterNot { line -> inputs.any { Regex("""^(const|let) ${Regex.escape(it)}\b""").containsMatchIn(line) } }
+        }
         val header = solution.indexOfFirst { it.trim() == MAIN_HEADER }
         require(header >= 0) { "Day ${lesson.day}: no main in the Write's solution" }
         val indent = solution[header].takeWhile { it == ' ' }
