@@ -43,6 +43,9 @@ internal sealed class JType(val display: String) {
      */
     class PolyFn(val isLambda: Boolean, val arities: Set<Int>?) : JType(if (isLambda) "a lambda" else "a method reference")
 
+    /** The result of a lambda whose type the body decides (`map(n -> n * 10)`, J11b): never the type of a variable. */
+    object INFER : JType("?")
+
     /** Stands for "no common type found" while the type of `List.of(...)` is worked out. Never the type of a variable. */
     object CLASS_PLACEHOLDER : JType("?")
 
@@ -218,7 +221,11 @@ internal object Colls {
         "PriorityQueue" to 1, "LinkedHashMap" to 2, "TreeMap" to 2, "LinkedHashSet" to 1, "TreeSet" to 1, "Comparator" to 1, "Comparable" to 1,
         "Runnable" to 0, "Predicate" to 1, "Function" to 2, "BiFunction" to 3, "Consumer" to 1, "BiConsumer" to 2,
         "Supplier" to 1, "UnaryOperator" to 1, "BinaryOperator" to 1,
+        "Stream" to 1, "IntStream" to 0, "Optional" to 1, "OptionalInt" to 0, "OptionalDouble" to 0,
     )
+
+    /** The classes of J11b a program imports from `java.util.stream` (`Optional` is `java.util`'s). */
+    val STREAM_CLASSES = setOf("Stream", "IntStream", "Collectors")
 
     /** The classes a learner can make with `new`. */
     val CONCRETE = setOf("ArrayList", "LinkedList", "ArrayDeque", "Stack", "HashSet", "HashMap", "PriorityQueue", "LinkedHashMap", "TreeMap", "LinkedHashSet", "TreeSet")
@@ -249,6 +256,10 @@ internal object Colls {
         "Map" to setOf("Map"),
         "Map.Entry" to setOf("Map.Entry"),
         "Iterator" to setOf("Iterator"),
+        "Stream" to setOf("Stream"), "IntStream" to setOf("IntStream"), "Optional" to setOf("Optional"),
+        "OptionalInt" to setOf("OptionalInt"), "OptionalDouble" to setOf("OptionalDouble"), "Collector" to setOf("Collector"),
+        "IntPredicate" to setOf("IntPredicate"), "IntUnaryOperator" to setOf("IntUnaryOperator"), "IntBinaryOperator" to setOf("IntBinaryOperator"),
+        "IntFunction" to setOf("IntFunction"), "ToIntFunction" to setOf("ToIntFunction"), "IntConsumer" to setOf("IntConsumer"),
     )
 
     fun isKindOf(sub: String, sup: String): Boolean = sup in KINDS[sub].orEmpty()

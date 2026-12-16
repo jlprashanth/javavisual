@@ -196,6 +196,7 @@ internal object CollLib {
                 add("isEmpty", emptyList(), bool) { _, self, _ -> RValue.BoolV(sizeOf(self) == 0) }
                 add("contains", listOf(OBJECT), bool) { env, self, a -> RValue.BoolV(containsIn(env, self, a[0])) }
                 add("iterator", emptyList(), JType.Coll("Iterator", listOf(e))) { _, self, _ -> iteratorOf(self) }
+                add("stream", emptyList(), JType.Coll("Stream", listOf(e))) { _, self, _ -> StreamLib.fromCollection(self, e) }
                 add("clear", emptyList(), void, changes = true) { env, self, _ -> clear(env, self); RValue.NullV }
                 add("add", listOf(e), bool, changes = true) { env, self, a -> RValue.BoolV(addTo(env, self, a[0])) }
                 add("remove", listOf(OBJECT), bool, changes = true) { env, self, a -> RValue.BoolV(removeObject(env, self, a[0])) }

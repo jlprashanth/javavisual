@@ -23,6 +23,7 @@ import com.javavisual.trace.HeapObject
 import com.javavisual.trace.LimitKind
 import com.javavisual.trace.Loc
 import com.javavisual.trace.LoopPos
+import com.javavisual.trace.PipeObj
 import com.javavisual.trace.RecordObj
 import com.javavisual.trace.SeqKind
 import com.javavisual.trace.SeqObj
@@ -338,7 +339,40 @@ internal class Machine {
         is ViewV -> Value.Ref(v.heapId ?: newView(v))
         is EntryV -> Value.Ref(v.heapId ?: newEntry(v))
         is IterV -> Value.Ref(v.heapId ?: newIterator(v))
+        is PipeV -> Value.Ref(v.heapId ?: newPipe(v))
+        is OptV -> Value.Ref(v.heapId ?: newOptional(v))
+        is CollectorV -> Value.Null
         RValue.NullV -> Value.Null
+    }
+
+    // ---- Streams (J11b) ----
+
+    private fun pipeObject(p: PipeV, id: HeapId, source: List<Value>): PipeObj {
+        val names = p.stages.map { it.name } + listOfNotNull(p.terminal)
+        return PipeObj(id, if (p.isInt) "IntStream" else "Stream", source, names, p.done)
+    }
+
+    /** A stream reaches the heap when it is first shown: its source, and the stages written so far. */
+    private fun newPipe(p: PipeV): HeapId {
+        val source = (p.seen ?: p.shown).map { toValue(it) }
+        val id = allocate { id -> pipeObject(p, id, source) }
+        p.heapId = id
+        return id
+    }
+
+    /** The stream's card follows what its terminal operation reads and does (the source as read then, the operation's name, whether it is done). */
+    fun syncPipe(p: PipeV) {
+        val id = p.heapId ?: newPipe(p)
+        val source = (p.seen ?: p.shown).map { toValue(it) }
+        heap = heap.put(id, pipeObject(p, id, source))
+    }
+
+    /** An `Optional` reaches the heap when it is first shown (`BoxObj`: no value means empty). */
+    private fun newOptional(o: OptV): HeapId {
+        val shown = o.value?.let { toValue(it) }
+        val id = allocate { id -> BoxObj(id, o.kind, shown) }
+        o.heapId = id
+        return id
     }
 
     // ---- Lambdas (J11a) ----

@@ -90,7 +90,7 @@ internal object Messages {
         compile("E005", span, "$name might not have a value yet when this line runs.")
 
     fun missingReturn(span: Span, type: String) =
-        compile("E006", span, "This method must return $type on every path.")
+        compile("E006", span, if (type == "?") "This lambda must give a value back on every path." else "This method must return $type on every path.")
 
     fun neverRuns(span: Span) =
         compile("E007", span, "This line can never run.")
@@ -111,6 +111,7 @@ internal object Messages {
         compile("E012", span, "A void method cannot return a value.")
 
     fun mustReturnValue(span: Span, type: String) =
+        if (type == "?") compile("E012", span, "This lambda must give a value back, so write return and a value.") else
         compile("E012", span, "This method must return $type.")
 
     fun finalCannotChange(span: Span, name: String) =

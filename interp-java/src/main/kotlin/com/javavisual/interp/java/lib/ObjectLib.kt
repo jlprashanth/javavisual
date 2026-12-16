@@ -4,6 +4,7 @@ import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.eval.EntryV
 import com.javavisual.interp.java.eval.HashV
 import com.javavisual.interp.java.eval.IterV
+import com.javavisual.interp.java.eval.OptV
 import com.javavisual.interp.java.eval.RValue
 import com.javavisual.interp.java.eval.SeqV
 import com.javavisual.interp.java.eval.ViewV
@@ -35,9 +36,13 @@ internal object ObjectLib {
         a === b -> true
         a is RValue.ObjV -> Users.current?.equals(a, b) ?: false
         a is RValue.StrV -> b is RValue.StrV && a.text == b.text
+        // The numbers of an `IntStream` are compared by value.
+        a is RValue.IntV -> b is RValue.IntV && a.v == b.v
         a is RValue.BoxV -> b is RValue.BoxV && a.jtype == b.jtype && a.prim == b.prim
         // Collections compare what they hold (J9a).
         a is SeqV || a is HashV || a is ViewV || a is EntryV -> CollLib.equalsOf(a, b)
+        // Two `Optional`s are equal when both are empty or hold equal values.
+        a is OptV -> b is OptV && a.kind == b.kind && (a.value == null && b.value == null || (a.value != null && b.value != null && same(a.value, b.value)))
         else -> false
     }
 
@@ -56,6 +61,7 @@ internal object ObjectLib {
         is RValue.ArrayV -> (v.heapId?.n ?: 0) * 31
         is RValue.BuilderV -> (v.heapId?.n ?: 0) * 31
         is SeqV, is HashV, is ViewV, is EntryV, is IterV -> CollLib.hashOf(v)
+        is OptV -> v.value?.let { hash(it) } ?: 0
         else -> 0
     }
 }

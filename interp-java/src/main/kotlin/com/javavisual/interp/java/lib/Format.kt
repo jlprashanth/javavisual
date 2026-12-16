@@ -3,7 +3,10 @@ package com.javavisual.interp.java.lib
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.eval.EntryV
 import com.javavisual.interp.java.eval.HashV
+import com.javavisual.interp.java.eval.CollectorV
 import com.javavisual.interp.java.eval.IterV
+import com.javavisual.interp.java.eval.OptV
+import com.javavisual.interp.java.eval.PipeV
 import com.javavisual.interp.java.eval.RValue
 import com.javavisual.interp.java.eval.SeqV
 import com.javavisual.interp.java.eval.ViewV
@@ -58,6 +61,10 @@ internal object Format {
         is IterV -> "Iterator@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
         // A lambda's own text is `Main$$Lambda/0x...@hash` in Java, which changes from run to run; ours is the same every time.
         is RValue.FuncV -> "Main\$\$Lambda@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
+        // `Optional[Cy]` and `Optional.empty`: what `Optional.toString` writes. A stream's own text has a hash that changes from run to run.
+        is OptV -> if (v.value == null) v.kind + ".empty" else v.kind + "[" + text(v.value) + "]"
+        is PipeV -> (if (v.isInt) "IntStream@" else "Stream@") + Integer.toHexString((v.heapId?.n ?: 0) * 31)
+        is CollectorV -> "Collector@" + Integer.toHexString(v.name.hashCode())
         RValue.NullV -> "null"
     }
 
@@ -85,6 +92,8 @@ internal object Format {
         is SeqV, is HashV, is ViewV, is EntryV -> showColl(v, 0)
         is IterV -> "an Iterator"
         is RValue.FuncV -> v.label
+        is OptV -> if (v.value == null) v.kind + ".empty" else v.kind + "[" + show(v.value) + "]"
+        is PipeV -> if (v.isInt) "an IntStream" else "a Stream"
         // An object is told by its class, not by its text: asking for the text could run the program's own `toString()`.
         is RValue.ObjV -> (if (v.cls.name.first() in "AEIOU") "an " else "a ") + v.cls.name
         else -> text(v)

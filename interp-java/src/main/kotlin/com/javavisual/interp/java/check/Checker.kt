@@ -28,6 +28,7 @@ import com.javavisual.interp.java.lib.Format
 import com.javavisual.interp.java.lib.CollLib
 import com.javavisual.interp.java.lib.LibMethod
 import com.javavisual.interp.java.lib.Library
+import com.javavisual.interp.java.lib.StreamLib
 import com.javavisual.trace.Diagnostic
 import com.javavisual.trace.Span
 
@@ -89,6 +90,12 @@ internal class Checker(
 
     /** The method being checked: what `return` may give, and whether instance members are out of reach. */
     private var currentReturn: JType = VOID
+
+    /** While a lambda is checked against a target whose result type is [JType.INFER]: the types its `return`s give (J11b). */
+    private var inferredReturns: MutableList<JType>? = null
+
+    /** The result type the last lambda or method reference decided on ([JType.INFER] targets), or null when it has none. */
+    private var lastInferred: JType? = null
     private var inStatic = true
     private var inConstructor = false
     private var currentMethod: MethodDecl? = null
@@ -1118,6 +1125,8 @@ internal class Checker(
                 expr(value)
                 errors.add(if (inConstructor) Messages.constructorReturnsValue(s.span) else Messages.voidReturnsValue(s.span))
             }
+            // A lambda whose result type is decided by what it returns (`map(n -> n * 10)`): the types of its returns are collected (J11b).
+            expected === JType.INFER -> inferredReturns?.add(this.value(value))
             else -> {
                 valueTo(value, expected)
                 assignable(value, expected)
@@ -1928,6 +1937,10 @@ internal class Checker(
             if (needsImport(className, target)) return ERROR
             return comparatorStatic(e, null)
         }
+        if (className == "Stream" || className == "IntStream" || className == "Optional" || className == "Collectors" || (className == "Arrays" && e.name == "stream")) {
+            if (needsImport(className, target)) return ERROR
+            return streamStatic(e, className)
+        }
         if (className != null) {
             val types = argTypes(e.args)
             if (needsImport(className, target)) return ERROR
@@ -1938,6 +1951,7 @@ internal class Checker(
         }
         val type = value(target)
         if (type is JType.Obj) return userCall(e, type.info, Via.OBJECT)
+        if (type is JType.Coll && type.name in STREAM_TYPES) return streamCall(e, type)
         val types = argTypes(e.args)
         val owner = Library.ownerOf(type)
         when {
@@ -2230,7 +2244,7 @@ internal class Checker(
 
     /** The collection class a written name means (`List`, `java.util.List`, `Map.Entry`, `Entry` when imported), or null. */
     private fun collectionName(raw: String): String? {
-        val name = raw.removePrefix("java.util.function.").removePrefix("java.util.")
+        val name = raw.removePrefix("java.util.function.").removePrefix("java.util.stream.").removePrefix("java.util.")
         if (name == "Entry") return if (importedFrom("java.util.Map", "Entry")) "Map.Entry" else null
         return name.takeIf { it in Colls.ARITY }
     }
@@ -2242,6 +2256,10 @@ internal class Checker(
     /** A JDK collection class named without its import: E029, as for `Arrays`. `Map.Entry` needs `Map`. */
     private fun requireTypeImport(name: String, span: Span) {
         val simple = name.substringBefore('.')
+        if (simple in Colls.STREAM_CLASSES) {
+            if (!importedFrom("java.util.stream", simple)) errors.add(Messages.needsImport(span, simple, "java.util.stream.$simple", noImportPlace))
+            return
+        }
         if (simple in Functional.ARITY && simple != "Comparator") {
             val pkg = Functional.packageOf(simple) ?: return
             if (!importedFrom(pkg, simple)) errors.add(Messages.needsImport(span, simple, "$pkg.$simple", noImportPlace))
@@ -2351,6 +2369,243 @@ internal class Checker(
         finishArgs(e.args, method.params)
         return method.returns
     }
+
+    // ---- Streams and Optional (J11b) ----
+
+    /** The element type a `Stream<T>` has: its one type argument. */
+    private fun elementOfStream(recv: JType.Coll): JType = recv.args.firstOrNull() ?: JType.OBJECT
+
+    /**
+     * What a lambda or method reference [arg] gives back, when the method it is given to leaves that to the lambda
+     * (`map(n -> n * 10)`: a `Function<T, ?>`). [fn] is the interface (`Function`, `IntFunction`), [params] the types it takes, before its
+     * result. Gives the result type boxed, or null after reporting why not.
+     */
+    private fun inferResult(arg: Expr, fn: String, params: List<JType>): JType? {
+        val core = strip(arg)
+        if (core is Expr.Lambda || core is Expr.MethodRef) {
+            lastInferred = null
+            valueTo(arg, JType.Coll(fn, params + JType.INFER))
+            val result = lastInferred ?: return null
+            if (result == ERROR) return null
+            val real = JType.Coll(fn, params + result)
+            var x: Expr = arg
+            while (x is Expr.Paren) {
+                x.jtype = real
+                x = x.inner
+            }
+            core.jtype = real
+            return result
+        }
+        val given = value(arg)
+        if (given == ERROR) return null
+        // A `Function<Object, R>` takes a value of any kind; the argument types of the two must otherwise agree.
+        val fits = given is JType.Coll && given.name == fn && given.args.size == params.size + 1 &&
+            params.indices.all { given.args[it] == params[it] || (params[it].isReference && Types.refAssignable(params[it], given.args[it])) }
+        if (fits) return (given as JType.Coll).args.last()
+        errors.add(Messages.noSuchVersion(arg.span, "map", given.display, "$fn<${params.joinToString(", ") { it.display }}${if (params.isEmpty()) "" else ", "}R>"))
+        return null
+    }
+
+    private fun noSuchVersion(e: Expr.Call, shown: String): JType {
+        errors.add(Messages.noSuchVersion(e.span, e.name, e.args.joinToString(", ") { if (isPoly(it)) strip(it).let { c -> if (c is Expr.Lambda) "a lambda" else "a method reference" } else it.jtype.display }, shown))
+        return ERROR
+    }
+
+    /** A method called on a `Stream`, `IntStream`, `Optional`, `OptionalInt` or `OptionalDouble`. */
+    private fun streamCall(e: Expr.Call, recv: JType.Coll): JType {
+        val name = e.name
+        val span = e.nameSpan
+        val t = elementOfStream(recv)
+        when {
+            recv.name == "Stream" && name == "map" -> {
+                if (e.args.size != 1) { e.args.forEach { if (!isPoly(it)) value(it) }; return noSuchVersion(e, "map(Function)") }
+                val r = inferResult(e.args[0], "Function", listOf(t)) ?: return ERROR
+                e.lib = StreamLib.mapStage(span, t, r)
+                return JType.Coll("Stream", listOf(r))
+            }
+            recv.name == "IntStream" && name == "mapToObj" -> {
+                if (e.args.size != 1) { e.args.forEach { if (!isPoly(it)) value(it) }; return noSuchVersion(e, "mapToObj(IntFunction)") }
+                val r = inferResult(e.args[0], "IntFunction", emptyList()) ?: return ERROR
+                e.lib = StreamLib.mapToObjStage(span, r)
+                return JType.Coll("Stream", listOf(r))
+            }
+            recv.name == "Optional" && name == "map" -> {
+                if (e.args.size != 1) { e.args.forEach { if (!isPoly(it)) value(it) }; return noSuchVersion(e, "map(Function)") }
+                val r = inferResult(e.args[0], "Function", listOf(t)) ?: return ERROR
+                e.lib = StreamLib.optionalMap(t, r)
+                return JType.Coll("Optional", listOf(r))
+            }
+            recv.name == "Stream" && name == "collect" -> return collectCall(e, t)
+        }
+        val candidates = StreamLib.methods(recv, name, span)
+        if (candidates.isEmpty()) {
+            e.args.forEach { if (!isPoly(it)) value(it) }
+            if ("${recv.name}.$name" in JdkNames.members) unsupported(e.nameSpan, "${recv.name}.$name()")
+            else errors.add(Messages.noSuchMember(e.nameSpan, recv.display, "method", name, Similar.to(name, StreamLib.names(recv))))
+            return ERROR
+        }
+        val args = argTypes(e.args)
+        if (args.any { it == ERROR }) return ERROR
+        val method = Overloads.resolve(candidates, args)
+        if (method == null) {
+            errors.add(Messages.noSuchVersion(e.span, name, args.joinToString(", ") { it.display }, candidates.joinToString(", ") { it.signature }))
+            return ERROR
+        }
+        e.lib = method
+        finishArgs(e.args, method.params)
+        return method.returns
+    }
+
+    /** `stream.collect(Collectors.toList())`: the collector is checked with the type of the stream's values; what it gives back is the result. */
+    private fun collectCall(e: Expr.Call, t: JType): JType {
+        if (e.args.size != 1) {
+            e.args.forEach { if (!isPoly(it)) value(it) }
+            return noSuchVersion(e, "collect(Collector)")
+        }
+        val arg = e.args[0]
+        val result = collectorOf(strip(arg), t) ?: return ERROR
+        var x: Expr = arg
+        while (x is Expr.Paren) {
+            x.jtype = strip(arg).jtype
+            x = x.inner
+        }
+        e.lib = StreamLib.collect(e.nameSpan, t, JType.Coll("Collector", listOf(t, result)), result)
+        return result
+    }
+
+    /** One `Collectors.xxx(...)` given the type [t] of the values it will get: sets what the call runs, and gives the type of what it gathers them into. */
+    private fun collectorOf(core: Expr, t: JType): JType? {
+        val call = core as? Expr.Call
+        val target = call?.target
+        if (call == null || target == null || classNameOf(target) != "Collectors" || lookup("Collectors") != null) {
+            val shown = if (core is Expr.Name) core.name else "this"
+            if (core !is Expr.Call || core.target != null) value(core)
+            unsupported(core.span, "a collector other than the ones written as Collectors.name(...) ($shown)")
+            return null
+        }
+        if (needsImport("Collectors", target)) return null
+        fun finish(result: JType, method: LibMethod): JType {
+            call.lib = method
+            call.jtype = JType.Coll("Collector", listOf(t, result))
+            return result
+        }
+        val args = call.args
+        fun wrongArgs(shown: String): JType? {
+            args.forEach { if (!isPoly(it)) value(it) }
+            noSuchVersion(call, shown)
+            return null
+        }
+        return when (call.name) {
+            "toList" -> if (args.isEmpty()) finish(JType.Coll("List", listOf(t)), StreamLib.toList(t)) else wrongArgs("toList()")
+            "toSet" -> if (args.isEmpty()) finish(JType.Coll("Set", listOf(t)), StreamLib.toSet(t)) else wrongArgs("toSet()")
+            "counting" -> if (args.isEmpty()) finish(JType.LONG_BOX, StreamLib.counting(t)) else wrongArgs("counting()")
+            "joining" -> {
+                if (args.size > 1) return wrongArgs("joining(), joining(CharSequence)")
+                if (t != STRING) {
+                    errors.add(Messages.noSuchVersion(call.span, "joining", "Stream<${t.display}>", "Stream<String>"))
+                    return null
+                }
+                if (args.size == 1) {
+                    val given = value(args[0])
+                    if (given == ERROR) return null
+                    if (given != STRING) return wrongArgs("joining(), joining(CharSequence)")
+                }
+                finish(STRING, StreamLib.joining(t, args.size == 1))
+            }
+            "groupingBy" -> {
+                if (args.isEmpty() || args.size > 2) return wrongArgs("groupingBy(Function), groupingBy(Function, Collector)")
+                val key = inferResult(args[0], "Function", listOf(t)) ?: return null
+                var downstream: JType.Coll? = null
+                var valueType: JType = JType.Coll("List", listOf(t))
+                if (args.size == 2) {
+                    val inner = collectorOf(strip(args[1]), t) ?: return null
+                    downstream = JType.Coll("Collector", listOf(t, inner))
+                    valueType = inner
+                }
+                val result = JType.Coll("Map", listOf(key, valueType))
+                finish(result, StreamLib.groupingBy(t, key, downstream, valueType, call.nameSpan))
+            }
+            "toMap" -> {
+                if (args.size != 2) return wrongArgs("toMap(Function, Function)")
+                val key = inferResult(args[0], "Function", listOf(t)) ?: return null
+                val v = inferResult(args[1], "Function", listOf(t)) ?: return null
+                finish(JType.Coll("Map", listOf(key, v)), StreamLib.toMap(t, key, v, call.nameSpan))
+            }
+            else -> {
+                args.forEach { if (!isPoly(it)) value(it) }
+                if ("Collectors.${call.name}" in JdkNames.members) unsupported(call.nameSpan, "Collectors.${call.name}()")
+                else errors.add(Messages.noSuchMember(call.nameSpan, "Collectors", "method", call.name, similarMember("Collectors", call.name)))
+                null
+            }
+        }
+    }
+
+    /** `Stream.of(...)`, `IntStream.range(...)`, `Arrays.stream(array)`, `Optional.of(...)`; a `Collectors` call outside `collect(...)` is not built. */
+    private fun streamStatic(e: Expr.Call, className: String): JType {
+        if (className == "Collectors") {
+            e.args.forEach { if (!isPoly(it)) value(it) }
+            unsupported(e.span, "a collector used anywhere but inside collect(...)")
+            return ERROR
+        }
+        val types = argTypes(e.args)
+        if (types.any { it == ERROR }) return ERROR
+        val key = "$className.${e.name}"
+        fun resolved(candidates: List<LibMethod>): JType {
+            val method = Overloads.resolve(candidates, types)
+            if (method == null) {
+                errors.add(Messages.noSuchVersion(e.span, e.name, types.joinToString(", ") { it.display }, candidates.joinToString(", ") { it.signature }))
+                return ERROR
+            }
+            e.lib = method
+            finishArgs(e.args, method.params)
+            return method.returns
+        }
+        fun element(): JType? {
+            val boxed = types.filter { it != NULL }.map { it.boxed ?: it }.distinct()
+            return if (boxed.size == 1) boxed[0] else if (boxed.isEmpty()) JType.OBJECT else null
+        }
+        when (key) {
+            "IntStream.range" -> return resolved(listOf(StreamLib.intRange(false)))
+            "IntStream.rangeClosed" -> return resolved(listOf(StreamLib.intRange(true)))
+            "Arrays.stream" -> {
+                val array = types.singleOrNull() as? JType.Arr
+                return when {
+                    array == null -> noSuchVersion(e, "stream(int[]), stream(T[])")
+                    array.element == INT -> resolved(listOf(StreamLib.intArrayStream))
+                    array.element.isPrimitive() -> {
+                        unsupported(e.nameSpan, "Arrays.stream() of ${array.display}")
+                        ERROR
+                    }
+                    else -> resolved(listOf(StreamLib.streamOfArray("Arrays", "stream", array.element)))
+                }
+            }
+            "Stream.of" -> {
+                val single = types.singleOrNull()
+                if (single is JType.Arr && !single.element.isPrimitive()) return resolved(listOf(StreamLib.streamOfArray("Stream", "of", single.element)))
+                val element = element()
+                if (element == null) {
+                    unsupported(e.nameSpan, "Stream.of with values of different kinds")
+                    return ERROR
+                }
+                if (types.isEmpty()) {
+                    unsupported(e.nameSpan, "Stream.of() with no values")
+                    return ERROR
+                }
+                return resolved(listOf(StreamLib.streamOf(element, types.size)))
+            }
+            "Optional.of", "Optional.ofNullable" -> {
+                val single = types.singleOrNull() ?: return noSuchVersion(e, "${e.name}(T)")
+                val element = single.takeIf { it != NULL }?.let { it.boxed ?: it } ?: JType.OBJECT
+                return resolved(StreamLib.optionalStatics(element).filter { it.name == e.name })
+            }
+            "Optional.empty" -> return resolved(StreamLib.optionalStatics(JType.OBJECT).filter { it.name == "empty" })
+        }
+        if (key in JdkNames.members) unsupported(e.nameSpan, "$key()")
+        else errors.add(Messages.noSuchMember(e.nameSpan, className, "method", e.name, similarMember(className, e.name)))
+        return ERROR
+    }
+
+    private fun JType.isPrimitive(): Boolean = this == INT || this == JType.LONG || this == JType.DOUBLE || this == BOOLEAN || this == CHAR || this == JType.BYTE || this == JType.SHORT || this == JType.FLOAT
 
     /** `List.of(...)`, `Arrays.asList(...)` and `Collections.sort(...)` and its kin. */
     private fun collStatic(e: Expr.Call, className: String, args: List<JType>): JType {
@@ -2660,7 +2915,10 @@ internal class Checker(
         val savedFinals = ArrayList(finalWrites)
         val savedStaticInit = inStaticInitializer
         val savedConstructor = inConstructor
+        val savedInferred = inferredReturns
         val errorsBefore = errors.size
+        inferredReturns = if (returns === JType.INFER) ArrayList() else null
+        lastInferred = null
         lambdas.add(ctx)
         scopes.push()
         flow = FlowState()
@@ -2698,6 +2956,23 @@ internal class Checker(
         lam.decl = decl
         lam.captures = ctx.captures.entries.map { it.key to it.value }
         if (lam.bodyBlock != null && returns != VOID && errors.size == errorsBefore) Reachability(errors).method(decl)
+        if (returns === JType.INFER) {
+            val decided = unifyReturns(inferredReturns.orEmpty())
+            decl.returns = decided
+            lastInferred = decided
+        }
+        inferredReturns = savedInferred
+    }
+
+    /** The one type a lambda's `return`s agree on, boxed (`int` and `Integer` give `Integer`); numbers of several kinds give the widest. ERROR when one of them was already wrong. */
+    private fun unifyReturns(types: List<JType>): JType {
+        if (types.any { it == ERROR }) return ERROR
+        val real = types.filter { it != NULL }
+        if (real.isEmpty()) return JType.OBJECT
+        val boxed = real.map { it.boxed ?: it }.distinct()
+        if (boxed.size == 1) return boxed[0]
+        if (real.all { it.prim.isNumeric }) return real.map { it.prim }.reduce { a, b -> Types.promote(a, b) }.let { it.boxed ?: it }
+        return JType.OBJECT
     }
 
     /** `String::length`, `Main::cost`, `System.out::println`, `Pet::new`: the lambda it stands for, checked against [sig] (J11a). */
@@ -2923,7 +3198,13 @@ internal class Checker(
         const val FIELD_INITIALIZER_EFFECT = "a call or an assignment in the initializer of a static field"
 
         /** The JDK classes a program has to import, and the package each is in. */
-        private val IMPORT_OF = mapOf("Arrays" to "java.util", "List" to "java.util", "Collections" to "java.util", "Comparator" to "java.util")
+        private val IMPORT_OF = mapOf(
+            "Arrays" to "java.util", "List" to "java.util", "Collections" to "java.util", "Comparator" to "java.util",
+            "Optional" to "java.util", "Stream" to "java.util.stream", "IntStream" to "java.util.stream", "Collectors" to "java.util.stream",
+        )
+
+        /** The classes of J11b whose methods are checked by [streamCall] and [streamStatic]. */
+        private val STREAM_TYPES = setOf("Stream", "IntStream", "Optional", "OptionalInt", "OptionalDouble")
 
         private const val MAIN_SIGNATURE = "public static void main(String[] args)"
         private val PRINT_METHODS = listOf("print", "println", "printf")

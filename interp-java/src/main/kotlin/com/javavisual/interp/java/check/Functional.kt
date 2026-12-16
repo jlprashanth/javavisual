@@ -15,7 +15,12 @@ internal object Functional {
     val ARITY: Map<String, Int> = mapOf(
         "Runnable" to 0, "Predicate" to 1, "Function" to 2, "BiFunction" to 3, "Consumer" to 1, "BiConsumer" to 2,
         "Supplier" to 1, "UnaryOperator" to 1, "BinaryOperator" to 1, "Comparator" to 1,
+        // The interfaces of the `int` streams (J11b): a learner cannot name them as a type, only give a lambda to a stream method that takes one.
+        "IntPredicate" to 0, "IntUnaryOperator" to 0, "IntBinaryOperator" to 0, "IntFunction" to 1, "ToIntFunction" to 1, "IntConsumer" to 0,
     )
+
+    /** The functional interfaces a program can write as a type (`Colls.ARITY` has them); the `int` stream ones it cannot. */
+    val INTERNAL_NAMES = setOf("IntPredicate", "IntUnaryOperator", "IntBinaryOperator", "IntFunction", "ToIntFunction", "IntConsumer")
 
     /** The package a JDK functional interface lives in, or null for `java.lang` (`Runnable` needs no import). */
     fun packageOf(name: String): String? = when (name) {
@@ -24,7 +29,7 @@ internal object Functional {
         else -> "java.util.function"
     }
 
-    fun isFunctional(name: String): Boolean = name in ARITY
+    fun isFunctional(name: String): Boolean = name in ARITY && name !in INTERNAL_NAMES
 
     /** The method of a JDK functional interface type, or null when [type] is not one. */
     fun sig(type: JType.Coll): FnSig? {
@@ -41,6 +46,12 @@ internal object Functional {
             "UnaryOperator" -> FnSig("apply", listOf(arg(0)), arg(0))
             "BinaryOperator" -> FnSig("apply", listOf(arg(0), arg(0)), arg(0))
             "Comparator" -> FnSig("compare", listOf(arg(0), arg(0)), JType.INT)
+            "IntPredicate" -> FnSig("test", listOf(JType.INT), JType.BOOLEAN)
+            "IntUnaryOperator" -> FnSig("applyAsInt", listOf(JType.INT), JType.INT)
+            "IntBinaryOperator" -> FnSig("applyAsInt", listOf(JType.INT, JType.INT), JType.INT)
+            "IntFunction" -> FnSig("apply", listOf(JType.INT), arg(0))
+            "ToIntFunction" -> FnSig("applyAsInt", listOf(arg(0)), JType.INT)
+            "IntConsumer" -> FnSig("accept", listOf(JType.INT), JType.VOID)
             else -> null
         }
     }

@@ -645,9 +645,9 @@ class J8aTest {
     }
 
     @Test
-    fun aLaterLevelFeatureIsNotSupportedYetNotAMistake() {
-        val diagnostics = runtime.check(main("        Optional<String> m;"))
-        assertEquals(listOf("Optional"), diagnostics.map { it.feature })
+    fun aFeatureThatIsNotBuiltIsNotSupportedYetNotAMistake() {
+        val diagnostics = runtime.check(main("        Random r = new Random();"))
+        assertEquals(listOf("random numbers (Math.random, Random)"), diagnostics.map { it.feature })
         assertTrue(diagnostics.single().message.startsWith("Not supported yet"))
     }
 }

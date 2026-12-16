@@ -11,6 +11,9 @@ import com.javavisual.interp.java.eval.RValue
  * key is refused before anything is compared.
  */
 internal class TreeTable(private val compare: (RValue, RValue) -> Int, private val natural: Boolean) : MapTable {
+    /** True when no `Comparator` was given: the values are in their own order (what the JDK calls a SORTED source). */
+    val isNatural: Boolean get() = natural
+
     class Node(key: RValue, value: RValue?, var parent: Node?) : MapNode(key, value) {
         var left: Node? = null
         var right: Node? = null

@@ -379,6 +379,45 @@ internal object Narrator {
 
     // ---- Hash steps (rule 4.9) ----
 
+    // ---- Streams (J11b) ----
+
+    /**
+     * N30: one value at one stage of a stream (rule 4.10). [stage] is the name of the method (`filter`, `map`, `toList`); [input] and
+     * [output] are shown as values are (`output` only for a stage that sends on something new).
+     */
+    fun pipe(action: com.javavisual.trace.PipeAction, stage: String, input: String, output: String?): String {
+        val v = clip(input, MAX_VALUE)
+        val w = clip(output.orEmpty(), MAX_VALUE)
+        return when (action) {
+            com.javavisual.trace.PipeAction.PASS -> when (stage) {
+                "skip" -> "$v is past the values skip drops, so it goes on."
+                "distinct" -> "$v is new, so distinct lets it through."
+                "peek" -> "peek looks at $v and sends it on."
+                else -> "$v passes $stage."
+            }
+            com.javavisual.trace.PipeAction.DROP -> when (stage) {
+                "limit" -> "limit has all it asked for, so $v is dropped."
+                "skip" -> "$v is one of the values skip drops."
+                "distinct" -> "$v came before, so distinct drops it."
+                else -> "$v is dropped by $stage."
+            }
+            com.javavisual.trace.PipeAction.MAP -> if (stage == "boxed") "boxed puts $v in an Integer box." else "$stage turns $v into $w."
+            com.javavisual.trace.PipeAction.HOLD -> "$stage holds $v until the source is empty."
+            com.javavisual.trace.PipeAction.COLLECT -> when (stage) {
+                "forEach" -> "$v reaches forEach."
+                "count" -> "count counts $v."
+                "sum" -> "sum adds $v."
+                "average" -> "average adds $v."
+                "reduce" -> "$v goes into reduce."
+                "max", "min" -> "$stage looks at $v."
+                "anyMatch", "allMatch", "noneMatch" -> "$stage checks $v."
+                "findFirst", "findAny" -> "$stage takes $v."
+                else -> "$v is collected."
+            }
+            com.javavisual.trace.PipeAction.STOP -> "$stage stops the stream. $v and the values after it never start."
+        }
+    }
+
     /** `The hash of "Aa" is 2112.` */
     fun hashOf(key: String, hash: Int): String = "The hash of ${clip(key, MAX_SINGLE_VALUE)} is $hash."
 

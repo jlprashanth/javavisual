@@ -45,6 +45,12 @@ internal class LibEnv(val machine: Machine, private val maxText: Int = Int.MAX_V
     /** Gives what turns a hash table's work on [key] into Hash steps (rule 4.9), or null when they are off: the evaluator's side. */
     var probes: (com.javavisual.interp.java.eval.HashV, RValue) -> Probe? = { _, _ -> null }
 
+    /** Tells the evaluator which source line the next steps of a library call are on (a stream's stage is written on a line of its own). */
+    var at: (com.javavisual.trace.Span) -> Unit = {}
+
+    /** Shows one `Pipe` step (rule 4.10): the evaluator's side. */
+    var pipeStep: (PipeEmit) -> Unit = {}
+
     /** The hash steps' facts of the last hash-table call (`put`, `add`, `remove`): read by the evaluator for the `Op` step (rule 4.6). */
     var hashInfo: com.javavisual.trace.HashInfo? = null
 }

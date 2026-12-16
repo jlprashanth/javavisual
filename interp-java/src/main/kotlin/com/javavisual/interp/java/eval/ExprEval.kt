@@ -216,6 +216,15 @@ internal class ExprEval(
 
     private val libEnv = LibEnv(machine, maxTextChars) { trace.textCut = true }.also { env ->
         env.probes = { map, key -> if (hashSteps && map.table is HashTable && map.table.kind == TableKind.HASH) StepProbe(map, key) else null }
+        env.at = { span -> textSpan = span }
+        // One value at one stage of a stream (rule 4.10): a step on the line the stage is written on.
+        env.pipeStep = { p ->
+            val id = (machine.toValue(p.pipe) as Value.Ref).id
+            val input = machine.toValue(p.input)
+            val output = p.output?.let { machine.toValue(it) }
+            val narration = Narrator.pipe(p.action, p.name, Format.show(p.input), p.output?.let { Format.show(it) })
+            trace.emit(Event.Pipe(id, p.stage, p.action, input, output), p.span, narration, line = p.span.startLine)
+        }
     }
 
     /** Turns what a hash table does for one key into Hash steps, each on the line of the call (rule 4.9). */
