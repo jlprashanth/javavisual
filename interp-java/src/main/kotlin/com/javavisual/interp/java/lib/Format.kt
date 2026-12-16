@@ -56,6 +56,8 @@ internal object Format {
         // `[1, 2, 3]` and `{a=1}`: what `AbstractCollection.toString` and `AbstractMap.toString` write (J9a).
         is SeqV, is HashV, is ViewV, is EntryV -> CollLib.text(v, ::text)
         is IterV -> "Iterator@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
+        // A lambda's own text is `Main$$Lambda/0x...@hash` in Java, which changes from run to run; ours is the same every time.
+        is RValue.FuncV -> "Main\$\$Lambda@" + Integer.toHexString((v.heapId?.n ?: 0) * 31)
         RValue.NullV -> "null"
     }
 
@@ -82,6 +84,7 @@ internal object Format {
         is RValue.ArrayV -> showArray(v, 0)
         is SeqV, is HashV, is ViewV, is EntryV -> showColl(v, 0)
         is IterV -> "an Iterator"
+        is RValue.FuncV -> v.label
         // An object is told by its class, not by its text: asking for the text could run the program's own `toString()`.
         is RValue.ObjV -> (if (v.cls.name.first() in "AEIOU") "an " else "a ") + v.cls.name
         else -> text(v)

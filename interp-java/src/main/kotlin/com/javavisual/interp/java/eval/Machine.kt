@@ -15,6 +15,7 @@ import com.javavisual.trace.ArrayObj
 import com.javavisual.trace.BoxObj
 import com.javavisual.trace.BuilderObj
 import com.javavisual.trace.Frame
+import com.javavisual.trace.FuncObj
 import com.javavisual.trace.FrameState
 import com.javavisual.trace.HeapId
 import com.javavisual.trace.HashObj
@@ -331,12 +332,43 @@ internal class Machine {
         is RValue.ArrayV -> Value.Ref(v.heapId ?: error("An array without a place on the heap"))
         is RValue.BuilderV -> Value.Ref(v.heapId ?: error("A builder without a place on the heap"))
         is RValue.ObjV -> Value.Ref(v.heapId ?: error("An object without a place on the heap"))
+        is RValue.FuncV -> Value.Ref(v.heapId ?: newFunction(v))
         is SeqV -> Value.Ref(v.heapId ?: error("A list without a place on the heap"))
         is HashV -> Value.Ref(v.heapId ?: error("A table without a place on the heap"))
         is ViewV -> Value.Ref(v.heapId ?: newView(v))
         is EntryV -> Value.Ref(v.heapId ?: newEntry(v))
         is IterV -> Value.Ref(v.heapId ?: newIterator(v))
         RValue.NullV -> Value.Null
+    }
+
+    // ---- Lambdas (J11a) ----
+
+    /** A lambda or method reference reaches the heap when it is first shown, holding the variables it has captured. */
+    private fun newFunction(f: RValue.FuncV): HeapId {
+        val lambda = f.lambda
+        val captured = lambda?.captures.orEmpty().mapIndexed { i, (_, inner) ->
+            Variable(inner.name, inner.type.display, toValue(f.captured[i]), inner.declLine)
+        }
+        val id = allocate { id -> FuncObj(id, f.jtype.display, f.label, captured) }
+        f.heapId = id
+        return id
+    }
+
+    /**
+     * A reference to a method runs with no frame of its own (it adds no `Call` and no `Return`): the values it works on live in a
+     * frame that the trace never shows. Everything it calls pushes a real frame on top of the one that called it.
+     */
+    fun pushHidden(slotCount: Int, receiver: RValue.ObjV?) {
+        running.add(RFrame(slotCount, receiver))
+    }
+
+    fun popHidden() {
+        running.removeAt(running.lastIndex)
+    }
+
+    /** Gives the hidden frame's [slot] its value. */
+    fun bindHidden(slot: Int, value: RValue) {
+        rtop.values[slot] = value
     }
 
     // ---- Arrays (J6) ----

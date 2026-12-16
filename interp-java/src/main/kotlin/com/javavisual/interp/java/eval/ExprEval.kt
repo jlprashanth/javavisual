@@ -68,6 +68,9 @@ internal class ExprEval(
      */
     lateinit var invoke: (Span, MethodDecl, RValue.ObjV?, List<RValue>) -> RValue?
 
+    /** Runs a lambda, a method reference or a library function (J11a) with the arguments given: gives its value, or null when it gives nothing. */
+    lateinit var invokeFunc: (Span, RValue.FuncV, List<RValue>) -> RValue?
+
     /**
      * What Java's empty constructor does for a class that writes none (the evaluator's side): its parent's constructor with no
      * values, then the starting values of its own fields. The [Span] is the line the work is done for.
@@ -101,7 +104,20 @@ internal class ExprEval(
             return (run(method, a, listOf(b)) as RValue.IntV).v
         }
 
-        override fun compare(comparator: RValue.ObjV, a: RValue, b: RValue): Int {
+        override fun call(fn: RValue, method: String, args: List<RValue>): RValue? = when (fn) {
+            is RValue.FuncV -> isolated { invokeFunc(textSpan, fn, args) }
+            is RValue.ObjV -> {
+                val found = fn.cls.classChain.firstNotNullOfOrNull { c ->
+                    c.methods[method]?.firstOrNull { it.params.size == args.size && !it.isStatic && it.decl.hasBody }
+                }?.decl ?: throw LibError("ClassCastException", "class ${fn.cls.name} cannot be cast to class java.util.function.${method}")
+                run(fn.cls.dispatch(found), fn, args)
+            }
+            else -> throw LibError("NullPointerException", null)
+        }
+
+        override fun compare(comparator: RValue, a: RValue, b: RValue): Int {
+            if (comparator is RValue.FuncV) return (isolated { invokeFunc(textSpan, comparator, listOf(a, b)) } as RValue.IntV).v
+            comparator as? RValue.ObjV ?: throw LibError("NullPointerException", null)
             val method = comparator.cls.classChain.firstNotNullOfOrNull { c ->
                 c.methods["compare"]?.firstOrNull { it.params.size == 2 && !it.isStatic && it.decl.hasBody }
             }?.decl ?: throw LibError("ClassCastException", "class ${comparator.cls.name} cannot be cast to class java.util.Comparator")
@@ -323,6 +339,22 @@ internal class ExprEval(
         is Expr.NewObject -> newObject(e).also { seen[e] = it }
         is Expr.ArrayInit -> arrayList(e).also { seen[e] = it }
         is Expr.Call -> (if (e.method != null) userCall(e) else libCall(e)).also { seen[e] = it }
+        is Expr.Lambda -> makeFunction(e).also { seen[e] = it }
+        is Expr.MethodRef -> makeFunction(e.lambda ?: error("A method reference that was not checked")).also { seen[e] = it }
+    }
+
+    /** A lambda or method reference as a value (J11a): it keeps the values of the variables it uses and `this`; making it runs nothing. */
+    private fun makeFunction(lambda: Expr.Lambda): RValue {
+        val captured = lambda.captures.map { (outer, _) -> machine.peek(outer) ?: RValue.NullV }
+        return RValue.FuncV(functionLabel(lambda), lambda.jtype, lambda, captured, machine.receiver)
+    }
+
+    /** `n -> n > 10`, or `(a, b) -> { ... }` for a body of statements: how a lambda is named in a narration line. */
+    private fun functionLabel(lambda: Expr.Lambda): String {
+        val params = source.text(lambda.paramsSpan)
+        if (lambda.isReference) return source.text(lambda.span)
+        val text = if (lambda.bodyExpr != null) source.text(lambda.span).replace(Regex("\\s+"), " ") else "$params -> { ... }"
+        return if (text.length > 40) text.take(37) + "..." else text
     }
 
     /**
@@ -343,6 +375,8 @@ internal class ExprEval(
         for ((i, arg) in e.args.withIndex()) args.add(convert(eval(arg), method.paramTypes[i], arg))
         var receiver: RValue.ObjV? = null
         if (!method.isStatic) {
+            // An interface of the program with one method, given a lambda: the lambda is what answers the call.
+            if (holder is RValue.FuncV) return isolated { invokeFunc(e.span, holder, args) } ?: RValue.NullV
             if (holder !is RValue.ObjV) {
                 val name = source.text(target!!.span)
                 throwJava(

@@ -1,7 +1,10 @@
 package com.javavisual.interp.java.parse
 
+import com.javavisual.interp.java.ast.ClassDecl
 import com.javavisual.interp.java.ast.Expr
+import com.javavisual.interp.java.ast.LambdaParam
 import com.javavisual.interp.java.ast.LiteralKind
+import com.javavisual.interp.java.ast.Stmt
 import com.javavisual.interp.java.ast.TypeNode
 import com.javavisual.interp.java.lex.JavaToken
 import com.javavisual.interp.java.lex.JavaWords
@@ -9,6 +12,11 @@ import com.javavisual.interp.java.lex.TokType
 
 /** Expressions, by precedence climbing. Also parses written types, which casts need. */
 internal class ExprParser(private val ts: TokenStream) {
+    /** Parses a `{ ... }` block (the statement parser's): the body of a lambda. */
+    lateinit var blockHook: () -> Stmt.Block
+
+    /** Parses the `{ ... }` body of `new Rule() { ... }` (J11a) into a class of its own: given the type written after `new`. */
+    lateinit var anonymousHook: (TypeNode) -> ClassDecl
 
     fun expression(): Expr = assignment()
 
@@ -137,7 +145,7 @@ internal class ExprParser(private val ts: TokenStream) {
                     val target = unary()
                     return Expr.IncDec(token.text, prefix = true, target, spanOf(token, target.span))
                 }
-                "(" -> if (startsCast()) {
+                "(" -> if (!startsLambda() && startsCast()) {
                     ts.next()
                     val type = type(allowVoid = false)
                     ts.expect(")")
@@ -200,6 +208,11 @@ internal class ExprParser(private val ts: TokenStream) {
                     ts.next()
                     expr = Expr.IncDec(token.text, prefix = false, expr, spanOf(expr.span, token))
                 }
+                "::" -> {
+                    ts.next()
+                    val name = if (ts.at("new")) ts.next() else ts.expectIdent()
+                    expr = Expr.MethodRef(expr, name.text, spanOf(expr.span, name))
+                }
                 else -> break
             }
         }
@@ -224,6 +237,7 @@ internal class ExprParser(private val ts: TokenStream) {
                 else -> ts.fail("a value")
             }
             TokType.IDENT -> {
+                if (ts.peek(1).isSym("->")) return lambda()
                 ts.next()
                 if (ts.at("(")) {
                     val args = arguments()
@@ -234,12 +248,67 @@ internal class ExprParser(private val ts: TokenStream) {
             }
             TokType.OP -> {
                 if (token.text != "(") ts.fail("a value")
+                if (startsLambda()) return lambda()
                 ts.next()
                 val inner = expression()
                 val close = ts.expect(")")
                 Expr.Paren(inner, spanOf(token, close))
             }
             else -> ts.fail("a value")
+        }
+    }
+
+    /** At `(`: does the matching `)` come before `->`? Then this is the parameter list of a lambda. */
+    private fun startsLambda(): Boolean {
+        if (!ts.at("(")) return false
+        var depth = 0
+        var k = 0
+        while (true) {
+            val t = ts.peek(k)
+            if (t.type == TokType.EOF) return false
+            if (t.isSym("(")) depth++
+            if (t.isSym(")")) {
+                depth--
+                if (depth == 0) return ts.peek(k + 1).isSym("->")
+            }
+            k++
+        }
+    }
+
+    /** `n -> body`, `(a, b) -> body`, `() -> body`, `(int a, int b) -> body`: the body is an expression or a block (J11a). */
+    private fun lambda(): Expr {
+        val first = ts.peek()
+        val params = ArrayList<LambdaParam>()
+        if (first.type == TokType.IDENT) {
+            ts.next()
+            params.add(LambdaParam(null, first.text, first.span))
+        } else {
+            ts.expect("(")
+            if (!ts.at(")")) {
+                do {
+                    val start = ts.peek()
+                    // `(a, b)` names only; `(int a, String b)` gives the type first.
+                    if (start.type == TokType.IDENT && (ts.peek(1).isSym(",") || ts.peek(1).isSym(")"))) {
+                        ts.next()
+                        params.add(LambdaParam(null, start.text, start.span))
+                    } else {
+                        ts.accept("final")
+                        val type = type(allowVoid = false)
+                        val name = ts.expectIdent()
+                        params.add(LambdaParam(type, name.text, spanOf(start, name)))
+                    }
+                } while (ts.accept(","))
+            }
+            ts.expect(")")
+        }
+        val paramsSpan = spanOf(first, ts.previous)
+        ts.expect("->")
+        return if (ts.at("{")) {
+            val block = blockHook()
+            Expr.Lambda(params, null, block, paramsSpan, spanOf(first, block.span))
+        } else {
+            val body = expression()
+            Expr.Lambda(params, body, null, paramsSpan, spanOf(first, body.span))
         }
     }
 
@@ -271,7 +340,9 @@ internal class ExprParser(private val ts: TokenStream) {
             diamond = parsed.second
         }
         val args = arguments()
-        return Expr.NewObject(sb.toString(), nameSpan, args, spanOf(newToken, ts.previous), typeArgs, diamond)
+        // `new Rule() { ... }`: a class with no name, written where the object is made (J11a).
+        val body = if (ts.at("{")) anonymousHook(TypeNode(sb.toString(), 0, nameSpan, typeArgs, diamond)) else null
+        return Expr.NewObject(sb.toString(), nameSpan, args, spanOf(newToken, ts.previous), typeArgs, diamond, body)
     }
 
     /**

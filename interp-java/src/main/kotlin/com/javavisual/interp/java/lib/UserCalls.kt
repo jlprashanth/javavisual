@@ -17,8 +17,14 @@ internal interface UserCalls {
     /** The learner's `a.compareTo(b)`, or null when the class does not implement `Comparable`. */
     fun compareTo(a: RValue.ObjV, b: RValue): Int?
 
-    /** The learner's `comparator.compare(a, b)`. */
-    fun compare(comparator: RValue.ObjV, a: RValue, b: RValue): Int
+    /** The learner's `comparator.compare(a, b)`: [comparator] is an object of the program, or a lambda or other function value. */
+    fun compare(comparator: RValue, a: RValue, b: RValue): Int
+
+    /**
+     * Calls the one method of a functional interface on [fn] (J11a): a lambda or method reference runs in its frame; an object of the
+     * program (a class that implements the interface, or an anonymous one) runs its method called [method]. Gives `null` for a `void` method.
+     */
+    fun call(fn: RValue, method: String, args: List<RValue>): RValue?
 }
 
 /** The [UserCalls] of the run that is going on, set by the evaluator for the length of the run. */
@@ -68,5 +74,5 @@ internal object Natural {
 
     /** Compares by [comparator] (an object of the program) or, with none, by the natural order. */
     fun by(comparator: RValue?): (RValue, RValue) -> Int =
-        if (comparator is RValue.ObjV) { a, b -> Users.current!!.compare(comparator, a, b) } else ::compare
+        if (comparator is RValue.ObjV || comparator is RValue.FuncV) { a, b -> Users.current!!.compare(comparator, a, b) } else ::compare
 }

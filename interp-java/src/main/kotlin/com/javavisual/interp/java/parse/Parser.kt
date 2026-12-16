@@ -31,7 +31,19 @@ internal sealed interface ParseResult {
  */
 internal class Parser(tokens: List<JavaToken>) {
     private val ts = TokenStream(tokens)
-    private val exprs = ExprParser(ts)
+    private val exprs = ExprParser(ts).also {
+        it.blockHook = { block() }
+        it.anonymousHook = { type -> anonymousClass(type) }
+    }
+
+    /** The names of the classes being parsed, outermost first: an anonymous class is named for the first (`Main$1`). */
+    private val classNames = ArrayList<String>()
+
+    /** How many anonymous classes each outermost class has so far. */
+    private val anonymousCounts = HashMap<String, Int>()
+
+    /** The anonymous classes found, in the order their bodies end: they join the program's classes (J11a). */
+    private val anonymous = ArrayList<ClassDecl>()
 
     fun parse(): ParseResult = try {
         ParseResult.Ok(compilationUnit())
@@ -51,6 +63,7 @@ internal class Parser(tokens: List<JavaToken>) {
             classes.add(classDecl())
         }
         if (classes.isEmpty()) ts.fail("'class'")
+        classes.addAll(anonymous.sortedBy { it.span.startLine * 10000 + it.span.startCol })
         return CompilationUnit(imports, classes, spanOf(first, ts.previous))
     }
 
@@ -93,6 +106,7 @@ internal class Parser(tokens: List<JavaToken>) {
                 interfaces.add(exprs.type(allowVoid = false))
             } while (ts.accept(","))
         }
+        classNames.add(name.text)
         ts.expect("{")
         val methods = ArrayList<MethodDecl>()
         val fields = ArrayList<FieldDecl>()
@@ -103,7 +117,31 @@ internal class Parser(tokens: List<JavaToken>) {
             member(name.text, isInterface, methods, fields, constructors)
         }
         ts.next()
+        classNames.removeAt(classNames.lastIndex)
         return ClassDecl(name.text, name.span, modifiers, methods, fields, constructors, spanOf(start, ts.previous), isInterface, superclass, interfaces)
+    }
+
+    /** `{ ... }` after `new Rule()`: a class named `Main$1`, `Main$2`, ... in the order they are written; [type] is the interface (or class) it is made from. */
+    private fun anonymousClass(type: TypeNode): ClassDecl {
+        val outer = classNames.firstOrNull() ?: "Main"
+        val number = (anonymousCounts[outer] ?: 0) + 1
+        anonymousCounts[outer] = number
+        val name = "$outer$$number"
+        val start = ts.expect("{")
+        classNames.add(name)
+        val methods = ArrayList<MethodDecl>()
+        val fields = ArrayList<FieldDecl>()
+        val constructors = ArrayList<MethodDecl>()
+        while (!ts.at("}")) {
+            if (ts.atEnd) ts.fail("'}'")
+            if (ts.accept(";")) continue
+            member(name, false, methods, fields, constructors)
+        }
+        val close = ts.next()
+        classNames.removeAt(classNames.lastIndex)
+        val decl = ClassDecl(name, type.span, emptySet(), methods, fields, constructors, spanOf(start, close), false, null, listOf(type), isAnonymous = true)
+        anonymous.add(decl)
+        return decl
     }
 
     /** A method, a constructor, or a field: all start with modifiers; a constructor has the class's name and a `(`, the others a type and a name. */

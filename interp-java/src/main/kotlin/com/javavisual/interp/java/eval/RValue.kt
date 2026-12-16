@@ -99,6 +99,24 @@ internal sealed class RValue {
         override val isPrimitive get() = false
     }
 
+    /**
+     * A lambda, a method reference, or a function the library makes (a `Comparator` from `Comparator.comparing`): a value of a
+     * functional interface (J11a). A lambda keeps the values of the variables it uses ([captured], in the order of
+     * `Expr.Lambda.captures`) and `this`; the library's own has [native] code and runs no frame. It has identity, and it reaches the
+     * heap of the trace (as a `FuncObj`) the first time a snapshot shows it.
+     */
+    class FuncV(
+        val label: String,
+        override val jtype: JType,
+        val lambda: com.javavisual.interp.java.ast.Expr.Lambda?,
+        val captured: List<RValue>,
+        val receiver: ObjV?,
+        val native: ((List<RValue>) -> RValue)? = null,
+    ) : RValue() {
+        var heapId: HeapId? = null
+        override val isPrimitive get() = false
+    }
+
     data object NullV : RValue() {
         override val jtype get() = JType.NULL
         override val isPrimitive get() = false

@@ -1,6 +1,7 @@
 package com.javavisual.interp.java.lib
 
 import com.javavisual.interp.java.check.Colls
+import com.javavisual.interp.java.check.Functional
 import com.javavisual.interp.java.check.JType
 import com.javavisual.interp.java.eval.EntryV
 import com.javavisual.interp.java.eval.HashV
@@ -73,8 +74,21 @@ internal object CollLib {
         when {
             name == "Comparator" -> {
                 add("compare", listOf(e, e), int) { _, self, a ->
-                    val comparator = self as? RValue.ObjV ?: throw LibError("NullPointerException", null)
-                    RValue.IntV(Users.current!!.compare(comparator, a[0], a[1]))
+                    if (self === RValue.NullV) throw LibError("NullPointerException", null)
+                    RValue.IntV(Users.current!!.compare(self, a[0], a[1]))
+                }
+                val comparatorType = JType.Coll("Comparator", listOf(e))
+                add("reversed", emptyList(), comparatorType) { env, self, _ -> reversedOf(self) }
+                add("thenComparing", listOf(comparatorType), comparatorType) { env, self, a -> thenOf(self, a[0]) }
+                val key = JType.Coll("Function", listOf(e, OBJECT))
+                add("thenComparing", listOf(key), comparatorType) { env, self, a -> thenOf(self, byKey(a[0])) }
+                add("thenComparing", listOf(key, ANY_COMPARATOR), comparatorType) { env, self, a -> thenOf(self, byKey(a[0], a[1])) }
+            }
+            Functional.isFunctional(name) -> {
+                val sig = Functional.sig(recv)!!
+                add(sig.method, sig.params, sig.returns) { _, self, a ->
+                    if (self === RValue.NullV) throw LibError("NullPointerException", null)
+                    Users.current!!.call(self, sig.method, a) ?: RValue.NullV
                 }
             }
             name == "Comparable" -> {
@@ -158,6 +172,12 @@ internal object CollLib {
                 add("entrySet", emptyList(), JType.Coll("Set", listOf(JType.Coll("Map.Entry", listOf(k, v))))) { _, self, _ ->
                     ViewV(hm(self), ViewKind.ENTRIES)
                 }
+                add("forEach", listOf(JType.Coll("BiConsumer", listOf(k, v))), void) { env, self, a ->
+                    val action = a[0]
+                    if (action === RValue.NullV) env.fail("NullPointerException", null)
+                    for (n in hm(self).table.nodes()) callFn(action, "accept", listOf(n.key, n.value ?: RValue.NullV))
+                    RValue.NullV
+                }
                 add("putAll", listOf(JType.Coll("Map", listOf(k, v))), void, changes = true) { env, self, a ->
                     val map = hm(self)
                     val other = a[0] as? HashV ?: env.fail("NullPointerException", null)
@@ -180,6 +200,52 @@ internal object CollLib {
                 add("add", listOf(e), bool, changes = true) { env, self, a -> RValue.BoolV(addTo(env, self, a[0])) }
                 add("remove", listOf(OBJECT), bool, changes = true) { env, self, a -> RValue.BoolV(removeObject(env, self, a[0])) }
                 add("addAll", listOf(collOfE), bool, changes = true) { env, self, a -> RValue.BoolV(addAll(env, self, a[0])) }
+                add("forEach", listOf(JType.Coll("Consumer", listOf(e))), void) { env, self, a ->
+                    val action = a[0]
+                    if (action === RValue.NullV) env.fail("NullPointerException", null)
+                    if (self is SeqV && self.cls != "PriorityQueue") {
+                        // `ArrayList.forEach`: the list is read by position, and a change made by the action is told at the end.
+                        val expected = self.modCount
+                        var i = 0
+                        while (self.modCount == expected && i < self.items.size) {
+                            callFn(action, "accept", listOf(self.items[i]))
+                            i++
+                        }
+                        if (self.modCount != expected) env.fail("ConcurrentModificationException", null)
+                    } else {
+                        for (v in valuesOf(self)) callFn(action, "accept", listOf(v))
+                    }
+                    RValue.NullV
+                }
+                add("removeIf", listOf(JType.Coll("Predicate", listOf(e))), bool, changes = true) { env, self, a ->
+                    val test = a[0]
+                    if (test === RValue.NullV) env.fail("NullPointerException", null)
+                    if (self is SeqV && self.mutability == Mutability.READ_ONLY) env.fail("UnsupportedOperationException", null)
+                    val yes = { v: RValue -> (callFn(test, "test", listOf(v)) as RValue.BoolV).v }
+                    if (self is SeqV) {
+                        // `ArrayList.removeIf`: the test runs on every value first, then the values it chose go.
+                        val expected = self.modCount
+                        val chosen = BooleanArray(self.items.size)
+                        for (i in self.items.indices) {
+                            chosen[i] = yes(self.items[i])
+                            if (self.modCount != expected) env.fail("ConcurrentModificationException", null)
+                        }
+                        val any = chosen.any { it }
+                        if (any) {
+                            growCheck(env, self)
+                            val kept = self.items.filterIndexed { i, _ -> !chosen[i] }
+                            self.items.clear()
+                            self.items.addAll(kept)
+                            self.modCount++
+                            env.machine.syncSeq(self)
+                        }
+                        RValue.BoolV(any)
+                    } else {
+                        val doomed = valuesOf(self).filter { yes(it) }
+                        for (v in doomed) removeObject(env, self, v)
+                        RValue.BoolV(doomed.isNotEmpty())
+                    }
+                }
                 if (Colls.isList(recv)) listMethods(recv, e, ::add)
                 if (Colls.isDeque(recv)) dequeMethods(recv, e, ::add)
                 if (name == "TreeSet") treeSetMethods(e, ::add)
@@ -397,6 +463,57 @@ internal object CollLib {
         if (s.cls != "LinkedList") s.modCount++
         env.machine.syncSeq(s)
     }
+
+    // ---- Functions (J11a) ----
+
+    /** Calls the one method of a functional interface on [fn]: a lambda, a method reference, or an object of the program that implements it. */
+    private fun callFn(fn: RValue, method: String, args: List<RValue>): RValue? = Users.current!!.call(fn, method, args)
+
+    private val ANY_COMPARATOR = JType.Coll("Comparator", listOf(JType.OBJECT), diamond = true)
+
+    /** A `Comparator` the library makes: no frame of its own, it calls the learner's functions where they are asked for. */
+    private fun comparator(label: String, compare: (RValue, RValue) -> Int): RValue =
+        RValue.FuncV(label, ANY_COMPARATOR, null, emptyList(), null) { args -> RValue.IntV(compare(args[0], args[1])) }
+
+    private fun compareBy(c: RValue, a: RValue, b: RValue): Int = Users.current!!.compare(c, a, b)
+
+    /** `comparator.reversed()` (`Collections.reverseOrder(comparator)`): the same order turned round. */
+    fun reversedOf(c: RValue): RValue {
+        if (c === RValue.NullV) throw LibError("NullPointerException", null)
+        return comparator("reversed") { a, b -> compareBy(c, b, a) }
+    }
+
+    /** `first.thenComparing(second)`: [second] decides when [first] says the two are equal. */
+    fun thenOf(first: RValue, second: RValue): RValue {
+        if (first === RValue.NullV || second === RValue.NullV) throw LibError("NullPointerException", null)
+        return comparator("thenComparing") { a, b ->
+            val r = compareBy(first, a, b)
+            if (r != 0) r else compareBy(second, a, b)
+        }
+    }
+
+    /** `Comparator.comparing(key)`: compares what the function [key] gives for each of the two values, by their natural order. */
+    fun byKey(key: RValue, keyOrder: RValue? = null): RValue {
+        if (key === RValue.NullV || keyOrder === RValue.NullV) throw LibError("NullPointerException", null)
+        return comparator("Comparator.comparing") { a, b ->
+            val x = callFn(key, "apply", listOf(a)) ?: RValue.NullV
+            val y = callFn(key, "apply", listOf(b)) ?: RValue.NullV
+            if (keyOrder == null) Natural.compare(x, y) else compareBy(keyOrder, x, y)
+        }
+    }
+
+    /** `Comparator.naturalOrder()` and `Comparator.reverseOrder()` (and `Collections.reverseOrder()`). */
+    fun naturalOrder(reverse: Boolean): LibMethod =
+        LibMethod("Comparator", if (reverse) "reverseOrder" else "naturalOrder", true, emptyList(), ANY_COMPARATOR) { _, _, _ ->
+            if (reverse) comparator("Comparator.reverseOrder") { a, b -> Natural.compare(b, a) } else comparator("Comparator.naturalOrder") { a, b -> Natural.compare(a, b) }
+        }
+
+    fun comparing(fn: JType.Coll, result: JType.Coll): LibMethod =
+        LibMethod("Comparator", "comparing", true, listOf(fn), result) { _, _, a -> byKey(a[0]) }
+
+    /** `Collections.reverseOrder(comparator)`. */
+    fun reverseOrderOf(comparator: JType.Coll): LibMethod =
+        LibMethod("Collections", "reverseOrder", true, listOf(comparator), comparator) { _, _, a -> reversedOf(a[0]) }
 
     // ---- Seq helpers ----
 

@@ -25,6 +25,8 @@ internal object AstDump {
             (e.init?.let { expr(it) } ?: "")
         is Expr.NewObject -> "new ${e.name}" + e.args.joinToString(", ", "(", ")") { expr(it) }
         is Expr.Call -> (e.target?.let { expr(it) + "." } ?: "") + e.name + e.args.joinToString(", ", "(", ")") { expr(it) }
+        is Expr.Lambda -> e.params.joinToString(", ", "(", ")") { it.name } + " -> " + (e.bodyExpr?.let { expr(it) } ?: stmt(e.bodyBlock!!))
+        is Expr.MethodRef -> expr(e.qualifier) + "::" + e.name
     }
 
     fun stmt(s: Stmt): String = when (s) {

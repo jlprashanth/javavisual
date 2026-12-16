@@ -4,6 +4,8 @@ import com.javavisual.interp.java.ast.Builtin
 import com.javavisual.interp.java.ast.CatchClause
 import com.javavisual.interp.java.ast.ClassDecl
 import com.javavisual.interp.java.ast.CompilationUnit
+import com.javavisual.interp.java.ast.LambdaParam
+import com.javavisual.interp.java.ast.Param
 import com.javavisual.interp.java.ast.Expr
 import com.javavisual.interp.java.ast.LiteralKind
 import com.javavisual.interp.java.ast.MethodDecl
@@ -45,7 +47,27 @@ internal class Checker(
     private val syntax = ArrayList<Diagnostic>()
     private val scopes = Scopes()
     private var flow = FlowState()
-    private var nextSlot = 0
+
+    /** The next free place in the frame of the method being checked, or, inside a lambda, of the lambda (it has a frame of its own). */
+    private var methodSlots = 0
+    private var nextSlot: Int
+        get() = lambdas.lastOrNull()?.slots ?: methodSlots
+        set(value) {
+            if (lambdas.isEmpty()) methodSlots = value else lambdas.last().slots = value
+        }
+
+    /** A lambda being checked (J11a): its own places, and the variables of the code around it that it has copied. */
+    private class LambdaCtx(val lambda: Expr.Lambda, val scopeBase: Int) {
+        var slots = 0
+        val captures = LinkedHashMap<VarSymbol, VarSymbol>()
+        var outerFlow: FlowState = FlowState()
+    }
+
+    /** The lambdas the code being checked is inside, outermost first. */
+    private val lambdas = ArrayList<LambdaCtx>()
+
+    /** Where a lambda uses a variable of the method around it; judged at the end, when every change to it is known (E024). */
+    private val capturedUses = ArrayList<Pair<VarSymbol, Span>>()
 
     /** A checked exception that the code being checked can throw, and where (J10). */
     private class Thrown(val cls: ClassInfo, val span: Span)
@@ -150,6 +172,7 @@ internal class Checker(
                 if (method === entry || method !== main || info !== entryClass) method(method, isEntry = method === entry)
             }
         }
+        reportCapturedChanges()
         return when {
             // UNSUPPORTED wins over everything; a syntax error stands alone.
             unsupported.isNotEmpty() -> unsupported.distinctBy { it.feature }.take(MAX_UNSUPPORTED)
@@ -171,6 +194,10 @@ internal class Checker(
         for (info in infos) {
             cur = info
             val decl = info.decl
+            if (decl.isAnonymous) {
+                linkAnonymous(info, decl.interfaces.first())
+                continue
+            }
             decl.superclass?.let { node ->
                 if (node.name == "Object") return@let
                 val parent = parentNamed(node) ?: return@let
@@ -181,7 +208,7 @@ internal class Checker(
                 }
             }
             for (node in decl.interfaces) {
-                if (node.name.removePrefix("java.util.").removePrefix("java.lang.") in JDK_INTERFACES) {
+                if (node.name.removePrefix("java.util.function.").removePrefix("java.util.").removePrefix("java.lang.").let { it in JDK_INTERFACES || Functional.isFunctional(it) }) {
                     jdkInterface(info, node)
                     continue
                 }
@@ -213,23 +240,24 @@ internal class Checker(
 
     /** `implements Comparable<Person>` or `implements Comparator<Person>` (J9b): remembered on the class, with its type argument. */
     private fun jdkInterface(info: ClassInfo, node: TypeNode) {
-        val name = node.name.removePrefix("java.util.").removePrefix("java.lang.")
-        if (name == "Comparator" && !node.name.startsWith("java.util.")) requireTypeImport(name, node.span)
-        if (!node.hasArgs || node.diamond) {
+        val name = node.name.removePrefix("java.util.function.").removePrefix("java.util.").removePrefix("java.lang.")
+        if (!node.name.startsWith("java.") && (name == "Comparator" || (name in Functional.ARITY && name != "Runnable"))) requireTypeImport(name, node.span)
+        val arity = Colls.ARITY[name] ?: 1
+        if (node.diamond || (!node.hasArgs && arity > 0)) {
             if (node.diamond) errors.add(Messages.diamondOutsideNew(node.span)) else unsupported(node.span, RAW_TYPE)
             return
         }
-        if (node.args.size != 1) {
-            errors.add(Messages.wrongTypeArgumentCount(node.span, name, 1, node.args.size))
+        if (node.args.size != arity) {
+            errors.add(Messages.wrongTypeArgumentCount(node.span, name, arity, node.args.size))
             return
         }
-        val argument = typeArgument(node.args[0])
-        if (argument == ERROR) return
+        val arguments = node.args.map { typeArgument(it) }
+        if (arguments.any { it == ERROR }) return
         if (info.isInterface) {
             unsupported(node.span, "an interface that extends $name")
             return
         }
-        info.jdkInterfaces.add(JType.Coll(name, listOf(argument)))
+        info.jdkInterfaces.add(JType.Coll(name, arguments))
     }
 
     /** The class of the program a `extends` or `implements` names. A JDK class is not supported yet; anything else is not a type. */
@@ -299,16 +327,19 @@ internal class Checker(
      * The JDK interface (`Comparable`, `Comparator`) whose method a method of [info] with these parameters implements, or null:
      * `compareTo(T)` for `Comparable<T>`, `compare(T, T)` for `Comparator<T>`.
      */
-    private fun jdkMethodReplaced(info: ClassInfo, name: String, params: List<JType>): String? {
+    private fun jdkMethodReplaced(info: ClassInfo, name: String, params: List<JType>): Pair<String, JType>? {
         for (c in info.classChain + info.allInterfaces) {
             for (i in c.jdkInterfaces) {
-                val arg = i.args.single()
-                if (i.name == "Comparable" && name == "compareTo" && params == listOf(arg)) return "Comparable"
-                if (i.name == "Comparator" && name == "compare" && params == listOf(arg, arg)) return "Comparator"
+                val sig = jdkSig(i) ?: continue
+                if (name == sig.method && params == sig.params) return i.name to sig.returns
             }
         }
         return null
     }
+
+    /** The method a JDK interface of a class asks for: `compareTo(T)` for `Comparable<T>`, else the one method of a functional interface. */
+    private fun jdkSig(i: JType.Coll): FnSig? =
+        if (i.name == "Comparable") FnSig("compareTo", listOf(i.args.single()), INT) else Functional.sig(i)
 
     /** A method that replaces another: no weaker access, the same kind of return value, and not a `final` one. `@Override` needs something to replace. */
     private fun checkOverrides(info: ClassInfo) {
@@ -335,12 +366,13 @@ internal class Checker(
                     (ours.isReference && theirs.isReference && Types.refAssignable(ours, theirs))
                 if (!fine) errors.add(Messages.badOverrideReturn(method.nameSpan, sym.signature, owner, theirs.display, ours.display))
             }
-            val jdk = jdkMethodReplaced(info, method.name, sym.params)
-            if (jdk != null) {
-                if (accessRank(method.modifiers) < 3) errors.add(Messages.weakerAccess(method.nameSpan, sym.signature, jdk, "public"))
-                if (method.returns != JType.INT && method.returns != ERROR) {
-                    errors.add(Messages.badOverrideReturn(method.nameSpan, sym.signature, jdk, "int", method.returns.display))
-                }
+            val jdkFound = jdkMethodReplaced(info, method.name, sym.params)
+            val jdk = jdkFound?.first
+            if (jdkFound != null) {
+                if (accessRank(method.modifiers) < 3) errors.add(Messages.weakerAccess(method.nameSpan, sym.signature, jdk!!, "public"))
+                val wanted = jdkFound.second
+                val fine = method.returns == wanted || method.returns == ERROR || wanted == ERROR || (wanted.isReference && method.returns.isReference && Types.refAssignable(method.returns, wanted))
+                if (!fine) errors.add(Messages.badOverrideReturn(method.nameSpan, sym.signature, jdk!!, wanted.display, method.returns.display))
             }
             // `getMessage()` of an exception class (J10): public, and it gives back a String.
             val ofThrowable = info.isThrowable && !method.isPrivate && sym.params.isEmpty() && method.name in THROWABLE_METHODS
@@ -358,8 +390,8 @@ internal class Checker(
     /** A class that is not abstract has a body for every method it inherits without one. javac names the first it finds. */
     private fun checkImplementsAll(info: ClassInfo) {
         for (i in info.classChain.flatMap { it.jdkInterfaces }) {
-            val arg = i.args.single()
-            val (method, params) = if (i.name == "Comparable") "compareTo" to listOf(arg) else "compare" to listOf(arg, arg)
+            val sig = jdkSig(i) ?: continue
+            val (method, params) = sig.method to sig.params
             val written = info.classChain.any { c -> c.methods[method].orEmpty().any { it.params == params && !it.isStatic && it.decl.hasBody } }
             if (!written) {
                 errors.add(Messages.mustImplement(info.decl.nameSpan, info.name, "$method(${params.joinToString(", ") { it.display }})", i.name))
@@ -519,7 +551,7 @@ internal class Checker(
 
     private fun method(method: MethodDecl, isEntry: Boolean) {
         flow = FlowState()
-        nextSlot = 0
+        methodSlots = 0
         finalWrites.clear()
         targets.clear()
         currentReturn = method.returns
@@ -814,7 +846,7 @@ internal class Checker(
      * `{...}` list, which only an array can take. [ERROR]: the type is wrong already, only look inside.
      */
     private fun initValue(init: Expr, type: JType) {
-        if (init is Expr.ArrayInit) arrayList(init, type) else value(init)
+        if (init is Expr.ArrayInit) arrayList(init, type) else valueTo(init, type)
     }
 
     /** Checks the elements of `{...}` against the element type of [type]; a list inside it is for the array inside the array. */
@@ -829,7 +861,7 @@ internal class Checker(
             if (item is Expr.ArrayInit) {
                 arrayList(item, element)
             } else {
-                value(item)
+                valueTo(item, element)
                 if (element != ERROR) assignable(item, element)
             }
         }
@@ -1087,7 +1119,7 @@ internal class Checker(
                 errors.add(if (inConstructor) Messages.constructorReturnsValue(s.span) else Messages.voidReturnsValue(s.span))
             }
             else -> {
-                value(value)
+                valueTo(value, expected)
                 assignable(value, expected)
             }
         }
@@ -1130,6 +1162,7 @@ internal class Checker(
             is Expr.This -> thisValue(e)
             is Expr.Super -> superValue(e)
             is Expr.InstanceOf -> instanceOf(e)
+            is Expr.Lambda, is Expr.MethodRef -> polyAgainst(e, JType.OBJECT)
             is Expr.ArrayInit -> {
                 // A list only stands after `=` in a declaration or inside another list; the parser sees to that.
                 arrayList(e, ERROR)
@@ -1240,7 +1273,11 @@ internal class Checker(
     }
 
     private fun name(e: Expr.Name): JType {
-        val symbol = lookup(e.name)
+        val symbol = lookup(e.name, e.span)
+        if (symbol == null && (e.name in cur.enclosingLocals || generateSequence(cur.outer) { it.outer }.any { o -> o.findField(e.name)?.isStatic == false })) {
+            unsupported(e.span, ANONYMOUS_USES_OUTER)
+            return ERROR
+        }
         if (symbol == null) {
             errors.add(Messages.unknownVariable(e.span, e.name, scopes.endedOn(e.name), Similar.to(e.name, scopes.visibleNames() + fieldNamesInScope())))
             return ERROR
@@ -1253,6 +1290,7 @@ internal class Checker(
         useField(symbol, e.span, e.name)
         inheritedPrivate(symbol, e.span, e.name)
         requireValue(symbol, e.span)
+        if (symbol.captureOf != null && !inMethodReference) capturedUses.add(symbol.root to e.span)
         e.constant = symbol.constant
         return symbol.type
     }
@@ -1275,17 +1313,42 @@ internal class Checker(
     }
 
     /** A local variable or parameter, else a field of this class. A local hides a field of the same name (TC-D14). */
-    private fun lookup(name: String): VarSymbol? = scopes.lookup(name)
+    private fun lookup(name: String, at: Span? = null): VarSymbol? = scopes.lookupIndexed(name)?.let { captured(it.first, it.second, at) }
         ?: cur.fields[name]?.takeIf { cur.allFieldsInScope || name in cur.fieldsInScope }
         // A field of a parent class, or a constant of an interface (J8b).
         ?: (cur.superclass?.findField(name) ?: cur.interfaces.firstNotNullOfOrNull { it.findField(name) })
+        // The class of `new Rule() { ... }` may use the static fields of the class around it (J11a).
+        ?: generateSequence(cur.outer) { it.outer }.firstNotNullOfOrNull { o -> o.findField(name)?.takeIf { it.isStatic } }
+
+    /**
+     * A variable found at place [at] of the scopes, seen from the code being checked: inside a lambda, a variable of the code around it is
+     * copied into the lambda's own frame (one copy for each lambda it is inside), and the copy is what the name means.
+     */
+    private fun captured(symbol: VarSymbol, at: Int, span: Span?): VarSymbol {
+        var s = symbol
+        for (ctx in lambdas) {
+            if (at >= ctx.scopeBase) continue
+            val outer = s
+            s = ctx.captures.getOrPut(outer) {
+                if (span != null && outer.owner == null && ctx.outerFlow.let { !it.has(outer) && outer.captureOf == null }) requireValueIn(outer, span)
+                val copy = VarSymbol(outer.name, outer.type, outer.declLine, false, ctx.slots++)
+                copy.captureOf = outer
+                copy
+            }
+        }
+        return s
+    }
+
+    private fun requireValueIn(symbol: VarSymbol, span: Span) {
+        errors.add(Messages.mightNotHaveValue(span, symbol.name))
+    }
 
     private fun fieldNamesInScope(): List<String> =
         cur.fields.keys.filter { cur.allFieldsInScope || it in cur.fieldsInScope } + cur.superclass?.allFieldNames.orEmpty() + cur.interfaces.flatMap { it.allFieldNames }
 
     /** Reading a variable that might have no value yet is E005. Said once per variable. A field always has one. */
     private fun requireValue(symbol: VarSymbol, span: Span) {
-        if (symbol.owner != null || flow.has(symbol)) return
+        if (symbol.owner != null || symbol.captureOf != null || flow.has(symbol)) return
         errors.add(Messages.mightNotHaveValue(span, symbol.name))
         flow.assigned.add(symbol)
     }
@@ -1345,17 +1408,35 @@ internal class Checker(
             }
             return null
         }
-        val symbol = lookup(target.name)
+        val symbol = lookup(target.name, target.span)
         if (symbol == null || symbol.isArrayParam) {
             target.jtype = name(target)
             return null
         }
         target.symbol = symbol
         symbol.reassigned = true
+        if (symbol.owner == null) noteChange(symbol, plain = op == "=", span)
         target.jtype = symbol.type
         useField(symbol, target.span, target.name)
         inheritedPrivate(symbol, target.span, target.name)
         return symbol
+    }
+
+    /**
+     * A local variable is written to. After its first value that is a change, and a lambda cannot use a variable that changes (E024);
+     * a lambda that writes to one of the code around it is told at once.
+     */
+    private fun noteChange(symbol: VarSymbol, plain: Boolean, span: Span) {
+        val root = symbol.root
+        if (symbol.captureOf != null) {
+            errors.add(Messages.capturedChanges(span, symbol.name, span.startLine))
+            root.changed = true
+            if (root.changeLine == 0) root.changeLine = span.startLine
+            return
+        }
+        if (plain && !flow.dead && symbol !in flow.maybe) return
+        if (!symbol.changed) symbol.changeLine = span.startLine
+        symbol.changed = true
     }
 
     /** Is [target] the field written as a bare name or as `this.name`? A constructor may give a `final` field its value only like that. */
@@ -1434,7 +1515,7 @@ internal class Checker(
             return ERROR
         }
         if (e.op == "=") {
-            value(e.value)
+            valueTo(e.value, symbol.type)
             assignable(e.value, symbol.type)
             if (symbol.isFinal && symbol.owner != null && !symbol.isStatic) {
                 // A `final` field of an object: only a constructor of its class may give it its value, once, and only if it has none yet.
@@ -1483,7 +1564,7 @@ internal class Checker(
     /** `a[i] = value;` and `a[i] += value;` */
     private fun assignElement(e: Expr.Assign, target: Expr.Index): JType {
         val elementType = index(target).also { target.jtype = it }
-        val value = value(e.value)
+        val value = if (e.op == "=") valueTo(e.value, elementType) else value(e.value)
         if (e.op == "=") {
             if (elementType != ERROR) assignable(e.value, elementType)
         } else {
@@ -1532,6 +1613,7 @@ internal class Checker(
 
     /** `new String("hi")`, `new StringBuilder()` (J7): the library class's constructors, picked by the argument types (rule 7.15). */
     private fun newObject(e: Expr.NewObject): JType {
+        if (e.body != null) return newAnonymous(e)
         val cls = classNamed(e.name, e.nameSpan)
         if (cls != null) return newUserObject(e, cls)
         collectionName(e.name)?.let { return newCollection(e, it) }
@@ -1559,7 +1641,7 @@ internal class Checker(
 
     /** `new Counter("clicks")`: an object of a class of the program, made by the constructor that fits the arguments (rule 7.15). */
     private fun newUserObject(e: Expr.NewObject, cls: ClassInfo): JType {
-        val types = e.args.map { value(it) }
+        val types = argTypes(e.args)
         // Making an object takes steps (rule 4.5), which a starting value of a static field cannot have.
         if (inStaticInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
         e.cls = cls
@@ -1586,6 +1668,7 @@ internal class Checker(
         }
         checkAccess(ctor.decl.isPrivate, cls, e.span, ctor.signature)
         e.ctor = ctor.decl
+        finishArgs(e.args, ctor.params)
         ctor.decl.thrown.forEach { thrownHere(it, e.span) }
         return cls.type
     }
@@ -1829,7 +1912,8 @@ internal class Checker(
 
     /** A `private` member can only be used by the code of its own class (E019). */
     private fun checkAccess(isPrivate: Boolean, owner: ClassInfo, span: Span, what: String) {
-        if (isPrivate && owner !== cur) errors.add(Messages.privateMember(span, what, owner.name))
+        // The class of `new Rule() { ... }` is written inside the class around it, which may use its private members.
+        if (isPrivate && owner !== cur && generateSequence(cur.outer) { it.outer }.none { it === owner }) errors.add(Messages.privateMember(span, what, owner.name))
     }
 
     private fun call(e: Expr.Call): JType {
@@ -1840,8 +1924,12 @@ internal class Checker(
         val className = classNameOf(target)
         val cls = className?.let { classes[it] }
         if (cls != null) return userCall(e, cls, if (cls === cur) Via.OWN_CLASS else Via.CLASS)
+        if (className == "Comparator") {
+            if (needsImport(className, target)) return ERROR
+            return comparatorStatic(e, null)
+        }
         if (className != null) {
-            val types = e.args.map { value(it) }
+            val types = argTypes(e.args)
             if (needsImport(className, target)) return ERROR
             if (className in CollLib.staticOwners || (className == "Arrays" && e.name == "asList")) return collStatic(e, className, types)
             if (className in Library.staticOwners) return libCall(e, className, isStatic = true, types)
@@ -1850,7 +1938,7 @@ internal class Checker(
         }
         val type = value(target)
         if (type is JType.Obj) return userCall(e, type.info, Via.OBJECT)
-        val types = e.args.map { value(it) }
+        val types = argTypes(e.args)
         val owner = Library.ownerOf(type)
         when {
             type == ERROR -> {}
@@ -1934,7 +2022,19 @@ internal class Checker(
      * [cls] decide which one runs (rule 7.15). [via] says how the call names it.
      */
     private fun userCall(e: Expr.Call, cls: ClassInfo, via: Via): JType {
-        val args = e.args.map { value(it) }
+        // The class of `new Rule() { ... }` may call the static methods of the class around it (J11a).
+        if (via == Via.NAME && cls.outer != null && candidatesOf(cls, e.name).isEmpty()) {
+            val outer = generateSequence(cls.outer) { it.outer }.firstOrNull { o -> o.visibleMethods(e.name).isNotEmpty() }
+            if (outer != null) {
+                if (outer.visibleMethods(e.name).any { !it.isStatic }) {
+                    e.args.forEach { if (!isPoly(it)) value(it) }
+                    unsupported(e.nameSpan, ANONYMOUS_USES_OUTER)
+                    return ERROR
+                }
+                return userCall(e, outer, Via.OWN_CLASS)
+            }
+        }
+        val args = argTypes(e.args)
         if (inStaticInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
         val candidates = candidatesOf(cls, e.name)
         if (candidates.isEmpty()) {
@@ -1977,6 +2077,7 @@ internal class Checker(
                     errors.add(Messages.abstractViaSuper(e.nameSpan, method.signature, method.decl.owner?.name ?: cls.name))
                 }
                 e.method = method.decl
+                finishArgs(e.args, method.params)
                 method.decl.thrown.forEach { thrownHere(it, e.span) }
                 method.decl.returns
             }
@@ -2007,6 +2108,7 @@ internal class Checker(
             return ERROR
         }
         e.lib = method
+        finishArgs(e.args, method.params)
         return method.returnOf?.invoke(args) ?: method.returns
     }
 
@@ -2128,7 +2230,7 @@ internal class Checker(
 
     /** The collection class a written name means (`List`, `java.util.List`, `Map.Entry`, `Entry` when imported), or null. */
     private fun collectionName(raw: String): String? {
-        val name = raw.removePrefix("java.util.")
+        val name = raw.removePrefix("java.util.function.").removePrefix("java.util.")
         if (name == "Entry") return if (importedFrom("java.util.Map", "Entry")) "Map.Entry" else null
         return name.takeIf { it in Colls.ARITY }
     }
@@ -2140,6 +2242,11 @@ internal class Checker(
     /** A JDK collection class named without its import: E029, as for `Arrays`. `Map.Entry` needs `Map`. */
     private fun requireTypeImport(name: String, span: Span) {
         val simple = name.substringBefore('.')
+        if (simple in Functional.ARITY && simple != "Comparator") {
+            val pkg = Functional.packageOf(simple) ?: return
+            if (!importedFrom(pkg, simple)) errors.add(Messages.needsImport(span, simple, "$pkg.$simple", noImportPlace))
+            return
+        }
         if (simple == "Map" && name == "Map.Entry" && importedFrom("java.util.Map", "Entry")) return
         if (importedFrom("java.util", simple)) return
         errors.add(Messages.needsImport(span, simple, "java.util.$simple", noImportPlace))
@@ -2153,11 +2260,11 @@ internal class Checker(
             errors.add(Messages.diamondOutsideNew(node.span))
             return ERROR
         }
-        if (!node.hasArgs) {
+        val arity = Colls.ARITY.getValue(name)
+        if (!node.hasArgs && arity > 0) {
             unsupported(node.span, RAW_TYPE)
             return ERROR
         }
-        val arity = Colls.ARITY.getValue(name)
         if (node.args.size != arity) {
             errors.add(Messages.wrongTypeArgumentCount(node.span, name, arity, node.args.size))
             return ERROR
@@ -2189,7 +2296,7 @@ internal class Checker(
     /** `new ArrayList<>()`, `new HashMap<String, Integer>()`: a collection made by the library. */
     private fun newCollection(e: Expr.NewObject, name: String): JType {
         if (!e.name.startsWith("java.util.")) requireTypeImport(name, e.nameSpan)
-        val types = e.args.map { value(it) }
+        val types = argTypes(e.args)
         if (name !in Colls.CONCRETE) {
             errors.add(Messages.abstractNew(e.span, name, isInterface = true))
             return ERROR
@@ -2203,7 +2310,8 @@ internal class Checker(
         val type: JType = if (e.diamond) {
             // The arguments are the target's: what is built here goes into a variable of a type that says them. A collection that
             // is copied says its own, for the case that nothing says more (`new ArrayList<>(list).get(0)`).
-            val args = given?.args?.takeIf { it.size == arity && !given.diamond } ?: List(arity) { JType.OBJECT }
+            val hint = diamondHint?.takeIf { it.args.size == arity && Colls.isKindOf(name, it.name) && it.args.none { a -> a == ERROR } }
+            val args = hint?.args ?: given?.args?.takeIf { it.size == arity && !given.diamond } ?: List(arity) { JType.OBJECT }
             JType.Coll(name, args, diamond = true)
         } else {
             if (e.typeArgs.size != arity) {
@@ -2221,6 +2329,7 @@ internal class Checker(
             return ERROR
         }
         e.lib = method
+        finishArgs(e.args, method.params)
         return recv
     }
 
@@ -2239,6 +2348,7 @@ internal class Checker(
             return ERROR
         }
         e.lib = method
+        finishArgs(e.args, method.params)
         return method.returns
     }
 
@@ -2274,6 +2384,23 @@ internal class Checker(
                 }
                 e.lib = CollLib.listOfValues(className, e.name, element, args.size, readOnly)
                 return JType.Coll("List", listOf(element))
+            }
+            className == "Collections" && e.name == "reverseOrder" -> {
+                val given = args.singleOrNull() as? JType.Coll
+                return when {
+                    args.isEmpty() -> {
+                        e.lib = CollLib.naturalOrder(true)
+                        JType.Coll("Comparator", listOf(JType.OBJECT), diamond = true)
+                    }
+                    given != null && given.name == "Comparator" -> {
+                        e.lib = CollLib.reverseOrderOf(given)
+                        given
+                    }
+                    else -> {
+                        errors.add(Messages.noSuchVersion(e.span, e.name, args.joinToString(", ") { it.display }, "reverseOrder(), reverseOrder(Comparator)"))
+                        ERROR
+                    }
+                }
             }
             className == "Collections" -> {
                 val list = args.firstOrNull() as? JType.Coll
@@ -2312,6 +2439,7 @@ internal class Checker(
                     return ERROR
                 }
                 e.lib = method
+                finishArgs(e.args, method.params)
                 return method.returns
             }
         }
@@ -2319,6 +2447,440 @@ internal class Checker(
         if ("$className.${e.name}" in JdkNames.members) unsupported(e.nameSpan, "$className.${e.name}()")
         else errors.add(Messages.noSuchMember(e.nameSpan, className, "method", e.name, similarMember(className, e.name)))
         return ERROR
+    }
+
+
+    // ---- Lambdas, method references and anonymous classes (J11a) ----
+
+    /** A method reference is being checked as the lambda it stands for: what it uses of the code around it is read when it is made, so it may change later. */
+    private var inMethodReference = false
+
+    /** A call that waits for the type of the value it is given to (a `Comparator.comparing(n -> ...)` argument). */
+    private val deferredCalls: MutableSet<Expr> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+
+    private var syntheticNames = 0
+
+    /** The type a `new X<>(...)` is stored in, while it is checked: its type arguments are the diamond's (J11a: a lambda given to the constructor needs them). */
+    private var diamondHint: JType.Coll? = null
+
+    /** Does [e] (without its brackets) wait for a type to be given? */
+    private fun isPoly(e: Expr): Boolean {
+        val core = strip(e)
+        return core is Expr.Lambda || core is Expr.MethodRef
+    }
+
+    /** Is [core] a call of `Comparator.comparing(...)` with a lambda whose value has no written type? Its type is the one of its target. */
+    private fun needsTarget(core: Expr): Boolean {
+        if (core !is Expr.Call || core.name != "comparing") return false
+        val t = core.target as? Expr.Name ?: return false
+        if (t.name != "Comparator" || lookup("Comparator") != null) return false
+        val arg = strip(core.args.singleOrNull() ?: return false)
+        return arg is Expr.Lambda && arg.params.singleOrNull()?.type == null
+    }
+
+    /** The types of the arguments of a call: a lambda or a method reference has none yet, only what it could stand for (the call decides). */
+    private fun argTypes(args: List<Expr>): List<JType> = args.map { arg ->
+        val core = strip(arg)
+        when {
+            core is Expr.Lambda -> JType.PolyFn(true, setOf(core.params.size))
+            core is Expr.MethodRef -> JType.PolyFn(false, refArities(core))
+            needsTarget(core) -> {
+                deferredCalls.add(core)
+                JType.Coll("Comparator", listOf(JType.OBJECT), diamond = true).also { core.jtype = it }
+            }
+            else -> value(arg)
+        }
+    }
+
+    /** The call chose the method: each lambda or method reference among [args] is now checked against the type its parameter has. */
+    private fun finishArgs(args: List<Expr>, params: List<JType>) {
+        for ((i, arg) in args.withIndex()) {
+            val core = strip(arg)
+            if (core is Expr.Lambda || core is Expr.MethodRef || core in deferredCalls) valueTo(arg, params.getOrElse(i) { ERROR })
+        }
+    }
+
+    /** Checks [e], which is stored or passed where [target] is wanted: a lambda or a method reference gets its type from it. */
+    private fun valueTo(e: Expr, target: JType): JType {
+        val core = strip(e)
+        val type = when {
+            core is Expr.Lambda || core is Expr.MethodRef -> polyAgainst(core, target)
+            core is Expr.Call && (core in deferredCalls || needsTarget(core)) -> {
+                deferredCalls.remove(core)
+                comparatorStatic(core, target as? JType.Coll)
+            }
+            core is Expr.Conditional && (isPoly(core.whenTrue) || isPoly(core.whenFalse)) && Functional.sig(target) != null -> {
+                val (whenTrue, whenFalse) = condition(core.condition)
+                flow = whenTrue
+                valueTo(core.whenTrue, target)
+                val afterTrue = flow
+                flow = whenFalse
+                valueTo(core.whenFalse, target)
+                flow = FlowState.join(afterTrue, flow)
+                target
+            }
+            // `TreeMap<String, Integer> m = new TreeMap<>((a, b) -> ...)`: the diamond takes its type arguments from the target.
+            core is Expr.NewObject && core.diamond && core.body == null && target is JType.Coll -> {
+                diamondHint = target
+                try {
+                    return value(e)
+                } finally {
+                    diamondHint = null
+                }
+            }
+            else -> return value(e)
+        }
+        var x: Expr = e
+        while (x is Expr.Paren) {
+            x.jtype = type
+            x = x.inner
+        }
+        core.jtype = type
+        return type
+    }
+
+    /** A lambda or method reference [core] where a value of type [target] is wanted. Gives [target] (ERROR after reporting why not). */
+    private fun polyAgainst(core: Expr, target: JType): JType {
+        if (target == ERROR) {
+            core.jtype = ERROR
+            return ERROR
+        }
+        val sig = Functional.sig(target)
+        if (sig == null) {
+            errors.add(Messages.notFunctional(core.span, target.display))
+            core.jtype = ERROR
+            return ERROR
+        }
+        // A `default` method needs `this`, an object of a class; a lambda is not one.
+        if (target is JType.Obj && (listOf(target.info) + target.info.allInterfaces).any { i -> i.methods.values.any { l -> l.any { it.decl.hasBody && !it.isStatic } } }) {
+            unsupported(core.span, "a lambda for an interface that has a default method")
+            core.jtype = ERROR
+            return ERROR
+        }
+        core.jtype = target
+        when (core) {
+            is Expr.Lambda -> lambdaBody(core, target, sig)
+            is Expr.MethodRef -> methodRef(core, target, sig)
+            else -> {}
+        }
+        return target
+    }
+
+    /** The numbers of values a method reference can take (several when the method is overloaded), or null when that is not known. */
+    private fun refArities(ref: Expr.MethodRef): Set<Int>? {
+        val q = strip(ref.qualifier)
+        val className = classNameOf(q)
+        val found = HashSet<Int>()
+        if (className != null) {
+            val user = classes[className]
+            if (ref.name == "new") {
+                if (user != null) {
+                    if (user.constructors.isEmpty()) found.add(0) else user.constructors.forEach { found.add(it.params.size) }
+                    return found
+                }
+                return null
+            }
+            if (user != null) {
+                for (m in user.visibleMethods(ref.name)) found.add(if (m.isStatic) m.params.size else m.params.size + 1)
+                return found.takeIf { it.isNotEmpty() }
+            }
+            val staticOwner = if (className == "Comparator") null else className
+            if (staticOwner != null) {
+                Library.candidates(staticOwner, ref.name, isStatic = true).forEach { found.add(it.params.size) }
+                Library.candidates(staticOwner, ref.name, isStatic = false).forEach { found.add(it.params.size + 1) }
+            }
+            return found.takeIf { it.isNotEmpty() }
+        }
+        if (q is Expr.This) {
+            cur.visibleMethods(ref.name).forEach { found.add(it.params.size) }
+            return found.takeIf { it.isNotEmpty() }
+        }
+        return null
+    }
+
+    /** The kind of value a method reference takes first, when the reference says it (`Pet::age`, `String::length`, `Nums::last`): what `comparing` needs. */
+    private fun refSubject(ref: Expr.MethodRef): JType? {
+        val q = strip(ref.qualifier)
+        val className = classNameOf(q) ?: return null
+        val user = classes[className]
+        if (user != null) {
+            val methods = user.visibleMethods(ref.name)
+            val inst = methods.firstOrNull { !it.isStatic && it.params.isEmpty() }
+            if (inst != null) return user.type
+            val stat = methods.singleOrNull { it.isStatic && it.params.size == 1 }
+            return stat?.params?.single()?.let { it.boxed ?: it }
+        }
+        val owner = Types.WRITABLE[className] ?: return null
+        if (Library.candidates(className, ref.name, isStatic = false).any { it.params.isEmpty() }) return owner
+        return Library.candidates(className, ref.name, isStatic = true).singleOrNull { it.params.size == 1 }?.params?.single()?.let { it.boxed ?: it }
+    }
+
+    /**
+     * The body of the lambda [lam] given to a [target] whose one method is [sig]: the names take the types of the method's values (or the
+     * ones written), and the body is checked in a frame of its own, with copies of the variables of the code around it that it uses.
+     */
+    private fun lambdaBody(lam: Expr.Lambda, target: JType, sig: FnSig) {
+        val interfaceName = (target as? JType.Coll)?.name ?: target.display
+        if (lam.params.size != sig.params.size) {
+            errors.add(Messages.lambdaValues(lam.paramsSpan, lam.params.size, sig.params.size, interfaceName))
+            return
+        }
+        val types = lam.params.mapIndexed { i, p ->
+            val written = p.type?.let { resolveType(it) }
+            val wanted = sig.params[i]
+            if (written != null && written != ERROR && wanted != ERROR && wanted != JType.OBJECT && written != wanted) {
+                errors.add(Messages.wrongType(p.span, written.display, wanted.display))
+            }
+            written ?: wanted
+        }
+        val returns = sig.returns
+        val exprBody = lam.bodyExpr
+        val body: Stmt.Block = when {
+            exprBody == null -> lam.bodyBlock!!
+            returns == VOID -> {
+                val core = strip(exprBody)
+                if (core !is Expr.Call && core !is Expr.Assign && core !is Expr.IncDec && core !is Expr.NewObject) {
+                    errors.add(Messages.lambdaNotStatement(exprBody.span, sig.method))
+                }
+                Stmt.Block(listOf(Stmt.ExprStmt(exprBody, exprBody.span)), lam.span)
+            }
+            else -> Stmt.Block(listOf(Stmt.Return(exprBody, lam.span)), lam.span)
+        }
+        val decl = MethodDecl("lambda", lam.paramsSpan, emptySet(), TypeNode("void", 0, lam.span), emptyList(), body, lam.span)
+        decl.owner = cur
+        decl.frameName = "lambda"
+        decl.returns = returns
+        decl.paramTypes = types
+
+        val ctx = LambdaCtx(lam, scopes.depth)
+        ctx.outerFlow = flow
+        val savedFlow = flow
+        val savedReturn = currentReturn
+        val savedTargets = ArrayList(targets)
+        val savedFinals = ArrayList(finalWrites)
+        val savedStaticInit = inStaticInitializer
+        val savedConstructor = inConstructor
+        val errorsBefore = errors.size
+        lambdas.add(ctx)
+        scopes.push()
+        flow = FlowState()
+        targets.clear()
+        finalWrites.clear()
+        currentReturn = returns
+        inStaticInitializer = false
+        inConstructor = false
+        throwStack.add(ArrayList())
+        val symbols = ArrayList<VarSymbol>()
+        for ((i, p) in lam.params.withIndex()) {
+            val existing = scopes.lookup(p.name)
+            if (existing != null) errors.add(Messages.alreadyDeclared(p.span, p.name, existing.declLine))
+            val symbol = VarSymbol(p.name, types[i], p.span.startLine, false, ctx.slots++)
+            scopes.declare(symbol)
+            flow.assign(symbol)
+            symbols.add(symbol)
+        }
+        decl.paramSymbols = symbols
+        block(body)
+        scopes.pop(body.span.endLine)
+        val thrown = throwStack.removeAt(throwStack.lastIndex)
+        val allowed = (target as? JType.Obj)?.let { Functional.methodOf(it.info)?.decl?.thrown }.orEmpty()
+        for (t in thrown) if (allowed.none { t.cls.isSubclassOf(it) }) errors.add(Messages.unreported(t.span, t.cls.name))
+        lambdas.removeAt(lambdas.lastIndex)
+        flow = savedFlow
+        currentReturn = savedReturn
+        targets.clear()
+        targets.addAll(savedTargets)
+        finalWrites.clear()
+        finalWrites.addAll(savedFinals)
+        inStaticInitializer = savedStaticInit
+        inConstructor = savedConstructor
+        decl.slotCount = ctx.slots
+        lam.decl = decl
+        lam.captures = ctx.captures.entries.map { it.key to it.value }
+        if (lam.bodyBlock != null && returns != VOID && errors.size == errorsBefore) Reachability(errors).method(decl)
+    }
+
+    /** `String::length`, `Main::cost`, `System.out::println`, `Pet::new`: the lambda it stands for, checked against [sig] (J11a). */
+    private fun methodRef(ref: Expr.MethodRef, target: JType, sig: FnSig) {
+        val n = sig.params.size
+        val q = strip(ref.qualifier)
+        val className = classNameOf(q)
+        val text = if (className != null) className + "::" + ref.name else "${(q as? Expr.Name)?.name ?: "it"}::${ref.name}"
+        fun names(k: Int) = List(k) { "\$m${++syntheticNames}" }
+        fun param(name: String) = Expr.Name(name, ref.span)
+        fun lambdaOf(params: List<String>, body: Expr): Expr.Lambda {
+            val lam = Expr.Lambda(params.map { LambdaParam(null, it, ref.span) }, body, null, ref.span, ref.span)
+            lam.isReference = true
+            return lam
+        }
+        val forms = ArrayList<() -> Expr.Lambda>()
+        if (className != null) {
+            val user = classes[className]
+            if (ref.name == "new") {
+                forms.add {
+                    val ps = names(n)
+                    lambdaOf(ps, Expr.NewObject(className, ref.span, ps.map { param(it) }, ref.span, diamond = user == null && Colls.ARITY.containsKey(className)))
+                }
+            } else {
+                if (n >= 0) {
+                    forms.add {
+                        val ps = names(n)
+                        lambdaOf(ps, Expr.Call(q, ref.name, ref.span, ps.map { param(it) }, ref.span))
+                    }
+                }
+                if (n >= 1) {
+                    forms.add {
+                        val ps = names(n)
+                        lambdaOf(ps, Expr.Call(param(ps[0]), ref.name, ref.span, ps.drop(1).map { param(it) }, ref.span))
+                    }
+                }
+            }
+        } else {
+            val simple = q is Expr.Name || q is Expr.This || (q is Expr.Select && isSystemOut(q))
+            if (!simple) {
+                unsupported(ref.span, "a method reference to the result of a call")
+                ref.jtype = ERROR
+                return
+            }
+            forms.add {
+                val ps = names(n)
+                lambdaOf(ps, Expr.Call(q, ref.name, ref.span, ps.map { param(it) }, ref.span))
+            }
+        }
+        for ((i, form) in forms.withIndex()) {
+            val errorsBefore = errors.size
+            val unsupportedBefore = unsupported.size
+            val syntaxBefore = syntax.size
+            val capturedBefore = capturedUses.size
+            val lam = form()
+            val saved = inMethodReference
+            inMethodReference = true
+            try {
+                lam.jtype = target
+                lambdaBody(lam, target, sig)
+            } finally {
+                inMethodReference = saved
+            }
+            if (errors.size == errorsBefore && unsupported.size == unsupportedBefore && syntax.size == syntaxBefore) {
+                ref.lambda = lam
+                return
+            }
+            if (i == forms.lastIndex) {
+                // A reference to something the interpreter does not run is told as that; anything else is a method that does not fit.
+                if (unsupported.size > unsupportedBefore) return
+                while (errors.size > errorsBefore) errors.removeAt(errors.lastIndex)
+                errors.add(Messages.badMethodReference(ref.span, text, (target as? JType.Coll)?.display ?: target.display))
+                ref.jtype = ERROR
+                return
+            }
+            while (errors.size > errorsBefore) errors.removeAt(errors.lastIndex)
+            while (unsupported.size > unsupportedBefore) unsupported.removeAt(unsupported.lastIndex)
+            while (syntax.size > syntaxBefore) syntax.removeAt(syntax.lastIndex)
+            while (capturedUses.size > capturedBefore) capturedUses.removeAt(capturedUses.lastIndex)
+        }
+    }
+
+    /** `Comparator.comparing(f)`, `naturalOrder()` and `reverseOrder()`: a `Comparator` the library makes. [target] is the type it is given to, when known. */
+    private fun comparatorStatic(e: Expr.Call, target: JType.Coll?): JType {
+        val any = JType.Coll("Comparator", listOf(JType.OBJECT), diamond = true)
+        when (e.name) {
+            "naturalOrder", "reverseOrder" -> {
+                if (e.args.isNotEmpty()) {
+                    e.args.forEach { value(it) }
+                    errors.add(Messages.noSuchVersion(e.span, e.name, e.args.joinToString(", ") { it.jtype.display }, "${e.name}()"))
+                    return ERROR
+                }
+                e.lib = CollLib.naturalOrder(e.name == "reverseOrder")
+                return any
+            }
+            "comparing" -> {}
+            else -> {
+                e.args.forEach { value(it) }
+                if ("Comparator.${e.name}" in JdkNames.members) unsupported(e.nameSpan, "Comparator.${e.name}()")
+                else errors.add(Messages.noSuchMember(e.nameSpan, "Comparator", "method", e.name, similarMember("Comparator", e.name)))
+                return ERROR
+            }
+        }
+        if (e.args.size != 1) {
+            e.args.forEach { value(it) }
+            if (e.args.size == 2) unsupported(e.span, "Comparator.comparing with a Comparator")
+            else errors.add(Messages.noSuchVersion(e.span, e.name, e.args.joinToString(", ") { it.jtype.display }, "comparing(Function)"))
+            return ERROR
+        }
+        val arg = e.args[0]
+        val core = strip(arg)
+        val wanted = target?.takeIf { it.name == "Comparator" && !(it.diamond && it.args.firstOrNull() == JType.OBJECT) }?.args?.firstOrNull()
+        val key: JType? = when {
+            core is Expr.Lambda -> core.params.singleOrNull()?.type?.let { resolveType(it) } ?: wanted
+            core is Expr.MethodRef -> refSubject(core) ?: wanted
+            else -> null
+        }
+        val fn: JType
+        if (core is Expr.Lambda || core is Expr.MethodRef) {
+            if (key == null) {
+                val first = (core as? Expr.Lambda)?.params?.firstOrNull()
+                errors.add(Messages.lambdaNeedsType(first?.span ?: core.span, first?.name ?: "the value"))
+                return ERROR
+            }
+            if (key == ERROR) return ERROR
+            fn = JType.Coll("Function", listOf(key.boxed ?: key, JType.OBJECT))
+            valueTo(arg, fn)
+        } else {
+            val given = value(arg)
+            if (given == ERROR) return ERROR
+            val f = given as? JType.Coll
+            if (f == null || f.name != "Function") {
+                errors.add(Messages.noSuchVersion(e.span, e.name, given.display, "comparing(Function)"))
+                return ERROR
+            }
+            fn = f
+        }
+        val subject = (fn as JType.Coll).args.firstOrNull() ?: JType.OBJECT
+        val result = JType.Coll("Comparator", listOf(subject))
+        e.lib = CollLib.comparing(fn, result)
+        return result
+    }
+
+    /** `new Rule() { ... }`: an object of a class with no name (`Main$1`), which has the interface's method written out (J11a). */
+    private fun newAnonymous(e: Expr.NewObject): JType {
+        val decl = e.body!!
+        val cls = decl.info ?: return ERROR
+        e.cls = cls
+        cls.outer = cur
+        cls.enclosingLocals = scopes.visibleNames().toSet()
+        if (inStaticInitializer) unsupported(e.span, FIELD_INITIALIZER_EFFECT)
+        val types = argTypes(e.args)
+        if (e.args.isNotEmpty() && cls.superclass == null && types.none { it == ERROR }) {
+            errors.add(Messages.noSuchVersion(e.span, e.name, types.joinToString(", ") { it.display }, "${e.name}()"))
+        }
+        if (cls.superclass != null && e.args.isNotEmpty()) unsupported(e.span, "an anonymous class with values for its parent's constructor")
+        return cls.type
+    }
+
+    /** What the anonymous class [info] is made from: the interface (of the program or the JDK) or class written after `new`. */
+    private fun linkAnonymous(info: ClassInfo, node: TypeNode) {
+        val name = node.name.removePrefix("java.util.function.").removePrefix("java.util.").removePrefix("java.lang.")
+        if (Functional.isFunctional(name) || name == "Comparable") {
+            if (!node.name.startsWith("java.")) requireTypeImport(name, node.span)
+            jdkInterface(info, node)
+            return
+        }
+        val parent = parentNamed(node) ?: return
+        if (parent.isInterface) {
+            info.interfaces.add(parent)
+        } else if (parent.isFinal) {
+            errors.add(Messages.finalClass(node.span, parent.name))
+        } else {
+            info.superclass = parent
+        }
+    }
+
+    /** E024: a lambda used a variable that changes. Told at the use, now that every change is known. */
+    private fun reportCapturedChanges() {
+        val said = HashSet<Span>()
+        for ((root, span) in capturedUses) {
+            if (root.changed && said.add(span)) errors.add(Messages.capturedChanges(span, root.name, root.changeLine))
+        }
     }
 
     private fun unsupported(span: Span, feature: String) {
@@ -2351,6 +2913,7 @@ internal class Checker(
         private val THROWABLE_METHODS = setOf("getMessage", "getLocalizedMessage")
 
         const val RAW_TYPE = "a collection without <...> (a raw type)"
+        const val ANONYMOUS_USES_OUTER = "an anonymous class that uses a variable of the method around it, or a field of the object around it"
         /** The JDK interfaces a class of the program may implement (J9b). */
         private val JDK_INTERFACES = setOf("Comparable", "Comparator")
         private val OBJECT_ELEMENT: JType = JType.CLASS_PLACEHOLDER
@@ -2360,7 +2923,7 @@ internal class Checker(
         const val FIELD_INITIALIZER_EFFECT = "a call or an assignment in the initializer of a static field"
 
         /** The JDK classes a program has to import, and the package each is in. */
-        private val IMPORT_OF = mapOf("Arrays" to "java.util", "List" to "java.util", "Collections" to "java.util")
+        private val IMPORT_OF = mapOf("Arrays" to "java.util", "List" to "java.util", "Collections" to "java.util", "Comparator" to "java.util")
 
         private const val MAIN_SIGNATURE = "public static void main(String[] args)"
         private val PRINT_METHODS = listOf("print", "println", "printf")

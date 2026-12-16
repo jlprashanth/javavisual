@@ -62,6 +62,7 @@ internal class Evaluator(
         machine.elementBudget = limits.maxArrayElements
         machine.libraryClasses = unit.libraryClasses
         exprs.invoke = ::invoke
+        exprs.invokeFunc = ::invokeFunc
         exprs.implicitConstruct = ::implicitConstruct
         exprs.hashSteps = options.hashSteps
     }
@@ -144,7 +145,41 @@ internal class Evaluator(
      * Runs a method or constructor of the program, with the arguments already turned into the parameter types. [span] is the
      * call. [receiver] is `this` (null for a static method). Gives back what it returns, or null for a `void` method.
      */
-    private fun invoke(span: Span, method: MethodDecl, receiver: RValue.ObjV?, args: List<RValue>): RValue? {
+    private fun invoke(span: Span, method: MethodDecl, receiver: RValue.ObjV?, args: List<RValue>): RValue? =
+        invoke(span, method, receiver, args, null)
+
+    /**
+     * Runs the lambda or method reference [f] with [args] (J11a). A lambda is a call like any other, in a frame named `lambda` that also
+     * holds the variables it captured; a method reference runs the method it names with no frame of its own; the library's own
+     * functions (a `Comparator` from `Comparator.comparing`) run their Kotlin code and call the learner's functions where they must.
+     */
+    private fun invokeFunc(span: Span, f: RValue.FuncV, args: List<RValue>): RValue? {
+        f.native?.let { return it(args) }
+        val lambda = f.lambda ?: error("A function with no code")
+        if (lambda.isReference) return runReference(f, lambda, args)
+        return invoke(span, lambda.decl!!, f.receiver, args, f)
+    }
+
+    /** `String::length`, `Main::cost`: the call the reference stands for, made on [args], with no `Call` or `Return` step of its own. */
+    private fun runReference(f: RValue.FuncV, lambda: Expr.Lambda, args: List<RValue>): RValue? {
+        val decl = lambda.decl!!
+        machine.pushHidden(decl.slotCount, f.receiver)
+        try {
+            for ((i, pair) in lambda.captures.withIndex()) machine.bindHidden(pair.second.slot, f.captured[i])
+            for ((i, symbol) in decl.paramSymbols.withIndex()) machine.bindHidden(symbol.slot, args[i])
+            return when (val s = decl.body.statements.single()) {
+                is Stmt.Return -> exprs.convert(exprs.top(s.value!!), decl.returns, s.value)
+                else -> {
+                    statement(s)
+                    null
+                }
+            }
+        } finally {
+            machine.popHidden()
+        }
+    }
+
+    private fun invoke(span: Span, method: MethodDecl, receiver: RValue.ObjV?, args: List<RValue>, closure: RValue.FuncV?): RValue? {
         // The constructor of an exception class of the JDK (`super(message)`): it only keeps the message and has no frame (J10).
         if (method.owner?.isLibrary == true) {
             val message = args.firstOrNull()
@@ -167,6 +202,12 @@ internal class Evaluator(
             val shown = ArrayList<Value>(args.size)
             for ((i, symbol) in method.paramSymbols.withIndex()) shown.add(machine.declare(symbol, args[i]).second)
             val named = method.paramSymbols.mapIndexed { i, symbol -> symbol.name to Format.show(args[i]) }
+            // A lambda also holds the variables it has captured, in a scope of their own.
+            val captures = closure?.lambda?.captures.orEmpty()
+            if (captures.isNotEmpty()) {
+                machine.pushScope(ScopeKind.LAMBDA)
+                for ((i, pair) in captures.withIndex()) machine.declare(pair.second, closure!!.captured[i])
+            }
             emit(Event.Call(machine.frameId, name, shown), method.nameSpan, Narrator.call(name, named), line = method.nameSpan.startLine)
             machine.pushScope(ScopeKind.BLOCK)
             var result: RValue? = null

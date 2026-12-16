@@ -37,6 +37,12 @@ internal sealed class JType(val display: String) {
     /** Something already reported. Nothing more is said about it. */
     object ERROR : JType("?")
 
+    /**
+     * A lambda or a method reference that is an argument (J11a): its type is only known once the call has chosen the method that
+     * takes it. [arities] are the numbers of values it can take (a lambda has one; a method reference may have several), or null for any.
+     */
+    class PolyFn(val isLambda: Boolean, val arities: Set<Int>?) : JType(if (isLambda) "a lambda" else "a method reference")
+
     /** Stands for "no common type found" while the type of `List.of(...)` is worked out. Never the type of a variable. */
     object CLASS_PLACEHOLDER : JType("?")
 
@@ -210,6 +216,8 @@ internal object Colls {
         "ArrayList" to 1, "LinkedList" to 1, "List" to 1, "ArrayDeque" to 1, "Deque" to 1, "Queue" to 1, "Stack" to 1,
         "HashSet" to 1, "Set" to 1, "HashMap" to 2, "Map" to 2, "Map.Entry" to 2, "Iterator" to 1, "Collection" to 1,
         "PriorityQueue" to 1, "LinkedHashMap" to 2, "TreeMap" to 2, "LinkedHashSet" to 1, "TreeSet" to 1, "Comparator" to 1, "Comparable" to 1,
+        "Runnable" to 0, "Predicate" to 1, "Function" to 2, "BiFunction" to 3, "Consumer" to 1, "BiConsumer" to 2,
+        "Supplier" to 1, "UnaryOperator" to 1, "BinaryOperator" to 1,
     )
 
     /** The classes a learner can make with `new`. */
@@ -235,6 +243,9 @@ internal object Colls {
         "PriorityQueue" to setOf("PriorityQueue", "Queue", "Collection"),
         "Comparator" to setOf("Comparator"),
         "Comparable" to setOf("Comparable"),
+        "Runnable" to setOf("Runnable"), "Predicate" to setOf("Predicate"), "Function" to setOf("Function"),
+        "BiFunction" to setOf("BiFunction"), "Consumer" to setOf("Consumer"), "BiConsumer" to setOf("BiConsumer"),
+        "Supplier" to setOf("Supplier"), "UnaryOperator" to setOf("UnaryOperator", "Function"), "BinaryOperator" to setOf("BinaryOperator", "BiFunction"),
         "Map" to setOf("Map"),
         "Map.Entry" to setOf("Map.Entry"),
         "Iterator" to setOf("Iterator"),
@@ -246,6 +257,10 @@ internal object Colls {
     fun assignable(from: JType.Coll, to: JType.Coll): Boolean {
         if (!isKindOf(from.name, to.name)) return false
         if (from.diamond || to.diamond) return true
+        // `UnaryOperator<T>` is a `Function<T, T>`, and `BinaryOperator<T>` a `BiFunction<T, T, T>`.
+        if (from.name == "UnaryOperator" || from.name == "BinaryOperator") {
+            if (from.name != to.name) return from.args.size == 1 && to.args.all { it == from.args[0] }
+        }
         return from.args == to.args
     }
 

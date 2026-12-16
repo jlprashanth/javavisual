@@ -38,6 +38,13 @@ internal class ClassInfo(val decl: ClassDecl) {
     fun jdkInterface(name: String): JType.Coll? =
         (classChain + allInterfaces).firstNotNullOfOrNull { c -> c.jdkInterfaces.firstOrNull { it.name == name } }
 
+    /** For the class of `new Rule() { ... }` (J11a): the class whose code made it, and the names of the local variables of the method it was made in. */
+    var outer: ClassInfo? = null
+    var enclosingLocals: Set<String> = emptySet()
+
+    /** Is this class one that `new Rule() { ... }` made? */
+    val isAnonymous: Boolean get() = decl.isAnonymous
+
     /** A class of the JDK that the program can use as if it were its own (J10: the exception classes). It has no code of its own to run. */
     var isLibrary: Boolean = false
 

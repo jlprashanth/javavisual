@@ -306,6 +306,44 @@ internal object Messages {
     fun diamondOutsideNew(span: Span) =
         compile("E046", span, "<> can only be written after new, as in new ArrayList<>().", "Write the type between the brackets here: List<Integer>.")
 
+    // ---- Lambdas (J11a) ----
+
+    /** E024: a lambda uses a local variable of the method around it that changes (javac: local variables referenced from a lambda expression must be final or effectively final). */
+    fun capturedChanges(span: Span, name: String, line: Int) = compile(
+        "E024", span, "A lambda can only use local variables that never change.", "$name changes on line $line.",
+    )
+
+    /** E050: `(a, b) -> ...` where the interface's method takes another number of values (javac: incompatible parameter types in lambda expression). */
+    fun lambdaValues(span: Span, given: Int, needed: Int, type: String) = compile(
+        "E050", span, "This lambda has ${plural(given, "name")}, but $type's method takes ${plural(needed, "value")}.",
+        if (needed == 0) "Write () -> ... when there is nothing to take." else "Write ${plural(needed, "name")} before the arrow, as in " + (if (needed == 1) "n -> ..." else "(a, b) -> ...") + ".",
+    )
+
+    /** E051: a lambda that starts a `Comparator.comparing(...)` chain has no type for its value yet (javac: cannot find symbol / bad operand types on Object). */
+    fun lambdaNeedsType(span: Span, name: String) = compile(
+        "E051", span, "Java cannot tell what kind of value $name is here.",
+        "Write its type, as in (Integer $name) -> ..., or use a method reference such as Integer::intValue.",
+    )
+
+    /** E052: a lambda or a method reference where the type is not an interface with one method to write (javac: incompatible types: X is not a functional interface). */
+    fun notFunctional(span: Span, type: String) = compile(
+        "E052", span, "$type is not an interface with one method to write, so a lambda cannot stand for it.",
+        "A lambda goes where Runnable, Predicate, Function, Comparator or an interface of yours with one method is wanted.",
+    )
+
+    /** E053: a lambda with nothing to give back whose body is a value, not a statement (javac: bad return type in lambda expression). */
+    fun lambdaNotStatement(span: Span, method: String) = compile(
+        "E053", span, "$method gives nothing back, so this lambda must do something, not work out a value.",
+        "Write a call or an assignment after the arrow, or use { } with a statement.",
+    )
+
+    /** E054: `Type::name` where the type has no method that fits the interface (javac: invalid method reference). */
+    fun badMethodReference(span: Span, text: String, type: String) = compile(
+        "E054", span, "$text does not fit $type.", "Check the name, and how many values the method takes.",
+    )
+
+    private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
+
     /** `a.length()` */
     fun lengthIsNotAMethod(span: Span, type: String) =
         compile("E018", span, "$type has no method named length.", "An array's length is a field: write length without ( ).")

@@ -68,7 +68,7 @@ class FeatureScannerTest {
     @Test
     fun laterLevelProgramsAreRejectedOnlyForFeaturesOfTheirLevelOrEarlier() {
         val later = CatalogParser.all.filter { it.level != "ALL" && Level.valueOf(it.level) !in Features.implementedLevels }
-        assertTrue(later.size >= 10)
+        assertTrue(later.size >= 5)
         val ranAlready = ArrayList<String>()
         for (case in later) {
             val caseLevel = Level.valueOf(case.level)
@@ -86,7 +86,7 @@ class FeatureScannerTest {
                 ranAlready.add(case.id)
             }
         }
-        // J10 is implemented (M48): every case that is left needs a lambda or a stream.
+        // J11a is implemented (M50): every case that is left needs a stream or an Optional.
         assertEquals(emptyList<String>(), ranAlready)
     }
 
@@ -132,11 +132,11 @@ class FeatureScannerTest {
 
     @Test
     fun everyFeatureAboveJ1bIsOnTheNotYetList() {
-        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a, Level.J8b, Level.J9a, Level.J9b, Level.J10), Features.implementedLevels)
+        assertEquals(setOf(Level.J1a, Level.J2, Level.J1b, Level.J5, Level.J6, Level.J7, Level.J8a, Level.J8b, Level.J9a, Level.J9b, Level.J10, Level.J11a), Features.implementedLevels)
         val loopNames = listOf("while loop", "do-while loop", "for loop", "break", "continue", "labels")
         assertEquals(loopNames, Features.rules.filter { it.level == Level.J2 }.map { it.name })
         assertEquals(listOf("methods other than main", "static fields", "return"), Features.rules.filter { it.level == Level.J5 }.map { it.name })
-        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a || it.level == Level.J8b || it.level == Level.J9a || it.level == Level.J9b || it.level == Level.J10 }.map { it.name }.toSet()
+        val doneNames = Features.rules.filter { it.level == Level.J2 || it.level == Level.J1b || it.level == Level.J5 || it.level == Level.J6 || it.level == Level.J7 || it.level == Level.J8a || it.level == Level.J8b || it.level == Level.J9a || it.level == Level.J9b || it.level == Level.J10 || it.level == Level.J11a }.map { it.name }.toSet()
         assertEquals(
             Features.rules.filter { it.level != null && it.name !in doneNames }.map { it.name },
             Features.notYet.map { it.name },
@@ -170,7 +170,7 @@ class FeatureScannerTest {
             while (true) { break; }
             Optional<String> st = null;
             Object o = null;
-            Runnable c = null;
+            IntStream c = null;
             int[] a = new int[2];
             var x = 5;
             Scanner sc = new Scanner(System.in);
@@ -178,7 +178,7 @@ class FeatureScannerTest {
         )
         val diagnostics = runtime.check(source)
         assertEquals(
-            listOf("var (type inference for locals)", "Scanner (keyboard input)", "Optional", "lambda expressions"),
+            listOf("var (type inference for locals)", "Scanner (keyboard input)", "Optional", "streams"),
             diagnostics.map { it.feature },
         )
         assertEquals(listOf(9, 10, 5, 7), diagnostics.map { it.span.startLine })
@@ -325,13 +325,11 @@ class FeatureScannerTest {
 
     @Test
     fun lambdasAndStreams() {
-        assertFeatures(setOf("lambda expressions"), inMain("Runnable r = () -> p();"))
-        assertFeatures(setOf("lambda expressions"), inMain("go(x -> x + 1);"))
-        assertFeatures(setOf("method references (::)"), inMain("go(Main::p);"))
-        assertFeatures(
-            setOf("anonymous classes", "lambda expressions"),
-            inMain("Runnable r = new Runnable() {\n    public void run() { }\n};"),
-        )
+        // Lambdas, method references and anonymous classes run since M50 (J11a).
+        assertFeatures(emptySet(), inMain("Runnable r = () -> p();"))
+        assertFeatures(emptySet(), inMain("go(x -> x + 1);"))
+        assertFeatures(emptySet(), inMain("go(Main::p);"))
+        assertFeatures(emptySet(), inMain("Runnable r = new Runnable() {\n    public void run() { }\n};"))
         assertFeatures(setOf("streams"), inMain("long n = list.stream().count();"))
         assertFeatures(setOf("streams"), inMain("IntStream s;"))
         assertFeatures(setOf("Optional"), inMain("Optional o;"))

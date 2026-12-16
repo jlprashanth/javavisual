@@ -25,6 +25,8 @@ internal object Overloads {
     /** Can a value of type [arg] go where [param] is expected? */
     fun fits(arg: JType, param: JType, loose: Boolean): Boolean = when {
         arg == JType.ERROR || param == JType.ERROR -> true
+        // A lambda or a method reference goes where an interface with one method is wanted, whose method takes as many values.
+        arg is JType.PolyFn -> Functional.accepts(param, arg.arities)
         arg == param -> true
         arg == JType.NULL -> param == JType.OBJECT || param == JType.CHAR_SEQUENCE || param == JType.STRING || param == JType.STRING_BUILDER || param.isBox || param is JType.Arr || param is JType.Obj || param is JType.Coll
         // `Object[]` takes any array of objects, as in `Arrays.toString(Object[])`: not an array of a primitive type.

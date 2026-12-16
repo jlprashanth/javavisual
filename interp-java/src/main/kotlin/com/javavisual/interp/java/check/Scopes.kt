@@ -23,6 +23,16 @@ internal class VarSymbol(
     /** A field of a class (static or not) (J8a): the class that declares it. Null for a local variable or a parameter. */
     var owner: ClassInfo? = null
 
+    /** A copy of a variable of the method around a lambda, held in the lambda's own frame (J11a): the variable it copies. */
+    var captureOf: VarSymbol? = null
+
+    /** The variable a chain of captures started from: the one in the method that is not a lambda. */
+    val root: VarSymbol get() = captureOf?.root ?: this
+
+    /** A local that is assigned again after its first value (or `++`/`--`/`+=`): a lambda cannot use it. [changeLine] is where it first changes. */
+    var changed: Boolean = false
+    var changeLine: Int = 0
+
     /** A field written `private`: only the code of its own class may use it. */
     var isPrivate: Boolean = false
 
@@ -68,6 +78,15 @@ internal class Scopes {
 
     fun lookup(name: String): VarSymbol? {
         for (i in stack.indices.reversed()) stack[i][name]?.let { return it }
+        return null
+    }
+
+    /** How many blocks are open: a lambda remembers it, to tell which variables are the method's around it. */
+    val depth: Int get() = stack.size
+
+    /** The same, with the place in the stack where the variable was found. */
+    fun lookupIndexed(name: String): Pair<VarSymbol, Int>? {
+        for (i in stack.indices.reversed()) stack[i][name]?.let { return it to i }
         return null
     }
 

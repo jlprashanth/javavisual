@@ -50,6 +50,8 @@ internal class ClassDecl(
     val superclass: TypeNode? = null,
     /** `class A implements B, C`, or `interface A extends B, C`: the interfaces as written (J8b). */
     val interfaces: List<TypeNode> = emptyList(),
+    /** `new Rule() { ... }` (J11a): a class with no name written, made where it is used. [name] is then `Main$1`; [interfaces] holds the type after `new`. */
+    val isAnonymous: Boolean = false,
 ) : Node() {
     /** Set by the checker: what the class has and how a call finds it. */
     var info: ClassInfo? = null
@@ -343,6 +345,8 @@ internal sealed class Expr : Node() {
         /** The type arguments written after the name (`new ArrayList<Integer>()`), and whether it was the diamond `<>` (J9a). */
         val typeArgs: List<TypeNode> = emptyList(),
         val diamond: Boolean = false,
+        /** `new Rule() { ... }` (J11a): the class written after the arguments. */
+        val body: ClassDecl? = null,
     ) : Expr() {
         /** Set by the checker: the constructor this runs. */
         var lib: LibMethod? = null
@@ -372,6 +376,35 @@ internal sealed class Expr : Node() {
     /** `{1, 2, 3}`: the list that fills an array. Its [jtype] is the array type it fills, set by the checker. */
     class ArrayInit(val elements: List<Expr>, override val span: Span) : Expr()
 
+    /**
+     * `n -> n > 10`, `(a, b) -> { ... }`, `() -> 7` (J11a). [params] have a type only when one was written. Exactly one of [bodyExpr]
+     * and [bodyBlock] is set. [paramsSpan] is where the parameters are: the lambda's `Call` step stands on its line.
+     */
+    class Lambda(
+        val params: List<LambdaParam>,
+        val bodyExpr: Expr?,
+        val bodyBlock: Stmt.Block?,
+        val paramsSpan: Span,
+        override val span: Span,
+    ) : Expr() {
+        /** Set by the checker: the method the lambda runs as (frame name `lambda`), with the target's parameter and return types. */
+        var decl: MethodDecl? = null
+
+        /** Set by the checker: each variable of the method around that the body uses (outer), and the copy the lambda's frame holds (inner). */
+        var captures: List<Pair<VarSymbol, VarSymbol>> = emptyList()
+
+        /** True for the lambda a method reference stands for: it runs with no frame and no `Call` or `Return` of its own. */
+        var isReference: Boolean = false
+    }
+
+    /**
+     * `String::length`, `System.out::println`, `Main::cost`, `Pet::new` (J11a). [qualifier] is a class name or a value; [name] is the
+     * method, or `new`. The checker turns it into a [Lambda] ([lambda]) once it knows the interface it is given to.
+     */
+    class MethodRef(val qualifier: Expr, val name: String, override val span: Span) : Expr() {
+        var lambda: Lambda? = null
+    }
+
     /** `name(args)` or `target.name(args)` */
     class Call(
         val target: Expr?,
@@ -390,6 +423,9 @@ internal sealed class Expr : Node() {
         var method: MethodDecl? = null
     }
 }
+
+/** One parameter of a lambda: its type only when it was written (`(int a, int b) ->`). */
+internal class LambdaParam(val type: TypeNode?, val name: String, override val span: Span) : Node()
 
 /** Library calls the evaluator knows. */
 internal enum class Builtin { PRINT, PRINTLN, PRINTF }

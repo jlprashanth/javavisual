@@ -50,6 +50,8 @@ class CatalogTest {
         assertEquals("J9b run cases", 5, runCases.count { it.level == "J9b" })
         assertEquals("J10 run cases", 10, runCases.count { it.level == "J10" })
         assertEquals("J10 compile-error cases", 1, cases.count { it.level == "J10" && it.kind == "compile-error" })
+        assertEquals("J11a run cases", 3, runCases.count { it.level == "J11a" })
+        assertEquals("J11a compile-error cases", 1, cases.count { it.level == "J11a" && it.kind == "compile-error" })
         assertEquals("unsupported cases", 15, cases.count { it.kind == "unsupported" })
     }
 
