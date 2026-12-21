@@ -506,6 +506,85 @@ class J11aTest {
         assertEquals("n changes on line 8.", hint.hint)
     }
 
+    /** M52: a local that a loop gives a value in every round is not effectively final, as javac says (each program checked with javac 21). */
+    @Test
+    fun aLambdaCannotUseALocalThatALoopGivesAValueAgain() {
+        refused(
+            program(
+                """
+        int x;
+        for (int i = 0; i < 3; i++) {
+            x = i;
+            Supplier<Integer> s = () -> x;
+        }
+        """,
+            ),
+            "E024" to "() -> x",
+        )
+        // The lambda may stand after the loop: the variable was still given a value in each round.
+        refused(
+            program(
+                """
+        int x;
+        do {
+            x = 2;
+        } while (x < 0);
+        Supplier<Integer> s = () -> x;
+        """,
+            ),
+            "E024" to "() -> x",
+        )
+        refused(
+            program(
+                """
+        int x;
+        for (int i = 0; i < 3; i++) {
+            x = i;
+            Supplier<Integer> s = () -> x;
+            continue;
+        }
+        """,
+            ),
+            "E024" to "() -> x",
+        )
+        val hint = runtime.check(
+            program("        int x;\n        while (true) {\n            x = 1;\n            Supplier<Integer> s = () -> x;\n            if (x > 5) break;\n        }\n"),
+        ).single()
+        assertEquals("x changes on line 8.", hint.hint)
+    }
+
+    @Test
+    fun aLoopThatEndsRightAfterTheFirstValueOrKeepsItsOwnLocalIsFine() {
+        accepted(
+            program(
+                """
+        int x;
+        while (true) {
+            x = 1;
+            Supplier<Integer> s = () -> x;
+            break;
+        }
+        int[] xs = {1, 2};
+        for (int v : xs) {
+            int y;
+            y = v;
+            Supplier<Integer> t = () -> y;
+            System.out.println(t.get());
+        }
+        int z;
+        for (int i = 0; i < 3; i++) {
+            if (i == 1) {
+                z = i;
+                Supplier<Integer> u = () -> z;
+                System.out.println(u.get());
+                break;
+            }
+        }
+        """,
+            ),
+        )
+    }
+
     @Test
     fun aVariableAssignedOnceOrNeverChangedMayBeCaptured() {
         accepted(

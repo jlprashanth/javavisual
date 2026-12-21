@@ -188,9 +188,9 @@ class PlayerTest {
         assertEquals(0, initialTab(playerTabs(emptyList())))
         assertEquals(1, initialTab(playerTabs(listOf(VizSpec.CounterGrid(4, 5), VizSpec.CharGrid))))
         assertEquals(1, initialTab(playerTabs(listOf(VizSpec.CharGrid))))
-        // A view that is still a placeholder is not opened first.
-        assertEquals(0, initialTab(playerTabs(listOf(VizSpec.StreamPipeline))))
-        assertEquals(2, initialTab(playerTabs(listOf(VizSpec.StreamPipeline, VizSpec.IterationTable(5, listOf("n"))))))
+        // The Pipeline view is built (M52): it opens first, ahead of the table. All twelve views are built, so no tab is a placeholder.
+        assertEquals(1, initialTab(playerTabs(listOf(VizSpec.StreamPipeline))))
+        assertEquals(1, initialTab(playerTabs(listOf(VizSpec.StreamPipeline, VizSpec.IterationTable(5, listOf("n"))))))
         // The Unwind view is built: it opens first.
         assertEquals(1, initialTab(playerTabs(listOf(VizSpec.ExceptionUnwind))))
         // The Digits view is built: it opens first, ahead of the table.

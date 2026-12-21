@@ -64,6 +64,7 @@ fun VizHost(spec: VizSpec, trace: Trace, stepIndex: Int, modifier: Modifier = Mo
         is VizSpec.HeapGraph -> HeapGraphViz(trace, stepIndex, spec, modifier)
         is VizSpec.HashBuckets -> HashBucketsViz(trace, stepIndex, spec, modifier)
         is VizSpec.ExceptionUnwind -> ExceptionUnwindViz(trace, stepIndex, spec, modifier)
+        is VizSpec.StreamPipeline -> StreamPipelineViz(trace, stepIndex, spec, modifier)
         is VizSpec.EventLoop -> EventLoopViz(trace, stepIndex, spec, modifier)
         else -> Box(modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text(
@@ -78,7 +79,7 @@ fun VizHost(spec: VizSpec, trace: Trace, stepIndex: Int, modifier: Modifier = Mo
 /** True when [VizHost] has a real view for the spec, not the placeholder. */
 fun hasView(spec: VizSpec): Boolean = when (spec) {
     is VizSpec.IterationTable, is VizSpec.CounterGrid, is VizSpec.CharGrid, is VizSpec.DigitPeel,
-    is VizSpec.StackFrames, is VizSpec.CallTree, is VizSpec.IndexedBoxes, is VizSpec.HeapGraph, is VizSpec.HashBuckets, is VizSpec.ExceptionUnwind, is VizSpec.EventLoop -> true
+    is VizSpec.StackFrames, is VizSpec.CallTree, is VizSpec.IndexedBoxes, is VizSpec.HeapGraph, is VizSpec.HashBuckets, is VizSpec.ExceptionUnwind, is VizSpec.StreamPipeline, is VizSpec.EventLoop -> true
     else -> false
 }
 

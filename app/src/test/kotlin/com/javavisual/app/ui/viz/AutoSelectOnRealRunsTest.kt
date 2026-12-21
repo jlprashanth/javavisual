@@ -84,7 +84,7 @@ class AutoSelectOnRealRunsTest {
         assertTrue(hasView(VizSpec.HeapGraph(showStrings = true)))
         assertTrue(hasView(VizSpec.HashBuckets("m")))
         assertTrue(hasView(VizSpec.ExceptionUnwind))
-        assertFalse(hasView(VizSpec.StreamPipeline))
+        assertTrue(hasView(VizSpec.StreamPipeline))
         assertTrue(hasView(VizSpec.EventLoop))
     }
 

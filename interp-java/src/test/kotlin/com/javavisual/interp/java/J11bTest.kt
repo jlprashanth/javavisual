@@ -539,6 +539,20 @@ class J11bTest {
     }
 
     @Test
+    fun aStoredStreamWhoseCountNeedsNoStepEndsDoneWithCountLast() {
+        // M52: count() of a stream that knows its size gives no step, but the card of a stream already on the heap still ends done.
+        val trace = ran(program("        Stream<Integer> s = Stream.of(1, 2, 3).map(n -> n + 1);\n        long c = s.count();\n        System.out.println(c);"))
+        assertEquals(0, pipes(trace).size)
+        val card = trace.steps.last().heap.values.filterIsInstance<PipeObj>().single()
+        assertEquals(listOf("map", "count"), card.stages)
+        assertTrue(card.done)
+        assertEquals(3, card.source.size)
+        // A stream never shown before count() is not put on the heap by it: nothing else in the run changes.
+        val unseen = ran(program("        long c = Stream.of(1, 2, 3).count();\n        System.out.println(c);"))
+        assertTrue(unseen.steps.last().heap.values.filterIsInstance<PipeObj>().isEmpty())
+    }
+
+    @Test
     fun theStopStepComesWhenValuesAreStillWaiting() {
         fun stops(body: String): List<PipeAction> = pipes(ran(program(body))).map { it.action }.filter { it == PipeAction.STOP }
         assertEquals(1, stops("        System.out.println(Stream.of(1, 2, 3, 4).limit(2).toList());").size)

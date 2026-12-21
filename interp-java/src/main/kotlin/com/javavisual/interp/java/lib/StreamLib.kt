@@ -638,13 +638,19 @@ internal object StreamLib {
         // `count()` of a stream whose size is known runs no stage at all (the JDK counts the source and adjusts for `skip` and `limit`).
         if (!p.linked && p.flags.sized && p.stages.none { it.name == "filter" } && !p.stages.any { it.name == "distinct" }) {
             use(p)
-            var n = p.values().size.toLong()
+            val values = p.values()
+            var n = values.size.toLong()
             for (s in p.stages) {
                 when (s.name) {
                     "limit" -> n = minOf(n, s.n)
                     "skip" -> n = maxOf(0L, n - s.n)
                 }
             }
+            // No step is made, but a stream that was already shown (stored in a variable) ends as done, with `count` last, at the next step.
+            p.seen = values.take(SHOWN)
+            p.terminal = "count"
+            p.done = true
+            if (p.heapId != null) env.machine.syncPipe(p)
             return RValue.LongV(n)
         }
         var n = 0L

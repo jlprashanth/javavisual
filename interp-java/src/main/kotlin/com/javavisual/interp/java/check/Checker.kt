@@ -1056,6 +1056,14 @@ internal class Checker(
     private fun closeLoop(target: Target, back: FlowState) {
         targets.removeAt(targets.lastIndex)
         if (back.dead) return
+        // A local from outside the loop that gets its first value inside it gets another one in the next round: javac
+        // does not call it effectively final (a lambda cannot use it, E024).
+        for (symbol in back.maybe) {
+            if (symbol in target.visible && symbol !in target.maybeAtEntry && symbol.owner == null && symbol.captureOf == null && !symbol.changed) {
+                symbol.changed = true
+                symbol.changeLine = symbol.assignLine
+            }
+        }
         for (i in target.writesFrom until finalWrites.size) {
             val write = finalWrites[i]
             val symbol = write.symbol
@@ -1443,7 +1451,10 @@ internal class Checker(
             if (root.changeLine == 0) root.changeLine = span.startLine
             return
         }
-        if (plain && !flow.dead && symbol !in flow.maybe) return
+        if (plain && !flow.dead && symbol !in flow.maybe) {
+            symbol.assignLine = span.startLine
+            return
+        }
         if (!symbol.changed) symbol.changeLine = span.startLine
         symbol.changed = true
     }

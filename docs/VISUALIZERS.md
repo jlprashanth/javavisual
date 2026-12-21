@@ -326,6 +326,18 @@ For streams.
 
 **Driven by:** `PipeObj` (`source`, `stages`, `done`) on the heap and `Event.Pipe` (`pipe`, `stage`, `action`, `input`, `output`) in steps `0..stepIndex`. When a trace has several pipelines the view shows the one from the most recent `Pipe` event.
 
+**Built in M52** (`StreamPipelineViz.kt`; the pure `buildStreamPipeline(trace).at(step)` is what the JVM tests read). Decisions the text above leaves open:
+
+- **Layout.** A row of boxes that scrolls sideways and keeps the active box in view: `source`, one box per stage (its name, `filter`, `map`, ...), the last stage (the terminal operation), and `collected`. Each list shows its first 8 values and `+n more`.
+- **Which stream.** The one with the latest activity: a `Pipe` step of it, or the step at which it first shows on the heap. A stream that is only stored shows from the step that makes it; a second stream takes over when it appears. Before any stream exists the tab reads "No stream yet."
+- **Nothing moves until the last step.** While the last stage is not a terminal operation's name (`PipeObj.stages` has only the intermediate stages), the source waits, the last box is an empty slot (`last step not run yet`) and a line says "Nothing moves until a last step such as count() or collect() runs." This is TC-L10.
+- **The element in flight** is one chip. At a `Pipe` step it is the step's own: `PASS` stays in the stage's box (`passes`), `MAP` shows the new value with `was <old>`, `DROP` is the newest chip of the stage's `dropped` list (it falls out of the bottom of the box), `HOLD` is the newest chip of its `held` list, `COLLECT` is the newest chip of `collected`, `STOP` has none and closes the gate. At any other step of a running stream (the lambda of a stage running: `Call`, `Print`, `Return`) it is the *next* `Pipe` event's input, waiting in that event's stage (`checking`). A stream whose terminal operation has ended (`PipeObj.done`) has none. Motion: the chip slides in from the left over the pulse, between neighbouring steps only.
+- **The queue.** The source values not yet taken. A value is taken at the first `Pipe` step of a trip: a trip starts at the stage of the stream's first event (not always stage 0: a `sorted()` that the JDK skips gives no steps), goes on while the actions are `PASS` or `MAP`, and ends with `DROP`, `HOLD` or `COLLECT`. A trip that starts at any other stage releases a value that `sorted` held and is not a source value.
+- **`sorted`** (and so stage-11 point 7). Its box lists what it holds, in the order they came; from its last `HOLD` on (the source is empty) the list is in the order the later steps take them out, and each leaves the list as its trip starts. What a `limit` after it never takes stays in the list, and the gate banner says `limit ended the pipeline early.`
+- **The result area** (stage-11, "Visualizers") shows, for every terminal operation, the values the last stage took in (its `COLLECT` steps, `input`), titled `collected`: the list for `collect`/`toList`, the single value for `findFirst`, the numbers `count`, `sum`, `reduce`, `max` were given. The value the operation gives back (a map, a number, a text) is not drawn here; the Variables tab shows it once it is stored or printed.
+- **A `count()` that runs no stage** (the JDK knows the size) gives no `Pipe` step. The view of a stream that was shown before (stored in a variable) then ends with `The stream knew its size, so no element had to move.`
+- **Banner.** After a `STOP`, `<stage> ended the pipeline early. The elements left never move.` (`stage` is the one named by the `STOP` step: `limit`, `findFirst`, `anyMatch`, ...). The values left in the queue stay in it.
+
 ---
 
 ## 15. Event loop (reserved for the TypeScript track)

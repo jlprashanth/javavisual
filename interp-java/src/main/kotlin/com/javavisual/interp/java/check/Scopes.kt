@@ -33,6 +33,9 @@ internal class VarSymbol(
     var changed: Boolean = false
     var changeLine: Int = 0
 
+    /** The line of the latest plain assignment to this local: where a loop that gives it a value again is told (E024). */
+    var assignLine: Int = 0
+
     /** A field written `private`: only the code of its own class may use it. */
     var isPrivate: Boolean = false
 
