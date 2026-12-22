@@ -111,11 +111,13 @@ internal class StackFramesIndex(private val trace: Trace) {
         val written = writtenName(event)
         val top = step.frames.lastOrNull()
         // The value of a call that has ended lands in the frame that made the call, on the first step without the
-        // called frame. A `finally` can keep that frame for some steps after its `Return`.
+        // called frame. A `finally` can keep that frame for some steps after its `Return`, and the same step can
+        // already be the next call, so the caller is not always the frame on top.
         val ended = before?.frames?.lastOrNull()?.takeIf { gone -> gone.state != FrameState.UNWINDING && step.frames.none { it.id == gone.id } }
         val handed = ended?.let { returnSteps[it.id] }
             ?.takeIf { it < stepIndex }
             ?.let { (trace.steps[it].event as Event.Return).value?.show(trace.steps[it].heap) }
+        val caller = ended?.let { before.frames.getOrNull(before.frames.size - 2)?.id }
         val cards = step.frames.map { frame ->
             val executing = frame === top
             card(
@@ -123,7 +125,7 @@ internal class StackFramesIndex(private val trace: Trace) {
                 written = if (executing) written else null,
                 entering = event is Event.Call && event.frameId == frame.id,
                 returning = event is Event.Return && event.frameId == frame.id,
-                landed = if (executing) handed else null,
+                landed = if (frame.id == caller) handed else null,
             )
         }.asReversed()
         val gone = before?.frames?.lastOrNull()

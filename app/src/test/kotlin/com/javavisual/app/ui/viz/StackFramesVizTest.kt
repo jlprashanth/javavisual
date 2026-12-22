@@ -161,4 +161,18 @@ class StackFramesVizTest {
         assertEquals("7", index.at(inMainAgain).cards.first().landed)
         assertNull(index.at(inMainAgain + 1).cards.first().landed)
     }
+
+    @Test
+    fun aValueLandsOnTheCallerEvenWhenTheSameStepCallsAgain() {
+        val trace = VizTestPrograms.runFile(
+            "public class Main {\n    static int one() {\n        return 1;\n    }\n    static int two() {\n        return 2;\n    }\n" +
+                "    public static void main(String[] args) {\n        System.out.println(one() + two());\n    }\n}\n",
+        )
+        val index = buildStackFrames(trace)
+        val second = trace.steps.indexOfLast { it.event is Event.Call }
+        val cards = index.at(second).cards
+        assertEquals(listOf("two", "main"), cards.map { it.name })
+        assertNull(cards[0].landed)
+        assertEquals("1", cards[1].landed)
+    }
 }

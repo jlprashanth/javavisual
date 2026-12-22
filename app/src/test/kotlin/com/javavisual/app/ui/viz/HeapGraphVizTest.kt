@@ -245,4 +245,12 @@ class HeapGraphVizTest {
         assertEquals(MAX_SLOT_TEXT, text.length)
         assertTrue(text.endsWith("…"))
     }
+
+    @Test
+    fun aStreamCardListsItsStagesAndTheLastStepOnlyWhenItRuns() {
+        val trace = VizTestPrograms.runCatalog("TC-L10")
+        fun stages(step: Int) = buildHeapGraph(trace, step, plain).cards.first { it.type == "Stream" }.slots.map { it.text }
+        assertEquals(listOf("filter"), stages(trace.steps.indexOfFirst { it.outLen > 0 }))
+        assertEquals(listOf("filter", "count"), stages(trace.last()))
+    }
 }

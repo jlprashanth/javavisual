@@ -179,7 +179,9 @@ internal fun buildHeapGraph(trace: Trace, stepIndex: Int, spec: VizSpec.HeapGrap
             } else {
                 slots.addAll(rows.take(MAX_CARD_SLOTS).map { (label, v) -> slot(label, v, false) })
             }
-            is PipeObj, is PromiseObj -> {}
+            // A stream has no fields; its card says what it is made of. The last step's name joins when it runs.
+            is PipeObj -> obj.stages.forEach { slots.add(HeapSlot("", it, null, false, false)) }
+            is PromiseObj -> {}
             else -> for (row in rows.take(MAX_CARD_SLOTS)) {
                 val changed = (writtenField != null && writtenField.obj == id && writtenField.name == row.first) ||
                     (writtenElement != null && writtenElement.obj == id && "[${writtenElement.index}]" == row.first)
