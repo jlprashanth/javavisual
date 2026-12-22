@@ -147,4 +147,18 @@ class StackFramesVizTest {
         assertNull(top.returns)
         assertTrue(index.returns.single().value == null)
     }
+
+    @Test
+    fun aValueReturnedThroughAFinallyLandsOnlyWhenTheFrameHasGone() {
+        val trace = VizTestPrograms.runFile(
+            "public class Main {\n    static int f() {\n        try {\n            return 7;\n        } finally {\n            System.out.println(\"f\");\n        }\n    }\n" +
+                "    public static void main(String[] args) {\n        System.out.println(f());\n    }\n}\n",
+        )
+        val index = buildStackFrames(trace)
+        val returned = trace.steps.indexOfFirst { it.event is Event.Return }
+        val inMainAgain = (returned + 1 until trace.steps.size).first { trace.steps[it].frames.size == 1 }
+        for (step in returned + 1 until inMainAgain) assertNull("step $step", index.at(step).cards.first().landed)
+        assertEquals("7", index.at(inMainAgain).cards.first().landed)
+        assertNull(index.at(inMainAgain + 1).cards.first().landed)
+    }
 }

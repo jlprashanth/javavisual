@@ -190,7 +190,7 @@ For number problems built on `% 10` and `/ 10`.
 
 For methods.
 
-**The learner sees** the call stack as cards stacked vertically, newest on top. Each card shows the frame name, its parameters and locals (grouped by scope as in the variables panel), and the line it is waiting on. On a call, a new card slides in and the argument values travel from the call expression into the parameters. On a return, the returned value is shown on the card (`returns 9`), then the card slides out and the value lands in the caller. Waiting frames are dimmed.
+**The learner sees** the call stack as cards stacked vertically, newest on top. Each card shows the frame name, its parameters and locals (grouped by scope as in the variables panel), and the line it is waiting on. On a call, a new card slides in and the argument values travel from the call expression into the parameters. On a return, the returned value is shown on the card (`returns 9`), then the card slides out and the value lands in the caller. When a `finally` keeps the frame for some steps after its `return`, the value lands when the frame has gone. Waiting frames are dimmed.
 
 **Spec:** `{ "type": "stackFrames" }`
 

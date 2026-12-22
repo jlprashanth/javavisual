@@ -498,7 +498,7 @@ Templates (the implementation lives in `narrate/Narrator.kt`; these exact output
 | N19 | `print("11 ")` | `Print "11 " and stay on the same line.` |
 | N20 | `println(6)` / `println()` | `Print "6" and end the line.` / `End the line.` |
 | N21 | `Call` | `Call square with x = 3. A new frame goes on the stack.` |
-| N22 | `Return` | `square returns 9 to main. Its frame is removed.` / `addTen is finished. Back to main.` |
+| N22 | `Return` | `square returns 9 to main. Its frame is removed.` / `addTen is finished. Back to main.` / while a `finally` of that frame is still to run: `parse returns 42 to main. finally runs first.` |
 | N23 | `New` | `Create a new Counter object on the heap.` |
 | N24 | field or element write | `this.label changes from null to "clicks".` / `a[2] changes from 0 to 10.` |
 | N25 | `Op` | `list.add(15) puts 15 at the end: [10, 15].` |

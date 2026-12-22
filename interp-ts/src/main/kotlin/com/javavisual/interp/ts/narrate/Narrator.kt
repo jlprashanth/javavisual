@@ -190,10 +190,12 @@ internal object Narrator {
     }
 
     /** N22. */
-    fun returns(name: String, value: String, caller: String): String =
-        fit(null, "${clip(name, MAX_SINGLE_VALUE)} returns ${clip(value)} to $caller. Its frame is removed.")
+    /** With [finallyAhead] a `finally` of this frame still runs, so the frame does not leave yet. */
+    fun returns(name: String, value: String, caller: String, finallyAhead: Boolean = false): String =
+        fit(null, "${clip(name, MAX_SINGLE_VALUE)} returns ${clip(value)} to $caller. " + if (finallyAhead) "finally runs first." else "Its frame is removed.")
 
-    fun finished(name: String, caller: String): String = fit(null, "${clip(name, MAX_SINGLE_VALUE)} is finished. Back to $caller.")
+    fun finished(name: String, caller: String, finallyAhead: Boolean = false): String =
+        fit(null, "${clip(name, MAX_SINGLE_VALUE)} " + if (finallyAhead) "returns to $caller. finally runs first." else "is finished. Back to $caller.")
 
     /** N27 for a frame that is left because nothing in it catches the error. */
     fun unwind(name: String): String = fit(null, "${clip(name, MAX_SINGLE_VALUE)} has no matching catch. Its frame is thrown away.")
@@ -255,8 +257,9 @@ internal object Narrator {
         return fit(null, "Call ${clip(name, MAX_SINGLE_VALUE)}$withValues. It is async, so it runs until its first await.")
     }
 
-    fun returnsAsync(name: String, value: String?, promise: String): String =
-        if (value == null) fit(null, "${clip(name, MAX_SINGLE_VALUE)} is finished. $promise will be fulfilled with undefined.")
+    fun returnsAsync(name: String, value: String?, promise: String, finallyAhead: Boolean = false): String =
+        if (finallyAhead) fit(null, "${clip(name, MAX_SINGLE_VALUE)} returns ${value?.let { clip(it) } ?: "nothing"}. finally runs first.")
+        else if (value == null) fit(null, "${clip(name, MAX_SINGLE_VALUE)} is finished. $promise will be fulfilled with undefined.")
         else fit(null, "${clip(name, MAX_SINGLE_VALUE)} returns ${clip(value)}. $promise will be fulfilled with it.")
 
     fun awaitSuspends(fn: String, promise: String, text: String): String =

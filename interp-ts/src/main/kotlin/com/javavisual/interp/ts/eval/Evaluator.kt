@@ -364,12 +364,19 @@ internal class Evaluator(
 
     // ---- try, catch, finally ----
 
+    /**
+     * The frame of each `try` with a `finally` that has not started its `finally` yet. Async functions take turns, so
+     * this is not a stack: an entry is found by its frame.
+     */
+    private val finallyAhead = ArrayList<Int>()
+
     private fun tryStatement(s: Stmt.Try) {
         val scopeDepth = machine.scopeDepth
         val loopDepth = machine.loopDepth
         val handlerDepth = machine.handlerDepth
         val targetDepth = targets.size
         machine.pushHandler(com.javavisual.trace.Handler(s.span.startLine, if (s.handler != null) listOf("any error") else emptyList(), s.finalizer != null))
+        if (s.finalizer != null) finallyAhead.add(machine.frameId)
         var pending: Signal? = null
 
         fun restore() {
@@ -410,6 +417,7 @@ internal class Evaluator(
         val fin = s.finalizer
         if (fin != null) {
             if (machine.frameState() != FrameState.RUNNING) machine.setState(FrameState.RUNNING)
+            finallyAhead.removeAt(finallyAhead.lastIndexOf(machine.frameId))
             emit(Event.Finally, Span(fin.span.startLine, fin.span.startCol, fin.span.startLine, fin.span.startCol + 1), Narrator.finallyRuns())
             try {
                 statement(fin)
@@ -1475,7 +1483,8 @@ internal class Evaluator(
     private fun asyncReturnStep(name: String, value: RV?, span: Span, promise: RV.Prom) {
         lastAsyncReturn = span
         machine.setReturning(value)
-        emit(Event.Return(machine.frameId, name, value?.let { machine.toValue(it) }), span, Narrator.returnsAsync(name, value?.let { Ops.show(it) }, async.name(promise)))
+        val later = machine.frameId in finallyAhead
+        emit(Event.Return(machine.frameId, name, value?.let { machine.toValue(it) }), span, Narrator.returnsAsync(name, value?.let { Ops.show(it) }, async.name(promise), later))
     }
 
     /** `await x`: the function's frame leaves the stack and waits on the shelf; the rest of the function is a microtask. */
@@ -1595,7 +1604,8 @@ internal class Evaluator(
     /** The `Return` step: the frame is still there, in the state RETURNING, with the value. */
     private fun returnStep(name: String, value: RV?, span: Span, callerName: String) {
         machine.setReturning(value)
-        val told = if (value == null) Narrator.finished(name, callerName) else Narrator.returns(name, Ops.show(value), callerName)
+        val later = machine.frameId in finallyAhead
+        val told = if (value == null) Narrator.finished(name, callerName, later) else Narrator.returns(name, Ops.show(value), callerName, later)
         emit(Event.Return(machine.frameId, name, value?.let { machine.toValue(it) }), span, told)
     }
 

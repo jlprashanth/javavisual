@@ -204,11 +204,12 @@ internal object Narrator {
     /**
      * N22: what a method gives back. [value] is null for a `void` method, which just ends.
      * [caller] is null for `main`. [explain] is the working of the returned expression, as it is for N03.
+     * With [finallyAhead] a `finally` of this frame still runs, so the frame does not leave yet.
      */
-    fun returns(name: String, caller: String?, value: String?, explain: Explain? = null): String = when {
-        caller == null -> "return leaves $name. The program ends."
-        value == null -> "$name is finished. Back to $caller."
-        else -> fitExplained(explain, "$name returns ${clip(value, MAX_SINGLE_VALUE)} to $caller. Its frame is removed.")
+    fun returns(name: String, caller: String?, value: String?, explain: Explain? = null, finallyAhead: Boolean = false): String = when {
+        caller == null -> if (finallyAhead) "return leaves $name. finally runs first." else "return leaves $name. The program ends."
+        value == null -> if (finallyAhead) "$name returns to $caller. finally runs first." else "$name is finished. Back to $caller."
+        else -> fitExplained(explain, "$name returns ${clip(value, MAX_SINGLE_VALUE)} to $caller. " + if (finallyAhead) "finally runs first." else "Its frame is removed.")
     }
 
     /** The call that would need one frame more than the stack has room for. */

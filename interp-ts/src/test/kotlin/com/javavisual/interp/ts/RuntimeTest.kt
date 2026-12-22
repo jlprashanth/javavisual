@@ -182,4 +182,12 @@ class RuntimeTest {
         for (s in t.steps) assertTrue(s.line in 1..lines)
         assertFalse(t.steps.any { it.async != null })
     }
+
+    @Test
+    fun aReturnBeforeAFinallyDoesNotSayTheFrameIsRemoved() {
+        val told = trace("function f(): number {\n  try {\n    return 1;\n  } finally {\n    console.log(\"f\");\n  }\n}\nfunction g(): number {\n  return 2;\n}\nconsole.log(f() + g());\n")
+            .steps.filter { it.event is Event.Return }.map { it.narration }
+        assertEquals("f returns 1 to script. finally runs first.", told[0])
+        assertEquals("g returns 2 to script. Its frame is removed.", told[1])
+    }
 }

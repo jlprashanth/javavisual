@@ -58,6 +58,9 @@ internal class Evaluator(
     /** The method each open frame is running, innermost last: what `return` gives back to. */
     private val methods = ArrayList<MethodDecl>()
 
+    /** The frame of each `try` with a `finally` that has not started its `finally` yet. */
+    private val finallyAhead = ArrayList<Int>()
+
     init {
         machine.elementBudget = limits.maxArrayElements
         machine.libraryClasses = unit.libraryClasses
@@ -299,9 +302,10 @@ internal class Evaluator(
     private fun returnStatement(s: Stmt.Return) {
         val method = methods.last()
         val expr = s.value
+        val later = machine.frameId in finallyAhead
         if (expr == null) {
             machine.setReturning(null)
-            emit(Event.Return(machine.frameId, method.frameName, null), s.span, Narrator.returns(method.frameName, machine.callerName, null))
+            emit(Event.Return(machine.frameId, method.frameName, null), s.span, Narrator.returns(method.frameName, machine.callerName, null, finallyAhead = later))
             throw ReturnSignal(null)
         }
         val worked = exprs.top(expr)
@@ -311,7 +315,7 @@ internal class Evaluator(
         emit(
             Event.Return(machine.frameId, method.frameName, shown),
             s.span,
-            Narrator.returns(method.frameName, machine.callerName, Format.show(value), exprs.explainValue(expr, worked)),
+            Narrator.returns(method.frameName, machine.callerName, Format.show(value), exprs.explainValue(expr, worked), later),
         )
         throw ReturnSignal(value)
     }
@@ -404,6 +408,7 @@ internal class Evaluator(
         val hasFinally = s.finallyBlock != null
         val names = s.catches.flatMap { c -> c.types.map { it.name.substringAfterLast('.') } }
         machine.pushHandler(Handler(line, names, hasFinally))
+        if (hasFinally) finallyAhead.add(machine.frameId)
         var pending: Signal? = null
         try {
             block(s.block)
@@ -428,6 +433,7 @@ internal class Evaluator(
             backTo(scopes, loops)
             machine.setHandler(handlers, Handler(line, emptyList(), true))
             machine.setRunning()
+            finallyAhead.removeAt(finallyAhead.lastIndexOf(machine.frameId))
             val keyword = s.finallyKeyword!!
             emit(Event.Finally, keyword, Narrator.finallyRuns(), line = keyword.startLine)
             try {

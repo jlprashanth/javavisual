@@ -700,4 +700,18 @@ class Child extends Base {
         assertEquals(1, diagnostics.size)
         assertEquals("S003", diagnostics[0].code)
     }
+
+    @Test
+    fun aReturnBeforeAFinallyDoesNotSayTheFrameIsRemoved() {
+        val told = ran(
+            program(
+                "        System.out.println(f() + g());",
+                methods = "    static int f() {\n        try {\n            return 1;\n        } finally {\n            System.out.println(\"f\");\n        }\n    }\n\n" +
+                    "    static int g() {\n        try {\n            System.out.println(\"g\");\n        } finally {\n            return 2;\n        }\n    }\n\n",
+            ),
+        ).steps.filter { it.event is Event.Return }.map { it.narration }
+        assertEquals("f returns 1 to main. finally runs first.", told[0])
+        // A `return` inside the `finally` itself has nothing left to run.
+        assertEquals("g returns 2 to main. Its frame is removed.", told[1])
+    }
 }

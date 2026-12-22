@@ -95,6 +95,9 @@ internal class StackFramesIndex(private val trace: Trace) {
     /** The most frames the stack ever holds, `main` included. */
     val maxDepth: Int = trace.steps.maxOf { it.frames.size }
 
+    /** The step of each frame's last `Return`, by frame id. */
+    private val returnSteps: Map<Int, Int> = trace.steps.mapNotNull { step -> (step.event as? Event.Return)?.let { it.frameId to step.index } }.toMap()
+
     /** The value of every `Return`, in the order the frames were popped. */
     val returns: List<StackReturn> = trace.steps.mapNotNull { step ->
         val event = step.event as? Event.Return ?: return@mapNotNull null
@@ -107,8 +110,12 @@ internal class StackFramesIndex(private val trace: Trace) {
         val event = step.event
         val written = writtenName(event)
         val top = step.frames.lastOrNull()
-        // The value of the call that ended on the step before this one lands in the frame that made the call.
-        val handed = (before?.event as? Event.Return)?.value?.show(before.heap)
+        // The value of a call that has ended lands in the frame that made the call, on the first step without the
+        // called frame. A `finally` can keep that frame for some steps after its `Return`.
+        val ended = before?.frames?.lastOrNull()?.takeIf { gone -> gone.state != FrameState.UNWINDING && step.frames.none { it.id == gone.id } }
+        val handed = ended?.let { returnSteps[it.id] }
+            ?.takeIf { it < stepIndex }
+            ?.let { (trace.steps[it].event as Event.Return).value?.show(trace.steps[it].heap) }
         val cards = step.frames.map { frame ->
             val executing = frame === top
             card(
