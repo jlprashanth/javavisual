@@ -79,7 +79,7 @@ internal data class PipelineState(
     val done: Boolean,
     /** A short-circuit has closed the gate: the name of the stage that asked for it. */
     val stoppedBy: String?,
-    /** The run is over and no element moved at all (`count()` of a stream that knows its size). */
+    /** The run is over and no element moved although there were some (`count()` of a stream that knows its size). */
     val nothingRan: Boolean,
 )
 
@@ -273,7 +273,8 @@ internal class StreamPipelineIndex(private val trace: Trace) {
             started = terminalKnown,
             done = obj.done,
             stoppedBy = snap.stoppedAt?.let { obj.stages.getOrNull(it) },
-            nothingRan = obj.done && track.events.isEmpty(),
+            // With an empty source there was nothing to move, so there is nothing to explain.
+            nothingRan = obj.done && track.events.isEmpty() && obj.source.isNotEmpty(),
         )
     }
 }
@@ -283,7 +284,8 @@ internal fun buildStreamPipeline(trace: Trace): StreamPipelineIndex = StreamPipe
 // ---- View ----
 
 private val BOX_SHAPE = RoundedCornerShape(10.dp)
-private val SOURCE_WIDTH = 72.dp
+// Wide enough for a chip that names an object (`Book#12`).
+private val SOURCE_WIDTH = 88.dp
 private val STAGE_WIDTH = 96.dp
 private val ARROW_WIDTH = 22.dp
 private const val SHOWN_CHIPS = 8

@@ -249,6 +249,15 @@ class StreamPipelineVizTest {
         assertFalse(stored.nothingRan)
     }
 
+    @Test
+    fun anEmptySourceIsNotExplainedAsAKnownSize() {
+        val trace = program("        List<Integer> none = new ArrayList<>();\n        int top = none.stream().map(n -> n).max(Integer::compare).orElse(-1);\n        System.out.println(top);")
+        val end = buildStreamPipeline(trace).at(trace.steps.lastIndex)!!
+        assertTrue(end.done)
+        assertTrue(end.waiting.isEmpty())
+        assertFalse(end.nothingRan)
+    }
+
     // ---- sorted with no short-circuit; map before sorted ----
 
     @Test

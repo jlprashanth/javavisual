@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -108,7 +109,9 @@ fun FixPhase(code: CodeUi, actions: CodeActions, onGoOn: () -> Unit, modifier: M
 
 // ---- Shared with Write ----
 
-private val MAX_TESTS_HEIGHT = 176.dp
+/** The test list is at most this part of the screen's height, and never less than [MIN_TESTS_HEIGHT]; it scrolls beyond that. */
+private const val TESTS_PART_OF_SCREEN = 0.3f
+private val MIN_TESTS_HEIGHT = 176.dp
 
 /**
  * The page Fix and Write share: the task, Run, and the editor with the fixed lines of the
@@ -250,7 +253,8 @@ private fun TestsPage(result: TestsUi, actions: CodeActions, passed: @Composable
             else stringResource(R.string.tests_summary, result.passedCount, result.tests.size),
             style = MaterialTheme.typography.titleMedium,
         )
-        TestResultsList(result.tests, Modifier.fillMaxWidth().heightIn(max = MAX_TESTS_HEIGHT).verticalScroll(rememberScrollState()))
+        val testsHeight = (LocalConfiguration.current.screenHeightDp * TESTS_PART_OF_SCREEN).dp.coerceAtLeast(MIN_TESTS_HEIGHT)
+        TestResultsList(result.tests, Modifier.fillMaxWidth().heightIn(max = testsHeight).verticalScroll(rememberScrollState()))
         if (result.passed) {
             passed(result)
             return@Column
