@@ -180,12 +180,27 @@ class GraderTest {
         val twice = explainWrite(runWrite(write.solution + write.solution))
         assertEquals("output-too-long", twice.misconceptionId)
         assertEquals("Line 4, position 1: expected the output to end, but your code printed \"1\".", twice.headline)
+        assertTrue(twice.why!!, twice.why!!.endsWith("A loop runs too long."))
 
         // Nothing at all.
         val nothing = explainWrite(runWrite(listOf("int x = n;")))
         assertEquals("nothing-printed", nothing.misconceptionId)
         assertEquals("Line 1, position 1: expected \"1\", but your output ended.", nothing.headline)
         assertEquals(nothing.replay!!.trace.steps.lastIndex, nothing.replay!!.stepIndex)
+    }
+
+    @Test
+    fun theTooLongSentenceNamesALoopOnlyWhenTheProgramHasOne() {
+        val rule = TestLessons.generic.rules.first { it.id == "output-too-long" }
+        assertTrue("loop" !in rule.text)
+        // Everything expected, then one more line, printed by lines with no loop of their own.
+        val expected = explainWrite(runWrite(write.solution + "System.out.println(\"more\");")).let { it }
+        assertEquals("output-too-long", expected.misconceptionId)
+        assertTrue("the solution has loops", expected.why!!.endsWith("A loop runs too long."))
+        val straight = runWrite(listOf("System.out.println(\"1\"); // for while do", "System.out.println(\"1 2\");", "System.out.println(\"1 2 3\");", "System.out.println(\"do it for a while\");"))
+        val told = explainWrite(straight)
+        assertEquals("output-too-long", told.misconceptionId)
+        assertEquals(rule.text, told.why)
     }
 
     @Test

@@ -36,6 +36,8 @@ data class TestReport(
     val rejectedIn: Assembled? = null,
     /** A rejected report: the test it was assembled with. */
     val rejectedTest: TestCase? = null,
+    /** The learner's own lines, as they were run (not the test's `given` or `driver`). */
+    val code: List<String> = emptyList(),
 ) {
     val passed: Boolean get() = rejected.isEmpty() && results.all { it.passed }
 }

@@ -10,7 +10,7 @@
     { "id": "infinite-loop", "text": "{condition} never becomes false. Nothing in the loop changes it." },
     { "id": "nothing-printed", "text": "Your code printed nothing. Check that a console.log runs." },
     { "id": "output-stops-early", "text": "The start is right, but your output stops too soon. A loop ends early or a console.log is missing." },
-    { "id": "output-too-long", "text": "Everything expected is there, but your code prints more after it. A loop runs too long." },
+    { "id": "output-too-long", "text": "Everything expected is there, but your code prints more after it.", "loopText": "Everything expected is there, but your code prints more after it. A loop runs too long." },
     { "id": "extra-line-breaks", "text": "The characters are right, but there are too many lines. Each console.log makes one line." },
     { "id": "missing-line-breaks", "text": "The characters are right, but lines are missing. Each console.log makes one line." },
     { "id": "spacing-only", "text": "Only the spaces differ. Compare the spaces in your output with the expected output." },

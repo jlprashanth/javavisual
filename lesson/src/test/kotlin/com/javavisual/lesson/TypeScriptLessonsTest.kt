@@ -18,6 +18,7 @@ import com.javavisual.trace.RunResult
 import com.javavisual.trace.RuntimeRegistry
 import com.javavisual.trace.Trace
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -57,6 +58,17 @@ internal object TsLessons {
 class TypeScriptLessonsTest {
     private val result = LessonValidator(TsLessons.programs).validate(TsLessons.courseText, TsLessons::lessonText, TsLessons.genericText)
     private val t1 = TsLessons.lesson("typescript-s01-l01")
+
+    @Test
+    fun theTooLongSentenceNamesALoopOnlyWhenTheProgramHasOne() {
+        val rule = TsLessons.generic.rules.first { it.id == "output-too-long" }
+        assertTrue("loop" !in rule.text)
+        assertTrue(rule.loopText!!.endsWith("A loop runs too long."))
+        fun hasLoop(vararg code: String) = TsLessons.programs.hasLoop(LanguageId.TYPESCRIPT, code.toList())
+        assertTrue(hasLoop("for (const x of [1, 2]) {", "  console.log(x);", "}"))
+        assertTrue(hasLoop("let i = 0;", "do { i++; } while (i < 3);"))
+        assertFalse(hasLoop("// a loop for later", "console.log(\"while you wait\");", "[1].forEach((x) => console.log(x));"))
+    }
 
     @Test
     fun everyLessonPassesEveryValidatorRule() {

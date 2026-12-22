@@ -121,10 +121,12 @@ class LessonValidator(private val programs: Programs) {
                 spec == null -> problem("${rule.id} is not an id of section 10")
                 !seen.add(rule.id) -> problem("${rule.id} is listed twice")
                 else -> {
-                    if (rule.text.length > 160) problem("${rule.id}: the text is ${rule.text.length} characters long; the limit is 160")
-                    if (rule.text.isBlank()) problem("${rule.id}: the text is empty")
-                    for (used in PLACEHOLDER.findAll(rule.text).map { it.groupValues[1] }) {
-                        if (used !in spec.placeholders) problem("${rule.id}: {$used} is not a placeholder of this rule")
+                    for (text in listOfNotNull(rule.text, rule.loopText)) {
+                        if (text.length > 160) problem("${rule.id}: the text is ${text.length} characters long; the limit is 160")
+                        if (text.isBlank()) problem("${rule.id}: the text is empty")
+                        for (used in PLACEHOLDER.findAll(text).map { it.groupValues[1] }) {
+                            if (used !in spec.placeholders) problem("${rule.id}: {$used} is not a placeholder of this rule")
+                        }
                     }
                 }
             }

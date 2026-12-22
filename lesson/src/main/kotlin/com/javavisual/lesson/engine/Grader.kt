@@ -96,7 +96,7 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
             val expected = referenceTrace(language, mode, reference, test, lesson.id).stdout
             val assembled = programs.assemble(language, mode, code, test)
             when (val ran = programs.run(language, assembled.source, Programs.LEARNER_LIMITS, overrides = test.inputs)) {
-                is RunResult.Rejected -> return TestReport(ran.diagnostics, emptyList(), assembled, test)
+                is RunResult.Rejected -> return TestReport(ran.diagnostics, emptyList(), assembled, test, code)
                 is RunResult.Ran -> {
                     val trace = ran.trace
                     val passed = trace.outcome == Outcome.Normal && Normalize.same(expected, trace.stdout, strictWhitespace)
@@ -104,7 +104,7 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
                 }
             }
         }
-        return TestReport(emptyList(), results)
+        return TestReport(emptyList(), results, code = code)
     }
 
     /**
@@ -163,6 +163,7 @@ class Grader(private val programs: Programs, private val generic: GenericFeedbac
         val mutant = matchingMutant(lesson, report, mutants, reference, tests, strictWhitespace)
         if (mutant != null) return Feedback(headline, mutant.why, learnerReplay(trace, at, named), diff, mutant.id)
         val shape = Misconceptions.outputShape(failed.expected, failed.actual)
+            ?.let { if (it.id == "output-too-long" && programs.hasLoop(LanguageId(lesson.language), report.code)) it.copy(loop = true) else it }
         val told = own.firstOrNull { it.rule == shape?.id }
         val shown = told?.replay?.let(trace::find) ?: at
         return Feedback(headline, told?.why ?: shape?.let(generic::text), learnerReplay(trace, shown, named), diff, shape?.id)

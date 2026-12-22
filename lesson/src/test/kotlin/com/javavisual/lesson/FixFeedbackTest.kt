@@ -34,7 +34,8 @@ class FixFeedbackTest {
     @Test
     fun day75TellsTheRecursionInsteadOfALoop() {
         val shared = explainedBug(day75, emptyList())
-        assertTrue(shared.why!!, "A loop runs too long" in shared.why!!)
+        // The program calls itself and has no loop, so the shared sentence names none.
+        assertTrue(shared.why!!, "prints more after it" in shared.why!! && "loop" !in shared.why!!)
 
         val told = explainedBug(day75, day75.fix.feedback)
         assertEquals("output-too-long", told.misconceptionId)

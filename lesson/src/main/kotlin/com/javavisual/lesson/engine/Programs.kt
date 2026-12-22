@@ -10,6 +10,7 @@ import com.javavisual.trace.RunOptions
 import com.javavisual.trace.RunRequest
 import com.javavisual.trace.RunResult
 import com.javavisual.trace.RuntimeRegistry
+import com.javavisual.trace.TokenKind
 import com.javavisual.trace.WriteMode
 
 /**
@@ -52,12 +53,19 @@ class Programs(private val registry: RuntimeRegistry) {
         return result
     }
 
+    /** Whether [code] has a loop of its own: a `for`, a `while` or a `do` (words in a text or a comment do not count). */
+    fun hasLoop(language: LanguageId, code: List<String>): Boolean {
+        val source = code.joinToString("\n")
+        return registry.get(language).tokenize(source).any { it.kind == TokenKind.KEYWORD && source.substring(it.start, it.end) in LOOP_WORDS }
+    }
+
     /** Assembles and runs a watch, predict or trace program under [LESSON_LIMITS]. */
     fun run(language: LanguageId, program: Program, detail: List<String> = emptyList()): RunResult =
         run(language, assemble(language, program).source, LESSON_LIMITS, optionsFor(detail))
 
     companion object {
         private const val CACHE_SIZE = 64
+        private val LOOP_WORDS = setOf("for", "while", "do")
 
         /** A program a lesson shows takes at most 200 steps; `ends: "limit"` must reach them. */
         val LESSON_LIMITS = Limits(maxSteps = 200)

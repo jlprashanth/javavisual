@@ -372,7 +372,7 @@ Each mutant must compile, must fail at least one test, and must produce a set of
 }
 ```
 
-Every id below must be present. Text is at most 160 characters. Placeholders in braces are filled by the app.
+Every id below must be present. Text is at most 160 characters. Placeholders in braces are filled by the app. A rule may also have a `loopText` (same limits): it replaces `text` when the learner's own lines have a `for`, `while` or `do` (not a word in a text or a comment), so that the sentence names a loop only where there is one. `output-too-long` has one (Fix-up C).
 
 | Id | Detected when | Placeholders |
 |---|---|---|
@@ -384,7 +384,7 @@ Every id below must be present. Text is at most 160 characters. Placeholders in 
 | `infinite-loop` | step limit reached | `{condition}` |
 | `nothing-printed` | actual output empty, expected not | none |
 | `output-stops-early` | actual is a proper prefix of expected | none |
-| `output-too-long` | expected is a proper prefix of actual | none |
+| `output-too-long` | expected is a proper prefix of actual (`loopText` when the learner's program has a loop) | none |
 | `extra-line-breaks` | equal once all line breaks are removed; actual has more | none |
 | `missing-line-breaks` | equal once all line breaks are removed; actual has fewer | none |
 | `spacing-only` | equal once all spaces are removed | none |

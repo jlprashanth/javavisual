@@ -17,17 +17,28 @@ import kotlinx.serialization.Serializable
 data class GenericFeedback(val schema: Int, val language: String, val rules: List<GenericRule>) {
     /** The text of the rule [found] names, with its placeholders filled in. Null when the file has no such rule. */
     fun text(found: Misconception): String? {
-        var text = rules.firstOrNull { it.id == found.id }?.text ?: return null
+        val rule = rules.firstOrNull { it.id == found.id } ?: return null
+        var text = rule.loopText?.takeIf { found.loop } ?: rule.text
         for ((name, value) in found.values) text = text.replace("{$name}", value)
         return text
     }
 }
 
 @Serializable
-data class GenericRule(val id: String, val text: String)
+data class GenericRule(
+    val id: String,
+    val text: String,
+    /** The text for a learner whose program has a `for`, `while` or `do`, where the rule's wording depends on that. */
+    val loopText: String? = null,
+)
 
 /** A generic mistake that was recognised: the rule's id and the values for its placeholders. */
-data class Misconception(val id: String, val values: Map<String, String> = emptyMap())
+data class Misconception(
+    val id: String,
+    val values: Map<String, String> = emptyMap(),
+    /** The learner's program has a loop: a rule with a [GenericRule.loopText] says so. */
+    val loop: Boolean = false,
+)
 
 /** A loop that was still going round when a run was stopped. */
 data class EndlessLoop(val frameId: Int, val loop: LoopPos)
