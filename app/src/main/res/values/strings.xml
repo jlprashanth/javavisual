@@ -187,6 +187,7 @@
     <string name="viz_buckets_idle">The table is not changing at this step.</string>
     <string name="viz_buckets_hashed_text">%1$s.hashCode() = %2$d</string>
     <string name="viz_buckets_hashed">Hash of %1$s = %2$d</string>
+    <string name="viz_buckets_mixed">Java mixes in the top bits: %1$d becomes %2$d</string>
     <string name="viz_buckets_indexed">%1$d &amp; %2$d = %3$d: bucket %3$d</string>
     <string name="viz_buckets_indexed_binary">%1$s &amp; %2$s = bucket %3$d</string>
     <string name="viz_buckets_compared_same">%1$s.equals(%2$s): true</string>

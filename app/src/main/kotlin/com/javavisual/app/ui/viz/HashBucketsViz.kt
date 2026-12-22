@@ -79,7 +79,10 @@ internal data class BucketRow(val index: Int, val chain: List<Chip>, val lit: Bo
 /** One line of the operation banner, in the order a table works: hash, bucket, compare, place or replace, grow. */
 internal sealed interface HashStage {
     /** The key's own hash code ([raw]) and the number the table works with ([spread], the top bits mixed in). */
-    data class Hashed(val key: String, val raw: Int, val spread: Int) : HashStage
+    data class Hashed(val key: String, val raw: Int, val spread: Int) : HashStage {
+        /** True when mixing in the top bits gave another number: the banner then says so. */
+        val mixed: Boolean get() = raw != spread
+    }
 
     /** `spread & mask` is [bucket]; [mask] is the number of buckets minus one. */
     data class Indexed(val spread: Int, val mask: Int, val bucket: Int) : HashStage
@@ -476,9 +479,11 @@ private const val MAX_BANNER_LINES = 5
 
 @Composable
 private fun stageText(stage: HashStage, binary: Boolean): String = when (stage) {
-    is HashStage.Hashed ->
-        if (stage.key.startsWith("\"")) stringResource(R.string.viz_buckets_hashed_text, stage.key, stage.raw)
+    is HashStage.Hashed -> {
+        val own = if (stage.key.startsWith("\"")) stringResource(R.string.viz_buckets_hashed_text, stage.key, stage.raw)
         else stringResource(R.string.viz_buckets_hashed, stage.key, stage.raw)
+        if (stage.mixed) own + "\n" + stringResource(R.string.viz_buckets_mixed, stage.raw, stage.spread) else own
+    }
     is HashStage.Indexed ->
         if (binary) stringResource(
             R.string.viz_buckets_indexed_binary,

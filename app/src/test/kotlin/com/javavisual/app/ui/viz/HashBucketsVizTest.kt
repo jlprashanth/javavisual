@@ -271,6 +271,10 @@ class HashBucketsVizTest {
         assertEquals("hello".hashCode(), hashed.raw)
         val spread = "hello".hashCode().let { it xor (it ushr 16) }
         assertEquals(spread, hashed.spread)
+        assertTrue("the banner says that the top bits changed it", hashed.mixed)
+        // A short key's top bits are 0, so there is nothing to say.
+        assertFalse(HashStage.Hashed("\"BB\"", 2112, 2112).mixed)
+        assertTrue(HashStage.Hashed("\"ann\"", 96737, "ann".hashCode() xor ("ann".hashCode() ushr 16)).mixed)
         val index = buildBuckets(trace, trace.hashStep(6, HashPhase.INDEX), spec).stages.last() as HashStage.Indexed
         assertEquals(spread and 15, index.bucket)
     }
