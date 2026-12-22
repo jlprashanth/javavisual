@@ -1,0 +1,556 @@
+{
+  "schema": 1,
+  "id": "java-s11-l09",
+  "language": "java",
+  "stage": 11,
+  "day": 147,
+  "title": "Loops rewritten as streams",
+  "goal": "A loop with an if and a total can be written as a stream.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s11-l07",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A loop from Stage 2: the squares of the even numbers, added",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> nums = List.of(3, 8, 5, 6, 10);",
+          "        int total = 0;",
+          "        for (int n : nums) {",
+          "            if (n % 2 == 0) {",
+          "                total += n * n;",
+          "            }",
+          "        }",
+          "        System.out.println(total);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 7,
+          "columns": [
+            "n",
+            "total"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Condition"
+          },
+          "text": "The if skips the odd numbers."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Assign"
+          },
+          "text": "Each even number adds its square to the running total."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "64 + 36 + 100 is 200."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The same problem as a stream",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> nums = List.of(3, 8, 5, 6, 10);",
+          "        int total = nums.stream()",
+          "                .filter(n -> n % 2 == 0)",
+          "                .mapToInt(n -> n * n)",
+          "                .sum();",
+          "        System.out.println(total);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "The if became filter: 3 is dropped, as the if skipped it."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "n * n became mapToInt. The running total became sum, at the end."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "The same 200, with no counter and no total to set up."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Counting loops as streams: range and rangeClosed",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int sq = IntStream.rangeClosed(1, 5).map(i -> i * i).sum();",
+          "        List<String> w = List.of(\"ant\", \"bee\", \"cow\", \"bat\");",
+          "        List<Integer> at = IntStream.range(0, w.size())",
+          "                .filter(i -> w.get(i).charAt(0) == 'b')",
+          "                .boxed()",
+          "                .toList();",
+          "        System.out.println(sq + \" \" + at);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "rangeClosed(1, 5) is 1 to 5, as the loop i = 1 to i <= 5: 1 + 4 + 9 + 16 + 25."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "range(0, 4) stops before 4: the places of w. The lambda reads w.get(i)."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "boxed turns the int 1 into an Integer, so that toList can collect it."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "The places of the words that start with b: 1 and 3."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "The if becomes filter, and the running total becomes sum.",
+    "range stops before its end; rangeClosed includes it.",
+    "A stream of places lets a lambda read the list at each one."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = IntStream.range(2, 8)",
+          "                .filter(i -> i % 3 != 0)",
+          "                .boxed()",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[2, 4, 5, 7, 8]",
+          "why": "range(2, 8) stops before 8: the last value is 7.",
+          "replay": {
+            "line": 7,
+            "hit": 6,
+            "event": "Pipe"
+          }
+        },
+        {
+          "answer": "[1, 2, 4, 5, 7]",
+          "why": "range(2, 8) starts at 2, not at 1 or 0.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Pipe"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> v = List.of(5, 9, 2, 9);",
+          "        List<Integer> a = IntStream.range(0, v.size())",
+          "                .filter(i -> v.get(i) == 9)",
+          "                .boxed()",
+          "                .toList();",
+          "        System.out.println(a);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[9, 9]",
+          "why": "The stream is of places, 0 to 3. filter keeps the places whose value is 9.",
+          "replay": {
+            "line": 8,
+            "hit": 2,
+            "event": "Pipe"
+          }
+        },
+        {
+          "answer": "[2, 4]",
+          "why": "Places count from 0: 5 is at place 0, so the first 9 is at place 1.",
+          "replay": {
+            "line": 8,
+            "hit": 2,
+            "event": "Call"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write i and t right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int total = IntStream.rangeClosed(1, 8)",
+          "                .filter(i -> i % 3 != 0)",
+          "                .map(i -> {",
+          "                    int t = i * i;",
+          "                    return t;",
+          "                })",
+          "                .sum();",
+          "        System.out.println(total);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "i"
+        },
+        {
+          "var": "t"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "i": "rangeClosed(1, 8) includes 8. 3 and 6 are multiples of 3, so filter drops them.",
+        "t": "t is the square of i."
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Mult.count(n, k) gives back how many of the numbers 1 to n are multiples of k.",
+    "mode": "types",
+    "code": [
+      "import java.util.stream.*;",
+      "",
+      "class Mult {",
+      "    static long count(int n, int k) {",
+      "        return IntStream.range(1, n)",
+      "                .filter(i -> i % k == 0)",
+      "                .count();",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.stream.*;",
+      "",
+      "class Mult {",
+      "    static long count(int n, int k) {",
+      "        return IntStream.rangeClosed(1, n)",
+      "                .filter(i -> i % k == 0)",
+      "                .count();",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "long r = Mult.count(10, 5);",
+          "System.out.println(r);"
+        ],
+        "show": "Mult.count(10, 5)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "long r = Mult.count(7, 3);",
+          "System.out.println(r);"
+        ],
+        "show": "Mult.count(7, 3)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "long r = Mult.count(6, 6);",
+          "System.out.println(r);"
+        ],
+        "show": "Mult.count(6, 6)",
+        "edge": "only n itself"
+      }
+    ],
+    "bugWhy": "range(1, n) stops before n, so n itself was never counted. rangeClosed(1, n) includes it.",
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Stock. low is given a list of",
+      "counts and a number min. It gives back a list",
+      "of the places (0 is the first) whose count is",
+      "below min."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "List<Integer> out = Stock.low(List.of(5, 2, 9, 0, 3), 4);",
+          "System.out.println(out);"
+        ],
+        "show": "Stock.low([5, 2, 9, 0, 3], 4)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "List<Integer> out = Stock.low(List.of(), 3);",
+          "System.out.println(out);"
+        ],
+        "show": "Stock.low([], 3)",
+        "edge": "an empty list"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "List<Integer> out = Stock.low(List.of(7, 8), 5);",
+          "System.out.println(out);"
+        ],
+        "show": "Stock.low([7, 8], 5)",
+        "edge": "no count below min"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "List<Integer> out = Stock.low(List.of(4, 1, 4), 4);",
+          "System.out.println(out);"
+        ],
+        "show": "Stock.low([4, 1, 4], 4)",
+        "edge": "a count equal to min"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "List<Integer> out = Stock.low(List.of(0, 0), 1);",
+          "System.out.println(out);"
+        ],
+        "show": "Stock.low([0, 0], 1)",
+        "edge": "every count below min"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "List<Integer> out = Stock.low(List.of(10, 3, 6, 2), 7);",
+          "System.out.println(out);"
+        ],
+        "show": "Stock.low([10, 3, 6, 2], 7)"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "import java.util.stream.*;",
+      "",
+      "class Stock {",
+      "    static List<Integer> low(List<Integer> counts, int min) {",
+      "        return IntStream.range(0, counts.size())",
+      "                .filter(i -> counts.get(i) < min)",
+      "                .boxed()",
+      "                .toList();",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "values",
+        "line": 8,
+        "find": ".boxed()",
+        "replace": ".map(i -> counts.get(i)).boxed()",
+        "why": "The counts came back, not their places. The stream is of places: keep them as they are."
+      },
+      {
+        "id": "at-most",
+        "line": 7,
+        "find": "counts.get(i) < min",
+        "replace": "counts.get(i) <= min",
+        "why": "A count equal to min is not below it. Use <, not <=."
+      },
+      {
+        "id": "from-one",
+        "line": 6,
+        "find": "range(0, counts.size())",
+        "replace": "range(1, counts.size())",
+        "why": "Place 0 was never looked at. The first place is 0."
+      },
+      {
+        "id": "one-short",
+        "line": 6,
+        "find": "counts.size())",
+        "replace": "counts.size() - 1)",
+        "why": "The last place was never looked at. range already stops before its end."
+      }
+    ],
+    "hints": [
+      "Make a stream of the places with IntStream.range. filter keeps a place when the count there is below min. boxed, then toList.",
+      "Say the counts are 5, 2, 9, 0, 3 and min is 4. Place 0 holds 5: not below 4. Place 1 holds 2: keep 1. Place 2 holds 9: no. Places 3 and 4 hold 0 and 3: keep both. The answer is 1, 3, 4."
+    ],
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

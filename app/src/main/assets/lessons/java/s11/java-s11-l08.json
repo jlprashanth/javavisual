@@ -1,0 +1,534 @@
+{
+  "schema": 1,
+  "id": "java-s11-l08",
+  "language": "java",
+  "stage": 11,
+  "day": 146,
+  "title": "Optional",
+  "goal": "An Optional is a box that holds one value or is empty.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s11-l06",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A box that holds a value, or not",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Optional<String> a = Optional.of(\"tea\");",
+          "        Optional<String> b = Optional.empty();",
+          "        System.out.println(a.isPresent() + \" \" + b.isPresent());",
+          "        System.out.println(a.get() + \" \" + b.orElse(\"none\"));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph",
+          "showStrings": true
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "a is a box holding tea. b is an empty box: there is nothing in it."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "isPresent asks whether the box holds a value."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "get takes the value out. orElse gives back the value, or none for an empty box."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "findFirst may find nothing",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> names = List.of(\"Ann\", \"Bob\", \"Cy\");",
+          "        Optional<String> b = names.stream()",
+          "                .filter(s -> s.length() == 2)",
+          "                .findFirst();",
+          "        Optional<String> z = names.stream()",
+          "                .filter(s -> s.length() > 3)",
+          "                .findFirst();",
+          "        System.out.println(b + \" \" + z);",
+          "        System.out.println(b.orElse(\"nobody\") + \" \" + z.orElse(\"nobody\"));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "findFirst gives back a box: Cy, the first name of 2 letters."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "No name is longer than 3 letters, so this box is empty."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Printing a box shows Optional[...] or Optional.empty."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "map on a box, and get on an empty one",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Optional<Integer> a = Optional.of(7);",
+          "        Optional<Integer> e = Optional.empty();",
+          "        System.out.println(a.map(n -> n * 2).orElse(0));",
+          "        System.out.println(e.map(n -> n * 2).orElse(0));",
+          "        System.out.println(e.get());",
+          "    }",
+          "}"
+        ],
+        "ends": "crash:NoSuchElementException"
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "exceptionUnwind"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "map runs the lambda on the value in the box, 7, and gives back a box holding 14."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "e is empty, so map never ran its lambda. orElse gave back 0."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Throw"
+          },
+          "text": "get on an empty box stops the program: No value present. orElse is the safe way."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "get on an empty box stops the program.",
+    "orElse gives back the value, or your own when the box is empty.",
+    "map on an empty box does nothing."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> none = new ArrayList<>();",
+          "        Optional<Integer> a = List.of(3, 11, 8).stream().max(Integer::compare);",
+          "        Optional<Integer> b = none.stream().max(Integer::compare);",
+          "        System.out.println(a + \" \" + b.orElse(-1));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "11 -1",
+          "why": "a is the box itself, so printing it shows Optional[11]. Only orElse or get takes the value out.",
+          "replay": {
+            "line": 6,
+            "hit": 1,
+            "event": "Declare"
+          }
+        },
+        {
+          "answer": "Optional[11] Optional.empty",
+          "why": "b is empty, so b.orElse(-1) gives back -1, not the box.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Declare"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Optional<String> a = Optional.of(\"kiwi\");",
+          "        Optional<String> b = Optional.empty();",
+          "        int x = a.map(s -> s.length()).orElse(0);",
+          "        int y = b.map(s -> s.length()).orElse(0);",
+          "        System.out.println(x + \" \" + y);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "kiwi 0",
+          "why": "map changes what is in the box: kiwi becomes its length, 4.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Return"
+          }
+        },
+        {
+          "answer": "4 4",
+          "why": "b is empty: map does not run, the box stays empty, and orElse gives back 0.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Declare"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 11 runs. Write len and r right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = List.of(\"ox\", \"cat\", \"goat\", \"bee\");",
+          "        for (int len : List.of(1, 2, 3, 4, 5)) {",
+          "            String r = w.stream()",
+          "                    .filter(s -> s.length() == len)",
+          "                    .findFirst()",
+          "                    .orElse(\"-\");",
+          "            System.out.println(len + \" \" + r);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 11
+      },
+      "columns": [
+        {
+          "var": "len"
+        },
+        {
+          "var": "r"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "len": "len is the length of this round, 1 to 5. The lambda reads it; each round has a new len.",
+        "r": "The first word of that length. No word has 1 or 5 letters: the box is empty, so orElse gives -."
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Shelf.find(titles, word) gives back the first title that contains the word, or none if no title does.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Shelf {",
+      "    static String find(List<String> titles, String word) {",
+      "        return titles.stream()",
+      "                .filter(t -> t.contains(word))",
+      "                .findFirst()",
+      "                .get();",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Shelf {",
+      "    static String find(List<String> titles, String word) {",
+      "        return titles.stream()",
+      "                .filter(t -> t.contains(word))",
+      "                .findFirst()",
+      "                .orElse(\"none\");",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "String r = Shelf.find(List.of(\"Big Sea\", \"Red Sky\", \"Sea Air\"), \"Sea\");",
+          "System.out.println(r);"
+        ],
+        "show": "Shelf.find([Big Sea, Red Sky, Sea Air], \"Sea\")"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "String r = Shelf.find(List.of(\"Big Sea\", \"Red Sky\", \"Sea Air\"), \"Moon\");",
+          "System.out.println(r);"
+        ],
+        "show": "Shelf.find([Big Sea, Red Sky, Sea Air], \"Moon\")",
+        "edge": "no title contains it"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "String r = Shelf.find(List.of(), \"Sea\");",
+          "System.out.println(r);"
+        ],
+        "show": "Shelf.find([], \"Sea\")",
+        "edge": "no titles"
+      }
+    ],
+    "bugWhy": "get stops the program when the box is empty. orElse gives back what it is given instead: none.",
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Scores. best is given a list of",
+      "scores and gives back best and the highest",
+      "score, as in best 92, or no scores if the list",
+      "is empty."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "String r = Scores.best(List.of(70, 92, 85));",
+          "System.out.println(r);"
+        ],
+        "show": "Scores.best([70, 92, 85])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "String r = Scores.best(List.of());",
+          "System.out.println(r);"
+        ],
+        "show": "Scores.best([])",
+        "edge": "an empty list"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "String r = Scores.best(List.of(50));",
+          "System.out.println(r);"
+        ],
+        "show": "Scores.best([50])",
+        "edge": "one score"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "String r = Scores.best(List.of(8, 8));",
+          "System.out.println(r);"
+        ],
+        "show": "Scores.best([8, 8])",
+        "edge": "two equal scores"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "String r = Scores.best(List.of(-3, -9));",
+          "System.out.println(r);"
+        ],
+        "show": "Scores.best([-3, -9])"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "String r = Scores.best(List.of(0, 100, 99));",
+          "System.out.println(r);"
+        ],
+        "show": "Scores.best([0, 100, 99])"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Scores {",
+      "    static String best(List<Integer> scores) {",
+      "        return scores.stream()",
+      "                .max(Integer::compare)",
+      "                .map(s -> \"best \" + s)",
+      "                .orElse(\"no scores\");",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "lowest",
+        "line": 6,
+        "find": ".max(Integer::compare)",
+        "replace": ".min(Integer::compare)",
+        "why": "min gives the lowest score. The highest is max."
+      },
+      {
+        "id": "first-score",
+        "line": 6,
+        "find": ".max(Integer::compare)",
+        "replace": ".findFirst()",
+        "why": "findFirst gives the first score, not the highest. max compares them all."
+      },
+      {
+        "id": "no-space",
+        "line": 7,
+        "find": "\"best \" + s",
+        "replace": "\"best\" + s",
+        "why": "There must be a space between best and the score."
+      },
+      {
+        "id": "empty-text",
+        "line": 8,
+        "find": ".orElse(\"no scores\")",
+        "replace": ".orElse(\"\")",
+        "why": "An empty list must give back no scores: that is what orElse is for."
+      }
+    ],
+    "hints": [
+      "max(Integer::compare) gives back a box. map turns the score in it into the text. orElse gives the text for an empty box.",
+      "Say the scores are 70, 92, 85. max gives a box holding 92. map turns it into best 92. With no scores the box is empty: map does nothing, and orElse gives back no scores."
+    ],
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

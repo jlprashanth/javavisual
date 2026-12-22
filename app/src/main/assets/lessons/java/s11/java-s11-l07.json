@@ -1,0 +1,527 @@
+{
+  "schema": 1,
+  "id": "java-s11-l07",
+  "language": "java",
+  "stage": 11,
+  "day": 145,
+  "title": "Collectors",
+  "goal": "collect gathers a stream into a list, one text or a map of groups.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s09-l11",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Collect into a list, or into one text",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = List.of(\"ant\", \"bee\", \"cat\");",
+          "        List<String> big = w.stream()",
+          "                .map(s -> s.toUpperCase())",
+          "                .collect(Collectors.toList());",
+          "        String line = w.stream().collect(Collectors.joining(\", \"));",
+          "        System.out.println(big);",
+          "        System.out.println(line);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "collect is given a Collector that says what to gather into. toList makes a list."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "joining makes one text, with a comma and a space only between the values."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "A text, not a list: no brackets around it."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Groups by a key: groupingBy",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<Integer, List<Integer>> g = List.of(5, 12, 7, 15, 3, 8).stream()",
+          "                .collect(Collectors.groupingBy(n -> n % 3));",
+          "        System.out.println(g);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Return"
+          },
+          "text": "The key lambda gives 5 % 3, 2. So 5 goes into the list for key 2."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 2,
+            "event": "Return"
+          },
+          "text": "12 % 3 is 0: a new key, 0, with a list of its own."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Each key with the list of values that gave it, in the order they came."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Not the values, only how many: counting",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<Integer, Long> c = List.of(5, 12, 7, 15, 3, 8).stream()",
+          "                .collect(Collectors.groupingBy(n -> n % 3,",
+          "                        Collectors.counting()));",
+          "        System.out.println(c);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "The same keys, but counting keeps only how many values gave each key."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Three numbers leave 0 over, one leaves 1, two leave 2. The counts are Longs."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "joining makes one text, with the separator only between values.",
+    "groupingBy makes a map from each key to its values, in the order they came.",
+    "counting keeps only how many values gave each key."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String s = List.of(3, 1, 2).stream()",
+          "                .sorted()",
+          "                .map(n -> \"#\" + n)",
+          "                .collect(Collectors.joining(\", \"));",
+          "        System.out.println(s);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[#1, #2, #3]",
+          "why": "joining makes one text, not a list, so there are no brackets.",
+          "replay": {
+            "line": 10,
+            "hit": 1,
+            "event": "Print"
+          }
+        },
+        {
+          "answer": "#3, #1, #2",
+          "why": "sorted comes before map, so the values reach joining smallest first.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Pipe"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = List.of(\"ox\", \"cat\", \"be\", \"dog\");",
+          "        Map<Integer, List<String>> g = w.stream()",
+          "                .collect(Collectors.groupingBy(String::length));",
+          "        System.out.println(g);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "{2=2, 3=2}",
+          "why": "Without counting, each key holds the list of the words that gave it.",
+          "replay": {
+            "line": 9,
+            "hit": 1,
+            "event": "Print"
+          }
+        },
+        {
+          "answer": "{2=[be, ox], 3=[cat, dog]}",
+          "why": "A group keeps the order the words came in: ox came before be.",
+          "replay": {
+            "line": 8,
+            "hit": 3,
+            "event": "Pipe"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 8 runs. Write n and key right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Map<Integer, Long> m = List.of(14, 25, 7, 30, 21).stream()",
+          "                .collect(Collectors.groupingBy(n -> {",
+          "                    int key = n / 10;",
+          "                    return key;",
+          "                }, Collectors.counting()));",
+          "        System.out.println(m);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 8
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "key"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "n is the value the key lambda is given: 14, 25, 7, 30, then 21.",
+        "key": "n / 10 is the tens: 7 / 10 is 0. 25 and 21 give the same key, so key 2 counts 2."
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Votes.count(votes) counts each answer, however it was written: yes, Yes and YES are the same vote.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "import java.util.stream.*;",
+      "",
+      "class Votes {",
+      "    static Map<String, Long> count(List<String> votes) {",
+      "        return votes.stream()",
+      "                .collect(Collectors.groupingBy(v -> v,",
+      "                        Collectors.counting()));",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "import java.util.stream.*;",
+      "",
+      "class Votes {",
+      "    static Map<String, Long> count(List<String> votes) {",
+      "        return votes.stream()",
+      "                .collect(Collectors.groupingBy(v -> v.toLowerCase(),",
+      "                        Collectors.counting()));",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "Map<String, Long> m = Votes.count(List.of(\"yes\", \"No\", \"YES\", \"no\", \"yes\"));",
+          "System.out.println(m.get(\"yes\") + \" \" + m.get(\"no\"));"
+        ],
+        "show": "yes, No, YES, no, yes"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "Map<String, Long> m = Votes.count(List.of(\"yes\", \"no\", \"no\"));",
+          "System.out.println(m.get(\"yes\") + \" \" + m.get(\"no\"));"
+        ],
+        "show": "yes, no, no"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "Map<String, Long> m = Votes.count(List.of(\"MAYBE\"));",
+          "System.out.println(m.get(\"maybe\") + \" \" + m.size());"
+        ],
+        "show": "MAYBE",
+        "edge": "a vote only in capitals"
+      }
+    ],
+    "bugWhy": "The key was the vote as written, so YES and yes were two keys. Make the key the vote in small letters.",
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Bands. count is given marks",
+      "and gives back a map: band to how many marks",
+      "of 40 or more are in it. The band of a mark",
+      "is its tens: 47 is in band 4, 100 in band 10."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "Map<Integer, Long> m = Bands.count(List.of(45, 72, 38, 49, 100));",
+          "System.out.println(m);"
+        ],
+        "show": "Bands.count([45, 72, 38, 49, 100])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "Map<Integer, Long> m = Bands.count(List.of());",
+          "System.out.println(m);"
+        ],
+        "show": "Bands.count([])",
+        "edge": "no marks"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "Map<Integer, Long> m = Bands.count(List.of(12, 39));",
+          "System.out.println(m);"
+        ],
+        "show": "Bands.count([12, 39])",
+        "edge": "every mark below 40"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "Map<Integer, Long> m = Bands.count(List.of(40, 49, 50));",
+          "System.out.println(m);"
+        ],
+        "show": "Bands.count([40, 49, 50])",
+        "edge": "40 and 49, the ends of a band"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "Map<Integer, Long> m = Bands.count(List.of(99, 91, 60, 65, 68));",
+          "System.out.println(m);"
+        ],
+        "show": "Bands.count([99, 91, 60, 65, 68])"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "Map<Integer, Long> m = Bands.count(List.of(100, 100));",
+          "System.out.println(m);"
+        ],
+        "show": "Bands.count([100, 100])"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "import java.util.stream.*;",
+      "",
+      "class Bands {",
+      "    static Map<Integer, Long> count(List<Integer> marks) {",
+      "        return marks.stream()",
+      "                .filter(m -> m >= 40)",
+      "                .collect(Collectors.groupingBy(m -> m / 10,",
+      "                        Collectors.counting()));",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "above-forty",
+        "line": 7,
+        "find": "m >= 40",
+        "replace": "m > 40",
+        "why": "A mark of exactly 40 was left out. 40 or more is >= 40."
+      },
+      {
+        "id": "units",
+        "line": 8,
+        "find": "m / 10",
+        "replace": "m % 10",
+        "why": "m % 10 is the last digit. The band is the tens: m / 10."
+      },
+      {
+        "id": "no-filter",
+        "line": 7,
+        "find": ".filter(m -> m >= 40)",
+        "replace": "",
+        "why": "Marks below 40 were counted too. Filter them out before grouping."
+      },
+      {
+        "id": "times-ten",
+        "line": 8,
+        "find": "m / 10",
+        "replace": "m / 10 * 10",
+        "why": "The key became 40, not 4. The band is m / 10 alone."
+      }
+    ],
+    "hints": [
+      "Use a stream: filter keeps marks of 40 or more. collect with groupingBy, the band as the key, and counting.",
+      "Say the marks are 45, 72, 38, 49. 38 is below 40: leave it out. 45 and 49 have 4 tens: band 4 counts 2. 72 is band 7: 1. The map is 4=2, 7=1."
+    ],
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

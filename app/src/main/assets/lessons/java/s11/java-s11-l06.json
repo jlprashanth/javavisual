@@ -1,0 +1,528 @@
+{
+  "schema": 1,
+  "id": "java-s11-l06",
+  "language": "java",
+  "stage": 11,
+  "day": 144,
+  "title": "Down to one value",
+  "goal": "reduce, count, sum and anyMatch give back one value instead of a list.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s11-l05",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Folding a list into one value: reduce",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int total = List.of(4, 7, 2, 9).stream()",
+          "                .reduce(0, (a, b) -> a + b);",
+          "        System.out.println(total);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "reduce starts from 0. a is the answer so far, 0; b is the first value, 4."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 2,
+            "event": "Call"
+          },
+          "text": "The lambda gave back 4, so now a is 4 and b is 7."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "0 + 4 + 7 + 2 + 9: the same running total a loop would make."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Ready-made answers: sum and count",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> nums = List.of(4, 7, 2, 9);",
+          "        int sum = nums.stream().mapToInt(n -> n).sum();",
+          "        long big = nums.stream().filter(n -> n > 5).count();",
+          "        System.out.println(sum + \" \" + big);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "mapToInt makes a stream of int values, which has sum: the total, 22."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "count says how many values reached it: 7 and 9. It gives back a long."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Two answers, and no loop and no counter written."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The largest, and is there any?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> nums = List.of(4, 7, 2, 9);",
+          "        int top = nums.stream().max(Integer::compare).get();",
+          "        boolean any = nums.stream().anyMatch(n -> {",
+          "            System.out.println(\"test \" + n);",
+          "            return n > 5;",
+          "        });",
+          "        System.out.println(top + \" \" + any);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "max gives back a box that holds the largest; get takes it out. Day 146 is about the box."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 3,
+            "event": "Pipe"
+          },
+          "text": "7 > 5: anyMatch has its answer, true, so it stops. 2 and 9 are never tested."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Only two tests ran, for four values."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "reduce folds each value into the answer so far, starting from the start value.",
+    "An empty stream gives back the start value.",
+    "anyMatch stops at the first value that passes."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> none = new ArrayList<>();",
+          "        int a = List.of(4, 1, 3).stream().reduce(1, (p, q) -> p * q);",
+          "        int b = none.stream().reduce(1, (p, q) -> p * q);",
+          "        System.out.println(a + \" \" + b);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "12 0",
+          "why": "With no values, the lambda never runs, and reduce gives back where it started: 1.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Declare"
+          }
+        },
+        {
+          "answer": "9 1",
+          "why": "The lambda multiplies: 1 * 4 is 4, 4 * 1 is 4, 4 * 3 is 12.",
+          "replay": {
+            "line": 6,
+            "hit": 3,
+            "event": "Call"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "How many times does the lambda run?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        boolean even = List.of(3, 5, 8, 10, 1).stream()",
+          "                .anyMatch(n -> n % 2 == 0);",
+          "        System.out.println(even);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "count",
+        "line": 6,
+        "event": "Call"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "5",
+          "why": "anyMatch stops at the first yes: 8 is even, so 10 and 1 are never tested.",
+          "replay": {
+            "line": 6,
+            "hit": 3,
+            "event": "Call"
+          }
+        },
+        {
+          "answer": "2",
+          "why": "3 and 5 are odd, so the lambda runs a third time, for 8, before anyMatch has its yes.",
+          "replay": {
+            "line": 6,
+            "hit": 3,
+            "event": "Call"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 7 runs. Write a, b and keep right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int best = List.of(14, 22, 9, 22, 17).stream()",
+          "                .reduce(0, (a, b) -> {",
+          "                    int keep = b > a ? b : a;",
+          "                    return keep;",
+          "                });",
+          "        System.out.println(best);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 7
+      },
+      "columns": [
+        {
+          "var": "a"
+        },
+        {
+          "var": "b"
+        },
+        {
+          "var": "keep"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "columnWhy": {
+        "a": "a is what the lambda gave back last time: the start, 0, then the larger so far.",
+        "b": "b is the next value of the list: 14, 22, 9, 22, then 17.",
+        "keep": "b is kept only when it is larger than a. 22 is not larger than 22, so a stays."
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Calc.product(nums) multiplies all the numbers of a list together. An empty list gives 1.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Calc {",
+      "    static int product(List<Integer> nums) {",
+      "        return nums.stream().reduce(0, (a, b) -> a * b);",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Calc {",
+      "    static int product(List<Integer> nums) {",
+      "        return nums.stream().reduce(1, (a, b) -> a * b);",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int r = Calc.product(List.of(2, 3, 4));",
+          "System.out.println(r);"
+        ],
+        "show": "Calc.product([2, 3, 4])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int r = Calc.product(List.of(0, 7));",
+          "System.out.println(r);"
+        ],
+        "show": "Calc.product([0, 7])"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int r = Calc.product(List.of());",
+          "System.out.println(r);"
+        ],
+        "show": "Calc.product([])",
+        "edge": "an empty list"
+      }
+    ],
+    "bugWhy": "reduce started from 0, and 0 times anything is 0. A product must start from 1.",
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Pick. longest is given a list of",
+      "words and gives back the longest, the first of",
+      "them on a tie, or \"\" if the list is empty.",
+      "Use reduce."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "String r = Pick.longest(List.of(\"fig\", \"melon\", \"kiwi\", \"grape\"));",
+          "System.out.println(\"[\" + r + \"]\");"
+        ],
+        "show": "Pick.longest([fig, melon, kiwi, grape])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "String r = Pick.longest(List.of());",
+          "System.out.println(\"[\" + r + \"]\");"
+        ],
+        "show": "Pick.longest([])",
+        "edge": "an empty list"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "String r = Pick.longest(List.of(\"a\"));",
+          "System.out.println(\"[\" + r + \"]\");"
+        ],
+        "show": "Pick.longest([a])",
+        "edge": "one word"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "String r = Pick.longest(List.of(\"ab\", \"cd\", \"ef\"));",
+          "System.out.println(\"[\" + r + \"]\");"
+        ],
+        "show": "Pick.longest([ab, cd, ef])",
+        "edge": "every word the same length"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "String r = Pick.longest(List.of(\"hi\", \"hello\", \"hey\"));",
+          "System.out.println(\"[\" + r + \"]\");"
+        ],
+        "show": "Pick.longest([hi, hello, hey])"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "String r = Pick.longest(List.of(\"one\", \"three\", \"seven\"));",
+          "System.out.println(\"[\" + r + \"]\");"
+        ],
+        "show": "Pick.longest([one, three, seven])"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Pick {",
+      "    static String longest(List<String> words) {",
+      "        return words.stream()",
+      "                .reduce(\"\", (a, b) -> b.length() > a.length() ? b : a);",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "last-on-tie",
+        "line": 6,
+        "find": "b.length() > a.length()",
+        "replace": "b.length() >= a.length()",
+        "why": "On a tie the later word won. Keep the new word only when it is longer, not as long."
+      },
+      {
+        "id": "shortest",
+        "line": 6,
+        "find": "b.length() > a.length()",
+        "replace": "b.length() < a.length()",
+        "why": "No word is shorter than the empty start, so \"\" always came back. Keep the longer one."
+      },
+      {
+        "id": "compares-text",
+        "line": 6,
+        "find": "b.length() > a.length()",
+        "replace": "b.compareTo(a) > 0",
+        "why": "compareTo puts words in A to Z order. Compare their lengths instead."
+      },
+      {
+        "id": "last-word",
+        "line": 6,
+        "find": "? b : a",
+        "replace": "? b : b",
+        "why": "The lambda always gave back b, so the last word came back. Give back a when b is not longer."
+      }
+    ],
+    "hints": [
+      "reduce from the empty word. The lambda is given the longest so far and the next word, and gives back the one to keep.",
+      "Say the words are fig, melon, kiwi, grape. Start from the empty word. fig is longer: keep fig. melon is longer: keep melon. kiwi is not. grape has 5 letters, as melon has: keep melon."
+    ],
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

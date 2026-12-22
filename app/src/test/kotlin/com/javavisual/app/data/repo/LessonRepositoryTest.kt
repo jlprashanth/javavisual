@@ -38,10 +38,10 @@ class LessonRepositoryTest {
         val course = real.course(LanguageId.JAVA)
         assertEquals(
             (1..12).map { "java-s01-l%02d".format(it) } + (1..20).map { "java-s02-l%02d".format(it) } + (1..18).map { "java-s03-l%02d".format(it) } +
-                (1..12).map { "java-s04-l%02d".format(it) } + (1..20).map { "java-s05-l%02d".format(it) } + (1..14).map { "java-s06-l%02d".format(it) } + (1..10).map { "java-s07-l%02d".format(it) } + (1..14).map { "java-s08-l%02d".format(it) } + (1..12).map { "java-s09-l%02d".format(it) } + (1..6).map { "java-s10-l%02d".format(it) } + (1..5).map { "java-s11-l%02d".format(it) },
+                (1..12).map { "java-s04-l%02d".format(it) } + (1..20).map { "java-s05-l%02d".format(it) } + (1..14).map { "java-s06-l%02d".format(it) } + (1..10).map { "java-s07-l%02d".format(it) } + (1..14).map { "java-s08-l%02d".format(it) } + (1..12).map { "java-s09-l%02d".format(it) } + (1..6).map { "java-s10-l%02d".format(it) } + (1..10).map { "java-s11-l%02d".format(it) },
             course.lessonIds,
         )
-        assertEquals((1..143).toList(), course.lessonIds.map { real.lesson(it).day })
+        assertEquals((1..148).toList(), course.lessonIds.map { real.lesson(it).day })
     }
 
     @Test

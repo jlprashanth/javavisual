@@ -73,7 +73,7 @@
       "id": "s11",
       "number": 11,
       "title": "Java 8",
-      "lessons": ["java-s11-l01", "java-s11-l02", "java-s11-l03", "java-s11-l04", "java-s11-l05"]
+      "lessons": ["java-s11-l01", "java-s11-l02", "java-s11-l03", "java-s11-l04", "java-s11-l05", "java-s11-l06", "java-s11-l07", "java-s11-l08", "java-s11-l09", "java-s11-l10"]
     }
   ]
 }

@@ -1,0 +1,663 @@
+{
+  "schema": 1,
+  "id": "java-s11-l10",
+  "language": "java",
+  "stage": 11,
+  "day": 148,
+  "title": "Stage 11 finale: a report from a list of objects",
+  "goal": "A report on a list of objects is one stream for each line of it.",
+  "minutes": 30,
+  "warmup": {
+    "lesson": "java-s11-l09",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Each object, and the total",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Book> books = List.of(new Book(\"Ubik\", 202), new Book(\"Emma\", 160),",
+          "                new Book(\"Dune\", 412));",
+          "        books.forEach(b -> System.out.println(b.title + \" \" + b.pages));",
+          "        int total = books.stream().mapToInt(Book::pages).sum();",
+          "        System.out.println(total + \" pages\");",
+          "    }",
+          "}",
+          "",
+          "class Book {",
+          "    String title;",
+          "    int pages;",
+          "",
+          "    Book(String title, int pages) {",
+          "        this.title = title;",
+          "        this.pages = pages;",
+          "    }",
+          "",
+          "    int pages() {",
+          "        return pages;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "forEach runs the lambda once for each book, in the list's order."
+        },
+        {
+          "at": {
+            "line": 22,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "Book::pages calls each book's own pages method."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "202 + 160 + 412: the total of the pages."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The long books, A to Z, on one line",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Book> books = List.of(new Book(\"Ubik\", 202), new Book(\"Emma\", 160),",
+          "                new Book(\"Dune\", 412));",
+          "        String thick = books.stream()",
+          "                .filter(b -> b.pages >= 200)",
+          "                .map(b -> b.title)",
+          "                .sorted()",
+          "                .collect(Collectors.joining(\", \"));",
+          "        System.out.println(\"long: \" + thick);",
+          "    }",
+          "}",
+          "",
+          "class Book {",
+          "    String title;",
+          "    int pages;",
+          "",
+          "    Book(String title, int pages) {",
+          "        this.title = title;",
+          "        this.pages = pages;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 9,
+            "hit": 2,
+            "event": "Pipe"
+          },
+          "text": "Emma has 160 pages: filter drops the whole book."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "map turns a book into its title. From here on, the values are texts."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "sorted put the titles A to Z, and joining made one line."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The thickest book, or none",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    static String thickest(List<Book> bs) {",
+          "        return bs.stream()",
+          "                .max(Comparator.comparing(Book::pages))",
+          "                .map(b -> b.title)",
+          "                .orElse(\"none\");",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        List<Book> books = List.of(new Book(\"Ubik\", 202), new Book(\"Emma\", 160),",
+          "                new Book(\"Dune\", 412));",
+          "        System.out.println(thickest(books));",
+          "        System.out.println(thickest(new ArrayList<>()));",
+          "    }",
+          "}",
+          "",
+          "class Book {",
+          "    String title;",
+          "    int pages;",
+          "",
+          "    Book(String title, int pages) {",
+          "        this.title = title;",
+          "        this.pages = pages;",
+          "    }",
+          "",
+          "    int pages() {",
+          "        return pages;",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "max compares the books by their pages and keeps the larger."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "max gave a box holding Dune's book. map turns it into the title."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "No books: max gives an empty box, and orElse gives none."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Type::method says what each object gives.",
+    "filter picks objects and map turns them into their names.",
+    "An empty list gives a sum of 0, empty text and an empty box."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.stream.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Book> books = List.of(new Book(\"Odd\", 96), new Book(\"Ubik\", 202),",
+          "                new Book(\"Emma\", 160));",
+          "        long n = books.stream().filter(b -> b.pages < 200).count();",
+          "        String t = books.stream()",
+          "                .filter(b -> b.pages < 200)",
+          "                .map(b -> b.title)",
+          "                .sorted()",
+          "                .collect(Collectors.joining(\"+\"));",
+          "        System.out.println(n + \" \" + t);",
+          "    }",
+          "}",
+          "",
+          "class Book {",
+          "    String title;",
+          "    int pages;",
+          "",
+          "    Book(String title, int pages) {",
+          "        this.title = title;",
+          "        this.pages = pages;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2 Odd+Emma",
+          "why": "sorted puts the titles A to Z before joining: Emma before Odd.",
+          "replay": {
+            "line": 13,
+            "hit": 1,
+            "event": "Pipe"
+          }
+        },
+        {
+          "answer": "1 Emma+Odd",
+          "why": "Odd has 96 pages and Emma 160: both are below 200, so count is 2.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Declare"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    static int total(List<Book> bs) {",
+          "        return bs.stream().mapToInt(Book::pages).sum();",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        List<Book> a = List.of(new Book(\"Ubik\", 202), new Book(\"Emma\", 160));",
+          "        System.out.println(total(a) + \" \" + total(new ArrayList<>()));",
+          "    }",
+          "}",
+          "",
+          "class Book {",
+          "    String title;",
+          "    int pages;",
+          "",
+          "    Book(String title, int pages) {",
+          "        this.title = title;",
+          "        this.pages = pages;",
+          "    }",
+          "",
+          "    int pages() {",
+          "        return pages;",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "2 0",
+          "why": "Book::pages gives each book's pages, and sum adds them: 202 + 160 is 362.",
+          "replay": {
+            "line": 5,
+            "hit": 1,
+            "event": "Return"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 11 runs. Write p and keep right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Book> books = List.of(new Book(\"Ubik\", 202), new Book(\"Emma\", 160),",
+          "                new Book(\"Dune\", 412), new Book(\"Odd\", 96));",
+          "        long n = books.stream()",
+          "                .filter(b -> {",
+          "                    int p = b.pages();",
+          "                    boolean keep = p >= 200;",
+          "                    return keep;",
+          "                })",
+          "                .count();",
+          "        System.out.println(n);",
+          "    }",
+          "}",
+          "",
+          "class Book {",
+          "    String title;",
+          "    int pages;",
+          "",
+          "    Book(String title, int pages) {",
+          "        this.title = title;",
+          "        this.pages = pages;",
+          "    }",
+          "",
+          "    int pages() {",
+          "        return pages;",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 11
+      },
+      "columns": [
+        {
+          "var": "p"
+        },
+        {
+          "var": "keep"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "p": "p is the pages of the book the filter is given: Ubik, Emma, Dune, then Odd.",
+        "keep": "keep is whether p is 200 or more. count counts the books kept: 2."
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Box.total(tickets) gives back what all the tickets cost together. A ticket costs its seats times its price.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Ticket {",
+      "    String show;",
+      "    int seats;",
+      "    int price;",
+      "",
+      "    Ticket(String show, int seats, int price) {",
+      "        this.show = show;",
+      "        this.seats = seats;",
+      "        this.price = price;",
+      "    }",
+      "",
+      "    int cost() {",
+      "        return seats * price;",
+      "    }",
+      "}",
+      "",
+      "class Box {",
+      "    static int total(List<Ticket> tickets) {",
+      "        return tickets.stream().mapToInt(t -> t.price).sum();",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Ticket {",
+      "    String show;",
+      "    int seats;",
+      "    int price;",
+      "",
+      "    Ticket(String show, int seats, int price) {",
+      "        this.show = show;",
+      "        this.seats = seats;",
+      "        this.price = price;",
+      "    }",
+      "",
+      "    int cost() {",
+      "        return seats * price;",
+      "    }",
+      "}",
+      "",
+      "class Box {",
+      "    static int total(List<Ticket> tickets) {",
+      "        return tickets.stream().mapToInt(Ticket::cost).sum();",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "List<Ticket> t = List.of(new Ticket(\"Opera\", 1, 30), new Ticket(\"Jazz\", 1, 12));",
+          "int r = Box.total(t);",
+          "System.out.println(r);"
+        ],
+        "show": "Box.total([Opera 1 x 30, Jazz 1 x 12])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "List<Ticket> t = List.of(new Ticket(\"Opera\", 3, 30), new Ticket(\"Jazz\", 2, 12));",
+          "int r = Box.total(t);",
+          "System.out.println(r);"
+        ],
+        "show": "Box.total([Opera 3 x 30, Jazz 2 x 12])"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "List<Ticket> t = List.of(new Ticket(\"Play\", 4, 10));",
+          "int r = Box.total(t);",
+          "System.out.println(r);"
+        ],
+        "show": "Box.total([Play 4 x 10])",
+        "edge": "one ticket"
+      }
+    ],
+    "bugWhy": "Only the price of each ticket was added. Add what each costs, seats times price: the cost method.",
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "file",
+    "prompt": [
+      "Order has a name, a quantity and a price; it",
+      "costs quantity x price. main starts with orders,",
+      "a list of Orders. Print total and their cost,",
+      "then big: and the names costing 20+, A to Z."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "inputs": {
+          "orders": "List.of(new Order(\"tea\", 4, 5), new Order(\"jam\", 1, 6), new Order(\"rice\", 3, 9))"
+        },
+        "example": true
+      },
+      {
+        "id": "t2",
+        "inputs": {
+          "orders": "List.of()"
+        },
+        "edge": "no orders"
+      },
+      {
+        "id": "t3",
+        "inputs": {
+          "orders": "List.of(new Order(\"pen\", 2, 10))"
+        },
+        "edge": "a cost of exactly 20"
+      },
+      {
+        "id": "t4",
+        "inputs": {
+          "orders": "List.of(new Order(\"cup\", 1, 19), new Order(\"mug\", 19, 1))"
+        },
+        "edge": "every cost below 20"
+      },
+      {
+        "id": "t5",
+        "inputs": {
+          "orders": "List.of(new Order(\"b\", 5, 5), new Order(\"a\", 1, 30), new Order(\"c\", 2, 15))"
+        }
+      },
+      {
+        "id": "t6",
+        "inputs": {
+          "orders": "List.of(new Order(\"ink\", 0, 50), new Order(\"map\", 2, 12))"
+        }
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "import java.util.stream.*;",
+      "",
+      "public class Main {",
+      "    public static void main(String[] args) {",
+      "        List<Order> orders = new ArrayList<>();",
+      "        int total = orders.stream().mapToInt(Order::cost).sum();",
+      "        String big = orders.stream()",
+      "                .filter(o -> o.cost() >= 20)",
+      "                .map(o -> o.name)",
+      "                .sorted()",
+      "                .collect(Collectors.joining(\", \"));",
+      "        System.out.println(\"total \" + total);",
+      "        System.out.println(\"big: \" + big);",
+      "    }",
+      "}",
+      "",
+      "class Order {",
+      "    String name;",
+      "    int qty;",
+      "    int price;",
+      "",
+      "    Order(String name, int qty, int price) {",
+      "        this.name = name;",
+      "        this.qty = qty;",
+      "        this.price = price;",
+      "    }",
+      "",
+      "    int cost() {",
+      "        return qty * price;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "above-twenty",
+        "line": 9,
+        "find": "o.cost() >= 20",
+        "replace": "o.cost() > 20",
+        "why": "An order of exactly 20 was left out. 20 or more is >= 20."
+      },
+      {
+        "id": "price-only",
+        "line": 7,
+        "find": "mapToInt(Order::cost)",
+        "replace": "mapToInt(o -> o.price)",
+        "why": "The total added the prices alone. Add what each order costs: quantity times price."
+      },
+      {
+        "id": "not-sorted",
+        "line": 11,
+        "find": ".sorted()",
+        "replace": "",
+        "why": "The names kept the list's order. sorted puts them A to Z before joining."
+      },
+      {
+        "id": "plus",
+        "line": 30,
+        "find": "qty * price",
+        "replace": "qty + price",
+        "why": "An order costs its quantity times its price, not the two added."
+      },
+      {
+        "id": "comma-only",
+        "line": 12,
+        "find": "joining(\", \")",
+        "replace": "joining(\",\")",
+        "why": "The names need a comma and a space between them."
+      }
+    ],
+    "hints": [
+      "Write Order with a cost method. In main, one stream adds up the costs. Another keeps orders of 20 or more, takes their names, sorts and joins them.",
+      "Say tea is 4 at 5, jam 1 at 6 and rice 3 at 9. They cost 20, 6 and 27: total 53. tea and rice cost 20 or more. A to Z that is rice, tea: print big: rice, tea."
+    ],
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}
