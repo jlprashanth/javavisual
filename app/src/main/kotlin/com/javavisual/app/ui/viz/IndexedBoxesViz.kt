@@ -498,7 +498,8 @@ private fun DrawScope.drawMarkers(g: GroupLayout, p: BoxPalette, small: GlyphCac
         val tip = baseTop + 2.dp.toPx()
         drawLine(color, Offset(centre, tip), Offset(centre - 4.dp.toPx(), tip + 5.dp.toPx()), 1.5.dp.toPx())
         drawLine(color, Offset(centre, tip), Offset(centre + 4.dp.toPx(), tip + 5.dp.toPx()), 1.5.dp.toPx())
-        text(glyph, color, centre - glyph.size.width / 2f, tip + 6.dp.toPx())
+        // Centred under the box, but a long label (`lo, mid, hi`) under the first box stays on the canvas.
+        text(glyph, color, (centre - glyph.size.width / 2f).coerceAtLeast(2.dp.toPx()), tip + 6.dp.toPx())
     }
     if (group.twoD) {
         for (marker in group.rowMarkers) {
