@@ -1,6 +1,7 @@
 package com.javavisual.lesson
 
 import com.javavisual.lesson.engine.Feedback
+import com.javavisual.lesson.engine.Misconceptions
 import com.javavisual.lesson.engine.TestReport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -120,6 +121,24 @@ class TypeScriptDriverFeedbackTest {
     fun t11AClassWithoutTheMethodTheTestCallsIsMissingAMethod() {
         val told = told("typescript-s01-l11", "class Playlist {\n  constructor(public name: string) {}\n  add(song: string): void {}\n}")
         assertRule("no-such-method", "a, b; next 3 times needs a method that your class does not have. Check the name of the method and which class it is in.", told)
+    }
+
+    @Test
+    fun theSameCompilerSentenceOnTheTestsLinesIsListedOnce() {
+        val told = told("typescript-s01-l11", "class Playlist {\n  constructor(public name: string) {}\n  add(song: string): void {}\n}")
+        // The test calls next() three times on one line: the compiler says the same thing three times.
+        assertEquals(3, told.report.rejected.size)
+        val listed = Misconceptions.forLearner(told.report.rejected, told.report.rejectedIn)
+        assertEquals(1, listed.size)
+        assertEquals(told.report.rejected.first(), listed.single())
+    }
+
+    @Test
+    fun theSameSentenceOnTheLearnersOwnLinesStaysOnEveryLine() {
+        val told = told("typescript-s01-l11", "class Playlist {\n  constructor(public name: string) {}\n  add(song: string): void {\n    const a: number = song;\n    const b: number = song;\n  }\n  next(): string {\n    return \"\";\n  }\n}")
+        val listed = Misconceptions.forLearner(told.report.rejected, told.report.rejectedIn)
+        assertEquals(2, listed.size)
+        assertEquals(listed[0].message, listed[1].message)
     }
 
     @Test

@@ -261,10 +261,15 @@ object Misconceptions {
      * The diagnostics of a rejected run as the learner reads them in the editor. E002 on a line of the test's `driver` says
      * "Write (int) in front", advice for a line the learner cannot change, when what is wrong is the return type of their own
      * method: that one says so plainly. Every other diagnostic is as the runtime made it.
+     *
+     * A test that calls a thing three times gives the same sentence three times. On the lines the learner cannot change the
+     * same message and hint are told once, on the first of them; on the learner's own lines every one stays, since each is a
+     * place to fix.
      */
     fun forLearner(diagnostics: List<Diagnostic>, assembled: Assembled?): List<Diagnostic> {
         if (assembled == null) return diagnostics
         val own = assembled.editableFromLine until assembled.editableFromLine + assembled.editableLineCount
+        val told = HashSet<Pair<String, String?>>()
         return diagnostics.map { diagnostic ->
             val fit = DOES_NOT_FIT.find(diagnostic.message)
             if (diagnostic.code != "E002" || diagnostic.span.startLine in own || fit == null) return@map diagnostic
@@ -273,7 +278,7 @@ object Misconceptions {
                 message = "Your method gives back ${article(from)} $from, but the test keeps the result in ${article(to)} $to.",
                 hint = "Change the return type of your method. The test line cannot change.",
             )
-        }
+        }.filter { it.span.startLine in own || told.add(it.message to it.hint) }
     }
 
     private fun article(type: String) = if (type.first() in "aeiou") "an" else "a"
