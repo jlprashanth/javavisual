@@ -1,7 +1,12 @@
 package com.javavisual.app.ui.viz
 
+import com.javavisual.app.lang.buildRegistry
 import com.javavisual.trace.Event
 import com.javavisual.trace.FrameState
+import com.javavisual.trace.LanguageId
+import com.javavisual.trace.RunRequest
+import com.javavisual.trace.RunResult
+import com.javavisual.trace.ScopeKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -175,4 +180,31 @@ class StackFramesVizTest {
         assertNull(cards[0].landed)
         assertEquals("1", cards[1].landed)
     }
+
+    // ---- Fix-up C: captured variables have a box of their own ----
+
+    @Test
+    fun aClosureVariableIsInALabelledBoxOfTheArrowsFrame() {
+        val source = "function make(): () => number {\n  let n = 0;\n  return () => {\n    n = n + 1;\n    return n;\n  };\n}\nconst a = make();\na();\n"
+        val trace = when (val result = buildRegistry().get(LanguageId.TYPESCRIPT).run(RunRequest(source))) {
+            is RunResult.Ran -> result.trace
+            is RunResult.Rejected -> throw AssertionError("rejected: ${result.diagnostics}")
+        }
+        val assign = trace.steps.first { it.line == 4 && it.event is Event.Assign }.index
+        val card = buildStackFrames(trace).at(assign).cards.first()
+        assertEquals(listOf(ScopeKind.CLOSURE), card.kinds)
+        assertEquals("n" to "1", card.scopes.single().single().let { it.name to it.value })
+        assertNotNull(scopeLabel(card.kinds.single()))
+    }
+
+    @Test
+    fun aLambdaCapturedVariableIsLabelledTooAndOtherScopesAreNot() {
+        val trace = VizTestPrograms.run("int base = 10;\njava.util.function.Function<Integer, Integer> f = x -> x + base;\nint y = f.apply(1);")
+        val call = trace.steps.first { it.event is Event.Call }.index
+        val card = buildStackFrames(trace).at(call).cards.first()
+        assertEquals(listOf(ScopeKind.PARAMETERS, ScopeKind.LAMBDA), card.kinds)
+        assertNull(scopeLabel(ScopeKind.PARAMETERS))
+        assertNotNull(scopeLabel(ScopeKind.LAMBDA))
+    }
 }
+

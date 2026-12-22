@@ -145,6 +145,8 @@
     <string name="viz_unwind_thrown">thrown: %1$s</string>
     <string name="viz_unwind_banner">Uncaught %1$s: %2$s. The program stopped.</string>
     <string name="viz_unwind_banner_no_message">Uncaught %1$s. The program stopped.</string>
+    <string name="viz_scope_closure">closure</string>
+    <string name="viz_scope_captured">captured</string>
     <string name="viz_pipe_empty">No stream yet.</string>
     <string name="viz_pipe_lazy">Nothing moves until a last step such as count() or collect() runs.</string>
     <string name="viz_pipe_nothing_ran">The stream knew its size, so no element had to move.</string>

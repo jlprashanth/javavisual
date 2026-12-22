@@ -37,6 +37,7 @@ import com.javavisual.trace.Event
 import com.javavisual.trace.Frame
 import com.javavisual.trace.FrameState
 import com.javavisual.trace.Step
+import com.javavisual.trace.ScopeKind
 import com.javavisual.trace.Trace
 import com.javavisual.trace.Value
 import com.javavisual.trace.show
@@ -70,6 +71,8 @@ internal data class StackCard(
     val entering: Boolean,
     /** The value of the call that has just finished, now handed to this frame. */
     val landed: String?,
+    /** What each of [scopes] is: a closure's or a lambda's captured variables get a labelled box of their own. */
+    val kinds: List<ScopeKind> = emptyList(),
 ) {
     val waiting: Boolean get() = state == FrameState.WAITING
 }
@@ -136,8 +139,8 @@ internal class StackFramesIndex(private val trace: Trace) {
     }
 
     private fun card(frame: Frame, step: Step, written: String?, entering: Boolean, returning: Boolean, landed: String?): StackCard {
-        val scopes = frame.scopes.mapIndexed { level, scope ->
-            scope.variables.map { variable ->
+        val shown = frame.scopes.mapIndexed { level, scope ->
+            scope.kind to scope.variables.map { variable ->
                 StackRow(
                     type = variable.typeName,
                     name = variable.name,
@@ -145,13 +148,14 @@ internal class StackFramesIndex(private val trace: Trace) {
                     changed = variable.name == written || (entering && level == 0),
                 )
             }
-        }.filter { it.isNotEmpty() }
+        }.filter { it.second.isNotEmpty() }
         return StackCard(
             frameId = frame.id,
             name = frame.name,
             line = frame.line,
             state = frame.state,
-            scopes = scopes,
+            scopes = shown.map { it.second },
+            kinds = shown.map { it.first },
             returning = returning,
             returns = if (returning) frame.returnValue?.takeIf { it != Value.Unset }?.show(step.heap) else null,
             entering = entering,
@@ -161,6 +165,13 @@ internal class StackFramesIndex(private val trace: Trace) {
 }
 
 internal fun buildStackFrames(trace: Trace): StackFramesIndex = StackFramesIndex(trace)
+
+/** The name on the box of a scope of captured variables: a TypeScript closure's or a Java lambda's. Null for any other scope. */
+internal fun scopeLabel(kind: ScopeKind): Int? = when (kind) {
+    ScopeKind.CLOSURE -> R.string.viz_scope_closure
+    ScopeKind.LAMBDA -> R.string.viz_scope_captured
+    else -> null
+}
 
 // ---- View ----
 
@@ -258,7 +269,7 @@ internal fun FrameCard(
                 )
             }
             extras?.invoke(this)
-            ScopeBoxes(card.scopes, 0)
+            ScopeBoxes(card.scopes, card.kinds, 0)
             card.landed?.let { value ->
                 Chip(stringResource(R.string.viz_stack_landed, value), code.readValue, code.onReadValue)
             }
@@ -270,10 +281,28 @@ internal fun FrameCard(
     }
 }
 
-/** The scopes as boxes inside each other, outermost first, as the variables panel shows them. */
+/**
+ * The scopes as boxes inside each other, outermost first, as the variables panel shows them. A scope of captured
+ * variables is a box of its own with its name on it, and what follows it stands after it, not inside.
+ */
 @Composable
-private fun ScopeBoxes(scopes: List<List<StackRow>>, level: Int) {
+private fun ScopeBoxes(scopes: List<List<StackRow>>, kinds: List<ScopeKind>, level: Int) {
     if (level >= scopes.size) return
+    val label = kinds.getOrNull(level)?.let(::scopeLabel)
+    if (label != null) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(6.dp))
+                .padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for (row in scopes[level]) VariableRow(row)
+        }
+        ScopeBoxes(scopes, kinds, level + 1)
+        return
+    }
     val nested = level > 0
     Column(
         Modifier
@@ -285,7 +314,7 @@ private fun ScopeBoxes(scopes: List<List<StackRow>>, level: Int) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         for (row in scopes[level]) VariableRow(row)
-        ScopeBoxes(scopes, level + 1)
+        ScopeBoxes(scopes, kinds, level + 1)
     }
 }
 

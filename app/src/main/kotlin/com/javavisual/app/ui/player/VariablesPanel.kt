@@ -25,12 +25,14 @@ import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
 import com.javavisual.app.ui.theme.CodeTextStyle
 import com.javavisual.app.ui.theme.LocalCodeColors
+import com.javavisual.app.ui.viz.scopeLabel
 import com.javavisual.trace.Event
 import com.javavisual.trace.Frame
 import com.javavisual.trace.HeapId
 import com.javavisual.trace.HeapObject
 import com.javavisual.trace.Loc
 import com.javavisual.trace.Scope
+import com.javavisual.trace.ScopeKind
 import com.javavisual.trace.Trace
 import com.javavisual.trace.Value
 import com.javavisual.trace.Variable
@@ -113,6 +115,7 @@ private fun FrameScopes(frame: Frame, heap: Map<HeapId, HeapObject>, written: Lo
 @Composable
 private fun ScopeBox(frameId: Int, scopes: List<Scope>, index: Int, heap: Map<HeapId, HeapObject>, written: Loc?) {
     val scope = scopes[index]
+    val label = scopeLabel(scope.kind)
     Column(
         Modifier
             .fillMaxWidth()
@@ -120,12 +123,15 @@ private fun ScopeBox(frameId: Int, scopes: List<Scope>, index: Int, heap: Map<He
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        label?.let { Text(stringResource(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         for (variable in scope.variables) {
             val changed = written is Loc.Local && written.frameId == frameId && written.scopeId == scope.id && written.name == variable.name
             VariableRow(variable, heap, changed)
         }
-        if (index + 1 < scopes.size) ScopeBox(frameId, scopes, index + 1, heap, written)
+        if (label == null && index + 1 < scopes.size) ScopeBox(frameId, scopes, index + 1, heap, written)
     }
+    // The box of captured variables holds only those: what comes after it stands beside it.
+    if (label != null && index + 1 < scopes.size) ScopeBox(frameId, scopes, index + 1, heap, written)
 }
 
 /** `type name = value`. The value the current step wrote is drawn in the "changed" color. */
