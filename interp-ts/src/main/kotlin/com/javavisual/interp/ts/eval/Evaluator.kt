@@ -1186,6 +1186,8 @@ internal class Evaluator(
                         trace.reads.add(Loc.Element(receiver.id, i.toInt()))
                         return receiver.items[i.toInt()]
                     }
+                    // A box that is not there reads `undefined`: it is still a read, and the boxes show it in the error colour.
+                    if (Math.floor(i) == i) trace.reads.add(Loc.Element(receiver.id, i.toInt()))
                     return getMember(receiver, JsNumber.toString(i))
                 }
                 val key = Ops.toStr(idx)

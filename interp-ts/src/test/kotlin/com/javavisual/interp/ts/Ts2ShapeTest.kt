@@ -149,6 +149,15 @@ class Ts2ShapeTest {
     }
 
     @Test
+    fun readingABoxThatIsNotThereIsAReadOfThatBoxToo() {
+        val trace = run("const xs: number[] = [4, 5, 6];\nconst y = xs[3];\nconst z = xs[-1];\nconsole.log(y, z);\n")
+        fun reads(line: Int) = trace.steps.single { it.line == line && it.event is Event.Declare }.reads.filterIsInstance<Loc.Element>().map { it.index }
+        assertEquals(listOf(3), reads(2))
+        assertEquals(listOf(-1), reads(3))
+        assertEquals("undefined undefined\n", trace.stdout)
+    }
+
+    @Test
     fun theCallDepthLimitIsARangeErrorAndTheStackNeverGrowsPastIt() {
         val trace = run("function f(n: number): number {\n  return f(n + 1);\n}\nf(0);\n")
         val outcome = trace.outcome as Outcome.Uncaught

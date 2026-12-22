@@ -1,7 +1,11 @@
 package com.javavisual.app.ui.viz
 
+import com.javavisual.app.lang.buildRegistry
 import com.javavisual.trace.Event
+import com.javavisual.trace.LanguageId
 import com.javavisual.trace.Loc
+import com.javavisual.trace.RunRequest
+import com.javavisual.trace.RunResult
 import com.javavisual.trace.Trace
 import com.javavisual.trace.viz.VizSpec
 import org.junit.Assert.assertEquals
@@ -106,6 +110,94 @@ class IndexedBoxesVizTest {
         assertEquals(3, marker.value)
         assertEquals(3, marker.at)
         assertTrue(marker.outOfRange)
+        assertTrue(marker.error)
+    }
+
+    // ---- Fix-up C: a marker past the end is an error only on a step that really reaches outside ----
+
+    /** The markers past the end at every step, as (step line, name, error). */
+    private fun Trace.pastEnd(spec: VizSpec.IndexedBoxes): List<Triple<Int, String, Boolean>> =
+        steps.flatMap { step ->
+            buildBoxes(this, step.index, spec).groups.flatMap { it.columnMarkers + it.rowMarkers }
+                .filter { it.outOfRange }.map { Triple(step.index, it.name, it.error) }
+        }
+
+    private fun Trace.errorNames(at: Int, spec: VizSpec.IndexedBoxes): List<String> =
+        buildBoxes(this, at, spec).groups.flatMap { it.columnMarkers + it.rowMarkers }.filter { it.error }.map { it.name }
+
+    @Test
+    fun aLoopThatJustEndsLeavesItsMarkerPastTheEndWithoutAnError() {
+        val trace = VizTestPrograms.run("int[] a = {1, 2, 3};\nint s = 0;\nint i = 0;\nwhile (i < a.length) {\n    s += a[i];\n    i++;\n}")
+        val past = trace.pastEnd(spec(listOf("a"), listOf("i")))
+        assertTrue(past.isNotEmpty())
+        assertTrue(past.none { it.third })
+    }
+
+    @Test
+    fun everyStepOfAnIndexCrashIsAnErrorAndOnlyForTheNameThatReads() {
+        val trace = VizTestPrograms.run("int[] a = {1, 2, 3};\nint i = 3;\nint j = 5;\nint x = a[j];")
+        val spec = spec(listOf("a"), listOf("i", "j"))
+        val crash = trace.steps.filter { it.event is Event.Throw || it.event is Event.Unwind }.map { it.index }
+        assertEquals(2, crash.size)
+        for (at in crash) assertEquals(listOf("j"), trace.errorNames(at, spec))
+        // Before the crash both are past the end and neither is an error.
+        assertEquals(emptyList<String>(), trace.errorNames(crash.first() - 1, spec))
+    }
+
+    @Test
+    fun aListATextAndASubstringOutsideAreErrorsToo() {
+        val cases = listOf(
+            "java.util.List<Integer> a = new java.util.ArrayList<>();\nint i = 2;\nint x = a.get(i);",
+            "String a = \"ab\";\nint i = 2;\nchar c = a.charAt(i);",
+            "String a = \"ab\";\nint i = 3;\nString t = a.substring(i);",
+            "int[] a = new int[2];\nint i = -1;\na[i] = 4;",
+            "int[] a = new int[2];\nint i = 1;\na[i + 1]++;\n",
+        )
+        for (code in cases.dropLast(1)) {
+            val trace = VizTestPrograms.run(code)
+            assertEquals(code, listOf("i"), trace.errorNames(trace.steps.last().index, spec(listOf("a"), listOf("i"))))
+        }
+        // `i` itself names a box that is there: nothing is past the end, so nothing is red.
+        val inRange = VizTestPrograms.run(cases.last())
+        assertEquals(emptyList<String>(), inRange.errorNames(inRange.steps.last().index, spec(listOf("a"), listOf("i"))))
+    }
+
+    @Test
+    fun afterTheCatchNothingReachesOutsideAnyMore() {
+        val trace = VizTestPrograms.run(
+            "int[] a = {1};\nint i = 1;\ntry {\n    a[i] = 2;\n} catch (ArrayIndexOutOfBoundsException e) {\n    i = 1;\n}",
+        )
+        val spec = spec(listOf("a"), listOf("i"))
+        val thrown = trace.steps.first { it.event is Event.Throw }.index
+        assertEquals(listOf("i"), trace.errorNames(thrown, spec))
+        for (step in trace.steps.drop(thrown + 1)) assertEquals(emptyList<String>(), trace.errorNames(step.index, spec))
+    }
+
+    @Test
+    fun inTypeScriptAReadOfABoxThatIsNotThereIsAnErrorAndALoopThatEndsIsNot() {
+        val source = "const a: number[] = [1, 2];\nlet i = 0;\nwhile (i < a.length) {\n  i++;\n}\nconst x = a[i];\nconsole.log(x);\n"
+        val trace = when (val result = buildRegistry().get(LanguageId.TYPESCRIPT).run(RunRequest(source))) {
+            is RunResult.Ran -> result.trace
+            is RunResult.Rejected -> throw AssertionError("rejected: ${result.diagnostics}")
+        }
+        val spec = spec(listOf("a"), listOf("i"))
+        val read = trace.steps.single { it.line == 6 && it.event is Event.Declare }.index
+        assertEquals(listOf("i"), trace.errorNames(read, spec))
+        // `i` is past the end from the last `i++` on, and only the read is an error.
+        assertEquals(listOf(read), trace.pastEnd(spec).filter { it.third }.map { it.first })
+        assertTrue(trace.pastEnd(spec).size > 1)
+    }
+
+    @Test
+    fun inAGridOnlyTheMarkerThatReadsOutsideIsAnError() {
+        val ended = VizTestPrograms.run("int[][] g = new int[2][3];\nint r = 0;\nint c = 0;\nwhile (c < 3) {\n    g[r][c] = 1;\n    c++;\n}")
+        val spec = spec(listOf("g"), listOf("r", "c"))
+        assertTrue(ended.pastEnd(spec).isNotEmpty())
+        assertTrue(ended.pastEnd(spec).none { it.third })
+        val column = VizTestPrograms.run("int[][] g = new int[2][3];\nint r = 0;\nint c = 3;\nint x = g[r][c];")
+        assertEquals(listOf("c"), column.errorNames(column.steps.last().index, spec))
+        val row = VizTestPrograms.run("int[][] g = new int[2][3];\nint r = 2;\nint c = 0;\nint x = g[r][c];")
+        assertEquals(listOf("r"), row.errorNames(row.steps.last().index, spec))
     }
 
     @Test
@@ -147,8 +239,9 @@ class IndexedBoxesVizTest {
         assertEquals(listOf("c"), g.columnMarkers.map { it.name })
         assertEquals(listOf("c"), t.rowMarkers.map { it.name })
         assertEquals(listOf("r"), t.columnMarkers.map { it.name })
-        // `c = 2` is a row index of `t`, which has rows 0 and 1: it sits past the end, in the error colour.
+        // `c = 2` is a row index of `t`, which has rows 0 and 1: it sits past the end, and no step reads there.
         assertTrue(t.rowMarkers.single().outOfRange)
+        assertFalse(t.rowMarkers.single().error)
     }
 
     @Test

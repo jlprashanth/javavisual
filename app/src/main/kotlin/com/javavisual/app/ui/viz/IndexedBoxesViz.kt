@@ -34,6 +34,7 @@ import com.javavisual.trace.HeapId
 import com.javavisual.trace.HeapObject
 import com.javavisual.trace.Loc
 import com.javavisual.trace.SeqObj
+import com.javavisual.trace.Span
 import com.javavisual.trace.Step
 import com.javavisual.trace.TextObj
 import com.javavisual.trace.Trace
@@ -49,9 +50,10 @@ internal data class BoxCell(val text: String, val written: Boolean, val read: Bo
 
 /**
  * A pointer variable (`i`, `lo`) at the box its value names. A value outside the array puts the marker
- * just past the end ([at] is the length) and [outOfRange] is true.
+ * just past the end ([at] is the length) and [outOfRange] is true. [error] is true only when the current step really
+ * reads or writes outside the array with this name; a loop that has just ended leaves its marker past the end without it.
  */
-internal data class BoxMarker(val name: String, val value: Int, val at: Int, val outOfRange: Boolean)
+internal data class BoxMarker(val name: String, val value: Int, val at: Int, val outOfRange: Boolean, val error: Boolean = false)
 
 /** One row of boxes: an array, a string, a builder or a list; or the note for a `null`. [note] is set instead of cells then. */
 internal data class BoxRow(val id: HeapId?, val cells: List<BoxCell>, val note: String?)
@@ -112,6 +114,7 @@ internal fun buildBoxes(trace: Trace, stepIndex: Int, spec: VizSpec.IndexedBoxes
 
     val pointers = spec.pointers.mapNotNull { name -> pointerValue(step, name)?.let { name to it } }
     val uses = IndexUse.of(trace.source)
+    val outside = outsideAccess(trace, stepIndex)
     val groups = order.map { key ->
         val names = namesOf.getValue(key)
         val id = key as? HeapId
@@ -119,10 +122,46 @@ internal fun buildBoxes(trace: Trace, stepIndex: Int, spec: VizSpec.IndexedBoxes
         if (id == null || obj == null) {
             BoxGroup(names, false, listOf(BoxRow(null, emptyList(), NULL_NOTE)), emptyList(), emptyList(), null, null)
         } else {
-            groupOf(names, obj, heap, pointers, uses, written, wholeWritten, reads, step, previous)
+            groupOf(names, obj, heap, pointers, uses, outside, written, wholeWritten, reads, step, previous)
         }
     }
     return BoxesState(groups)
+}
+
+/**
+ * A step that reaches outside an array, list or text. [uses] are the names its expression uses as indexes. [objects] are
+ * the arrays it read outside of, or null when the step carries an index exception, which names no object.
+ */
+private class OutsideAccess(val uses: IndexUse.Uses, val objects: Set<HeapId>?)
+
+/**
+ * Whether step [stepIndex] really reads or writes outside (VISUALIZERS section 10): it throws an index exception, or it is
+ * an `Unwind` or `finally` step that carries one, or it reads an element that is not there (TypeScript gives `undefined`).
+ */
+private fun outsideAccess(trace: Trace, stepIndex: Int): OutsideAccess? {
+    var at = stepIndex
+    while (at > 0 && (trace.steps[at].event is Event.Unwind || trace.steps[at].event == Event.Finally)) at--
+    val thrown = trace.steps[at].event as? Event.Throw
+    if (thrown != null && thrown.typeName.endsWith("IndexOutOfBoundsException")) {
+        return OutsideAccess(IndexUse.scan(textOfSpan(trace.source, trace.steps[at].span)), null)
+    }
+    val step = trace.steps[stepIndex]
+    val objects = step.reads.filterIsInstance<Loc.Element>().filter { read ->
+        val array = step.heap[read.obj] as? ArrayObj
+        array != null && (read.index < 0 || read.index >= array.elements.size)
+    }.mapTo(HashSet()) { it.obj }
+    return if (objects.isEmpty()) null else OutsideAccess(IndexUse.scan(textOfSpan(trace.source, step.span)), objects)
+}
+
+/** The source text [span] covers. */
+private fun textOfSpan(source: String, span: Span): String {
+    val lines = source.split('\n')
+    return (span.startLine..span.endLine).joinToString("\n") { number ->
+        val line = lines.getOrElse(number - 1) { "" }
+        val from = if (number == span.startLine) (span.startCol - 1).coerceIn(0, line.length) else 0
+        val to = if (number == span.endLine) (span.endCol - 1).coerceIn(from, line.length) else line.length
+        line.substring(from, to)
+    }
 }
 
 /** Shown in place of boxes for a variable that is `null`; the view turns it into text. */
@@ -145,6 +184,7 @@ private fun groupOf(
     heap: Map<HeapId, HeapObject>,
     pointers: List<Pair<String, Int>>,
     uses: IndexUse.Uses,
+    outside: OutsideAccess?,
     written: Set<Pair<HeapId, Int>>,
     wholeWritten: HeapId?,
     reads: Set<Pair<HeapId, Int>>,
@@ -165,11 +205,15 @@ private fun groupOf(
         else -> emptyList()
     }
 
-    fun markers(length: Int, list: List<Pair<String, Int>>): List<BoxMarker> =
+    /** [indexed] says whether the step's own expression uses the name as an index of this array. */
+    fun markers(length: Int, list: List<Pair<String, Int>>, indexed: (IndexUse.Uses, String) -> Boolean): List<BoxMarker> =
         list.map { (name, value) ->
             val out = value < 0 || value >= length
-            BoxMarker(name, value, if (out) length else value, out)
+            BoxMarker(name, value, if (out) length else value, out, out && outside != null && indexed(outside.uses, name))
         }
+
+    /** False when the step read outside other arrays only. */
+    fun reaches(ids: Collection<HeapId>): Boolean = outside?.objects?.let { read -> ids.any { it in read } } ?: true
 
     val top = BoxRow(obj.id, cellsOf(obj), null)
     val inner = (obj as? ArrayObj)?.elements?.map { (it as? Value.Ref)?.id?.let { id -> heap[id] } }
@@ -179,7 +223,9 @@ private fun groupOf(
         val length = top.cells.size
         val (from, to) = flight(step, previous, obj.id)
         val own = pointers.filter { (name, _) -> indexesOrNothing(uses, aliases, name) }
-        return BoxGroup(names, false, listOf(top), markers(length, own), emptyList(), from?.let { 0 to it }, to?.let { 0 to it })
+        val here = reaches(listOf(obj.id))
+        val marks = markers(length, own) { step, name -> here && aliases.any { step.indexes(it, name) } }
+        return BoxGroup(names, false, listOf(top), marks, emptyList(), from?.let { 0 to it }, to?.let { 0 to it })
     }
     val rows = inner!!.map { o -> if (o is ArrayObj) BoxRow(o.id, cellsOf(o), null) else BoxRow(null, emptyList(), NULL_NOTE) }
     val width = rows.maxOf { it.cells.size }
@@ -192,8 +238,13 @@ private fun groupOf(
     // None of the pointers indexes this grid in the program: the lesson's order is all there is, first the row, then the columns.
     val fallback = rowNames.isEmpty() && columnNames.isEmpty()
     val loose = pointers.filter { (name, _) -> name !in uses.used }
-    val rowMarkers = markers(rows.size, if (fallback) loose.take(1) else rowNames)
-    val columnMarkers = markers(width, if (fallback) loose.drop(1) else columnNames)
+    val here = reaches(rows.mapNotNull { it.id } + obj.id)
+    val rowMarkers = markers(rows.size, if (fallback) loose.take(1) else rowNames) { step, name ->
+        here && aliases.any { name in step.rows[it].orEmpty() }
+    }
+    val columnMarkers = markers(width, if (fallback) loose.drop(1) else columnNames) { step, name ->
+        here && (aliases.any { name in step.columns[it].orEmpty() } || innerAliases.any { name in step.rows[it].orEmpty() })
+    }
     val flights = inner.mapIndexedNotNull { r, o -> (o as? ArrayObj)?.let { r to flight(step, previous, it.id) } }
         .firstOrNull { it.second.second != null }
     return BoxGroup(
@@ -476,7 +527,8 @@ private fun DrawScope.drawGroup(
         val rect = cellRect(g, u, 0, columns)
         val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
         val h = if (group.twoD) (group.rows.size * (u.cellH + u.gap) - u.gap) else u.cellH
-        drawRect(p.error, rect.topLeft, Size(rect.width, h), style = Stroke(thick, pathEffect = dash))
+        val color = if (group.columnMarkers.any { it.error }) p.error else p.faint
+        drawRect(color, rect.topLeft, Size(rect.width, h), style = Stroke(thick, pathEffect = dash))
     }
     drawMarkers(g, p, small, bold, u)
 }
@@ -493,7 +545,7 @@ private fun DrawScope.drawMarkers(g: GroupLayout, p: BoxPalette, small: GlyphCac
         val label = list.joinToString(", ") { if (out) "${it.name} = ${it.value}" else it.name }
         val glyph = bold[label]
         val centre = g.left + at * (g.cellW + u.gap) + g.cellW / 2f
-        val color = if (out) p.error else p.marker
+        val color = if (list.any { it.error }) p.error else if (out) p.faint else p.marker
         // A small arrow pointing up at the box.
         val tip = baseTop + 2.dp.toPx()
         drawLine(color, Offset(centre, tip), Offset(centre - 4.dp.toPx(), tip + 5.dp.toPx()), 1.5.dp.toPx())
@@ -506,7 +558,7 @@ private fun DrawScope.drawMarkers(g: GroupLayout, p: BoxPalette, small: GlyphCac
             val label = (if (marker.outOfRange) "${marker.name} = ${marker.value}" else marker.name) + " ▶"
             val glyph = bold[label]
             val top = cellRect(g, u, 0, 0).top + marker.at * (u.cellH + u.gap)
-            val color = if (marker.outOfRange) p.error else p.marker
+            val color = if (marker.error) p.error else if (marker.outOfRange) p.faint else p.marker
             text(glyph, color, g.left - 6.dp.toPx() - glyph.size.width, top + (u.cellH - glyph.size.height) / 2f)
             if (marker.outOfRange) {
                 val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
