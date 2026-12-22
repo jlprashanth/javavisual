@@ -272,7 +272,7 @@
       "ask": {
         "kind": "output"
       },
-      "input": "text",
+      "input": "grid",
       "wrong": [
         {
           "answer": "x\ny\nz",

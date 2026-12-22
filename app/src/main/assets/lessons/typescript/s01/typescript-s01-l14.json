@@ -296,7 +296,7 @@
       "ask": {
         "kind": "output"
       },
-      "input": "text",
+      "input": "grid",
       "wrong": [
         {
           "answer": "late\nsoon\nnow",

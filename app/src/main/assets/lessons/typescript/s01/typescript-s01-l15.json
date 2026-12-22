@@ -361,7 +361,7 @@
       "ask": {
         "kind": "output"
       },
-      "input": "text",
+      "input": "grid",
       "wrong": [
         {
           "answer": "caught boom",

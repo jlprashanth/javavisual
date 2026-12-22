@@ -228,6 +228,11 @@ class LessonValidatorTest {
     }
 
     @Test
+    fun v31ATextAnswerIsOneLine() {
+        exampleBreaks("V31", "\"input\": \"grid\"", "\"input\": \"text\"")
+    }
+
+    @Test
     fun v32TheBugIsOneOrTwoLinesAndShows() {
         // The buggy line already fixed: no line differs, and nothing fails.
         val same = exampleBreaks("V32", "\"    for (int j = i; j <= n; j++) {\"", "\"    for (int j = 1; j <= i; j++) {\"")

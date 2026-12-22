@@ -80,7 +80,7 @@ Two rules were checked by hand, because no test reads them:
   - `heapGraph` where objects and arrays are shared or copied (T9, T10, T11, T17's Watches).
   - `iterationTable` where the rounds of a loop matter.
   - `eventLoop` on every program of T12 to T17 (`VizAutoSelect` would also choose it, because those traces have async state).
-- **Predict input.** Each lesson has `text` and `choice` items, except T16 and T17, whose items are all `choice`. Every lesson marks at least one item `warmupOk: true`.
+- **Predict input.** Each lesson has `text` and `choice` items, except T16 and T17, whose items are all `choice`. An answer of more than one line is typed in the character grid (`grid`): T12 `p3`, T14 `p3`, T15 `p4` (V31). Every lesson marks at least one item `warmupOk: true`.
 - **Length.**
   - About 20 minutes: T2.
   - About 25 minutes: T1, T3, T4, T6 to T8 and T10 to T13.
@@ -3955,7 +3955,7 @@ idle
 
 Why: "The first callback ran before the second, so status was ready by then." Replay line 3, hit 1, event Assign.
 
-`p3` · "In which order are the letters printed?" Asks the output; input `text`, review `w2`; 18 steps. Viz: eventLoop, stackFrames.
+`p3` · "In which order are the letters printed?" Asks the output; input `grid`, review `w2`; 18 steps. Viz: eventLoop, stackFrames.
 
 ```typescript
 setTimeout(() => console.log("x"), 10);
@@ -4797,7 +4797,7 @@ Wrong answer 1: `10 10` Why: "Without await, b is the promise that double gives 
 
 Wrong answer 2: `Promise { 10 } Promise { 10 }` Why: "With await, a is the value itself: 10." Replay line 5, hit 1, event Declare.
 
-`p3` · "In which order are the words printed?" Asks the output; input `text`, review `w3`; 34 steps. Viz: eventLoop, stackFrames.
+`p3` · "In which order are the words printed?" Asks the output; input `grid`, review `w3`; 34 steps. Viz: eventLoop, stackFrames.
 
 ```typescript
 function wait(ms: number): Promise<void> {
@@ -5378,7 +5378,7 @@ Wrong answer 1: `hi Ann` Why: "Without await, n is the promise, and a promise tu
 
 Wrong answer 2: `hi Promise { 'Ann' }` Why: "console.log shows a promise that way only when given the promise itself. + turns it into [object Promise]." Replay line 6, hit 1, event Print.
 
-`p4` · "What does this print?" Asks the output; input `text`, review `w1`; 23 steps. Viz: eventLoop, stackFrames.
+`p4` · "What does this print?" Asks the output; input `grid`, review `w1`; 23 steps. Viz: eventLoop, stackFrames.
 
 ```typescript
 async function fail(): Promise<void> {

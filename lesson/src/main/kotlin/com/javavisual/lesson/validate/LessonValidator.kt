@@ -462,6 +462,8 @@ class LessonValidator(private val programs: Programs) {
                 if (same) problem("V30", id, "wrong answer ${i + 1} is the correct answer")
             }
             if (ask.kind == AskKind.COUNT && answer == "0") problem("V31", id, "the counted line never runs; the answer must be at least 1")
+            // The field of a `text` item holds one line: an answer of more lines could never be typed.
+            if (item.input == InputKind.TEXT && '\n' in Normalize.output(answer)) problem("V31", id, "the answer has more than one line; use input grid")
         }
 
         private fun trace(item: TraceItem) {

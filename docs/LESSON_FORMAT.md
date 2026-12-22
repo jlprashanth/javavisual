@@ -438,7 +438,7 @@ References into traces
 Answers
 
 - **V30** No `wrong[].answer` equals the derived answer (after normalizing).
-- **V31** For `ask.kind = count` the derived answer is at least 1.
+- **V31** For `ask.kind = count` the derived answer is at least 1. The derived answer of a `text` item is one line (its field holds one line; more lines need `grid`).
 - **V32** `fix`: a line diff between `code` and `fixed` has 1 or 2 changed, added or removed lines; `code` fails at least one test (a wrong output, a crash or the step limit all count); `fixed` ends normally on every test.
 - **V33** `write`: exactly one `example` test; at least two `edge` tests; the reference outputs of the tests are not all identical.
 - **V34** Each mutant's `find` occurs exactly once on its line; the same holds for `also`, and `also.line` is not `line`; the mutant fails at least one test; no two mutants have identical outputs on all tests.
