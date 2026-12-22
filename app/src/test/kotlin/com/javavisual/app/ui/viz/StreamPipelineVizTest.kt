@@ -156,6 +156,32 @@ class StreamPipelineVizTest {
         assertTrue(end.stages[0].dropped.isEmpty())
     }
 
+    // ---- Fix-up C: what is kept in view ----
+
+    @Test
+    fun theColumnInViewFollowsTheElementAndEndsOnTheResults() {
+        // Columns: source 0, filter 1, map 2, collect 3, the results 4.
+        assertEquals(1, columnInView(lazyIndex.at(lazy.stepOf(1))!!))
+        assertEquals(2, columnInView(lazyIndex.at(lazy.stepOf(2) + 1)!!))
+        val end = lazyIndex.at(lazy.steps.lastIndex)!!
+        assertTrue(end.done)
+        assertNull(end.token)
+        assertEquals(end.stages.size + 1, columnInView(end))
+        // While the stream is only stored the source stays in view.
+        val stored = VizTestPrograms.runCatalog("TC-L10")
+        val index = buildStreamPipeline(stored)
+        val first = stored.steps.indices.first { index.at(it) != null }
+        assertEquals(0, columnInView(index.at(first)!!))
+        val counted = index.at(stored.steps.lastIndex)!!
+        assertEquals(counted.stages.size + 1, columnInView(counted))
+    }
+
+    @Test
+    fun aDroppedOrHeldElementIsNamedByItsListOnly() {
+        assertTrue(TokenKind.DROPPED in SHOWN_IN_A_LIST && TokenKind.HELD in SHOWN_IN_A_LIST)
+        assertTrue(listOf(TokenKind.CHECKING, TokenKind.PASSED, TokenKind.MAPPED, TokenKind.COLLECTED).none { it in SHOWN_IN_A_LIST })
+    }
+
     // ---- TC-L05: sorted holds, limit and findFirst stop the pipeline ----
 
     private val stopping = VizTestPrograms.runCatalog("TC-L05")

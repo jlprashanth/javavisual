@@ -84,6 +84,22 @@ internal data class PipelineState(
     val nothingRan: Boolean,
 )
 
+/**
+ * The column the conveyor keeps in view: the source (0), the stage of the element in flight (1 for the first stage), or the
+ * result, which is the column after the last stage. When the stream has ended it is the result, so it shows without a drag.
+ */
+internal fun columnInView(state: PipelineState): Int {
+    val token = state.token
+    return when {
+        state.done || token?.kind == TokenKind.COLLECTED -> state.stages.size + 1
+        token == null -> 0
+        else -> token.stage + 1
+    }
+}
+
+/** The element of these kinds is shown, marked, in the stage's list under that heading, so the slot above does not say it again. */
+internal val SHOWN_IN_A_LIST = setOf(TokenKind.DROPPED, TokenKind.HELD)
+
 /** The names of the operations that end a pipeline (INTERPRETER_SPEC section 6, "Built in M51"). */
 internal val PIPE_TERMINALS: Set<String> = setOf(
     "forEach", "collect", "toList", "reduce", "count", "sum", "min", "max", "average",
@@ -337,19 +353,13 @@ private fun Conveyor(state: PipelineState, pulse: State<Float>) {
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     // The columns, left to right: source, the stages, the terminal slot when the stream has none yet, the result.
-    val stageCount = state.stages.size
-    val token = state.token
-    val active = when {
-        token == null -> 0
-        token.kind == TokenKind.COLLECTED -> stageCount + 1
-        else -> token.stage + 1
-    }
+    val active = columnInView(state)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val viewport = with(density) { maxWidth.toPx() }
         val stride = with(density) { (STAGE_WIDTH + ARROW_WIDTH).toPx() }
         val firstStage = with(density) { (SOURCE_WIDTH + ARROW_WIDTH).toPx() }
         val columnStart = if (active == 0) 0f else firstStage + (active - 1) * stride
-        LaunchedEffect(active, state.typeName) {
+        LaunchedEffect(active, state.done, state.typeName) {
             val width = with(density) { (if (active == 0) SOURCE_WIDTH else STAGE_WIDTH).toPx() }
             val target = columnStart + width / 2 - viewport / 2
             scroll.animateScrollTo(target.toInt().coerceIn(0, scroll.maxValue))
@@ -446,13 +456,15 @@ private fun StageBox(stage: PipeStageView, state: PipelineState, pulse: State<Fl
                     TokenChip(token, pulse)
                     token.from?.let { SmallLabel(stringResource(R.string.viz_pipe_was, it)) }
                 }
-            } else if (token != null) {
+            } else if (token != null && token.kind !in SHOWN_IN_A_LIST) {
                 SmallLabel(stringResource(tokenCaption(token.kind)))
             }
         }
         if (stage.held.isNotEmpty()) {
             SmallLabel(stringResource(R.string.viz_pipe_held))
-            ChipList(stage.held, highlightLast = token?.kind == TokenKind.HELD, tint = ChipTint.PLAIN, pulse = pulse, highlightIndex = if (token?.kind == TokenKind.HELD) stage.held.lastIndex else null)
+            // The last value held sorts the list, so the one just held is not always at the end.
+            val justHeld = token?.takeIf { it.kind == TokenKind.HELD }?.let { stage.held.lastIndexOf(it.text) }
+            ChipList(stage.held, highlightLast = false, tint = ChipTint.PLAIN, pulse = pulse, highlightIndex = justHeld)
         }
         if (stage.dropped.isNotEmpty()) {
             SmallLabel(stringResource(R.string.viz_pipe_dropped))
