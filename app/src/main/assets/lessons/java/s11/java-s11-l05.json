@@ -1,0 +1,565 @@
+{
+  "schema": 1,
+  "id": "java-s11-l05",
+  "language": "java",
+  "stage": 11,
+  "day": 143,
+  "title": "Order of operations",
+  "goal": "distinct, sorted, limit and skip work in the order written, and limit stops the stream.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s11-l04",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "No repeats, then in order, either way round",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = List.of(5, 3, 5, 1, 3).stream()",
+          "                .distinct()",
+          "                .sorted()",
+          "                .toList();",
+          "        System.out.println(out);",
+          "        List<Integer> down = List.of(5, 1, 3).stream()",
+          "                .sorted(Comparator.reverseOrder())",
+          "                .toList();",
+          "        System.out.println(down);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 3,
+            "event": "Pipe"
+          },
+          "text": "5 again: distinct has already let a 5 through, so it drops this one."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "sorted holds 5. It cannot send anything on before it has seen every value."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "All are in, so sorted sends them on, smallest first: 1 reaches toList."
+        },
+        {
+          "at": {
+            "line": 13,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Given Comparator.reverseOrder(), sorted sends the largest first."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Only the first two: limit",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = List.of(5, 3, 5, 1, 3).stream()",
+          "                .distinct()",
+          "                .sorted()",
+          "                .limit(2)",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "limit(2) lets the first two values that reach it through: 1, then 3."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 3,
+            "event": "Pipe"
+          },
+          "text": "limit has its two, so the stream stops. 5 is never sent on."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "The two smallest different values."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Stopping early: the rest never run",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = List.of(4, 9, 6, 8, 2).stream()",
+          "                .filter(n -> {",
+          "                    System.out.println(\"check \" + n);",
+          "                    return n % 2 == 0;",
+          "                })",
+          "                .limit(2)",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 10,
+            "hit": 2,
+            "event": "Pipe"
+          },
+          "text": "6 is the second even value to reach limit. That is all limit wants."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 3,
+            "event": "Pipe"
+          },
+          "text": "The stream stops at once: 8 and 2 are never even checked."
+        },
+        {
+          "at": {
+            "line": 12,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Only three checks were printed, for five values."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "sorted must hold every value before it can send any on.",
+    "limit(n) lets n values through and then stops the stream: the rest never run.",
+    "The order of the stages changes the answer."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = List.of(4, 1, 4, 6, 1, 8).stream()",
+          "                .distinct()",
+          "                .skip(1)",
+          "                .limit(2)",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[1, 4]",
+          "why": "distinct comes first and drops the second 4. What reaches skip is 4, 1, 6, 8: skip drops 4.",
+          "replay": {
+            "line": 6,
+            "hit": 3,
+            "event": "Pipe"
+          }
+        },
+        {
+          "answer": "[4, 1]",
+          "why": "skip(1) drops the first value to reach it, 4. limit then takes the next two: 1 and 6.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Pipe"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = List.of(8, 3, 9, 1).stream()",
+          "                .limit(2)",
+          "                .sorted()",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[1, 3]",
+          "why": "limit comes first: only 8 and 3 go on. sorted puts just those two in order.",
+          "replay": {
+            "line": 6,
+            "hit": 3,
+            "event": "Pipe"
+          }
+        },
+        {
+          "answer": "[8, 3]",
+          "why": "sorted still runs after limit: it puts 8 and 3 in order, 3 first.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Pipe"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write n and half right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = List.of(14, 30, 9, 22, 5).stream()",
+          "                .sorted(Comparator.reverseOrder())",
+          "                .map(n -> {",
+          "                    System.out.println(\"map \" + n);",
+          "                    int half = n / 2;",
+          "                    return half;",
+          "                })",
+          "                .limit(4)",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "n"
+        },
+        {
+          "var": "half"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "n": "reverseOrder sends the largest first: 30, 22, 14, 9. 5 never reaches map: limit already had 4.",
+        "half": "n / 2 drops what is left over: 9 / 2 is 4."
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Evens.firstTwo(nums) gives back the first two even numbers of the list, or fewer if it has fewer.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Evens {",
+      "    static List<Integer> firstTwo(List<Integer> nums) {",
+      "        return nums.stream()",
+      "                .limit(2)",
+      "                .filter(n -> n % 2 == 0)",
+      "                .toList();",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Evens {",
+      "    static List<Integer> firstTwo(List<Integer> nums) {",
+      "        return nums.stream()",
+      "                .filter(n -> n % 2 == 0)",
+      "                .limit(2)",
+      "                .toList();",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "List<Integer> out = Evens.firstTwo(List.of(3, 4, 6, 8));",
+          "System.out.println(out);"
+        ],
+        "show": "Evens.firstTwo([3, 4, 6, 8])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "List<Integer> out = Evens.firstTwo(List.of(2, 4, 7));",
+          "System.out.println(out);"
+        ],
+        "show": "Evens.firstTwo([2, 4, 7])"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "List<Integer> out = Evens.firstTwo(List.of(1, 3, 5, 10));",
+          "System.out.println(out);"
+        ],
+        "show": "Evens.firstTwo([1, 3, 5, 10])",
+        "edge": "only one even number"
+      }
+    ],
+    "bugWhy": "limit came first, so only the first two numbers were looked at. Filter first, then take two of those that pass.",
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Board. top is given a list of",
+      "scores and a number k. It gives back the k",
+      "highest different scores, highest first, or",
+      "all of them if there are fewer than k."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "List<Integer> out = Board.top(List.of(50, 80, 70, 80, 60), 3);",
+          "System.out.println(out);"
+        ],
+        "show": "Board.top([50, 80, 70, 80, 60], 3)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "List<Integer> out = Board.top(List.of(10, 20), 5);",
+          "System.out.println(out);"
+        ],
+        "show": "Board.top([10, 20], 5)",
+        "edge": "fewer than k scores"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "List<Integer> out = Board.top(List.of(), 2);",
+          "System.out.println(out);"
+        ],
+        "show": "Board.top([], 2)",
+        "edge": "no scores"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "List<Integer> out = Board.top(List.of(7, 7, 7), 2);",
+          "System.out.println(out);"
+        ],
+        "show": "Board.top([7, 7, 7], 2)",
+        "edge": "every score the same"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "List<Integer> out = Board.top(List.of(3, 9, 1), 0);",
+          "System.out.println(out);"
+        ],
+        "show": "Board.top([3, 9, 1], 0)",
+        "edge": "k is 0"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "List<Integer> out = Board.top(List.of(40, 90, 40, 10), 1);",
+          "System.out.println(out);"
+        ],
+        "show": "Board.top([40, 90, 40, 10], 1)"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Board {",
+      "    static List<Integer> top(List<Integer> scores, int k) {",
+      "        return scores.stream()",
+      "                .distinct()",
+      "                .sorted(Comparator.reverseOrder())",
+      "                .limit(k)",
+      "                .toList();",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-distinct",
+        "line": 6,
+        "find": ".distinct()",
+        "replace": "",
+        "why": "80 came twice. distinct drops a score already let through, so each score counts once."
+      },
+      {
+        "id": "lowest-first",
+        "line": 7,
+        "find": ".sorted(Comparator.reverseOrder())",
+        "replace": ".sorted()",
+        "why": "The lowest scores came first. reverseOrder sends the highest first."
+      },
+      {
+        "id": "limit-first",
+        "line": 6,
+        "find": ".distinct()",
+        "replace": ".limit(k)",
+        "also": {
+          "line": 8,
+          "find": ".limit(k)",
+          "replace": ".distinct()"
+        },
+        "why": "limit came first, so only the first k scores were looked at, not the highest."
+      },
+      {
+        "id": "not-sorted",
+        "line": 7,
+        "find": ".sorted(Comparator.reverseOrder())",
+        "replace": "",
+        "why": "The scores kept the list's order. Sort them, highest first, before taking k."
+      },
+      {
+        "id": "one-more",
+        "line": 8,
+        "find": ".limit(k)",
+        "replace": ".limit(k + 1)",
+        "why": "One score too many came back. limit(k) lets exactly k through."
+      }
+    ],
+    "hints": [
+      "Use a stream: drop repeated scores, sort them highest first, then let only the first k through.",
+      "Say the scores are 50, 80, 70, 80, 60 and k is 3. The different ones are 50, 80, 70, 60. Highest first: 80, 70, 60, 50. Keep the first 3: 80, 70, 60."
+    ],
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

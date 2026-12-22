@@ -1,0 +1,600 @@
+{
+  "schema": 1,
+  "id": "java-s11-l03",
+  "language": "java",
+  "stage": 11,
+  "day": 141,
+  "title": "Method references and comparators",
+  "goal": "Give a sort a comparator: a lambda of two values, or comparing with a method reference.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s09-l10",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A sort given a lambda of two values",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = new ArrayList<>(",
+          "                List.of(\"pear\", \"fig\", \"banana\", \"kiwi\"));",
+          "        w.sort((a, b) -> a.length() - b.length());",
+          "        System.out.println(w);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "sort calls the lambda with two words. A negative answer means a goes first."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Return"
+          },
+          "text": "fig is 3 long, pear 4: 3 - 4 is -1, so fig goes before pear."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Shortest first. pear and kiwi tie at 4: they keep the order they had."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Say what to sort by: comparing and a method reference",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = new ArrayList<>(",
+          "                List.of(\"pear\", \"fig\", \"banana\", \"kiwi\"));",
+          "        w.sort(Comparator.comparing(String::length));",
+          "        System.out.println(w);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "String::length means s -> s.length(). comparing sorts the words by that number."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "The same order as before, and no subtraction to get right."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A second order for the ties: thenComparing",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = new ArrayList<>(",
+          "                List.of(\"pear\", \"fig\", \"banana\", \"kiwi\"));",
+          "        Comparator<String> byLen = Comparator.comparing(String::length);",
+          "        w.sort(byLen.thenComparing(Comparator.naturalOrder()));",
+          "        System.out.println(w);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "A Comparator can be kept in a variable like any other lambda."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Op"
+          },
+          "text": "Words of the same length are then put A to Z: naturalOrder is the order of compareTo."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "kiwi now comes before pear: both are 4 long, and k comes before p."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A comparator gives a negative number, 0 or a positive one; ties keep their order.",
+    "String::length is s -> s.length(); comparing sorts by what it gives back.",
+    "reversed turns an order round; thenComparing decides between values that tie."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<String> w = new ArrayList<>(List.of(\"ox\", \"cow\", \"bee\", \"ant\"));",
+          "        w.sort(Comparator.comparing(String::length).reversed()",
+          "                .thenComparing(Comparator.naturalOrder()));",
+          "        System.out.println(w);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[ox, ant, bee, cow]",
+          "why": "reversed turns the length order round: the longest words come first, and ox, the shortest, last.",
+          "replay": {
+            "line": 6,
+            "hit": 1,
+            "event": "Op"
+          }
+        },
+        {
+          "answer": "[cow, bee, ant, ox]",
+          "why": "reversed comes before thenComparing, so only the lengths are turned round. Ties still go A to Z.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Print"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "heapGraph"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.function.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Function<String, Integer> len = String::length;",
+          "        Function<String, String> up = String::toUpperCase;",
+          "        System.out.println(len.apply(\"kiwi\") + \" \" + up.apply(\"ok\"));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "4 ok",
+          "why": "up is String::toUpperCase: apply calls toUpperCase on the text it is given, so ok becomes OK.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Print"
+          }
+        },
+        {
+          "answer": "kiwi OK",
+          "why": "len is String::length: it gives back how long the text is, 4, not the text.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Print"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 13 runs. Write s and total right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "import java.util.function.*;",
+          "",
+          "public class Main {",
+          "    static int cost(String item) {",
+          "        return item.length() * 3;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        Function<String, Integer> price = Main::cost;",
+          "        int total = 0;",
+          "        for (String s : List.of(\"tea\", \"bread\", \"egg\", \"jam\")) {",
+          "            total = total + price.apply(s);",
+          "        }",
+          "        System.out.println(total);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 13
+      },
+      "columns": [
+        {
+          "var": "s"
+        },
+        {
+          "var": "total"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "s": "s is the item of this round: tea, bread, egg, then jam.",
+        "total": "price is Main::cost, so apply runs cost: 3 for each letter. bread adds 15, egg and jam 9 each."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 12,
+          "columns": [
+            "s",
+            "total"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Vet.order puts the oldest pets first. Pets of the same age go A to Z by name.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Pet {",
+      "    String name;",
+      "    int age;",
+      "",
+      "    Pet(String name, int age) {",
+      "        this.name = name;",
+      "        this.age = age;",
+      "    }",
+      "",
+      "    int age() {",
+      "        return age;",
+      "    }",
+      "",
+      "    String name() {",
+      "        return name;",
+      "    }",
+      "}",
+      "",
+      "class Vet {",
+      "    static void order(List<Pet> pets) {",
+      "        pets.sort(Comparator.comparing(Pet::age)",
+      "                .thenComparing(Pet::name).reversed());",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Pet {",
+      "    String name;",
+      "    int age;",
+      "",
+      "    Pet(String name, int age) {",
+      "        this.name = name;",
+      "        this.age = age;",
+      "    }",
+      "",
+      "    int age() {",
+      "        return age;",
+      "    }",
+      "",
+      "    String name() {",
+      "        return name;",
+      "    }",
+      "}",
+      "",
+      "class Vet {",
+      "    static void order(List<Pet> pets) {",
+      "        pets.sort(Comparator.comparing(Pet::age).reversed()",
+      "                .thenComparing(Pet::name));",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "List<Pet> p = new ArrayList<>();",
+          "p.add(new Pet(\"Rex\", 3));",
+          "p.add(new Pet(\"Bo\", 5));",
+          "p.add(new Pet(\"Ace\", 3));",
+          "Vet.order(p);",
+          "for (Pet x : p) {",
+          "    System.out.print(x.name + \" \");",
+          "}"
+        ],
+        "show": "Rex 3, Bo 5, Ace 3"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "List<Pet> p = new ArrayList<>();",
+          "p.add(new Pet(\"Max\", 2));",
+          "p.add(new Pet(\"Kit\", 4));",
+          "Vet.order(p);",
+          "for (Pet x : p) {",
+          "    System.out.print(x.name + \" \");",
+          "}"
+        ],
+        "show": "Max 2, Kit 4"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "List<Pet> p = new ArrayList<>();",
+          "p.add(new Pet(\"Zed\", 1));",
+          "p.add(new Pet(\"Amy\", 1));",
+          "p.add(new Pet(\"Lu\", 1));",
+          "Vet.order(p);",
+          "for (Pet x : p) {",
+          "    System.out.print(x.name + \" \");",
+          "}"
+        ],
+        "show": "Zed 1, Amy 1, Lu 1",
+        "edge": "all of the same age"
+      }
+    ],
+    "bugWhy": "reversed at the end turned the whole order round, names too: Z to A. Turn only the age order round, then add the names.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Nums. last gives back the last",
+      "digit of a number. byLast gives back a new list",
+      "of the numbers, by last digit, smallest first;",
+      "the same last digit: the smaller number first."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(31, 18, 22, 11, 7, 40));",
+          "List<Integer> out = Nums.byLast(a);",
+          "System.out.println(out);",
+          "System.out.println(a);"
+        ],
+        "show": "Nums.byLast([31, 18, 22, 11, 7, 40])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "List<Integer> a = new ArrayList<>();",
+          "List<Integer> out = Nums.byLast(a);",
+          "System.out.println(out);",
+          "System.out.println(a);"
+        ],
+        "show": "Nums.byLast([])",
+        "edge": "an empty list"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(19, 9, 29));",
+          "List<Integer> out = Nums.byLast(a);",
+          "System.out.println(out);",
+          "System.out.println(a);"
+        ],
+        "show": "Nums.byLast([19, 9, 29])",
+        "edge": "every last digit the same"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(3, 12, 21, 30));",
+          "List<Integer> out = Nums.byLast(a);",
+          "System.out.println(out);",
+          "System.out.println(a);"
+        ],
+        "show": "Nums.byLast([3, 12, 21, 30])"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "List<Integer> a = new ArrayList<>(List.of(5));",
+          "List<Integer> out = Nums.byLast(a);",
+          "System.out.println(out);",
+          "System.out.println(a);"
+        ],
+        "show": "Nums.byLast([5])",
+        "edge": "one number"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int x = Nums.last(57);",
+          "int y = Nums.last(60);",
+          "System.out.println(x + \" \" + y);"
+        ],
+        "show": "Nums.last(57) and Nums.last(60)"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Nums {",
+      "    static int last(int n) {",
+      "        return n % 10;",
+      "    }",
+      "",
+      "    static List<Integer> byLast(List<Integer> nums) {",
+      "        List<Integer> out = new ArrayList<>(nums);",
+      "        out.sort(Comparator.comparing(Nums::last)",
+      "                .thenComparing(Comparator.naturalOrder()));",
+      "        return out;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "no-tie-order",
+        "line": 10,
+        "find": "out.sort(Comparator.comparing(Nums::last)",
+        "replace": "out.sort(Comparator.comparing(Nums::last));",
+        "also": {
+          "line": 11,
+          "find": ".thenComparing(Comparator.naturalOrder()));",
+          "replace": ""
+        },
+        "why": "Numbers with the same last digit kept their old order. thenComparing puts the smaller first."
+      },
+      {
+        "id": "larger-first",
+        "line": 11,
+        "find": "naturalOrder()",
+        "replace": "reverseOrder()",
+        "why": "On the same last digit the larger came first. naturalOrder puts the smaller first."
+      },
+      {
+        "id": "first-digit",
+        "line": 5,
+        "find": "n % 10",
+        "replace": "n / 10",
+        "why": "n / 10 drops the last digit. The last digit is what is left over: n % 10."
+      },
+      {
+        "id": "sorts-given",
+        "line": 9,
+        "find": "new ArrayList<>(nums)",
+        "replace": "nums",
+        "why": "The given list was sorted too. Copy it into a new list first and sort the copy."
+      },
+      {
+        "id": "largest-digit-first",
+        "line": 10,
+        "find": "comparing(Nums::last)",
+        "replace": "comparing(Nums::last).reversed()",
+        "why": "The largest last digit came first. Without reversed, comparing puts the smallest first."
+      }
+    ],
+    "hints": [
+      "Copy the list into a new ArrayList. Sort the copy with comparing(Nums::last), then thenComparing for the ties.",
+      "Say the list is 31, 18, 22, 11. The last digits are 1, 8, 2 and 1. 31 and 11 both end in 1, so they come first, the smaller, 11, before 31. Then 22, then 18: 11, 31, 22, 18."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      },
+      {
+        "type": "heapGraph"
+      }
+    ]
+  }
+}

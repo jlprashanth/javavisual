@@ -68,6 +68,12 @@
       "title": "Exceptions",
       "lessons": ["java-s10-l01", "java-s10-l02", "java-s10-l03", "java-s10-l04", "java-s10-l05",
         "java-s10-l06"]
+    },
+    {
+      "id": "s11",
+      "number": 11,
+      "title": "Java 8",
+      "lessons": ["java-s11-l01", "java-s11-l02", "java-s11-l03", "java-s11-l04", "java-s11-l05"]
     }
   ]
 }

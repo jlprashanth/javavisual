@@ -1,0 +1,552 @@
+{
+  "schema": 1,
+  "id": "java-s11-l02",
+  "language": "java",
+  "stage": 11,
+  "day": 140,
+  "title": "Functional interfaces",
+  "goal": "Java's ready-made interfaces hold lambdas, and a lambda can keep a variable it captured.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s11-l01",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Four ready-made interfaces",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.function.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Predicate<Integer> big = n -> n > 10;",
+          "        Function<Integer, Integer> half = n -> n / 2;",
+          "        Consumer<String> shout = s -> System.out.println(s + \"!\");",
+          "        Supplier<Integer> seven = () -> 7;",
+          "        System.out.println(big.test(15) + \" \" + half.apply(9));",
+          "        shout.accept(\"hi\");",
+          "        System.out.println(seven.get());",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "A Predicate answers yes or no. Its one method is test."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "A Function turns one value into another. Integer in, Integer out; its method is apply."
+        },
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "A Consumer takes a value and gives nothing back; here it prints. Its method is accept."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "A Supplier takes nothing, so its lambda starts with (). get gives back 7."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "A lambda can read the method's variables",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.function.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int limit = 10;",
+          "        Predicate<Integer> big = n -> n > limit;",
+          "        int[] a = {4, 15, 8, 23};",
+          "        for (int x : a) {",
+          "            if (big.test(x)) {",
+          "                System.out.println(x + \" passes\");",
+          "            }",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "The lambda uses limit, a variable of main. It keeps limit's value: it has captured it."
+        },
+        {
+          "at": {
+            "line": 6,
+            "hit": 2,
+            "event": "Call"
+          },
+          "text": "Each test runs the lambda with a new n; limit is still 10."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 2,
+            "event": "Print"
+          },
+          "text": "A captured variable must never change. Writing limit = 20 later would not compile."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A method that gives back a lambda",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.function.*;",
+          "",
+          "public class Main {",
+          "    static Predicate<Integer> over(int k) {",
+          "        return n -> n > k;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        Predicate<Integer> big = over(10);",
+          "        Predicate<Integer> huge = over(20);",
+          "        System.out.println(big.test(15) + \" \" + huge.test(15));",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 5,
+            "hit": 1,
+            "event": "Return"
+          },
+          "text": "over gives back a lambda that has captured its k, 10. Nothing has been tested yet."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "A second call makes a second lambda, which keeps k = 20. big still keeps 10."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "15 > 10 is true; 15 > 20 is false."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "Predicate has test, Function apply, Consumer accept, Supplier get.",
+    "A lambda can read a variable of its method, as long as that variable never changes.",
+    "A method can give back a lambda; each call makes a new one with its own value."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.function.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int bonus = 2;",
+          "        Supplier<Integer> start = () -> 10;",
+          "        Function<Integer, Integer> add = n -> n + bonus;",
+          "        Consumer<Integer> show = n -> System.out.print(\"[\" + n + \"]\");",
+          "        show.accept(add.apply(start.get()));",
+          "        show.accept(add.apply(4));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[10][4]",
+          "why": "show is given what add gave back, and add adds bonus, 2: 10 + 2 = 12.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Return"
+          }
+        },
+        {
+          "answer": "[12][12]",
+          "why": "start is not called the second time: add is given 4, so 4 + 2 = 6.",
+          "replay": {
+            "line": 7,
+            "hit": 2,
+            "event": "Call"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w1",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.function.*;",
+          "",
+          "public class Main {",
+          "    static Function<Integer, Integer> times(int k) {",
+          "        return n -> n * k;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        Function<Integer, Integer> f = times(3);",
+          "        Function<Integer, Integer> g = times(5);",
+          "        int a = f.apply(2);",
+          "        int b = g.apply(2);",
+          "        System.out.println(a + \" \" + b + \" \" + g.apply(a));",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "10 10 50",
+          "why": "times(5) made a second lambda. f still keeps its own k, 3: 2 * 3 = 6.",
+          "replay": {
+            "line": 5,
+            "hit": 3,
+            "event": "Return"
+          }
+        },
+        {
+          "answer": "6 10 10",
+          "why": "The last call gives g the value of a, 6, not 2: 6 * 5 = 30.",
+          "replay": {
+            "line": 5,
+            "hit": 3,
+            "event": "Call"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 16 runs. Write s and hits right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.function.*;",
+          "",
+          "public class Main {",
+          "    static Predicate<Integer> near(int target) {",
+          "        return n -> n >= target - 2 && n <= target + 2;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        Predicate<Integer> close = near(10);",
+          "        int[] shots = {7, 9, 12, 15, 11};",
+          "        int hits = 0;",
+          "        for (int s : shots) {",
+          "            if (close.test(s)) {",
+          "                hits++;",
+          "            }",
+          "            System.out.println(s + \" \" + hits);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 16
+      },
+      "columns": [
+        {
+          "var": "s"
+        },
+        {
+          "var": "hits"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "s": "s is the shot of this round: 7, 9, 12, 15, then 11.",
+        "hits": "close keeps target = 10, so it says yes from 8 to 12: 9, 12 and 11 pass; 7 and 15 do not."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 12,
+          "columns": [
+            "s",
+            "hits"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Tax.add(pct) gives back a Function that adds pct percent to a price.",
+    "mode": "types",
+    "code": [
+      "import java.util.function.*;",
+      "",
+      "class Tax {",
+      "    static Function<Integer, Integer> add(int pct) {",
+      "        return p -> p + p * 10 / 100;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.function.*;",
+      "",
+      "class Tax {",
+      "    static Function<Integer, Integer> add(int pct) {",
+      "        return p -> p + p * pct / 100;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int r = Tax.add(10).apply(200);",
+          "System.out.println(r);"
+        ],
+        "show": "Tax.add(10).apply(200)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int r = Tax.add(20).apply(50);",
+          "System.out.println(r);"
+        ],
+        "show": "Tax.add(20).apply(50)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int r = Tax.add(0).apply(80);",
+          "System.out.println(r);"
+        ],
+        "show": "Tax.add(0).apply(80)",
+        "edge": "no tax"
+      }
+    ],
+    "bugWhy": "The lambda always added 10 percent. It must use pct, the value add was given, so each call keeps its own pct.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Digits. endsIn, given a digit d,",
+      "gives back a Predicate: does a number end in d?",
+      "first, given a list and a Predicate, gives back",
+      "the first number it accepts, or -1."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int r = Digits.first(List.of(14, 23, 7, 33), Digits.endsIn(3));",
+          "System.out.println(r);"
+        ],
+        "show": "Digits.first(List.of(14, 23, 7, 33), Digits.endsIn(3))",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int r = Digits.first(List.of(), Digits.endsIn(3));",
+          "System.out.println(r);"
+        ],
+        "show": "Digits.first(List.of(), Digits.endsIn(3))",
+        "edge": "an empty list"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int r = Digits.first(List.of(5, 40, 70), Digits.endsIn(0));",
+          "System.out.println(r);"
+        ],
+        "show": "Digits.first(List.of(5, 40, 70), Digits.endsIn(0))",
+        "edge": "the digit 0"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int r = Digits.first(List.of(12, 22, 32), Digits.endsIn(5));",
+          "System.out.println(r);"
+        ],
+        "show": "Digits.first(List.of(12, 22, 32), Digits.endsIn(5))",
+        "edge": "no number ends in it"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "boolean x = Digits.endsIn(4).test(24);",
+          "boolean y = Digits.endsIn(4).test(42);",
+          "System.out.println(x + \" \" + y);"
+        ],
+        "show": "Digits.endsIn(4).test(24) and .test(42)"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int r = Digits.first(List.of(8, 15, 31, 26), n -> n > 20);",
+          "System.out.println(r);"
+        ],
+        "show": "Digits.first(List.of(8, 15, 31, 26), n -> n > 20)"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "int r = Digits.first(List.of(9, 19), Digits.endsIn(9));",
+          "System.out.println(r);"
+        ],
+        "show": "Digits.first(List.of(9, 19), Digits.endsIn(9))",
+        "edge": "the first number passes"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "import java.util.function.*;",
+      "",
+      "class Digits {",
+      "    static Predicate<Integer> endsIn(int d) {",
+      "        return n -> n % 10 == d;",
+      "    }",
+      "",
+      "    static int first(List<Integer> nums, Predicate<Integer> rule) {",
+      "        for (int n : nums) {",
+      "            if (rule.test(n)) {",
+      "                return n;",
+      "            }",
+      "        }",
+      "        return -1;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "first-digit",
+        "line": 6,
+        "find": "n % 10 == d",
+        "replace": "n / 10 == d",
+        "why": "n / 10 drops the last digit. The last digit is what is left over: n % 10."
+      },
+      {
+        "id": "always-three",
+        "line": 6,
+        "find": "n % 10 == d",
+        "replace": "n % 10 == 3",
+        "why": "The rule always looked for a 3. It must use d, the digit endsIn was given."
+      },
+      {
+        "id": "zero-not-found",
+        "line": 15,
+        "find": "return -1;",
+        "replace": "return 0;",
+        "why": "When no number is accepted, first must give back -1."
+      },
+      {
+        "id": "rejected",
+        "line": 11,
+        "find": "if (rule.test(n)) {",
+        "replace": "if (!rule.test(n)) {",
+        "why": "The first number the rule said no to came back. Give back the first it says yes to."
+      }
+    ],
+    "hints": [
+      "endsIn gives back a lambda that uses d. first goes through the list, calls test on each number, and gives back the first yes.",
+      "Say d is 3 and the list is 14, 23, 7, 33. 14 ends in 4: no. 23 ends in 3: yes, so give back 23 at once. If no number ends in 3, give back -1."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

@@ -135,8 +135,8 @@ class Stage9Days121To126Test {
         assertEquals("Collections and hashing", stage.title)
         assertEquals(9, stage.number)
         assertEquals((1..12).map { "java-s09-l%02d".format(it) }, stage.lessons)
-        assertEquals(course.stages[course.stages.size - 2], stage)
-        assertEquals((1..138).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
+        assertEquals(course.stages[course.stages.size - 3], stage)
+        assertEquals((1..143).toList(), course.lessonIds.map { TestLessons.lesson(it).day })
     }
 
     @Test

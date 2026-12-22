@@ -1,0 +1,575 @@
+{
+  "schema": 1,
+  "id": "java-s11-l01",
+  "language": "java",
+  "stage": 11,
+  "day": 139,
+  "title": "From anonymous class to lambda",
+  "goal": "An interface with one method can be given as a class, an anonymous class or a lambda.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s08-l14",
+    "item": "p1"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "A class with no name, written where it is used",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int count(int[] a, Rule r) {",
+          "        int c = 0;",
+          "        for (int x : a) {",
+          "            if (r.ok(x)) {",
+          "                c++;",
+          "            }",
+          "        }",
+          "        return c;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int[] a = {4, 15, 8, 23, 6};",
+          "        Rule big = new Rule() {",
+          "            public boolean ok(int n) {",
+          "                return n > 10;",
+          "            }",
+          "        };",
+          "        System.out.println(count(a, big));",
+          "    }",
+          "}",
+          "",
+          "interface Rule {",
+          "    boolean ok(int n);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 14,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "big is an object of a class with no name, written right here. Its ok answers n > 10."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "count calls r.ok(4). r is big, so big's own ok runs, with n = 4."
+        },
+        {
+          "at": {
+            "line": 19,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "2 numbers pass: 15 and 23. count never saw the rule; it only called r.ok."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "One change: the whole class becomes a lambda",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int count(int[] a, Rule r) {",
+          "        int c = 0;",
+          "        for (int x : a) {",
+          "            if (r.ok(x)) {",
+          "                c++;",
+          "            }",
+          "        }",
+          "        return c;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int[] a = {4, 15, 8, 23, 6};",
+          "        Rule big = n -> n > 10;",
+          "        System.out.println(count(a, big));",
+          "    }",
+          "}",
+          "",
+          "interface Rule {",
+          "    boolean ok(int n);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 14,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "The class became n -> n > 10: the parameter, an arrow, and what ok gives back."
+        },
+        {
+          "at": {
+            "line": 14,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "r.ok(4) runs the lambda in a frame of its own, with n = 4. It gives back false."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "The same 2. A lambda can stand for any interface with exactly one method to write."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "The same method, given two different lambdas",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int count(int[] a, Rule r) {",
+          "        int c = 0;",
+          "        for (int x : a) {",
+          "            if (r.ok(x)) {",
+          "                c++;",
+          "            }",
+          "        }",
+          "        return c;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int[] a = {4, 15, 8, 23, 6};",
+          "        Rule big = n -> n > 10;",
+          "        Rule even = n -> n % 2 == 0;",
+          "        System.out.println(count(a, big) + \" \" + count(a, even));",
+          "    }",
+          "}",
+          "",
+          "interface Rule {",
+          "    boolean ok(int n);",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Declare"
+          },
+          "text": "A second rule. Making a lambda runs nothing: it is only stored in even."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "Now count runs with r = even: the same loop, another rule. 4 % 2 is 0."
+        },
+        {
+          "at": {
+            "line": 16,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "2 numbers above 10, and 3 even ones: 4, 8 and 6."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "A lambda is one method written as a value: parameters, an arrow, what it gives back.",
+    "Making a lambda runs nothing; it runs when the interface's method is called on it.",
+    "A method given a lambda does something different for each lambda it is given."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        Calc twice = x -> x * 2;",
+          "        Calc next = x -> x + 1;",
+          "        System.out.println(twice.run(5) + \" \" + next.run(twice.run(3)));",
+          "    }",
+          "}",
+          "",
+          "interface Calc {",
+          "    int run(int x);",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "10 8",
+          "why": "The inner call runs first: twice.run(3) gives 6, and next gets 6: 6 + 1 = 7.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "Return"
+          }
+        },
+        {
+          "answer": "10 4",
+          "why": "next is given what twice.run(3) gave back, 6, not the 3.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "Call"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": false
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int twice(int x, Calc f) {",
+          "        int once = f.run(x);",
+          "        return f.run(once);",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(twice(3, x -> x + 4) + \" \" + twice(3, x -> x * x));",
+          "    }",
+          "}",
+          "",
+          "interface Calc {",
+          "    int run(int x);",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "7 9",
+          "why": "twice calls f two times, the second time on what the first gave: 3 + 4 = 7, then 7 + 4 = 11.",
+          "replay": {
+            "line": 4,
+            "hit": 1,
+            "event": "Return"
+          }
+        },
+        {
+          "answer": "14 18",
+          "why": "twice does not double the answer. It gives f its own answer back: 3 + 4 = 7, then 7 + 4 = 11.",
+          "replay": {
+            "line": 3,
+            "hit": 1,
+            "event": "Declare"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": true
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 5 runs. Write x and t right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "public class Main {",
+          "    static int total(int[] a, Calc f) {",
+          "        int t = 0;",
+          "        for (int x : a) {",
+          "            t = t + f.run(x);",
+          "        }",
+          "        return t;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        int[] a = {3, 5, 2, 4};",
+          "        System.out.println(total(a, x -> x * x));",
+          "    }",
+          "}",
+          "",
+          "interface Calc {",
+          "    int run(int x);",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 5
+      },
+      "columns": [
+        {
+          "var": "x"
+        },
+        {
+          "var": "t"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "x": "x is the value of this round: 3, then 5, 2 and 4.",
+        "t": "f.run(x) runs the lambda passed in, x * x: t grows by 9, 25, 4 and 16."
+      },
+      "viz": [
+        {
+          "type": "stackFrames"
+        },
+        {
+          "type": "iterationTable",
+          "loopLine": 4,
+          "columns": [
+            "x",
+            "t"
+          ]
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Club.count(ages, rule) gives back how many of the ages the rule says yes to.",
+    "mode": "types",
+    "code": [
+      "interface Rule {",
+      "    boolean ok(int n);",
+      "}",
+      "",
+      "class Club {",
+      "    static int count(int[] ages, Rule r) {",
+      "        int c = 0;",
+      "        for (int a : ages) {",
+      "            if (a >= 18) {",
+      "                c++;",
+      "            }",
+      "        }",
+      "        return c;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "interface Rule {",
+      "    boolean ok(int n);",
+      "}",
+      "",
+      "class Club {",
+      "    static int count(int[] ages, Rule r) {",
+      "        int c = 0;",
+      "        for (int a : ages) {",
+      "            if (r.ok(a)) {",
+      "                c++;",
+      "            }",
+      "        }",
+      "        return c;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "int[] ages = {12, 30, 18, 7};",
+          "int r = Club.count(ages, a -> a >= 18);",
+          "System.out.println(r);"
+        ],
+        "show": "Club.count({12, 30, 18, 7}, a -> a >= 18)"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "int[] ages = {12, 30, 18, 7};",
+          "int r = Club.count(ages, a -> a < 10);",
+          "System.out.println(r);"
+        ],
+        "show": "Club.count({12, 30, 18, 7}, a -> a < 10)"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "int[] ages = {12, 30, 18, 7};",
+          "int r = Club.count(ages, a -> true);",
+          "System.out.println(r);"
+        ],
+        "show": "Club.count({12, 30, 18, 7}, a -> true)",
+        "edge": "a rule that says yes to all"
+      }
+    ],
+    "bugWhy": "count never asked the rule: it always counted 18 and over. Call r.ok(a), so the rule it is given decides.",
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write an interface named Deal: given a price,",
+      "it gives back a new price. Write a class Till",
+      "with a method best: given a price and two",
+      "Deals, it gives back the lower new price."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "int r = Till.best(100, p -> p - 15, p -> p * 80 / 100);",
+          "System.out.println(r);"
+        ],
+        "show": "Till.best(100, p -> p - 15, p -> p * 80 / 100)",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "int r = Till.best(50, p -> p - 15, p -> p * 80 / 100);",
+          "System.out.println(r);"
+        ],
+        "show": "Till.best(50, p -> p - 15, p -> p * 80 / 100)"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "int r = Till.best(60, p -> p - 12, p -> p * 80 / 100);",
+          "System.out.println(r);"
+        ],
+        "show": "Till.best(60, p -> p - 12, p -> p * 80 / 100)",
+        "edge": "both deals give the same"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "int r = Till.best(30, p -> p, p -> p + 5);",
+          "System.out.println(r);"
+        ],
+        "show": "Till.best(30, p -> p, p -> p + 5)",
+        "edge": "a deal that changes nothing"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "int r = Till.best(200, p -> p / 2, p -> p - 90);",
+          "System.out.println(r);"
+        ],
+        "show": "Till.best(200, p -> p / 2, p -> p - 90)"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "int r = Till.best(0, p -> p * 2, p -> p + 1);",
+          "System.out.println(r);"
+        ],
+        "show": "Till.best(0, p -> p * 2, p -> p + 1)",
+        "edge": "a price of 0"
+      }
+    ],
+    "solution": [
+      "interface Deal {",
+      "    int apply(int price);",
+      "}",
+      "",
+      "class Till {",
+      "    static int best(int price, Deal a, Deal b) {",
+      "        int x = a.apply(price);",
+      "        int y = b.apply(price);",
+      "        if (x < y) {",
+      "            return x;",
+      "        }",
+      "        return y;",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "higher",
+        "line": 9,
+        "find": "x < y",
+        "replace": "x > y",
+        "why": "The higher new price came back. Compare the two answers and give back the lower one."
+      },
+      {
+        "id": "one-after-other",
+        "line": 8,
+        "find": "b.apply(price)",
+        "replace": "b.apply(x)",
+        "why": "The second deal was given what the first gave back. Each deal is given the price itself."
+      },
+      {
+        "id": "first-only",
+        "line": 12,
+        "find": "return y;",
+        "replace": "return x;",
+        "why": "The first deal's price always came back, even when the second was lower."
+      },
+      {
+        "id": "second-only",
+        "line": 10,
+        "find": "return x;",
+        "replace": "return y;",
+        "why": "The second deal's price always came back, even when the first was lower."
+      }
+    ],
+    "hints": [
+      "Give each Deal the price by calling its one method, then give back the smaller of the two answers.",
+      "The price is 100. The first deal takes 15 off: 85. The second keeps 80 of every 100: 80. 80 is lower than 85, so give back 80."
+    ],
+    "viz": [
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}

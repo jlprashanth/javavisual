@@ -1,0 +1,572 @@
+{
+  "schema": 1,
+  "id": "java-s11-l04",
+  "language": "java",
+  "stage": 11,
+  "day": 142,
+  "title": "Streams: the pipeline",
+  "goal": "A stream sends a list's values one at a time through filter and map into a new list.",
+  "minutes": 25,
+  "warmup": {
+    "lesson": "java-s11-l02",
+    "item": "p2"
+  },
+  "watch": [
+    {
+      "id": "w1",
+      "title": "Source, filter, map, collect",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> nums = List.of(3, 8, 5, 6);",
+          "        List<Integer> out = nums.stream()",
+          "                .filter(n -> n % 2 == 0)",
+          "                .map(n -> n * 10)",
+          "                .toList();",
+          "        System.out.println(out);",
+          "        System.out.println(nums);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "3 is odd: filter drops it. Only now does the next value, 8, start."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "8 passed the filter and went straight on to map: 8 * 10 is 80."
+        },
+        {
+          "at": {
+            "line": 9,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "80 reaches toList and goes into the new list. Then 5 starts."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "The stream made a new list. nums itself never changed."
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "The same stages, the other way round",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> nums = List.of(3, 8, 5, 6);",
+          "        List<Integer> out = nums.stream()",
+          "                .map(n -> n * 10)",
+          "                .filter(n -> n % 2 == 0)",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 7,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "Now map comes first: 3 becomes 30 before any filter sees it."
+        },
+        {
+          "at": {
+            "line": 8,
+            "hit": 1,
+            "event": "Pipe"
+          },
+          "text": "filter is given 30, not 3. 30 is even, so it passes."
+        },
+        {
+          "at": {
+            "line": 10,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Every value times 10 is even, so all four pass. Stages run in the order written."
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "One value at a time, seen in the output",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = List.of(3, 8, 5).stream()",
+          "                .filter(n -> {",
+          "                    System.out.println(\"filter \" + n);",
+          "                    return n % 2 == 0;",
+          "                })",
+          "                .map(n -> {",
+          "                    System.out.println(\"map \" + n);",
+          "                    return n * 10;",
+          "                })",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "notes": [
+        {
+          "at": {
+            "line": 6,
+            "hit": 1,
+            "event": "Call"
+          },
+          "text": "A lambda can have a body of several lines. It gives back its value with return."
+        },
+        {
+          "at": {
+            "line": 11,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "map 8 comes before filter 5: 8 finishes every stage before 5 starts."
+        },
+        {
+          "at": {
+            "line": 15,
+            "hit": 1,
+            "event": "Print"
+          },
+          "text": "Only 8 passed the filter, so the new list holds one value, 80."
+        }
+      ]
+    }
+  ],
+  "takeaways": [
+    "filter lets a value go on only when the rule says yes; map sends on a new value.",
+    "Each value goes through every stage before the next value starts.",
+    "A stream never changes its list; toList gives back a new one."
+  ],
+  "predict": [
+    {
+      "id": "p1",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> out = List.of(4, 7, 10, 3).stream()",
+          "                .map(n -> n + 1)",
+          "                .filter(n -> n % 2 == 0)",
+          "                .toList();",
+          "        System.out.println(out);",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "[5, 11]",
+          "why": "map comes first: 4, 7, 10, 3 become 5, 8, 11, 4. filter keeps the even ones of those: 8 and 4.",
+          "replay": {
+            "line": 7,
+            "hit": 1,
+            "event": "Pipe"
+          }
+        },
+        {
+          "answer": "[7, 3]",
+          "why": "The list holds what map sent on, 8 and 4, not the values that went in.",
+          "replay": {
+            "line": 8,
+            "hit": 1,
+            "event": "Pipe"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w2",
+      "warmupOk": true
+    },
+    {
+      "id": "p2",
+      "prompt": "What does this print?",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List.of(1, 2, 3).stream()",
+          "                .map(n -> {",
+          "                    System.out.print(\"m\" + n + \" \");",
+          "                    return n * 2;",
+          "                })",
+          "                .filter(n -> {",
+          "                    System.out.print(\"f\" + n + \" \");",
+          "                    return n > 2;",
+          "                })",
+          "                .toList();",
+          "    }",
+          "}"
+        ]
+      },
+      "ask": {
+        "kind": "output"
+      },
+      "input": "text",
+      "wrong": [
+        {
+          "answer": "m1 m2 m3 f2 f4 f6",
+          "why": "1 goes through map and filter before 2 starts, so f2 comes right after m1.",
+          "replay": {
+            "line": 11,
+            "hit": 1,
+            "event": "Print"
+          }
+        },
+        {
+          "answer": "m1 f1 m2 f2 m3 f3",
+          "why": "filter is given what map gave back: 1 * 2 is 2, so it prints f2.",
+          "replay": {
+            "line": 11,
+            "hit": 1,
+            "event": "Print"
+          }
+        }
+      ],
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ],
+      "review": "w3",
+      "warmupOk": false
+    }
+  ],
+  "trace": [
+    {
+      "id": "t1",
+      "prompt": "One row each time line 9 runs. Write p and cut right after it runs.",
+      "program": {
+        "frame": "file",
+        "code": [
+          "import java.util.*;",
+          "",
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        List<Integer> prices = List.of(40, 12, 20, 36, 8, 100);",
+          "        List<Integer> sale = prices.stream()",
+          "                .filter(p -> p >= 20)",
+          "                .map(p -> {",
+          "                    int cut = p - p / 4;",
+          "                    return cut;",
+          "                })",
+          "                .toList();",
+          "        System.out.println(sale);",
+          "    }",
+          "}"
+        ]
+      },
+      "rows": {
+        "line": 9
+      },
+      "columns": [
+        {
+          "var": "p"
+        },
+        {
+          "var": "cut"
+        }
+      ],
+      "given": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "columnWhy": {
+        "p": "12 and 8 are below 20, so filter drops them: map never sees them.",
+        "cut": "A quarter comes off: 40 / 4 is 10, so 30. 36 / 4 is 9, so 27."
+      },
+      "viz": [
+        {
+          "type": "streamPipeline"
+        },
+        {
+          "type": "stackFrames"
+        }
+      ]
+    }
+  ],
+  "fix": {
+    "story": "Clean.positive(nums) gives back the numbers above 0, in their order.",
+    "mode": "types",
+    "code": [
+      "import java.util.*;",
+      "",
+      "class Clean {",
+      "    static List<Integer> positive(List<Integer> nums) {",
+      "        nums.stream().filter(n -> n > 0).toList();",
+      "        return nums;",
+      "    }",
+      "}"
+    ],
+    "fixed": [
+      "import java.util.*;",
+      "",
+      "class Clean {",
+      "    static List<Integer> positive(List<Integer> nums) {",
+      "        List<Integer> out = nums.stream().filter(n -> n > 0).toList();",
+      "        return out;",
+      "    }",
+      "}"
+    ],
+    "tests": [
+      {
+        "id": "f1",
+        "driver": [
+          "List<Integer> out = Clean.positive(List.of(3, -1, 4));",
+          "System.out.println(out);"
+        ],
+        "show": "Clean.positive([3, -1, 4])"
+      },
+      {
+        "id": "f2",
+        "driver": [
+          "List<Integer> out = Clean.positive(List.of(5, 2));",
+          "System.out.println(out);"
+        ],
+        "show": "Clean.positive([5, 2])"
+      },
+      {
+        "id": "f3",
+        "driver": [
+          "List<Integer> out = Clean.positive(List.of(-2, 0, -7));",
+          "System.out.println(out);"
+        ],
+        "show": "Clean.positive([-2, 0, -7])",
+        "edge": "nothing above 0"
+      }
+    ],
+    "bugWhy": "A stream never changes its list; toList makes a new one. Keep the list toList gives back, and give that back.",
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  },
+  "write": {
+    "mode": "types",
+    "prompt": [
+      "Write a class Tags. make is given a list of",
+      "words and gives back a new list: each word of",
+      "3 letters or more, in capitals, with # before",
+      "it: cat becomes #CAT. Shorter words are left out."
+    ],
+    "tests": [
+      {
+        "id": "t1",
+        "driver": [
+          "List<String> out = Tags.make(List.of(\"cat\", \"ox\", \"tiger\", \"emu\"));",
+          "System.out.println(out);"
+        ],
+        "show": "Tags.make([cat, ox, tiger, emu])",
+        "example": true
+      },
+      {
+        "id": "t2",
+        "driver": [
+          "List<String> out = Tags.make(List.of());",
+          "System.out.println(out);"
+        ],
+        "show": "Tags.make([])",
+        "edge": "an empty list"
+      },
+      {
+        "id": "t3",
+        "driver": [
+          "List<String> out = Tags.make(List.of(\"go\", \"at\"));",
+          "System.out.println(out);"
+        ],
+        "show": "Tags.make([go, at])",
+        "edge": "every word too short"
+      },
+      {
+        "id": "t4",
+        "driver": [
+          "List<String> out = Tags.make(List.of(\"Sun\", \"mOOn\"));",
+          "System.out.println(out);"
+        ],
+        "show": "Tags.make([Sun, mOOn])"
+      },
+      {
+        "id": "t5",
+        "driver": [
+          "List<String> out = Tags.make(List.of(\"abc\", \"ab\"));",
+          "System.out.println(out);"
+        ],
+        "show": "Tags.make([abc, ab])",
+        "edge": "exactly 3 letters"
+      },
+      {
+        "id": "t6",
+        "driver": [
+          "List<String> out = Tags.make(List.of(\"zebra\"));",
+          "System.out.println(out);"
+        ],
+        "show": "Tags.make([zebra])"
+      },
+      {
+        "id": "t7",
+        "driver": [
+          "List<String> out = Tags.make(List.of(\"a\", \"hi\", \"sea\"));",
+          "System.out.println(out);"
+        ],
+        "show": "Tags.make([a, hi, sea])",
+        "edge": "a word of one letter"
+      }
+    ],
+    "solution": [
+      "import java.util.*;",
+      "",
+      "class Tags {",
+      "    static List<String> make(List<String> words) {",
+      "        return words.stream()",
+      "                .filter(w -> w.length() >= 3)",
+      "                .map(w -> \"#\" + w.toUpperCase())",
+      "                .toList();",
+      "    }",
+      "}"
+    ],
+    "mutants": [
+      {
+        "id": "more-than-three",
+        "line": 6,
+        "find": ">= 3",
+        "replace": "> 3",
+        "why": "Words of exactly 3 letters were left out. 3 letters or more is >= 3."
+      },
+      {
+        "id": "no-hash",
+        "line": 7,
+        "find": "\"#\" + w.toUpperCase()",
+        "replace": "w.toUpperCase()",
+        "why": "The # was missing. map must send on # followed by the word in capitals."
+      },
+      {
+        "id": "no-capitals",
+        "line": 7,
+        "find": "w.toUpperCase()",
+        "replace": "w",
+        "why": "The words kept their small letters. toUpperCase gives the word in capitals."
+      },
+      {
+        "id": "keeps-short",
+        "line": 6,
+        "find": ".filter(w -> w.length() >= 3)",
+        "replace": ".filter(w -> w.length() >= 0)",
+        "why": "Short words were kept. The filter must drop words of fewer than 3 letters."
+      },
+      {
+        "id": "map-first",
+        "line": 6,
+        "find": ".filter(w -> w.length() >= 3)",
+        "replace": ".map(w -> \"#\" + w.toUpperCase())",
+        "also": {
+          "line": 7,
+          "find": ".map(w -> \"#\" + w.toUpperCase())",
+          "replace": ".filter(w -> w.length() >= 3)"
+        },
+        "why": "map came first, so the # was counted: #OX has 3 characters and passed. Filter first, then map."
+      }
+    ],
+    "hints": [
+      "Make a stream of the words. filter keeps the long enough ones. map makes each into # and its capitals. toList collects them.",
+      "Say the words are cat, ox, tiger. cat has 3 letters, so it passes and becomes #CAT. ox has 2: filter drops it. tiger becomes #TIGER. The new list is #CAT, #TIGER."
+    ],
+    "viz": [
+      {
+        "type": "streamPipeline"
+      },
+      {
+        "type": "stackFrames"
+      }
+    ]
+  }
+}
