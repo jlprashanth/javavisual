@@ -176,6 +176,9 @@ internal fun buildHeapGraph(trace: Trace, stepIndex: Int, spec: VizSpec.HeapGrap
             is BuilderObj -> slots.add(HeapSlot("", clip(Value.Ref(id).show(heap)), null, false, false))
             is BoxObj -> if (!obj.typeName.startsWith("Optional")) {
                 slots.add(HeapSlot("", clip(obj.value?.show(heap) ?: "null"), null, false, false))
+            } else if (obj.value == null) {
+                // An empty Optional holds nothing: that is not the same as holding `null`.
+                slots.add(HeapSlot("", EMPTY_OPTIONAL, null, false, false))
             } else {
                 slots.addAll(rows.take(MAX_CARD_SLOTS).map { (label, v) -> slot(label, v, false) })
             }
@@ -202,6 +205,9 @@ private fun tagOf(obj: HeapObject): String? = if (obj is TextObj && obj.interned
 
 /** The small note on a String card that the compiler made when it read the program: one object for one literal text. */
 internal const val TAG_LITERAL = "literal"
+
+/** What the card of an empty `Optional` says, in place of a value. */
+internal const val EMPTY_OPTIONAL = "empty"
 
 private fun clip(text: String): String = if (text.length <= MAX_SLOT_TEXT) text else text.take(MAX_SLOT_TEXT - 1) + "…"
 

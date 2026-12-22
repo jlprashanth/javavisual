@@ -253,4 +253,15 @@ class HeapGraphVizTest {
         assertEquals(listOf("filter"), stages(trace.steps.indexOfFirst { it.outLen > 0 }))
         assertEquals(listOf("filter", "count"), stages(trace.last()))
     }
+
+    @Test
+    fun anEmptyOptionalReadsEmptyAndNotNull() {
+        val trace = VizTestPrograms.run("java.util.Optional<String> none = java.util.Optional.empty();\njava.util.Optional<String> some = java.util.Optional.of(\"hi\");")
+        val graph = buildHeapGraph(trace, trace.last(), plain)
+        val slots = graph.main()
+        val none = graph.card(slots.getValue("none").target!!).slots.single()
+        assertEquals(EMPTY_OPTIONAL, none.text)
+        assertFalse(none.isNull)
+        assertEquals("\"hi\"", graph.card(slots.getValue("some").target!!).slots.single().text)
+    }
 }
