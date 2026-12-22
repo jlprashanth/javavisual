@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.javavisual.app.R
@@ -406,7 +407,7 @@ private fun Title(text: String, bold: Boolean = true) {
 
 @Composable
 private fun SmallLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
@@ -422,7 +423,13 @@ private fun SourceBox(state: PipelineState, pulse: State<Float>) {
 private fun EndSlot() {
     Surface(color = Color.Transparent, shape = BOX_SHAPE, modifier = Modifier.width(STAGE_WIDTH).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), BOX_SHAPE)) {
         Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            SmallLabel(stringResource(R.string.viz_pipe_end_missing))
+            // Longer than the slot is wide, so it wraps; a one-line label lost its end.
+            Text(
+                stringResource(R.string.viz_pipe_end_missing),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -493,7 +500,7 @@ private fun TokenChip(token: PipeToken, pulse: State<Float>) {
             alpha = 1f - 0.5f * pulse.value
         },
     ) {
-        Chip(token.text, fill, ink)
+        Box(Modifier.widthIn(max = STAGE_WIDTH - 20.dp)) { ChipText(token.text, fill, ink) }
         SmallLabel(stringResource(tokenCaption(token.kind)))
     }
 }
